@@ -1,0 +1,16 @@
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+xcuserdata/
+.DS_Store
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+.env*
