@@ -45,6 +45,7 @@ import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
+import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
@@ -101,6 +102,7 @@ fun OrderScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         OrderHeader(onBackClick)
+        if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
         if (state.lines.isEmpty()) {
             EmptyOrder(onBackClick, Modifier.weight(1f))
         } else {

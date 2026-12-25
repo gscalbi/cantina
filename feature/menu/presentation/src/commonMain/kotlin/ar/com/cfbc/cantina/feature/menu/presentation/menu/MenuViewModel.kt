@@ -41,9 +41,18 @@ class MenuViewModel(
 
     fun onAction(action: MenuAction) {
         when (action) {
-            is MenuAction.OnCategorySelect -> _state.update { it.copy(selectedCategoryIndex = action.index) }
-            is MenuAction.OnDeliveryModeSelect -> orderDraft.selectPickup(action.isPickup)
-            MenuAction.OnRetryClick -> loadMenu()
+            is MenuAction.OnCategorySelect -> {
+                _state.update { it.copy(selectedCategoryIndex = action.index) }
+            }
+
+            is MenuAction.OnDeliveryModeSelect -> {
+                val saved = orderDraft.selectPickup(action.isPickup)
+                _state.update { it.copy(isSaveFailed = !saved) }
+            }
+
+            MenuAction.OnRetryClick -> {
+                loadMenu()
+            }
         }
     }
 

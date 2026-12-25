@@ -124,7 +124,9 @@ class ProductViewModel(
                 orderDraft.replace(editLineIndex, line, deliveryFee)
             } else {
                 orderDraft.add(line, deliveryFee)
-            } ?: return
+            }
+        _state.update { it.copy(isSaveFailed = index == null) }
+        if (index == null) return
         viewModelScope.launch { eventChannel.send(ProductEvent.Added(index)) }
     }
 

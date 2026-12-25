@@ -14,4 +14,5 @@ data class MenuState(
     val formattedOrderSubtotal: String = "",
     val error: UiText? = null,
     val isOffline: Boolean = false,
+    val isSaveFailed: Boolean = false,
 )

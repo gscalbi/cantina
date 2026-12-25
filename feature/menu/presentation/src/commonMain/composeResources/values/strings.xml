@@ -36,6 +36,7 @@
     <string name="order_add_more">Sumar algo más</string>
     <string name="order_remove">Quitar</string>
     <string name="order_edit">Editar</string>
+    <string name="order_save_failed">No pudimos guardar tu pedido. Tocá de nuevo para reintentar.</string>
     <string name="order_note">Nota · %1$s</string>
     <string name="order_subtotal">Subtotal</string>
     <string name="order_delivery_fee">Envío en Conesa</string>

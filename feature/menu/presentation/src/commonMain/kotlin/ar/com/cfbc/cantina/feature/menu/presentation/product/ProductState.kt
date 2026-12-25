@@ -23,6 +23,7 @@ data class ProductState(
     val note: String = "",
     val quantity: Int = 1,
     val isEditing: Boolean = false,
+    val isSaveFailed: Boolean = false,
     val formattedTotal: String = "",
     val availability: ProductAvailability = ProductAvailability.Available,
 )

@@ -53,6 +53,7 @@ import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
+import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_add_to_order
@@ -124,6 +125,7 @@ fun MenuScreen(
             )
         } else {
             DeliveryMode(isPickup = state.isPickup, onSelect = { onAction(MenuAction.OnDeliveryModeSelect(it)) })
+            if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
             if (menuUnavailable) {
                 MenuLoading(modifier = Modifier.weight(1f))
             } else {
