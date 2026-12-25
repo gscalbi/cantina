@@ -1,0 +1,62 @@
+package ar.com.cfbc.cantina.feature.menu.presentation.menu
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.onFailure
+import ar.com.cfbc.cantina.core.domain.onSuccess
+import ar.com.cfbc.cantina.feature.menu.domain.Menu
+import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
+import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class MenuViewModel(
+    private val menuRemoteDataSource: MenuRemoteDataSource,
+) : ViewModel() {
+    private val _state = MutableStateFlow(MenuState())
+    val state: StateFlow<MenuState> = _state.asStateFlow()
+
+    init {
+        loadMenu()
+    }
+
+    fun onAction(action: MenuAction) {
+        when (action) {
+            is MenuAction.OnCategorySelect -> _state.update { it.copy(selectedCategoryIndex = action.index) }
+            is MenuAction.OnDeliveryModeSelect -> _state.update { it.copy(isPickup = action.isPickup) }
+            MenuAction.OnRetryClick -> loadMenu()
+        }
+    }
+
+    private fun loadMenu() {
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, isOffline = false) }
+            menuRemoteDataSource
+                .getMenu()
+                .onSuccess { menu -> _state.update { it.showing(menu) } }
+                .onFailure { error ->
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            error = error.toMenuErrorText(),
+                            isOffline = error == DataError.Network.NO_INTERNET,
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun MenuState.showing(menu: Menu): MenuState {
+        val categories = menu.categories.map { it.toCategoryUi() }
+        return copy(
+            isLoading = false,
+            isOpen = menu.isOpen,
+            categories = categories,
+            selectedCategoryIndex = selectedCategoryIndex.coerceIn(0, (categories.size - 1).coerceAtLeast(0)),
+        )
+    }
+}

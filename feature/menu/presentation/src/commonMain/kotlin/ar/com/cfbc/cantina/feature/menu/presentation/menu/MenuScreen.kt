@@ -1,0 +1,409 @@
+@file:Suppress("TooManyFunctions") // Una pieza por parte de la pantalla y un preview por estado (UI-10).
+
+package ar.com.cfbc.cantina.feature.menu.presentation.menu
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.AddButton
+import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
+import ar.com.cfbc.cantina.core.designsystem.CantinaTabs
+import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.designsystem.DishIllustration
+import ar.com.cfbc.cantina.core.designsystem.Garnish
+import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.SegmentOption
+import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
+import ar.com.cfbc.cantina.core.designsystem.cloth
+import ar.com.cfbc.cantina.core.designsystem.enterOnChange
+import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
+import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_add_to_order
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed_note
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_club
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_loading
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_open
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_out_of_stock
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_title
+import ar.com.cfbc.cantina.feature.menu.presentation.sharedDish
+import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+private object MenuScreenSpec {
+    const val CATEGORY_MILLIS = 200
+    const val SKELETON_ROWS = 4
+    const val DISABLED_ALPHA = 0.5f
+    const val SKELETON_ALPHA = 0.45f
+}
+
+private val ScreenPadding = 20.dp
+private val RowMinHeight = 129.dp
+private val SkeletonWidths = listOf(0.85f, 1f, 0.38f)
+
+@Composable
+fun MenuRoot(
+    onProductClick: (productId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    sharedDish: SharedDish? = null,
+    viewModel: MenuViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    MenuScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onProductClick = onProductClick,
+        modifier = modifier,
+        sharedDish = sharedDish,
+    )
+}
+
+@Composable
+fun MenuScreen(
+    state: MenuState,
+    onAction: (MenuAction) -> Unit,
+    onProductClick: (productId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    sharedDish: SharedDish? = null,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        MenuHeader(isOpen = state.isOpen, showStatus = !state.isLoading && state.error == null)
+        if (state.error != null && state.categories.isEmpty()) {
+            LoadFailed(
+                isOffline = state.isOffline,
+                message = state.error,
+                onRetryClick = { onAction(MenuAction.OnRetryClick) },
+            )
+        } else {
+            DeliveryMode(isPickup = state.isPickup, onSelect = { onAction(MenuAction.OnDeliveryModeSelect(it)) })
+            if (state.isLoading && state.categories.isEmpty()) {
+                MenuLoading()
+            } else {
+                MenuCategories(state, onAction, onProductClick, sharedDish)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuCategories(
+    state: MenuState,
+    onAction: (MenuAction) -> Unit,
+    onProductClick: (productId: String) -> Unit,
+    sharedDish: SharedDish?,
+) {
+    CantinaTabs(
+        titles = state.categories.map { it.name },
+        selectedIndex = state.selectedCategoryIndex,
+        onSelect = { onAction(MenuAction.OnCategorySelect(it)) },
+        modifier = Modifier.padding(horizontal = ScreenPadding),
+    )
+    LazyColumn(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .enterOnChange(
+                    state.selectedCategoryIndex,
+                    fromY = 6.dp,
+                    fromAlpha = 0.25f,
+                    millis = MenuScreenSpec.CATEGORY_MILLIS,
+                ),
+        contentPadding = PaddingValues(horizontal = ScreenPadding),
+    ) {
+        if (!state.isOpen) {
+            item(key = "closed-note") { ClosedNote() }
+        }
+        val products =
+            state.categories
+                .getOrNull(state.selectedCategoryIndex)
+                ?.products
+                .orEmpty()
+        items(products, key = { it.id }) { product ->
+            MenuItemRow(
+                product = product,
+                onClick = { onProductClick(product.id) },
+                sharedDish = sharedDish,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuHeader(
+    isOpen: Boolean,
+    showStatus: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier.fillMaxWidth().padding(
+                start = ScreenPadding,
+                end = ScreenPadding,
+                top = 18.dp,
+                bottom = 16.dp,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CantinaCrest(modifier = Modifier.size(58.dp).offset(x = (-6).dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = stringResource(Res.string.menu_title), style = MaterialTheme.typography.headlineLarge)
+            Text(
+                text = stringResource(Res.string.menu_club),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        if (showStatus) ShopStatus(isOpen)
+    }
+}
+
+/** Siempre con palabras: el color solo acompaña (verde y rojo). */
+@Composable
+private fun ShopStatus(isOpen: Boolean) {
+    val color = if (isOpen) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(9.dp).background(color, CircleShape))
+        Text(
+            text = stringResource(if (isOpen) Res.string.menu_open else Res.string.menu_closed),
+            color = color,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+        )
+    }
+}
+
+@Composable
+private fun DeliveryMode(
+    isPickup: Boolean,
+    onSelect: (isPickup: Boolean) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth().cloth().padding(horizontal = ScreenPadding, vertical = 16.dp)) {
+        SegmentedSelector(
+            first = SegmentOption(stringResource(Res.string.menu_delivery), Glyph.Bike),
+            second = SegmentOption(stringResource(Res.string.menu_pickup), Glyph.Store),
+            secondSelected = isPickup,
+            onSelect = onSelect,
+        )
+    }
+}
+
+@Composable
+private fun ClosedNote() {
+    Text(
+        text = stringResource(Res.string.menu_closed_note),
+        modifier =
+            Modifier
+                .padding(top = 16.dp, bottom = 4.dp)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                .padding(14.dp),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+/** Toda la fila se toca. Sin stock queda apagada y sin el signo de suma. */
+@Composable
+private fun MenuItemRow(
+    product: ProductUi,
+    onClick: () -> Unit,
+    sharedDish: SharedDish?,
+) {
+    Column {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = RowMinHeight)
+                    .clickable(enabled = product.inStock, role = Role.Button, onClick = onClick)
+                    .padding(vertical = 12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.width(108.dp)) {
+                    DishIllustration(
+                        dish = product.dish,
+                        garnish = product.garnish,
+                        modifier =
+                            Modifier
+                                .sharedDish(product.id, sharedDish)
+                                .width(114.dp)
+                                .offset(x = (-5).dp)
+                                .alpha(if (product.inStock) 1f else MenuScreenSpec.DISABLED_ALPHA),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(text = product.name, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        text = product.description,
+                        modifier = Modifier.padding(vertical = 5.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (product.inStock) {
+                        Text(
+                            text = product.formattedPrice,
+                            modifier = Modifier.padding(end = 42.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(Res.string.menu_out_of_stock),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+            if (product.inStock) {
+                AddButton(
+                    onClick = onClick,
+                    contentDescription = stringResource(Res.string.menu_add_to_order, product.name),
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = (-4).dp),
+                )
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/** Reserva las filas para que la carta no salte al llegar. */
+@Composable
+private fun MenuLoading() {
+    Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
+        Text(
+            text = stringResource(Res.string.menu_loading),
+            modifier =
+                Modifier
+                    .heightIn(min = 56.dp)
+                    .padding(top = 16.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        repeat(MenuScreenSpec.SKELETON_ROWS) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = RowMinHeight),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DishIllustration(dish = null, modifier = Modifier.width(108.dp).alpha(MenuScreenSpec.SKELETON_ALPHA))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SkeletonBar(SkeletonWidths[0])
+                    SkeletonBar(SkeletonWidths[1])
+                    SkeletonBar(SkeletonWidths[2])
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}
+
+@Composable
+private fun SkeletonBar(fraction: Float) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth(fraction)
+                .height(16.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(6.dp)),
+    )
+}
+
+private val PreviewCategories =
+    listOf(
+        CategoryUi(
+            id = "platos",
+            name = "Platos",
+            products =
+                listOf(
+                    ProductUi(
+                        "mila",
+                        "Milanesa napolitana",
+                        "De carne, con jamón, muzza y guarnición.",
+                        "$ 9.800",
+                        true,
+                        DishArt.Milanesa,
+                        Garnish.Fries,
+                    ),
+                    ProductUi(
+                        "ravioli",
+                        "Ravioles caseros",
+                        "De ricota y verdura con salsa fileto.",
+                        "$ 8.300",
+                        false,
+                        DishArt.Ravioles,
+                        null,
+                    ),
+                ),
+        ),
+        CategoryUi("pizzas", "Pizzas", emptyList()),
+        CategoryUi("para-picar", "Para picar", emptyList()),
+        CategoryUi("bebidas", "Bebidas", emptyList()),
+    )
+
+@Composable
+private fun MenuPreview(state: MenuState) {
+    CantinaTheme {
+        MenuScreen(state = state, onAction = {}, onProductClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun MenuOpenPreview() = MenuPreview(MenuState(isLoading = false, categories = PreviewCategories))
+
+@Preview
+@Composable
+private fun MenuClosedPreview() =
+    MenuPreview(MenuState(isLoading = false, isOpen = false, categories = PreviewCategories, isPickup = true))
+
+@Preview
+@Composable
+private fun MenuLoadingPreview() = MenuPreview(MenuState())
+
+@Preview
+@Composable
+private fun MenuOfflinePreview() =
+    MenuPreview(
+        MenuState(
+            isLoading = false,
+            error = DataError.Network.NO_INTERNET.toMenuErrorText(),
+            isOffline = true,
+        ),
+    )

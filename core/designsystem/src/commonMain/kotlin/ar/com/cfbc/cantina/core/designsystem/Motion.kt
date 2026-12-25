@@ -1,18 +1,24 @@
 package ar.com.cfbc.cantina.core.designsystem
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 
-internal val CantinaEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+val CantinaEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-internal fun <T> cantinaTween(durationMillis: Int) = tween<T>(durationMillis, easing = CantinaEasing)
+fun <T> cantinaTween(durationMillis: Int) = tween<T>(durationMillis, easing = CantinaEasing)
 
 private object PressSpec {
     const val SCALE = 0.978f
@@ -31,5 +37,42 @@ internal fun Modifier.pressScale(interactionSource: InteractionSource): Modifier
     return graphicsLayer {
         scaleX = scale
         scaleY = scale
+    }
+}
+
+/** MOD-5: el ajuste del sistema para quitar animaciones (Android) o reducir movimiento (iOS). */
+@Composable
+expect fun rememberReducedMotion(): Boolean
+
+/**
+ * Entrada de un contenido: cada vez que cambia [key] vuelve a entrar desde [fromY] abajo (o arriba, si es negativo) y
+ * [fromAlpha] hasta su lugar en [millis]. Con [animateFirst] también entra al aparecer. Con movimiento reducido se
+ * muestra directamente el estado final.
+ */
+@Composable
+fun Modifier.enterOnChange(
+    key: Any?,
+    fromY: Dp,
+    fromAlpha: Float,
+    millis: Int,
+    animateFirst: Boolean = false,
+): Modifier {
+    val reducedMotion = rememberReducedMotion()
+    val progress = remember { Animatable(if (animateFirst) 0f else 1f) }
+    var isFirst by remember { mutableStateOf(true) }
+    LaunchedEffect(key, reducedMotion) {
+        val skip = reducedMotion || (isFirst && !animateFirst)
+        isFirst = false
+        if (skip) {
+            progress.snapTo(1f)
+        } else {
+            progress.snapTo(0f)
+            progress.animateTo(1f, cantinaTween(millis))
+        }
+    }
+    return graphicsLayer {
+        val remaining = 1f - progress.value
+        alpha = 1f - (1f - fromAlpha) * remaining
+        translationY = fromY.toPx() * remaining
     }
 }

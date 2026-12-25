@@ -27,10 +27,16 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_button_p
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_button_secondary
 import org.jetbrains.compose.resources.stringResource
 
+private object ButtonsSpec {
+    const val VALUE_ENTER_ALPHA = 0.35f
+    const val VALUE_ENTER_MILLIS = 180
+}
+
 private val ActionShape = RoundedCornerShape(14.dp)
+private val ValueEnterOffset = 4.dp
 private val ActionPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 
-/** Acción principal: tinta con letra blanca. Un solo botón así por pantalla. */
+/** Acción principal: tinta con letra blanca. Un solo botón así por pantalla. [value] es un importe que se recalcula. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -38,6 +44,7 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     trailingGlyph: Glyph? = null,
+    value: String? = null,
 ) {
     val container = if (enabled) Ink else Disabled
     val content = if (enabled) Color.White else OnDisabled
@@ -50,6 +57,7 @@ fun PrimaryButton(
         enabled = enabled,
         trailingGlyph = trailingGlyph,
         glyphTint = if (enabled) OnPrimaryIcon else content,
+        value = value,
     )
 }
 
@@ -129,6 +137,7 @@ private fun ActionButton(
     trailingGlyph: Glyph? = null,
     glyphTint: Color = content,
     border: BorderStroke? = null,
+    value: String? = null,
     shape: Shape = ActionShape,
     minHeight: Int = 56,
     contentPadding: PaddingValues = ActionPadding,
@@ -151,6 +160,20 @@ private fun ActionButton(
         ) {
             if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = glyphTint)
             Text(text = text, style = MaterialTheme.typography.labelLarge)
+            if (value != null) {
+                // Recalcular el precio: entra desde 4 dp abajo en 180 ms.
+                Text(
+                    text = value,
+                    modifier =
+                        Modifier.enterOnChange(
+                            value,
+                            ValueEnterOffset,
+                            ButtonsSpec.VALUE_ENTER_ALPHA,
+                            ButtonsSpec.VALUE_ENTER_MILLIS,
+                        ),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
             if (trailingGlyph != null) GlyphIcon(trailingGlyph, contentDescription = null, tint = glyphTint)
         }
     }

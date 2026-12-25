@@ -69,28 +69,36 @@ fun DishIllustration(
     dish: DishArt?,
     modifier: Modifier = Modifier,
     garnish: Garnish? = null,
+    animateGarnish: Boolean = false,
 ) {
     Box(modifier = modifier.aspectRatio(AspectSpec.DISH)) {
         val base = if (dish?.onPlate == false) Res.drawable.dish_shadow else Res.drawable.dish_plate
         Layer(base)
-        if (garnish != null) Layer(garnish.resource)
+        if (garnish != null) {
+            val enter = if (animateGarnish) Modifier.enterOnChange(garnish, (-6).dp, 0.2f, 210) else Modifier
+            Layer(garnish.resource, enter)
+        }
         if (dish != null) Layer(dish.resource)
     }
 }
 
 @Composable
-private fun BoxScope.Layer(resource: DrawableResource) {
+private fun BoxScope.Layer(
+    resource: DrawableResource,
+    modifier: Modifier = Modifier,
+) {
     Image(
         painter = painterResource(resource),
         contentDescription = null,
-        modifier = Modifier.matchParentSize(),
+        modifier = modifier.matchParentSize(),
         contentScale = ContentScale.FillBounds,
     )
 }
 
 /**
  * La mesa del detalle: mantel, cubiertos a los lados y el plato servido al centro. Con [showCrest] suma el escudo del
- * club, que se usa en las pantallas de bienvenida.
+ * club, que se usa en las pantallas de bienvenida. [dishModifier] va sobre el plato, por ejemplo para compartirlo
+ * con la carta.
  */
 @Composable
 fun DishTable(
@@ -98,6 +106,8 @@ fun DishTable(
     modifier: Modifier = Modifier,
     garnish: Garnish? = null,
     showCrest: Boolean = false,
+    dishModifier: Modifier = Modifier,
+    animateGarnish: Boolean = false,
 ) {
     Box(
         modifier = modifier.fillMaxWidth().height(TableHeight).cloth(),
@@ -109,7 +119,12 @@ fun DishTable(
             modifier = Modifier.widthIn(max = 316.dp).fillMaxWidth().aspectRatio(AspectSpec.CUTLERY),
             contentScale = ContentScale.FillBounds,
         )
-        DishIllustration(dish = dish, garnish = garnish, modifier = Modifier.size(width = 188.dp, height = 150.dp))
+        DishIllustration(
+            dish = dish,
+            garnish = garnish,
+            modifier = dishModifier.size(width = 188.dp, height = 150.dp),
+            animateGarnish = animateGarnish,
+        )
         if (showCrest) CantinaCrest(modifier = Modifier.size(68.dp))
     }
 }

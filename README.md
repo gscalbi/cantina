@@ -5,7 +5,7 @@
 App para pedir comida a la cantina del [Conesa Foot Ball Club](https://www.cfbc.com.ar), con delivery y retiro en la sede.
 Android e iOS desde un mismo código, con Kotlin Multiplatform y Compose Multiplatform.
 
-**Estado:** base del proyecto. La app abre vacía; todavía no tiene pantallas.
+**Estado:** la app muestra la carta y el detalle de cada plato. Todavía no se puede armar ni confirmar un pedido.
 
 ## Correrlo en esta PC
 
@@ -14,6 +14,12 @@ Hace falta JDK 21 y el SDK de Android (`ANDROID_HOME`).
 ```sh
 ./gradlew :server:run                 # servidor en http://localhost:8080, con Postgres embebido y carta de ejemplo
 ./gradlew :androidApp:installDebug    # app en el emulador, que ve la PC en 10.0.2.2
+```
+
+En un emulador con Android 17, la primera vez hay que permitirle a la app el acceso a la red local (si no, la carta nunca carga):
+`adb shell pm grant ar.com.cfbc.cantina android.permission.ACCESS_LOCAL_NETWORK`.
+
+```sh
 ./gradlew verifyAll                   # ktlint, detekt, lint, pruebas, código de iOS y APK debug: lo mismo que el CI de cada PR
 ```
 

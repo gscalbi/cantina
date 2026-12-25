@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!--
+        Solo en debug: Android 17 bloquea las apps que apuntan a 37 hacia la red local, y el emulador ve esta PC en
+        10.0.2.2. Se concede una vez con: adb shell pm grant ar.com.cfbc.cantina android.permission.ACCESS_LOCAL_NETWORK
+    -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <!-- Solo en debug: el servidor local habla HTTP sin cifrar. -->
     <application android:networkSecurityConfig="@xml/network_security_config">
         <!-- Solo en debug: muestra del sistema visual. Se abre con `adb shell am start -n ar.com.cfbc.cantina/.DesignSampleActivity`. -->
