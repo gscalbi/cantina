@@ -116,7 +116,8 @@ class MenuRoutesTest {
             dataSource.execute(
                 "INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, " +
                     "checksum, installed_by, execution_time, success) " +
-                    "VALUES (3, '1000', 'sample menu', 'SQL', 'V1000__sample_menu.sql', 0, 'test', 0, true)",
+                    "SELECT max(installed_rank) + 1, '1000', 'sample menu', 'SQL', 'V1000__sample_menu.sql', 0, " +
+                    "'test', 0, true FROM flyway_schema_history",
             )
 
             dataSource.migrate()

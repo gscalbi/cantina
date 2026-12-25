@@ -11,6 +11,8 @@ import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.database.startEmbeddedPostgres
 import ar.com.cfbc.cantina.server.menu.PostgresMenuDataSource
 import ar.com.cfbc.cantina.server.menu.menuRoutes
+import ar.com.cfbc.cantina.server.order.PostgresOrderDataSource
+import ar.com.cfbc.cantina.server.order.orderRoutes
 import com.nimbusds.jose.jwk.source.JWKSource
 import com.nimbusds.jose.proc.SecurityContext
 import io.ktor.serialization.kotlinx.json.json
@@ -58,5 +60,6 @@ fun Application.module(
         }
         menuRoutes(menuDataSource)
         authRoutes(sessions, authConfig, googleVerifier)
+        orderRoutes(PostgresOrderDataSource(dataSource, clock), menuDataSource)
     }
 }
