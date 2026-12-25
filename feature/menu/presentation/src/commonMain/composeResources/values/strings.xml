@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_title">La cantina</string>
+    <string name="menu_club">Conesa Foot Ball Club</string>
+    <string name="menu_open">Abierta</string>
+    <string name="menu_closed">Cerrada</string>
+    <string name="menu_delivery">Delivery</string>
+    <string name="menu_pickup">Retiro en sede</string>
+    <string name="menu_closed_note">La cantina está cerrada. Podés mirar la carta y pedir cuando vuelva a abrir.</string>
+    <string name="menu_loading">Cargando la carta…</string>
+    <string name="menu_out_of_stock">Sin stock</string>
+    <string name="menu_add_to_order">Agregar %1$s</string>
+    <string name="menu_offline_title">Sin conexión</string>
+    <string name="menu_offline_text">No pudimos cargar la carta. Revisá tu conexión a internet y volvé a intentar.</string>
+    <string name="menu_error_title">No pudimos cargar la carta</string>
+    <string name="menu_retry">Reintentar</string>
+    <string name="product_back_to_menu">Volver a La carta</string>
+    <string name="product_header_title">La carta</string>
+    <string name="product_note_label">Aclaración para la cocina (opcional)</string>
+    <string name="product_note_placeholder">Ej. Sin sal</string>
+    <string name="product_decrease">Restar uno</string>
+    <string name="product_increase">Sumar uno</string>
+    <string name="product_add">Agregar</string>
+    <string name="product_closed">Cantina cerrada</string>
+    <string name="product_out_of_stock">Sin stock</string>
+    <string name="product_extra">+ %1$s</string>
+    <string name="menu_order_access">Ver mi pedido</string>
+    <string name="menu_order_access_count">Ver mi pedido (%1$d)</string>
+    <string name="menu_order_empty">Vacío</string>
+    <string name="order_title">Mi pedido</string>
+    <string name="order_empty_title">Tu pedido está vacío</string>
+    <string name="order_empty_text">Elegí algo de la carta para empezar.</string>
+    <string name="order_see_menu">Ver la carta</string>
+    <string name="order_add_more">Sumar algo más</string>
+    <string name="order_remove">Quitar</string>
+    <string name="order_note">Nota · %1$s</string>
+    <string name="order_subtotal">Subtotal</string>
+    <string name="order_delivery_fee">Envío en Conesa</string>
+    <string name="order_total">Total</string>
+</resources>

@@ -56,7 +56,7 @@ fun SegmentedSelector(
 ) {
     val progress by animateFloatAsState(
         targetValue = if (secondSelected) 1f else 0f,
-        animationSpec = cantinaTween(SegmentSpec.SLIDE_MILLIS),
+        animationSpec = cantinaTweenOrSnap(SegmentSpec.SLIDE_MILLIS),
         label = "segmentSlide",
     )
     Surface(

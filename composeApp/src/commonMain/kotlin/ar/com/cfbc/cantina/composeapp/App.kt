@@ -1,15 +1,53 @@
 package ar.com.cfbc.cantina.composeapp
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.cantinaTween
+import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
+import ar.com.cfbc.cantina.feature.menu.presentation.MenuRoute
+import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
 
-/** La app compartida. Todavía no tiene pantallas: cada feature suma su grafo acá (NAV-2). */
+private object AppSpec {
+    const val SCREEN_MILLIS = 350
+}
+
+/** La app compartida: cada feature suma su grafo acá (NAV-2). Con movimiento reducido no hay transiciones. */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun App() {
     CantinaTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {}
+        Surface(modifier = Modifier.fillMaxSize()) {
+            val navController = rememberNavController()
+            val reducedMotion = rememberReducedMotion()
+            val enter = if (reducedMotion) EnterTransition.None else fadeIn(cantinaTween(AppSpec.SCREEN_MILLIS))
+            val exit = if (reducedMotion) ExitTransition.None else fadeOut(cantinaTween(AppSpec.SCREEN_MILLIS))
+            SharedTransitionLayout(modifier = Modifier.safeDrawingPadding()) {
+                NavHost(
+                    navController = navController,
+                    startDestination = MenuRoute,
+                    enterTransition = { enter },
+                    exitTransition = { exit },
+                    popEnterTransition = { enter },
+                    popExitTransition = { exit },
+                ) {
+                    menuGraph(
+                        navController = navController,
+                        sharedTransitionScope = if (reducedMotion) null else this@SharedTransitionLayout,
+                    )
+                }
+            }
+        }
     }
 }

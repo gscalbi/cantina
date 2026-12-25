@@ -1,0 +1,17 @@
+package ar.com.cfbc.cantina.feature.menu.presentation.menu
+
+import androidx.compose.runtime.Stable
+import ar.com.cfbc.cantina.core.presentation.UiText
+
+@Stable
+data class MenuState(
+    val isLoading: Boolean = true,
+    val isOpen: Boolean = true,
+    val categories: List<CategoryUi> = emptyList(),
+    val selectedCategoryIndex: Int = 0,
+    val isPickup: Boolean = false,
+    val orderItemCount: Int = 0,
+    val formattedOrderSubtotal: String = "",
+    val error: UiText? = null,
+    val isOffline: Boolean = false,
+)
