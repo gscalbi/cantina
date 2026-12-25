@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.menu.MenuViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderViewModel
+import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.product.ProductViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.tracking.TrackingViewModel
 import org.koin.core.module.dsl.singleOf
@@ -17,6 +18,7 @@ val menuPresentationModule =
         includes(platformMenuPresentationModule)
         singleOf(::OrderDraft)
         singleOf(::ActiveOrder)
+        singleOf(::PendingOrder)
         viewModelOf(::MenuViewModel)
         viewModel { (productId: String) -> ProductViewModel(productId, get(), get(), get()) }
         viewModelOf(::OrderViewModel)

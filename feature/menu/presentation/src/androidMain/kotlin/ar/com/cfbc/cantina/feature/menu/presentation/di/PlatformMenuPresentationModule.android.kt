@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.di
 import android.content.Context
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftStore
+import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrderStore
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -10,6 +11,7 @@ private object OrderDraftStoreSpec {
     const val PREFERENCES_NAME = "order_draft"
     const val KEY = "draft"
     const val ACTIVE_ORDER_KEY = "active_order"
+    const val PENDING_ORDER_KEY = "pending_order"
 }
 
 private class SharedPreferencesOrderDraftStore(
@@ -27,31 +29,51 @@ private class SharedPreferencesOrderDraftStore(
     }
 }
 
-private class SharedPreferencesActiveOrderStore(
+/** Un valor por cuenta: [owner] es el correo con el que se ingresó. */
+private class SharedPreferencesOwnedStore(
     context: Context,
-) : ActiveOrderStore {
+) {
     private val preferences = context.getSharedPreferences(OrderDraftStoreSpec.PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    override fun read(): Long? =
-        preferences.getLong(OrderDraftStoreSpec.ACTIVE_ORDER_KEY, NO_ORDER).takeIf { it != NO_ORDER }
+    fun read(key: String): String? = preferences.getString(key, null)
 
-    override fun write(orderId: Long?): Boolean {
+    fun write(
+        key: String,
+        value: String?,
+    ): Boolean {
         val editor = preferences.edit()
-        if (orderId == null) {
-            editor.remove(OrderDraftStoreSpec.ACTIVE_ORDER_KEY)
-        } else {
-            editor.putLong(OrderDraftStoreSpec.ACTIVE_ORDER_KEY, orderId)
-        }
+        if (value == null) editor.remove(key) else editor.putString(key, value)
         return editor.commit()
     }
+}
 
-    private companion object {
-        const val NO_ORDER = -1L
-    }
+private class SharedPreferencesActiveOrderStore(
+    private val store: SharedPreferencesOwnedStore,
+) : ActiveOrderStore {
+    override fun read(owner: String): Long? =
+        store.read("${OrderDraftStoreSpec.ACTIVE_ORDER_KEY}:$owner")?.toLongOrNull()
+
+    override fun write(
+        owner: String,
+        orderId: Long?,
+    ): Boolean = store.write("${OrderDraftStoreSpec.ACTIVE_ORDER_KEY}:$owner", orderId?.toString())
+}
+
+private class SharedPreferencesPendingOrderStore(
+    private val store: SharedPreferencesOwnedStore,
+) : PendingOrderStore {
+    override fun read(owner: String): String? = store.read("${OrderDraftStoreSpec.PENDING_ORDER_KEY}:$owner")
+
+    override fun write(
+        owner: String,
+        value: String?,
+    ): Boolean = store.write("${OrderDraftStoreSpec.PENDING_ORDER_KEY}:$owner", value)
 }
 
 internal actual val platformMenuPresentationModule: Module =
     module {
         single<OrderDraftStore> { SharedPreferencesOrderDraftStore(get()) }
+        single { SharedPreferencesOwnedStore(get()) }
         single<ActiveOrderStore> { SharedPreferencesActiveOrderStore(get()) }
+        single<PendingOrderStore> { SharedPreferencesPendingOrderStore(get()) }
     }

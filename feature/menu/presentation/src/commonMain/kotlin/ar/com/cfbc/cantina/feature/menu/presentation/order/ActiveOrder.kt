@@ -1,43 +1,96 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.order
 
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-
-/** MVI-10: el pedido que se está siguiendo se guarda en el teléfono para poder volver a él después de cerrar la app. */
-interface ActiveOrderStore {
-    fun read(): Long?
-
-    /** Devuelve `true` solo cuando el cambio ya quedó guardado en disco. */
-    fun write(orderId: Long?): Boolean
-}
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.update
 
 /**
- * El último pedido confirmado que todavía interesa seguir. La carta lo ofrece y Seguimiento lo suelta al terminar.
- * [status] es lo último que se supo de él en esta sesión: Seguimiento lo actualiza y la carta lo muestra.
+ * MVI-10: el pedido que se está siguiendo se guarda en el teléfono para poder volver a él después de cerrar la app.
+ * Cada cuenta tiene el suyo ([owner] es su correo): otra cuenta en el mismo teléfono no lo ve ni lo toca.
+ */
+interface ActiveOrderStore {
+    fun read(owner: String): Long?
+
+    /** Devuelve `true` solo cuando el cambio ya quedó guardado en disco. */
+    fun write(
+        owner: String,
+        orderId: Long?,
+    ): Boolean
+}
+
+/** El pedido que se ofrece seguir y lo último que se supo de su estado en esta sesión. */
+data class FollowedOrder(
+    val id: Long,
+    val status: OrderStatus?,
+)
+
+/**
+ * El último pedido confirmado de la cuenta con sesión que todavía interesa seguir. La carta lo ofrece y Seguimiento lo
+ * suelta al terminar. Sin sesión, o con otra cuenta, no hay pedido que seguir.
  */
 class ActiveOrder(
     private val store: ActiveOrderStore,
+    private val sessionStorage: SessionStorage,
 ) {
-    private val _orderId = MutableStateFlow(store.read())
-    val orderId: StateFlow<Long?> = _orderId.asStateFlow()
+    private val version = MutableStateFlow(0)
+    private val reported = MutableStateFlow<Reported?>(null)
 
-    private val _status = MutableStateFlow<OrderStatus?>(null)
-    val status: StateFlow<OrderStatus?> = _status.asStateFlow()
+    val orderId: Flow<Long?> =
+        combine(sessionStorage.session, version) { session, _ -> session?.email?.owner()?.let(store::read) }
+            .distinctUntilChanged()
 
-    fun set(orderId: Long) = change(orderId)
+    val followed: Flow<FollowedOrder?> =
+        combine(orderId, sessionStorage.session, reported) { id, session, reported ->
+            val owner = session?.email?.owner()
+            id?.let {
+                FollowedOrder(
+                    it,
+                    reported?.status?.takeIf { _ ->
+                        reported.owner == owner && reported.id == it
+                    },
+                )
+            }
+        }
 
-    fun clear() = change(null)
-
-    fun report(status: OrderStatus) {
-        _status.value = status
-    }
-
-    private fun change(orderId: Long?) {
+    fun set(orderId: Long) {
+        val owner = currentOwner() ?: return
         // Si el disco falla, el pedido igual se sigue en esta sesión: lo peor es no ofrecerlo al volver a abrir.
-        store.write(orderId)
-        _orderId.value = orderId
-        _status.value = null
+        store.write(owner, orderId)
+        reported.value = null
+        version.update { it + 1 }
     }
+
+    /** Suelta [orderId] solo si sigue siendo el de la cuenta: no pisa uno más nuevo. */
+    fun clear(orderId: Long) {
+        val owner = currentOwner() ?: return
+        if (store.read(owner) != orderId) return
+        store.write(owner, null)
+        reported.value = null
+        version.update { it + 1 }
+    }
+
+    fun report(
+        orderId: Long,
+        status: OrderStatus,
+    ) {
+        val owner = currentOwner() ?: return
+        if (store.read(owner) == orderId) reported.value = Reported(owner, orderId, status)
+    }
+
+    private fun currentOwner() =
+        sessionStorage.session.value
+            ?.email
+            ?.owner()
+
+    private class Reported(
+        val owner: String,
+        val id: Long,
+        val status: OrderStatus,
+    )
 }
+
+private fun String.owner() = trim().lowercase()

@@ -26,8 +26,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -82,9 +82,10 @@ class MenuViewModel(
      * vez. Si ya se entregó, o no es de esta cuenta, se deja de ofrecer.
      */
     private fun followActiveOrder() {
-        combine(activeOrder.orderId, activeOrder.status) { id, status ->
-            id?.let { ActiveOrderUi(it, followLabel(it, status)) }
-        }.onEach { followed -> _state.update { it.copy(activeOrder = followed) } }
+        activeOrder.followed
+            .map { followed ->
+                followed?.let { ActiveOrderUi(it.id, followLabel(it.id, it.status)) }
+            }.onEach { followed -> _state.update { it.copy(activeOrder = followed) } }
             .launchIn(viewModelScope)
         viewModelScope.launch {
             activeOrder.orderId.collectLatest { id -> if (id != null) refreshActiveOrder(id) }
@@ -95,8 +96,14 @@ class MenuViewModel(
         orders
             .get(id)
             .onSuccess { order ->
-                if (order.status == OrderStatus.DELIVERED) activeOrder.clear() else activeOrder.report(order.status)
-            }.onFailure { error -> if (error == DataError.Network.NOT_FOUND) activeOrder.clear() }
+                if (order.status ==
+                    OrderStatus.DELIVERED
+                ) {
+                    activeOrder.clear(id)
+                } else {
+                    activeOrder.report(id, order.status)
+                }
+            }.onFailure { error -> if (error == DataError.Network.NOT_FOUND) activeOrder.clear(id) }
     }
 
     private fun loadMenu() {

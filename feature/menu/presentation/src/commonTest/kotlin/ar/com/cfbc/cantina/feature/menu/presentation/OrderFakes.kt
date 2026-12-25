@@ -1,8 +1,12 @@
 package ar.com.cfbc.cantina.feature.menu.presentation
 
+import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.core.domain.Role
+import ar.com.cfbc.cantina.core.domain.SessionStorage
+import ar.com.cfbc.cantina.core.domain.SignInProvider
 import ar.com.cfbc.cantina.feature.menu.domain.OptionGroup
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.OrderRemoteDataSource
@@ -15,6 +19,9 @@ import ar.com.cfbc.cantina.feature.menu.domain.ProductOption
 import ar.com.cfbc.cantina.feature.menu.domain.SubmitOrderError
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftStore
+import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrderStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 internal class InMemoryOrderDraftStore : OrderDraftStore {
     private var value: String? = null
@@ -28,13 +35,56 @@ internal class InMemoryOrderDraftStore : OrderDraftStore {
 }
 
 internal class InMemoryActiveOrderStore : ActiveOrderStore {
-    var orderId: Long? = null
+    val orders = mutableMapOf<String, Long>()
 
-    override fun read() = orderId
+    override fun read(owner: String) = orders[owner]
 
-    override fun write(orderId: Long?): Boolean {
-        this.orderId = orderId
+    override fun write(
+        owner: String,
+        orderId: Long?,
+    ): Boolean {
+        if (orderId == null) orders.remove(owner) else orders[owner] = orderId
         return true
+    }
+}
+
+internal class InMemoryPendingOrderStore : PendingOrderStore {
+    val values = mutableMapOf<String, String>()
+
+    override fun read(owner: String) = values[owner]
+
+    override fun write(
+        owner: String,
+        value: String?,
+    ): Boolean {
+        if (value == null) values.remove(owner) else values[owner] = value
+        return true
+    }
+}
+
+internal fun sessionOf(email: String) =
+    AuthSession("session-$email", "access", "refresh", email, Role.CUSTOMER, SignInProvider.DEVELOPMENT)
+
+internal class FakeSessionStorage(
+    email: String? = Accounts.CUSTOMER_EMAIL,
+) : SessionStorage {
+    private val _session = MutableStateFlow(email?.let(::sessionOf))
+    override val session: StateFlow<AuthSession?> = _session
+
+    override suspend fun set(session: AuthSession?) {
+        _session.value = session
+    }
+
+    override suspend fun replace(
+        expected: AuthSession,
+        new: AuthSession?,
+    ): Boolean {
+        _session.value = new
+        return true
+    }
+
+    fun signInAs(email: String?) {
+        _session.value = email?.let(::sessionOf)
     }
 }
 
@@ -97,3 +147,8 @@ internal fun placedOrder(
     total = Money(2_220_000),
     rejectReason = rejectReason,
 )
+
+internal object Accounts {
+    const val CUSTOMER_EMAIL = "cliente@example.com"
+    const val OTHER_EMAIL = "otra@example.com"
+}

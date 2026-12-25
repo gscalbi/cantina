@@ -388,7 +388,11 @@ private fun ChangesContent(
                     } else {
                         stringResource(Res.string.confirm_accept_changes)
                     },
-                onClick = if (changes.remaining.isEmpty()) onBackToMenuClick else onAcceptClick,
+                onClick = {
+                    // Sin nada disponible, se guarda la revisión (el pedido queda vacío) antes de volver a la carta.
+                    onAcceptClick()
+                    if (changes.remaining.isEmpty()) onBackToMenuClick()
+                },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
             )
         }

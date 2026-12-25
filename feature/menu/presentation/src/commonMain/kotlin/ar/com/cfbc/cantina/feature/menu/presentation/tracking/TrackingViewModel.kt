@@ -39,10 +39,10 @@ class TrackingViewModel(
         flow {
             while (!latest.isFinished()) {
                 val result = orders.get(orderId)
-                if (result is Result.Success) activeOrder.report(result.data.status)
+                if (result is Result.Success) activeOrder.report(orderId, result.data.status)
                 latest = latest.after(result)
                 emit(latest)
-                if (latest.isFinished()) activeOrder.clear() else delay(TrackingViewModelSpec.POLL_MILLIS)
+                if (latest.isFinished()) activeOrder.clear(orderId) else delay(TrackingViewModelSpec.POLL_MILLIS)
             }
             emit(latest)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), TrackingState())

@@ -3,7 +3,9 @@ package ar.com.cfbc.cantina.feature.menu.presentation.tracking
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
+import ar.com.cfbc.cantina.feature.menu.presentation.Accounts
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeOrderRemoteDataSource
+import ar.com.cfbc.cantina.feature.menu.presentation.FakeSessionStorage
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
@@ -26,8 +28,8 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrackingViewModelTest {
     private val server = FakeOrderRemoteDataSource()
-    private val store = InMemoryActiveOrderStore().apply { orderId = 7 }
-    private val activeOrder = ActiveOrder(store)
+    private val store = InMemoryActiveOrderStore().apply { orders[Accounts.CUSTOMER_EMAIL] = 7 }
+    private val activeOrder = ActiveOrder(store, FakeSessionStorage())
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
@@ -82,7 +84,7 @@ class TrackingViewModelTest {
             advanceTimeBy(30_000)
 
             assertThat(server.getCalls).isEqualTo(calls)
-            assertThat(store.orderId).isNull()
+            assertThat(store.orders[Accounts.CUSTOMER_EMAIL]).isNull()
         }
 
     @Test
@@ -97,7 +99,7 @@ class TrackingViewModelTest {
             val order = viewModel.state.value.order
             assertThat(order?.isRejected).isEqualTo(true)
             assertThat(order?.rejectReason).isEqualTo("Cerramos")
-            assertThat(store.orderId).isNull()
+            assertThat(store.orders[Accounts.CUSTOMER_EMAIL]).isNull()
         }
 
     @Test
