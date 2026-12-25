@@ -41,3 +41,15 @@ Fuentes: [preguntas frecuentes](https://www.bancoprovincia.com.ar/cuentadni/cont
 | Cantina | Misma app, con otro rol |
 | Identidad | El club autorizó el uso del nombre y el escudo |
 | Menú | De ejemplo hasta tener el real |
+| Diseño | [La mesa de la sede](../design/propuesta-gpt/), tal cual, más los [estados que faltaban](../design/app/FALTANTES.md) |
+| Teléfono | Obligatorio al confirmar, para que la cantina pueda llamar |
+| Rol cantina | Lista de correos definida en el servidor |
+| Rechazos | La cantina rechaza con motivo; lo pagado se devuelve por Mercado Pago |
+| Servidor | Propio, en Kotlin con Ktor. En la nube a partir de la etapa 2 |
+| Publicación | Google Play primero; iOS se compila en cada cambio |
+
+## Etapas
+
+1. **Pedido en efectivo completo**, con app y servidor corriendo en la PC.
+2. **Mercado Pago**, devoluciones, avisos y servidor en la nube.
+3. **Google Play**, con el menú real.
