@@ -20,8 +20,10 @@ private val CantinaColorScheme =
         onBackground = Ink,
         surface = Dish,
         onSurface = Ink,
+        surfaceVariant = Control,
         onSurfaceVariant = Muted,
-        outline = Line,
+        surfaceContainerHighest = Disabled,
+        outline = OutlineBorder,
         outlineVariant = Line,
     )
 
@@ -30,6 +32,7 @@ private val CantinaColorScheme =
 fun CantinaTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = CantinaColorScheme,
+        typography = cantinaTypography(),
         content = content,
     )
 }

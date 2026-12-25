@@ -1,8 +1,10 @@
 import ar.com.cfbc.cantina.convention.library
 import ar.com.cfbc.cantina.convention.libs
 import ar.com.cfbc.cantina.convention.pluginId
+import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.plugins.ExtensionAware
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
@@ -14,6 +16,10 @@ class CmpLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply(libs.pluginId("composeCompiler"))
 
         extensions.configure<KotlinMultiplatformExtension> {
+            // Sin esto el APK no incluye los recursos de Compose (fuentes, vectores, textos) de la biblioteca.
+            (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget> {
+                androidResources.enable = true
+            }
             sourceSets.commonMain.dependencies {
                 implementation(libs.library("compose-runtime"))
                 implementation(libs.library("compose-foundation"))

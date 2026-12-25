@@ -1,0 +1,218 @@
+package ar.com.cfbc.cantina.core.designsystem
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_button_primary
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_button_secondary
+import org.jetbrains.compose.resources.stringResource
+
+private val ActionShape = RoundedCornerShape(14.dp)
+private val ActionPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+
+/** Acción principal: tinta con letra blanca. Un solo botón así por pantalla. */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    trailingGlyph: Glyph? = null,
+) {
+    val container = if (enabled) Ink else Disabled
+    val content = if (enabled) Color.White else OnDisabled
+    ActionButton(
+        text = text,
+        onClick = onClick,
+        container = container,
+        content = content,
+        modifier = modifier,
+        enabled = enabled,
+        trailingGlyph = trailingGlyph,
+        glyphTint = if (enabled) OnPrimaryIcon else content,
+    )
+}
+
+/** Acción secundaria con borde. */
+@Composable
+fun OutlineButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    ActionButton(
+        text = text,
+        onClick = onClick,
+        container = Color.White,
+        content = if (enabled) Ink else OnDisabled,
+        modifier = modifier,
+        enabled = enabled,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    )
+}
+
+/** Acción de sumar: celeste pálido. */
+@Composable
+fun SoftButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingGlyph: Glyph? = null,
+) {
+    ActionButton(
+        text = text,
+        onClick = onClick,
+        container = if (enabled) Pale else Disabled,
+        content = if (enabled) Ink else OnDisabled,
+        modifier = modifier,
+        enabled = enabled,
+        leadingGlyph = leadingGlyph,
+    )
+}
+
+/** Acción de texto, en verde azulado. */
+@Composable
+fun LinkButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingGlyph: Glyph? = null,
+    trailingGlyph: Glyph? = null,
+) {
+    ActionButton(
+        text = text,
+        onClick = onClick,
+        container = Color.Transparent,
+        content = if (enabled) Teal else OnDisabled,
+        modifier = modifier,
+        enabled = enabled,
+        leadingGlyph = leadingGlyph,
+        trailingGlyph = trailingGlyph,
+        shape = RectangleShape,
+        minHeight = 48,
+        contentPadding = PaddingValues(horizontal = 4.dp),
+    )
+}
+
+@Composable
+private fun ActionButton(
+    text: String,
+    onClick: () -> Unit,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingGlyph: Glyph? = null,
+    trailingGlyph: Glyph? = null,
+    glyphTint: Color = content,
+    border: BorderStroke? = null,
+    shape: Shape = ActionShape,
+    minHeight: Int = 56,
+    contentPadding: PaddingValues = ActionPadding,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = minHeight.dp),
+        enabled = enabled,
+        shape = shape,
+        color = container,
+        contentColor = content,
+        border = border,
+        interactionSource = interactionSource,
+    ) {
+        Row(
+            modifier = Modifier.padding(contentPadding),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = glyphTint)
+            Text(text = text, style = MaterialTheme.typography.labelLarge)
+            if (trailingGlyph != null) GlyphIcon(trailingGlyph, contentDescription = null, tint = glyphTint)
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PrimaryButtonPreview() {
+    CantinaTheme {
+        PrimaryButton(
+            text = stringResource(Res.string.sample_button_primary),
+            onClick = {},
+            modifier = Modifier.fillMaxWidth(),
+            trailingGlyph = Glyph.Arrow,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun PrimaryButtonDisabledPreview() {
+    CantinaTheme {
+        PrimaryButton(
+            text = stringResource(Res.string.sample_button_primary),
+            onClick = {},
+            modifier = Modifier.fillMaxWidth(),
+            enabled = false,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun OutlineButtonPreview() {
+    CantinaTheme {
+        OutlineButton(
+            text = stringResource(Res.string.sample_button_secondary),
+            onClick = {},
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun SoftButtonPreview() {
+    CantinaTheme {
+        SoftButton(
+            text = stringResource(Res.string.sample_button_secondary),
+            onClick = {},
+            modifier = Modifier.fillMaxWidth(),
+            leadingGlyph = Glyph.Plus,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun LinkButtonPreview() {
+    CantinaTheme {
+        Column {
+            LinkButton(text = stringResource(Res.string.sample_button_secondary), onClick = {})
+        }
+    }
+}
