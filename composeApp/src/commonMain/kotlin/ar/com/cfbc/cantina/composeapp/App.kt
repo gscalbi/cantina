@@ -22,6 +22,8 @@ import ar.com.cfbc.cantina.feature.auth.presentation.authGraph
 import ar.com.cfbc.cantina.feature.menu.presentation.ConfirmRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.MenuRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
+import ar.com.cfbc.cantina.feature.menuedit.presentation.MenuEditRoute
+import ar.com.cfbc.cantina.feature.menuedit.presentation.menuEditGraph
 
 private object AppSpec {
     const val SCREEN_MILLIS = 350
@@ -63,6 +65,11 @@ fun App() {
                             ) { popUpTo<SignInRoute> { inclusive = true } }
                         },
                         onSignedOut = { navController.popBackStack<MenuRoute>(inclusive = false) },
+                        onEditMenuClick = { navController.navigate(MenuEditRoute) },
+                    )
+                    menuEditGraph(
+                        navController = navController,
+                        onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
                     )
                 }
             }

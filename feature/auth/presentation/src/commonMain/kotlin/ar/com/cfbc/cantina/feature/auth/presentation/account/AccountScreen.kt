@@ -24,11 +24,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
+import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.auth.presentation.AuthHeader
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_back
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_dev
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_edit_menu
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_google
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_sign_out
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_title
@@ -41,6 +43,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun AccountRoot(
     onBackClick: () -> Unit,
     onSignedOut: () -> Unit,
+    onEditMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AccountViewModel = koinViewModel(),
 ) {
@@ -50,7 +53,13 @@ internal fun AccountRoot(
             AccountEvent.SignedOut -> onSignedOut()
         }
     }
-    AccountScreen(state = state, onAction = viewModel::onAction, onBackClick = onBackClick, modifier = modifier)
+    AccountScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+        onEditMenuClick = onEditMenuClick,
+        modifier = modifier,
+    )
 }
 
 /** Con quién se ingresó y salir. Salir vuelve a la carta cuando la sesión ya se borró. */
@@ -59,6 +68,7 @@ internal fun AccountScreen(
     state: AccountState,
     onAction: (AccountAction) -> Unit,
     onBackClick: () -> Unit,
+    onEditMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -86,6 +96,13 @@ internal fun AccountScreen(
                     isDevelopment = state.isDevelopment,
                     modifier = Modifier.padding(top = 12.dp, bottom = 28.dp),
                 )
+                if (state.isStaff) {
+                    PrimaryButton(
+                        text = stringResource(Res.string.account_edit_menu),
+                        onClick = onEditMenuClick,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    )
+                }
                 OutlineButton(
                     text = stringResource(Res.string.account_sign_out),
                     onClick = { onAction(AccountAction.OnSignOutClick) },
@@ -125,7 +142,7 @@ private fun Identity(
 @Composable
 private fun AccountPreview(state: AccountState) {
     CantinaTheme {
-        AccountScreen(state = state, onAction = {}, onBackClick = {})
+        AccountScreen(state = state, onAction = {}, onBackClick = {}, onEditMenuClick = {})
     }
 }
 
@@ -137,3 +154,8 @@ private fun AccountGooglePreview() = AccountPreview(AccountState(email = "vecino
 @Composable
 private fun AccountDevelopmentPreview() =
     AccountPreview(AccountState(email = "cliente@cantina.invalid", isDevelopment = true))
+
+@Preview
+@Composable
+private fun AccountStaffPreview() =
+    AccountPreview(AccountState(email = "cantina@cantina.invalid", isDevelopment = true, isStaff = true))

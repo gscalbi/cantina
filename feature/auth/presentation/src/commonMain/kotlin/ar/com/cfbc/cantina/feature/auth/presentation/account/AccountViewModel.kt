@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.auth.presentation.account
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
+import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
 import kotlinx.coroutines.NonCancellable
@@ -59,4 +60,8 @@ class AccountViewModel(
 }
 
 private fun AuthSession?.toAccountState() =
-    AccountState(email = this?.email.orEmpty(), isDevelopment = this?.provider == SignInProvider.DEVELOPMENT)
+    AccountState(
+        email = this?.email.orEmpty(),
+        isDevelopment = this?.provider == SignInProvider.DEVELOPMENT,
+        isStaff = this?.role == Role.STAFF,
+    )

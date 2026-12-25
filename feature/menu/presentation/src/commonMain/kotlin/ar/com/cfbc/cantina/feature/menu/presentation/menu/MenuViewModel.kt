@@ -74,6 +74,17 @@ class MenuViewModel(
             MenuAction.OnRetryClick -> {
                 loadMenu()
             }
+
+            // Sin carta todavía, la carga inicial o el reintento ya están a cargo.
+            MenuAction.OnResume -> {
+                if (_state.value.categories.isNotEmpty()) refreshMenu()
+            }
+        }
+    }
+
+    private fun refreshMenu() {
+        viewModelScope.launch {
+            menuRemoteDataSource.getMenu().onSuccess { menu -> _state.update { it.showing(menu) } }
         }
     }
 

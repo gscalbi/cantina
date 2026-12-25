@@ -12,6 +12,7 @@ fun NavGraphBuilder.authGraph(
     navController: NavController,
     onSignedIn: () -> Unit,
     onSignedOut: () -> Unit,
+    onEditMenuClick: () -> Unit,
 ) {
     composable<SignInRoute> { entry ->
         val route = entry.toRoute<SignInRoute>()
@@ -26,6 +27,7 @@ fun NavGraphBuilder.authGraph(
         AccountRoot(
             onBackClick = { navController.popBackStack() },
             onSignedOut = onSignedOut,
+            onEditMenuClick = onEditMenuClick,
         )
     }
 }
