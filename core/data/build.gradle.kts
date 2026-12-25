@@ -14,7 +14,6 @@ kotlin {
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.kotlinx.serialization.json)
-            implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
         }
         androidMain.dependencies {
