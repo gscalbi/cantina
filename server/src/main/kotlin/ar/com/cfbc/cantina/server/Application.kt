@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.server
 
+import ar.com.cfbc.cantina.server.database.loadSampleMenu
 import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.database.startEmbeddedPostgres
 import ar.com.cfbc.cantina.server.menu.PostgresMenuDataSource
@@ -25,6 +26,7 @@ fun main() {
     Runtime.getRuntime().addShutdownHook(Thread { postgres.close() })
     val dataSource = postgres.postgresDatabase
     dataSource.migrate()
+    dataSource.loadSampleMenu()
     embeddedServer(Netty, port = port, host = "0.0.0.0") { module(dataSource) }.start(wait = true)
 }
 

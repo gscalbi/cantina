@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.server.menu
 
 import ar.com.cfbc.cantina.server.TestDatabase
+import ar.com.cfbc.cantina.server.database.loadSampleMenu
 import ar.com.cfbc.cantina.server.execute
 import ar.com.cfbc.cantina.server.module
 import assertk.assertThat
@@ -86,19 +87,32 @@ class MenuRoutesTest {
         }
 
     @Test
-    fun menuReflectsPriceStockAndClosingChanges() =
+    fun menuReflectsPriceStockAndClosingChangesWhileRunning() =
         withMenu { getMenu ->
+            val before = getMenu()
+            val productsBefore = before.categories.flatMap { it.products }.associateBy { it.id }
+            assertThat(before.isOpen).isTrue()
+            assertThat(productsBefore.getValue("mila").priceCents).isEqualTo(980_000)
+            assertThat(productsBefore.getValue("cola").inStock).isTrue()
+
             dataSource.execute("UPDATE product SET price_cents = 1000000 WHERE id = 'mila'")
             dataSource.execute("UPDATE product SET in_stock = false WHERE id = 'cola'")
             dataSource.execute("UPDATE shop SET is_open = false")
 
-            val menu = getMenu()
-            val products = menu.categories.flatMap { it.products }.associateBy { it.id }
-
-            assertThat(menu.isOpen).isFalse()
+            val after = getMenu()
+            val products = after.categories.flatMap { it.products }.associateBy { it.id }
+            assertThat(after.isOpen).isFalse()
             assertThat(products.getValue("mila").priceCents).isEqualTo(1_000_000)
             assertThat(products.getValue("cola").inStock).isFalse()
             assertThat(products.getValue("agua").inStock).isTrue()
+        }
+
+    @Test
+    fun loadingTheSampleMenuTwiceDoesNotDuplicateIt() =
+        withMenu { getMenu ->
+            dataSource.loadSampleMenu()
+
+            assertThat(getMenu().categories.flatMap { it.products }.size).isEqualTo(10)
         }
 }
 

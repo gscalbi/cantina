@@ -5,14 +5,33 @@ import org.flywaydb.core.Flyway
 import java.nio.file.Path
 import javax.sql.DataSource
 
-/** Esquema y carta de ejemplo. `db/sample` se va cuando haya datos reales. */
+/** Solo el esquema: los datos de ejemplo no entran en el historial de migraciones. */
 fun DataSource.migrate() {
     Flyway
         .configure()
         .dataSource(this)
-        .locations("classpath:db/migration", "classpath:db/sample")
+        .locations("classpath:db/migration")
         .load()
         .migrate()
+}
+
+/** Carga la carta de ejemplo una sola vez: si ya hay categorías, no toca nada. Se va cuando haya datos reales. */
+fun DataSource.loadSampleMenu() {
+    val sql = checkNotNull(object {}.javaClass.getResource("/db/sample/sample_menu.sql")).readText()
+    connection.use { connection ->
+        connection.autoCommit = false
+        // El bloqueo evita que dos arranques simultáneos carguen la carta dos veces.
+        connection.createStatement().use { it.execute("LOCK TABLE category IN EXCLUSIVE MODE") }
+        val isEmpty =
+            connection.createStatement().use { statement ->
+                statement
+                    .executeQuery(
+                        "SELECT NOT EXISTS (SELECT 1 FROM category)",
+                    ).use { it.next() && it.getBoolean(1) }
+            }
+        if (isEmpty) connection.createStatement().use { it.execute(sql) }
+        connection.commit()
+    }
 }
 
 /** Postgres embebido para desarrollo y pruebas: la PC no tiene Docker. Sin `dataDir` vive en un directorio temporal. */

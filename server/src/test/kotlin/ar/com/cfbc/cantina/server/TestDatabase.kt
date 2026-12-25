@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.server
 
+import ar.com.cfbc.cantina.server.database.loadSampleMenu
 import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.database.startEmbeddedPostgres
 import java.util.concurrent.atomic.AtomicInteger
@@ -15,7 +16,10 @@ object TestDatabase {
     fun create(): DataSource {
         val name = "test_${counter.incrementAndGet()}"
         postgres.postgresDatabase.connection.use { it.createStatement().execute("CREATE DATABASE $name") }
-        return postgres.getDatabase("postgres", name).also { it.migrate() }
+        return postgres.getDatabase("postgres", name).also {
+            it.migrate()
+            it.loadSampleMenu()
+        }
     }
 }
 
