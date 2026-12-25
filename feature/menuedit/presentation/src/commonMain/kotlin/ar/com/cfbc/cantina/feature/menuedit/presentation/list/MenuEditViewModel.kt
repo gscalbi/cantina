@@ -30,7 +30,7 @@ class MenuEditViewModel(
     private var menu: EditableMenu? = null
     private val changingProducts = mutableSetOf<String>()
 
-    /** Cuenta los cambios ya aplicados: una carga que empezó antes trae datos viejos y se descarta. */
+    /** Cuenta los cambios ya aplicados: una carga que empezÃ³ antes trae datos viejos y se descarta. */
     private var appliedChanges = 0
 
     fun onAction(action: MenuEditAction) {
@@ -44,13 +44,12 @@ class MenuEditViewModel(
 
     private fun loadMenu() {
         viewModelScope.launch {
-            val seenChanges = appliedChanges
             // Con la carta a la vista se actualiza sin taparla.
             if (menu == null) _state.update { it.copy(isLoading = true, error = null, isOffline = false) }
             dataSource
                 .getMenu()
                 .onSuccess { loaded ->
-                    if (seenChanges == appliedChanges) menu = loaded
+                    menu = menu?.mergeNewest(loaded) ?: loaded
                     show()
                 }.onFailure { error ->
                     _state.update {
@@ -73,8 +72,16 @@ class MenuEditViewModel(
                 .setOpen(isOpen, current.version)
                 .onSuccess { shop ->
                     // Sobre la carta de ahora: mientras esperaba, un producto pudo cambiar.
-                    menu = menu?.copy(isOpen = shop.isOpen, version = shop.version)
-                    appliedChanges++
+                    menu =
+                        menu?.let {
+                            if (shop.version >=
+                                it.version
+                            ) {
+                                it.copy(isOpen = shop.isOpen, version = shop.version)
+                            } else {
+                                it
+                            }
+                        }
                     _state.update { it.copy(isShopChanging = false) }
                     show()
                 }.onFailure { error ->
@@ -97,14 +104,13 @@ class MenuEditViewModel(
                 .editProduct(productId, product.version, ProductEdit(inStock = inStock))
                 .onSuccess { saved ->
                     menu = menu?.replacing(saved)
-                    appliedChanges++
                 }.onFailure { error -> failed(error) }
             changingProducts.remove(productId)
             show()
         }
     }
 
-    /** Un conflicto es que otro cambió la carta antes: se trae la vigente y se avisa. */
+    /** Un conflicto es que otro cambiÃ³ la carta antes: se trae la vigente y se avisa. */
     private fun failed(error: DataError.Network) {
         if (error == DataError.Network.CONFLICT) {
             _state.update { it.copy(changeError = UiText.Resource(Res.string.menuedit_conflict)) }
@@ -136,6 +142,34 @@ private fun EditableMenu.replacing(saved: EditableProduct) =
     copy(
         categories =
             categories.map { category ->
-                category.copy(products = category.products.map { if (it.id == saved.id) saved else it })
+                category.copy(
+                    products =
+                        category.products.map {
+                            if (it.id == saved.id &&
+                                saved.version >= it.version
+                            ) {
+                                saved
+                            } else {
+                                it
+                            }
+                        },
+                )
             },
     )
+
+private fun EditableMenu.mergeNewest(loaded: EditableMenu): EditableMenu {
+    val currentProducts = categories.flatMap { it.products }.associateBy { it.id }
+    return loaded.copy(
+        isOpen = if (version > loaded.version) isOpen else loaded.isOpen,
+        version = maxOf(version, loaded.version),
+        categories =
+            loaded.categories.map { category ->
+                category.copy(
+                    products =
+                        category.products.map { product ->
+                            currentProducts[product.id]?.takeIf { it.version > product.version } ?: product
+                        },
+                )
+            },
+    )
+}

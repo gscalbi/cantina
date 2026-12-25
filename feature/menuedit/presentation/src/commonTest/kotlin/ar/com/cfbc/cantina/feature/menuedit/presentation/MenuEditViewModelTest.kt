@@ -231,4 +231,63 @@ class MenuEditViewModelTest {
                 .inStock,
         ).isFalse()
     }
+
+    @Test
+    fun conflictWithFractionalServerPricePreservesEditedPrice() =
+        runTest {
+            val viewModel = editor()
+            viewModel.onAction(ProductEditAction.OnPriceChange("2000"))
+            val product =
+                dataSource.menu.categories
+                    .single()
+                    .products
+                    .single()
+            dataSource.menu =
+                dataSource.menu.copy(
+                    categories =
+                        dataSource.menu.categories.map { category ->
+                            category.copy(products = listOf(product.copy(price = Money(200_050), version = 2)))
+                        },
+                )
+            viewModel.onAction(ProductEditAction.OnSaveClick)
+            assertThat(viewModel.state.value.priceError).isNotNull()
+            val events = collectEvents(viewModel)
+            viewModel.onAction(ProductEditAction.OnSaveClick)
+            assertThat(events).containsExactly(ProductEditEvent.Saved)
+            assertThat(
+                dataSource.edits
+                    .last()
+                    .third.price,
+            ).isEqualTo(Money(200_000))
+        }
+
+    @Test
+    fun reloadKeepsNewerServerProductWhenShopWriteFinishes() {
+        val viewModel = list()
+        val product =
+            dataSource.menu.categories
+                .single()
+                .products
+                .single()
+        dataSource.menu =
+            dataSource.menu.copy(
+                categories =
+                    dataSource.menu.categories.map { category ->
+                        category.copy(products = listOf(product.copy(name = "Agua nueva", version = 2)))
+                    },
+            )
+        val gate = CompletableDeferred<Unit>()
+        dataSource.menuGate = gate
+        viewModel.onAction(MenuEditAction.OnResume)
+        viewModel.onAction(MenuEditAction.OnShopOpenChange(false))
+        gate.complete(Unit)
+        assertThat(viewModel.state.value.isOpen).isFalse()
+        assertThat(
+            viewModel.state.value.categories
+                .single()
+                .products
+                .single()
+                .name,
+        ).isEqualTo("Agua nueva")
+    }
 }

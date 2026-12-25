@@ -50,6 +50,7 @@ class ProductEditViewModel(
     /** El producto como se abrió: sirve para mandar solo lo que cambió y con la versión que se vio. */
     private var original: EditableProduct? = null
     private var originalPriceText = ""
+    private var priceEdited = false
 
     init {
         load()
@@ -75,6 +76,7 @@ class ProductEditViewModel(
 
             is ProductEditAction.OnPriceChange -> {
                 val digits = action.price.filter { it.isDigit() }.take(ProductEditLimits.PRICE_DIGITS)
+                priceEdited = digits != originalPriceText
                 _state.update { it.copy(priceText = digits, priceError = null, saveError = null) }
             }
 
@@ -158,7 +160,7 @@ class ProductEditViewModel(
             name = name.takeIf { it != product.name },
             description = description.takeIf { it != product.description },
             price =
-                pesos?.takeIf { current.priceText != originalPriceText }?.let {
+                pesos?.takeIf { priceEdited }?.let {
                     Money(it * ProductEditLimits.CENTS_PER_PESO)
                 },
         ).takeIf { valid }
@@ -201,9 +203,14 @@ class ProductEditViewModel(
         dataSource.getMenu().onSuccess { menu ->
             val server = menu.categories.flatMap { it.products }.firstOrNull { it.id == productId } ?: return@onSuccess
             val old = original ?: return@onSuccess
-            val oldPriceText = originalPriceText
+            val editedPrice = priceEdited
+            val enteredPrice =
+                _state.value.priceText
+                    .toLongOrNull()
+                    ?.times(ProductEditLimits.CENTS_PER_PESO)
             original = server
             originalPriceText = (server.price.cents / ProductEditLimits.CENTS_PER_PESO).toString()
+            priceEdited = editedPrice && enteredPrice != server.price.cents
             _state.update {
                 val name = it.name.trim()
                 val description = it.description.trim()
@@ -211,7 +218,7 @@ class ProductEditViewModel(
                     heading = server.name,
                     name = if (name == old.name) server.name else it.name,
                     description = if (description == old.description) server.description else it.description,
-                    priceText = if (it.priceText == oldPriceText) originalPriceText else it.priceText,
+                    priceText = if (!editedPrice) originalPriceText else it.priceText,
                     nameError =
                         changedBehind(
                             name != old.name,
@@ -228,9 +235,9 @@ class ProductEditViewModel(
                         ),
                     priceError =
                         changedBehind(
-                            it.priceText != oldPriceText,
-                            originalPriceText != oldPriceText,
-                            it.priceText != originalPriceText,
+                            editedPrice,
+                            server.price.cents != old.price.cents,
+                            enteredPrice != server.price.cents,
                             server.price.format(),
                         ),
                 )

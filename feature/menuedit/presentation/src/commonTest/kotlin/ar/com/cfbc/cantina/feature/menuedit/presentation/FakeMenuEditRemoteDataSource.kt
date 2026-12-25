@@ -30,9 +30,14 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
 
     /** Si está, `setOpen` espera a que se complete: la respuesta llega después de otros cambios. */
     var shopGate: CompletableDeferred<Unit>? = null
+    var menuGate: CompletableDeferred<Unit>? = null
     val edits = mutableListOf<Triple<String, Long, ProductEdit>>()
 
-    override suspend fun getMenu(): Result<EditableMenu, DataError.Network> = Result.Success(menu)
+    override suspend fun getMenu(): Result<EditableMenu, DataError.Network> {
+        val snapshot = menu
+        menuGate?.await()
+        return Result.Success(snapshot)
+    }
 
     override suspend fun setOpen(
         isOpen: Boolean,
