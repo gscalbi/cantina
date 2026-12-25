@@ -125,6 +125,23 @@ class KtorOrderRemoteDataSourceTest {
         }
 
     @Test
+    fun aRefusalWithoutAUsableBodyIsANetworkErrorInsteadOfACrash() =
+        runTest {
+            val bodies =
+                listOf(
+                    HttpStatusCode.BadRequest to "",
+                    HttpStatusCode.Conflict to "{not json",
+                    HttpStatusCode.Conflict to """{"problem":"never_heard_of_it"}""",
+                )
+            for ((status, body) in bodies) {
+                val result = dataSource(status, body).create(submission)
+
+                assertThat(result is Result.Failure).isEqualTo(true)
+                assertThat(((result as Result.Failure).error) is SubmitOrderError.Network).isEqualTo(true)
+            }
+        }
+
+    @Test
     fun serverErrorIsANetworkErrorSoTheSameKeyCanBeRetried() =
         runTest {
             val result = dataSource(HttpStatusCode.InternalServerError, "").create(submission)

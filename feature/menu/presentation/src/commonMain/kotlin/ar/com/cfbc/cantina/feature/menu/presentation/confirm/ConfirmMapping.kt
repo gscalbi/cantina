@@ -26,13 +26,18 @@ private object PhoneSpec {
 
 internal fun ConfirmState.withDraft(draft: OrderDraftState): ConfirmState {
     val total = draft.subtotal + draft.fee
+    val tenderMoney = tender.toTender()
     return copy(
         lines = draft.lines.map { it.toOrderLineUi() },
         isPickup = draft.isPickup,
         formattedSubtotal = draft.subtotal.format(),
         formattedFee = draft.fee.format(),
         formattedTotal = total.format(),
-        tenderHint = tenderHint(tender.toTender(), total),
+        tenderHint = tenderHint(tenderMoney, total),
+        tenderError =
+            tenderHint(tenderMoney, total)
+                .takeIf { tenderError != null && tenderMoney != null && tenderMoney.cents < total.cents },
+        addressError = addressError.takeIf { !draft.isPickup },
     )
 }
 

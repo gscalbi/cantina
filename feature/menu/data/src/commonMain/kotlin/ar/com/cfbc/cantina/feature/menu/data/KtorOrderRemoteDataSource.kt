@@ -11,12 +11,14 @@ import ar.com.cfbc.cantina.feature.menu.domain.OrderSubmission
 import ar.com.cfbc.cantina.feature.menu.domain.PlacedOrder
 import ar.com.cfbc.cantina.feature.menu.domain.SubmitOrderError
 import io.ktor.client.HttpClient
+import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.JsonConvertException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 
@@ -91,6 +93,10 @@ class KtorOrderRemoteDataSource(
         } catch (_: SerializationException) {
             null
         } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: JsonConvertException) {
+            null
+        } catch (_: NoTransformationFoundException) {
             null
         }
 
