@@ -1,0 +1,69 @@
+package ar.com.cfbc.cantina.core.designsystem
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_button_primary
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_ticket_detail
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_ticket_title
+import org.jetbrains.compose.resources.stringResource
+
+private val TicketShape = RoundedCornerShape(16.dp)
+
+/** Comanda: la hoja blanca con borde fino y 16 dp de radio donde la cantina lee un pedido. */
+@Composable
+fun OrderTicket(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = TicketShape,
+        color = Color.White,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            content = content,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun OrderTicketPreview() {
+    CantinaTheme {
+        OrderTicket {
+            Column {
+                Text(
+                    text = stringResource(Res.string.sample_ticket_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Text(
+                    text = stringResource(Res.string.sample_ticket_detail),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            PrimaryButton(
+                text = stringResource(Res.string.sample_button_primary),
+                onClick = {},
+                modifier = Modifier.fillMaxWidth(),
+                trailingGlyph = Glyph.Arrow,
+            )
+        }
+    }
+}

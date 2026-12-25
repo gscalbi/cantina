@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Textos de ejemplo que solo usan los previews del sistema visual. -->
+    <string name="sample_button_primary">Continuar para confirmar</string>
+    <string name="sample_button_secondary">Sumar algo más</string>
+    <string name="sample_delivery">Delivery</string>
+    <string name="sample_pickup">Retiro en sede</string>
+    <string name="sample_decrease">Restar uno</string>
+    <string name="sample_increase">Sumar uno</string>
+    <string name="sample_add">Agregar</string>
+    <string name="sample_tab_dishes">Platos</string>
+    <string name="sample_tab_pizzas">Pizzas</string>
+    <string name="sample_tab_snacks">Para picar</string>
+    <string name="sample_tab_drinks">Bebidas</string>
+    <string name="sample_field_label">Teléfono</string>
+    <string name="sample_field_placeholder">000 000-0000</string>
+    <string name="sample_field_value">000 111-2222</string>
+    <string name="sample_field_error">Ingresá un teléfono con al menos 8 números.</string>
+    <string name="sample_open">Abierta</string>
+    <string name="sample_closed">Cerrada</string>
+    <string name="sample_ticket_title">23 · Inés</string>
+    <string name="sample_ticket_detail">Delivery · San Martín 124</string>
+</resources>

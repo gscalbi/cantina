@@ -1,0 +1,75 @@
+package ar.com.cfbc.cantina.core.designsystem
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_account
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_arrow
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_back
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_bag
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_bike
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_check
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_edit
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_minus
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_next
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_note
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_phone
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_plus
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_store
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_trash
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+/** Íconos de contorno del diseño (trazo de 1,9 sobre 24). */
+enum class Glyph(
+    internal val resource: DrawableResource,
+) {
+    Account(Res.drawable.ic_account),
+    Phone(Res.drawable.ic_phone),
+    Plus(Res.drawable.ic_plus),
+    Minus(Res.drawable.ic_minus),
+    Back(Res.drawable.ic_back),
+    Arrow(Res.drawable.ic_arrow),
+    Next(Res.drawable.ic_next),
+    Check(Res.drawable.ic_check),
+    Bag(Res.drawable.ic_bag),
+    Store(Res.drawable.ic_store),
+    Bike(Res.drawable.ic_bike),
+    Edit(Res.drawable.ic_edit),
+    Trash(Res.drawable.ic_trash),
+    Note(Res.drawable.ic_note),
+}
+
+/** Un [Glyph] de 22 dp. [contentDescription] es `null` si es decorativo (UI-6). */
+@Composable
+fun GlyphIcon(
+    glyph: Glyph,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) {
+    Icon(
+        painter = painterResource(glyph.resource),
+        contentDescription = contentDescription,
+        modifier = modifier.size(22.dp),
+        tint = tint,
+    )
+}
+
+@Preview
+@Composable
+private fun GlyphPreview() {
+    CantinaTheme {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Glyph.entries.forEach { GlyphIcon(glyph = it, contentDescription = null) }
+        }
+    }
+}
