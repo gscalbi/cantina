@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.server
 
+import ar.com.cfbc.cantina.server.auth.AuthConfig
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import io.ktor.client.request.get
@@ -12,7 +13,7 @@ class ApplicationTest {
     @Test
     fun healthAnswersOk() =
         testApplication {
-            application { module(TestDatabase.create()) }
+            application { module(TestDatabase.create(), AuthConfig()) }
 
             val response = client.get("/health")
 

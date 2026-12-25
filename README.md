@@ -21,6 +21,18 @@ El puerto se cambia con `CANTINA_PORT` (`CANTINA_PORT=9090 ./gradlew :server:run
 vive en `server/build/postgres`: borrarla vuelve a empezar desde cero. La URL del servidor y el ID de cliente web de Google están en `gradle.properties`. Son públicos; se pueden
 cambiar con `-P` o en `~/.gradle/gradle.properties`. iOS: abrir `iosApp/iosApp.xcodeproj` en Xcode.
 
+Ingreso en el servidor, con variables de entorno:
+
+| Variable | Qué hace |
+|---|---|
+| `CANTINA_STAFF_EMAILS` | Correos con rol cantina, separados por comas. Se comparan con el correo verificado por Google. |
+| `CANTINA_DEV_LOGIN=true` | Habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`, sin Google. |
+| `CANTINA_PRODUCTION=true` | Modo producción: exige `CANTINA_GOOGLE_CLIENT_ID` y no arranca con `CANTINA_DEV_LOGIN`. |
+| `CANTINA_GOOGLE_CLIENT_ID` | Audiencia de los ID tokens. `:server:run` usa `cantina.googleWebClientId` si no está. |
+
+La app pide un nonce (`POST /auth/nonce`), lo pasa a Google y manda el ID token a `POST /auth/google`. Recibe un acceso de
+15 minutos y una renovación de un solo uso para `POST /auth/refresh`: reutilizar una vieja cierra la sesión.
+
 - [Brief de diseño](design/BRIEF.md) y las tres propuestas en [`design/`](design)
 - [Cómo se programa en este proyecto](docs/convenciones.md)
 - [Guía para agentes y reviewers](AGENTS.md)
