@@ -1,14 +1,18 @@
 package ar.com.cfbc.cantina.core.data.di
 
 import ar.com.cfbc.cantina.core.data.networking.HttpClientFactory
+import ar.com.cfbc.cantina.core.data.session.PersistentSessionStorage
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
-/** MOD-5: el motor HTTP de cada plataforma. */
+/** MOD-5: el motor HTTP y el almacén cifrado de cada plataforma. */
 internal expect val platformCoreDataModule: Module
 
 val coreDataModule =
     module {
         includes(platformCoreDataModule)
-        single { HttpClientFactory.create(get()) }
+        single { PersistentSessionStorage(get()) } bind SessionStorage::class
+        single { HttpClientFactory.create(get(), get()) }
     }

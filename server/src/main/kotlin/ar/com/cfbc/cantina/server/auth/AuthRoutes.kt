@@ -22,6 +22,7 @@ fun Route.authRoutes(
             accessToken = accessToken,
             refreshToken = refreshToken,
             accessTokenExpiresInSeconds = AccessTokenLifetime.inWholeSeconds,
+            email = user.email,
             role = config.roleFor(user.email, user.emailIsAuthoritative).toRoleDto(),
         )
 

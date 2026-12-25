@@ -37,6 +37,9 @@ Ingreso en el servidor, con variables de entorno:
 | `CANTINA_PRODUCTION=true` | Modo producción: exige `CANTINA_GOOGLE_CLIENT_ID` y no arranca con `CANTINA_DEV_LOGIN`. |
 | `CANTINA_GOOGLE_CLIENT_ID` | Audiencia de los ID tokens. `:server:run` usa `cantina.googleWebClientId` si no está. |
 
+La app debug ofrece además ingresar con las dos cuentas de desarrollo; para que funcionen, el servidor tiene que correr con
+`CANTINA_DEV_LOGIN=true ./gradlew :server:run`. La sesión queda cifrada en el teléfono (Android Keystore, Keychain en iOS).
+
 La app pide un nonce (`POST /auth/nonce`), lo pasa a Google y manda el ID token a `POST /auth/google`. Recibe un acceso de
 15 minutos y una renovación de un solo uso para `POST /auth/refresh`: reutilizar una vieja cierra la sesión.
 

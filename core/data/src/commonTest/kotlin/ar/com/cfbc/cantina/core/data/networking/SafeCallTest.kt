@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.core.data.networking
 
+import ar.com.cfbc.cantina.core.data.session.InMemorySessionStorage
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Result
 import assertk.assertFailure
@@ -26,7 +27,7 @@ class SafeCallTest {
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
     private fun client(handler: MockRequestHandler) =
-        HttpClientFactory.create(MockEngine(handler), baseUrl = "http://localhost:8080")
+        HttpClientFactory.create(MockEngine(handler), InMemorySessionStorage(), baseUrl = "http://localhost:8080")
 
     @Test
     fun successBodyIsParsed() =

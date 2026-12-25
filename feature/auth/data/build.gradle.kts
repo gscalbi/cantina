@@ -1,0 +1,15 @@
+plugins {
+    alias(libs.plugins.cantina.kmp.library)
+    alias(libs.plugins.kotlinSerialization)
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.data)
+            api(projects.feature.auth.domain)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.koin.core)
+        }
+    }
+}

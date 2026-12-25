@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.di
 
+import ar.com.cfbc.cantina.feature.menu.presentation.confirm.ConfirmViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.menu.MenuViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderViewModel
@@ -16,4 +17,5 @@ val menuPresentationModule =
         viewModelOf(::MenuViewModel)
         viewModel { (productId: String) -> ProductViewModel(productId, get(), get(), get()) }
         viewModelOf(::OrderViewModel)
+        viewModelOf(::ConfirmViewModel)
     }

@@ -18,3 +18,7 @@ data class ProductRoute(
 data class OrderRoute(
     val addedLineIndex: Int? = null,
 )
+
+/** Confirmar el pedido. Se llega con una sesión iniciada. */
+@Serializable
+data object ConfirmRoute

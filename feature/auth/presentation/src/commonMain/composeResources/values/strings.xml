@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Ingresar</string>
+    <string name="signin_back">Volver a Mi pedido</string>
+    <string name="signin_heading">Ya falta poco</string>
+    <string name="signin_text">Ingresá para confirmar. Guardamos tu pedido tal como lo armaste.</string>
+    <string name="signin_error">No pudimos completar el ingreso. Volvé a intentar con Google.</string>
+    <string name="signin_google">Ingresar con Google</string>
+    <string name="signin_google_unavailable">En iPhone todavía no se puede ingresar con Google.</string>
+    <plurals name="signin_order">
+        <item quantity="one">%1$d producto · %2$s en total</item>
+        <item quantity="other">%1$d productos · %2$s en total</item>
+    </plurals>
+    <string name="signin_dev_title">Solo en la versión de prueba</string>
+    <string name="signin_dev_customer">Ingresar como cliente de prueba</string>
+    <string name="signin_dev_staff">Ingresar como cantina de prueba</string>
+    <string name="account_title">Mi cuenta</string>
+    <string name="account_back">Volver a La carta</string>
+    <string name="account_google">Ingresaste con Google</string>
+    <string name="account_dev">Ingresaste con una cuenta de prueba</string>
+    <string name="account_sign_out">Cerrar sesión</string>
+</resources>

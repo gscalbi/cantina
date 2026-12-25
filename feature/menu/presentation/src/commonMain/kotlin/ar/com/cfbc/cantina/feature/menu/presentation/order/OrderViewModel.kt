@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.presentation.format
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderRoute
@@ -22,6 +23,7 @@ private object OrderViewModelSpec {
 
 class OrderViewModel(
     private val orderDraft: OrderDraft,
+    private val sessionStorage: SessionStorage,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val addedLineIndex = savedStateHandle.toRoute<OrderRoute>().addedLineIndex
@@ -29,12 +31,13 @@ class OrderViewModel(
     private val isSaveFailed = MutableStateFlow(false)
 
     val state: StateFlow<OrderState> =
-        combine(orderDraft.state, isSaveFailed) { draft, failed -> draft.toOrderState(failed) }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(OrderViewModelSpec.STOP_TIMEOUT_MILLIS),
-                orderDraft.state.value.toOrderState(isSaveFailed.value),
-            )
+        combine(orderDraft.state, isSaveFailed, sessionStorage.session) { draft, failed, session ->
+            draft.toOrderState(failed, isSignedIn = session != null)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(OrderViewModelSpec.STOP_TIMEOUT_MILLIS),
+            orderDraft.state.value.toOrderState(isSaveFailed.value, sessionStorage.session.value != null),
+        )
 
     fun onAction(action: OrderAction) {
         val lines = orderDraft.state.value.lines
@@ -67,19 +70,23 @@ class OrderViewModel(
         if (saved != null) isSaveFailed.value = !saved
     }
 
-    private fun OrderDraftState.toOrderState(isSaveFailed: Boolean) =
-        OrderState(
-            lines = lines.map { it.toOrderLineUi() },
-            addedLineIndex = addedLineIndex,
-            isPickup = isPickup,
-            isSaveFailed = isSaveFailed,
-            formattedSubtotal = subtotal.format(),
-            formattedFee = fee.format(),
-            formattedTotal = (subtotal + fee).format(),
-        )
+    private fun OrderDraftState.toOrderState(
+        isSaveFailed: Boolean,
+        isSignedIn: Boolean,
+    ) = OrderState(
+        lines = lines.map { it.toOrderLineUi() },
+        addedLineIndex = addedLineIndex,
+        isPickup = isPickup,
+        isSaveFailed = isSaveFailed,
+        formattedSubtotal = subtotal.format(),
+        formattedFee = fee.format(),
+        formattedTotal = (subtotal + fee).format(),
+        itemCount = itemCount,
+        isSignedIn = isSignedIn,
+    )
 }
 
-private fun OrderLine.toOrderLineUi(): OrderLineUi {
+internal fun OrderLine.toOrderLineUi(): OrderLineUi {
     val chosen =
         product.optionGroups.mapNotNull { group ->
             group.options.firstOrNull {

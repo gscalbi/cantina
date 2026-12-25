@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.core.data.networking
 
 import ar.com.cfbc.cantina.core.data.BuildKonfig
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -17,6 +18,7 @@ object HttpClientFactory {
 
     fun create(
         engine: HttpClientEngine,
+        sessionStorage: SessionStorage,
         baseUrl: String = BuildKonfig.API_BASE_URL,
     ): HttpClient =
         HttpClient(engine) {
@@ -33,5 +35,5 @@ object HttpClientFactory {
                 url(baseUrl)
                 contentType(ContentType.Application.Json)
             }
-        }
+        }.apply { installSession(sessionStorage) }
 }

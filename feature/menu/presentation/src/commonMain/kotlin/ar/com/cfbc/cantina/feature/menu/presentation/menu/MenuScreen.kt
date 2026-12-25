@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
@@ -56,6 +58,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_account
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_add_to_order
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed_note
@@ -89,6 +92,7 @@ private val SkeletonWidths = listOf(0.85f, 1f, 0.38f)
 fun MenuRoot(
     onProductClick: (productId: String) -> Unit,
     onOrderClick: () -> Unit,
+    onAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
     viewModel: MenuViewModel = koinViewModel(),
@@ -99,6 +103,7 @@ fun MenuRoot(
         onAction = viewModel::onAction,
         onProductClick = onProductClick,
         onOrderClick = onOrderClick,
+        onAccountClick = onAccountClick,
         modifier = modifier,
         sharedDish = sharedDish,
     )
@@ -110,11 +115,16 @@ fun MenuScreen(
     onAction: (MenuAction) -> Unit,
     onProductClick: (productId: String) -> Unit,
     onOrderClick: () -> Unit,
+    onAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        MenuHeader(isOpen = state.isOpen, showStatus = !state.isLoading && state.error == null)
+        MenuHeader(
+            isOpen = state.isOpen,
+            showStatus = !state.isLoading && state.error == null,
+            onAccountClick = onAccountClick.takeIf { state.isSignedIn },
+        )
         val menuUnavailable = state.categories.isEmpty() && (state.isLoading || state.error != null)
         if (state.error != null && state.categories.isEmpty()) {
             LoadFailed(
@@ -182,10 +192,12 @@ private fun ColumnScope.MenuCategories(
     }
 }
 
+/** [onAccountClick] es `null` sin ingresar: Mi cuenta aparece recién después de ingresar. */
 @Composable
 private fun MenuHeader(
     isOpen: Boolean,
     showStatus: Boolean,
+    onAccountClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -209,6 +221,11 @@ private fun MenuHeader(
             )
         }
         if (showStatus) ShopStatus(isOpen)
+        if (onAccountClick != null) {
+            IconButton(onClick = onAccountClick, modifier = Modifier.offset(x = 12.dp)) {
+                GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
+            }
+        }
     }
 }
 
@@ -420,7 +437,7 @@ private val PreviewCategories =
 @Composable
 private fun MenuPreview(state: MenuState) {
     CantinaTheme {
-        MenuScreen(state = state, onAction = {}, onProductClick = {}, onOrderClick = {})
+        MenuScreen(state = state, onAction = {}, onProductClick = {}, onOrderClick = {}, onAccountClick = {})
     }
 }
 

@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
@@ -28,6 +31,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_button_s
 import org.jetbrains.compose.resources.stringResource
 
 private object ButtonsSpec {
+    const val DISABLED_ICON_ALPHA = 0.38f
     const val VALUE_ENTER_ALPHA = 0.35f
     const val VALUE_ENTER_MILLIS = 180
 }
@@ -61,13 +65,14 @@ fun PrimaryButton(
     )
 }
 
-/** Acción secundaria con borde. */
+/** Acción secundaria con borde. [leadingIcon] va con sus colores, como el logo de quien da el ingreso. */
 @Composable
 fun OutlineButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingIcon: Painter? = null,
 ) {
     ActionButton(
         text = text,
@@ -77,6 +82,7 @@ fun OutlineButton(
         modifier = modifier,
         enabled = enabled,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        leadingIcon = leadingIcon,
     )
 }
 
@@ -134,6 +140,7 @@ private fun ActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingGlyph: Glyph? = null,
+    leadingIcon: Painter? = null,
     trailingGlyph: Glyph? = null,
     glyphTint: Color = content,
     border: BorderStroke? = null,
@@ -159,6 +166,14 @@ private fun ActionButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = glyphTint)
+            if (leadingIcon != null) {
+                Image(
+                    painter = leadingIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    alpha = if (enabled) 1f else ButtonsSpec.DISABLED_ICON_ALPHA,
+                )
+            }
             Text(text = text, style = MaterialTheme.typography.labelLarge)
             if (value != null) {
                 // Recalcular el precio: entra desde 4 dp abajo en 180 ms.

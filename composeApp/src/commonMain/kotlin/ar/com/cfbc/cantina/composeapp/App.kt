@@ -16,6 +16,10 @@ import androidx.navigation.compose.rememberNavController
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
+import ar.com.cfbc.cantina.feature.auth.presentation.AccountRoute
+import ar.com.cfbc.cantina.feature.auth.presentation.SignInRoute
+import ar.com.cfbc.cantina.feature.auth.presentation.authGraph
+import ar.com.cfbc.cantina.feature.menu.presentation.ConfirmRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.MenuRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
 
@@ -45,6 +49,20 @@ fun App() {
                     menuGraph(
                         navController = navController,
                         sharedTransitionScope = if (reducedMotion) null else this@SharedTransitionLayout,
+                        onSignInRequired = { itemCount, formattedTotal ->
+                            navController.navigate(SignInRoute(itemCount, formattedTotal))
+                        },
+                        onAccountClick = { navController.navigate(AccountRoute) },
+                    )
+                    authGraph(
+                        navController = navController,
+                        // Volver desde Confirmar lleva a Mi pedido, no al ingreso.
+                        onSignedIn = {
+                            navController.navigate(
+                                ConfirmRoute,
+                            ) { popUpTo<SignInRoute> { inclusive = true } }
+                        },
+                        onSignedOut = { navController.popBackStack<MenuRoute>(inclusive = false) },
                     )
                 }
             }
