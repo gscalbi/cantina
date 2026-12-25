@@ -78,8 +78,16 @@ class PostgresOrderDataSource(
             ) { }
             val quote =
                 when (val pricing = readMenu().price(request)) {
-                    is Pricing.Refused -> return@transaction OrderCreation.Refused(pricing)
-                    is Pricing.Accepted -> pricing.quote
+                    is Pricing.Refused -> {
+                        // La primera búsqueda fue antes de los bloqueos: el original pudo guardarse en el medio.
+                        val stored = findStored(userId, idempotencyKey)
+                        return@transaction stored?.let { OrderCreation.Saved(it, created = false) }
+                            ?: OrderCreation.Refused(pricing)
+                    }
+
+                    is Pricing.Accepted -> {
+                        pricing.quote
+                    }
                 }
             val orderId =
                 queryLong(

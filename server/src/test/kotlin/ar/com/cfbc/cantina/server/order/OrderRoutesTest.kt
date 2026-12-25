@@ -107,6 +107,31 @@ class OrderRoutesTest {
         }
 
     @Test
+    fun aRetryThatMissedTheOriginalReturnsItEvenIfTheShopClosedMeanwhile() =
+        withServer {
+            val original = createOrder(pickup(), key = "primero").body<OrderDto>()
+            coroutineScope {
+                dataSource.connection.use { staffEdit ->
+                    staffEdit.autoCommit = false
+                    staffEdit.createStatement().use { it.execute("UPDATE shop SET is_open = false") }
+                    // El reintento no encuentra la clave y queda esperando la carta.
+                    val retry = async { createOrder(pickup(), key = "reintento") }
+                    delay(1.seconds)
+                    // Mientras espera, el pedido original queda guardado con esa clave y la cantina cierra.
+                    dataSource.execute(
+                        "UPDATE customer_order SET idempotency_key = 'reintento' WHERE id = ${original.id}",
+                    )
+                    staffEdit.commit()
+
+                    val response = retry.await()
+                    assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+                    assertThat(response.body<OrderDto>()).isEqualTo(original)
+                }
+            }
+            assertThat(orderCount()).isEqualTo(1)
+        }
+
+    @Test
     fun reusingAKeyForAnotherOrderIsRejected() =
         withServer {
             val key = UUID.randomUUID().toString()
