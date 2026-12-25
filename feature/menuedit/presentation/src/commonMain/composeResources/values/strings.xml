@@ -25,5 +25,6 @@
     <string name="product_edit_name_error">Escribí el nombre del producto.</string>
     <string name="product_edit_description_error">Escribí una descripción.</string>
     <string name="product_edit_price_error">Poné un precio en pesos mayor a cero.</string>
+    <string name="product_edit_changed_by_other">Otra persona lo cambió. Ahora dice: %1$s</string>
     <string name="product_edit_conflict">La carta cambió mientras editabas. Revisá los datos y guardá de nuevo.</string>
 </resources>

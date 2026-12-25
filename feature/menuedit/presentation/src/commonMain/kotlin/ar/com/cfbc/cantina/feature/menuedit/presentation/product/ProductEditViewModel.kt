@@ -7,11 +7,13 @@ import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.core.presentation.format
 import ar.com.cfbc.cantina.core.presentation.toUiText
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableProduct
 import ar.com.cfbc.cantina.feature.menuedit.domain.MenuEditRemoteDataSource
 import ar.com.cfbc.cantina.feature.menuedit.domain.ProductEdit
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_changed_by_other
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_conflict
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_description_error
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_name_error
@@ -174,7 +176,7 @@ class ProductEditViewModel(
                     _state.update { it.copy(isSaving = false) }
                     eventChannel.send(ProductEditEvent.Saved)
                 }.onFailure { error ->
-                    if (error == DataError.Network.CONFLICT) refreshVersion()
+                    if (error == DataError.Network.CONFLICT) reconcile()
                     _state.update {
                         it.copy(
                             isSaving = false,
@@ -190,13 +192,59 @@ class ProductEditViewModel(
         }
     }
 
-    /** Tras un conflicto, lo que escribió la cantina se queda y el próximo guardado usa la versión vigente. */
-    private suspend fun refreshVersion() {
+    /**
+     * Tras un conflicto se vuelve a leer el producto. Lo que la cantina editó se queda; lo demás se pone como está en
+     * el servidor, para no pisar el cambio de otra persona. Si las dos editaron el mismo campo, se muestra qué dice
+     * ahora.
+     */
+    private suspend fun reconcile() {
         dataSource.getMenu().onSuccess { menu ->
-            menu.categories
-                .flatMap { it.products }
-                .firstOrNull { it.id == productId }
-                ?.let { original = it }
+            val server = menu.categories.flatMap { it.products }.firstOrNull { it.id == productId } ?: return@onSuccess
+            val old = original ?: return@onSuccess
+            val oldPriceText = originalPriceText
+            original = server
+            originalPriceText = (server.price.cents / ProductEditLimits.CENTS_PER_PESO).toString()
+            _state.update {
+                val name = it.name.trim()
+                val description = it.description.trim()
+                it.copy(
+                    heading = server.name,
+                    name = if (name == old.name) server.name else it.name,
+                    description = if (description == old.description) server.description else it.description,
+                    priceText = if (it.priceText == oldPriceText) originalPriceText else it.priceText,
+                    nameError =
+                        changedBehind(
+                            name != old.name,
+                            server.name != old.name,
+                            name != server.name,
+                            server.name,
+                        ),
+                    descriptionError =
+                        changedBehind(
+                            description != old.description,
+                            server.description != old.description,
+                            description != server.description,
+                            server.description,
+                        ),
+                    priceError =
+                        changedBehind(
+                            it.priceText != oldPriceText,
+                            originalPriceText != oldPriceText,
+                            it.priceText != originalPriceText,
+                            server.price.format(),
+                        ),
+                )
+            }
         }
     }
+
+    private fun changedBehind(
+        editedHere: Boolean,
+        editedThere: Boolean,
+        differ: Boolean,
+        now: String,
+    ): UiText? =
+        UiText.Resource(Res.string.product_edit_changed_by_other, listOf(now)).takeIf {
+            editedHere && editedThere && differ
+        }
 }

@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.feature.menuedit.domain.EditableProduct
 import ar.com.cfbc.cantina.feature.menuedit.domain.MenuEditRemoteDataSource
 import ar.com.cfbc.cantina.feature.menuedit.domain.ProductEdit
 import ar.com.cfbc.cantina.feature.menuedit.domain.Shop
+import kotlinx.coroutines.CompletableDeferred
 
 /** Guarda lo que recibe y responde como el servidor: solo acepta la versión vigente. */
 class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
@@ -26,6 +27,9 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
                 ),
         )
     var failure: DataError.Network? = null
+
+    /** Si está, `setOpen` espera a que se complete: la respuesta llega después de otros cambios. */
+    var shopGate: CompletableDeferred<Unit>? = null
     val edits = mutableListOf<Triple<String, Long, ProductEdit>>()
 
     override suspend fun getMenu(): Result<EditableMenu, DataError.Network> = Result.Success(menu)
@@ -33,8 +37,9 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
     override suspend fun setOpen(
         isOpen: Boolean,
         version: Long,
-    ): Result<Shop, DataError.Network> =
-        when {
+    ): Result<Shop, DataError.Network> {
+        shopGate?.await()
+        return when {
             failure != null -> {
                 Result.Failure(failure!!)
             }
@@ -48,6 +53,7 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
                 Result.Success(Shop(menu.isOpen, menu.version))
             }
         }
+    }
 
     override suspend fun editProduct(
         id: String,
@@ -81,22 +87,12 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
     }
 
     /** Otra cuenta de la cantina cambia el producto: la versión que vio esta pantalla queda vieja. */
-    fun changeBehindTheScenes(id: String) {
+    fun changeBehindTheScenes(
+        id: String,
+        description: String? = null,
+    ) {
         val current = menu.categories.flatMap { it.products }.first { it.id == id }
-        menu =
-            menu.copy(
-                categories =
-                    menu.categories.map {
-                        it.copy(
-                            products =
-                                listOf(
-                                    current.copy(
-                                        version =
-                                            current.version + 1,
-                                    ),
-                                ),
-                        )
-                    },
-            )
+        val changed = current.copy(description = description ?: current.description, version = current.version + 1)
+        menu = menu.copy(categories = menu.categories.map { it.copy(products = listOf(changed)) })
     }
 }

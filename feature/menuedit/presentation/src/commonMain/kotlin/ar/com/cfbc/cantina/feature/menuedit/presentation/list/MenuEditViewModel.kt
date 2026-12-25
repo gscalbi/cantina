@@ -30,6 +30,9 @@ class MenuEditViewModel(
     private var menu: EditableMenu? = null
     private val changingProducts = mutableSetOf<String>()
 
+    /** Cuenta los cambios ya aplicados: una carga que empezó antes trae datos viejos y se descarta. */
+    private var appliedChanges = 0
+
     fun onAction(action: MenuEditAction) {
         when (action) {
             MenuEditAction.OnResume, MenuEditAction.OnRetryClick -> loadMenu()
@@ -41,12 +44,13 @@ class MenuEditViewModel(
 
     private fun loadMenu() {
         viewModelScope.launch {
+            val seenChanges = appliedChanges
             // Con la carta a la vista se actualiza sin taparla.
             if (menu == null) _state.update { it.copy(isLoading = true, error = null, isOffline = false) }
             dataSource
                 .getMenu()
                 .onSuccess { loaded ->
-                    menu = loaded
+                    if (seenChanges == appliedChanges) menu = loaded
                     show()
                 }.onFailure { error ->
                     _state.update {
@@ -68,7 +72,9 @@ class MenuEditViewModel(
             dataSource
                 .setOpen(isOpen, current.version)
                 .onSuccess { shop ->
-                    menu = current.copy(isOpen = shop.isOpen, version = shop.version)
+                    // Sobre la carta de ahora: mientras esperaba, un producto pudo cambiar.
+                    menu = menu?.copy(isOpen = shop.isOpen, version = shop.version)
+                    appliedChanges++
                     _state.update { it.copy(isShopChanging = false) }
                     show()
                 }.onFailure { error ->
@@ -89,8 +95,10 @@ class MenuEditViewModel(
         viewModelScope.launch {
             dataSource
                 .editProduct(productId, product.version, ProductEdit(inStock = inStock))
-                .onSuccess { saved -> menu = menu?.replacing(saved) }
-                .onFailure { error -> failed(error) }
+                .onSuccess { saved ->
+                    menu = menu?.replacing(saved)
+                    appliedChanges++
+                }.onFailure { error -> failed(error) }
             changingProducts.remove(productId)
             show()
         }

@@ -15,6 +15,7 @@ import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -170,4 +171,64 @@ class MenuEditViewModelTest {
             assertThat(events).containsExactly(ProductEditEvent.Saved)
             assertThat(dataSource.edits.map { it.second }).containsExactly(1L, 2L)
         }
+
+    @Test
+    fun aConflictKeepsWhatIEditedAndTakesTheRestFromTheServer() =
+        runTest {
+            val viewModel = editor()
+            // A cambia el precio; B cambia la descripción y guarda primero.
+            dataSource.changeBehindTheScenes("agua", description = "Sin gas")
+            viewModel.onAction(ProductEditAction.OnPriceChange("2000"))
+
+            viewModel.onAction(ProductEditAction.OnSaveClick)
+            assertThat(viewModel.state.value.description).isEqualTo("Sin gas")
+            assertThat(viewModel.state.value.priceText).isEqualTo("2000")
+            assertThat(viewModel.state.value.descriptionError).isNull()
+
+            val events = collectEvents(viewModel)
+            viewModel.onAction(ProductEditAction.OnSaveClick)
+            assertThat(events).containsExactly(ProductEditEvent.Saved)
+            assertThat(dataSource.edits.last().third).isEqualTo(ProductEdit(price = Money(200_000)))
+            assertThat(
+                dataSource.menu.categories
+                    .single()
+                    .products
+                    .single()
+                    .description,
+            ).isEqualTo("Sin gas")
+        }
+
+    @Test
+    fun aConflictOnTheSameFieldShowsWhatTheServerSaysNow() =
+        runTest {
+            val viewModel = editor()
+            dataSource.changeBehindTheScenes("agua", description = "Sin gas")
+            viewModel.onAction(ProductEditAction.OnDescriptionChange("Con gas"))
+
+            viewModel.onAction(ProductEditAction.OnSaveClick)
+
+            assertThat(viewModel.state.value.description).isEqualTo("Con gas")
+            assertThat(viewModel.state.value.descriptionError).isNotNull()
+        }
+
+    @Test
+    fun aShopChangeThatAnswersLastKeepsAStockChangeThatAnsweredFirst() {
+        val viewModel = list()
+        val gate = CompletableDeferred<Unit>()
+        dataSource.shopGate = gate
+
+        viewModel.onAction(MenuEditAction.OnShopOpenChange(false))
+        viewModel.onAction(MenuEditAction.OnStockChange("agua", inStock = false))
+        gate.complete(Unit)
+
+        val state = viewModel.state.value
+        assertThat(state.isOpen).isFalse()
+        assertThat(
+            state.categories
+                .single()
+                .products
+                .single()
+                .inStock,
+        ).isFalse()
+    }
 }

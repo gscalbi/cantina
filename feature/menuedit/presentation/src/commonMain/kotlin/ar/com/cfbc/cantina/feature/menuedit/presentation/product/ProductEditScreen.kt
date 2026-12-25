@@ -140,12 +140,14 @@ private fun Form(
             onValueChange = { onAction(ProductEditAction.OnNameChange(it)) },
             label = stringResource(Res.string.product_edit_name),
             errorText = state.nameError?.asString(),
+            enabled = !state.isSaving,
         )
         CantinaTextField(
             value = state.description,
             onValueChange = { onAction(ProductEditAction.OnDescriptionChange(it)) },
             label = stringResource(Res.string.product_edit_description),
             errorText = state.descriptionError?.asString(),
+            enabled = !state.isSaving,
             singleLine = false,
         )
         CantinaTextField(
@@ -153,6 +155,7 @@ private fun Form(
             onValueChange = { onAction(ProductEditAction.OnPriceChange(it)) },
             label = stringResource(Res.string.product_edit_price),
             errorText = state.priceError?.asString(),
+            enabled = !state.isSaving,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         if (state.saveError != null) {
