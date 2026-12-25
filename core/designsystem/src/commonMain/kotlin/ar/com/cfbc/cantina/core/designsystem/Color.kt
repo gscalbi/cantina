@@ -2,7 +2,7 @@ package ar.com.cfbc.cantina.core.designsystem
 
 import androidx.compose.ui.graphics.Color
 
-// Colores de design/app/NOTAS.md.
+// Colores de design/app/NOTAS.md y del prototipo (design/app/index.html).
 internal val Ink = Color(0xFF102D42)
 internal val Muted = Color(0xFF485E6B)
 internal val Line = Color(0xFFD7E2E7)
@@ -12,3 +12,19 @@ internal val Teal = Color(0xFF006780)
 internal val Good = Color(0xFF146442)
 internal val Bad = Color(0xFF9B2C21)
 internal val Dish = Color(0xFFFFFFFF)
+
+// Detalles de los componentes.
+internal val Control = Color(0xFFEDF4F7)
+internal val Disabled = Color(0xFFE6EDF0)
+internal val OnDisabled = Color(0xFF485862)
+internal val FieldBorder = Color(0xFF8198A4)
+internal val OutlineBorder = Color(0xFF829BA7)
+internal val SegmentBorder = Color(0xFF9DBDC9)
+internal val Placeholder = Color(0xFF526874)
+internal val TabUnderline = Color(0xFF0085AA)
+internal val SwitchOff = Color(0xFF667B86)
+internal val OnPrimaryIcon = Color(0xFF72E1FF)
+
+// Mantel: base celeste muy claro con franjas de 18 dp.
+internal val ClothBase = Color(0xFFF4FCFF)
+internal val ClothStripe = Color(0xFF00BDEA).copy(alpha = 0.18f)
