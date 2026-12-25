@@ -9,7 +9,12 @@ internal class InMemorySessionStorage(
 ) : SessionStorage {
     override val session = MutableStateFlow(initial)
 
-    override fun set(session: AuthSession?) {
+    override suspend fun set(session: AuthSession?) {
         this.session.value = session
     }
+
+    override suspend fun replace(
+        expected: AuthSession,
+        new: AuthSession?,
+    ): Boolean = session.compareAndSet(expected, new)
 }

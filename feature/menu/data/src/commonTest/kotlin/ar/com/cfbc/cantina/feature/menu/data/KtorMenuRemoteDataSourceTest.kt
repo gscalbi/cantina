@@ -23,7 +23,12 @@ class KtorMenuRemoteDataSourceTest {
     private object SignedOut : SessionStorage {
         override val session = MutableStateFlow<AuthSession?>(null)
 
-        override fun set(session: AuthSession?) = Unit
+        override suspend fun set(session: AuthSession?) = Unit
+
+        override suspend fun replace(
+            expected: AuthSession,
+            new: AuthSession?,
+        ) = false
     }
 
     private fun dataSource(

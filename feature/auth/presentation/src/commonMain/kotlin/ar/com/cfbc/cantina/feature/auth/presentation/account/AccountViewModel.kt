@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 private object AccountViewModelSpec {
     const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -29,7 +30,7 @@ class AccountViewModel(
 
     fun onAction(action: AccountAction) {
         when (action) {
-            AccountAction.OnSignOutClick -> sessionStorage.set(null)
+            AccountAction.OnSignOutClick -> viewModelScope.launch { sessionStorage.set(null) }
         }
     }
 }
