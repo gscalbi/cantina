@@ -48,8 +48,10 @@ import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_add
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_back_to_menu
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_back_to_order
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_closed
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_decrease
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_extra
@@ -58,6 +60,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_note_label
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_note_placeholder
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_out_of_stock
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_save
 import ar.com.cfbc.cantina.feature.menu.presentation.sharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
 import org.jetbrains.compose.resources.stringResource
@@ -108,7 +111,7 @@ fun ProductScreen(
     sharedDish: SharedDish? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        ProductHeader(onBackClick = onBackClick)
+        ProductHeader(isEditing = state.isEditing, onBackClick = onBackClick)
         if (state.error != null) {
             // LoadFailed ya se desplaza solo: dentro de otro scroll vertical recibiría alto infinito.
             LoadFailed(
@@ -133,16 +136,25 @@ fun ProductScreen(
 }
 
 @Composable
-private fun ProductHeader(onBackClick: () -> Unit) {
+private fun ProductHeader(
+    isEditing: Boolean,
+    onBackClick: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBackClick) {
-            GlyphIcon(Glyph.Back, contentDescription = stringResource(Res.string.product_back_to_menu))
+            GlyphIcon(
+                Glyph.Back,
+                contentDescription =
+                    stringResource(
+                        if (isEditing) Res.string.product_back_to_order else Res.string.product_back_to_menu,
+                    ),
+            )
         }
         Text(
-            text = stringResource(Res.string.product_header_title),
+            text = stringResource(if (isEditing) Res.string.order_title else Res.string.product_header_title),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium,
         )
@@ -270,9 +282,17 @@ private fun ProductBar(
                 text =
                     stringResource(
                         when (state.availability) {
-                            ProductAvailability.Available -> Res.string.product_add
-                            ProductAvailability.Closed -> Res.string.product_closed
-                            ProductAvailability.OutOfStock -> Res.string.product_out_of_stock
+                            ProductAvailability.Available -> {
+                                if (state.isEditing) Res.string.product_save else Res.string.product_add
+                            }
+
+                            ProductAvailability.Closed -> {
+                                Res.string.product_closed
+                            }
+
+                            ProductAvailability.OutOfStock -> {
+                                Res.string.product_out_of_stock
+                            }
                         },
                     ),
                 onClick = { onAction(ProductAction.OnAddClick) },

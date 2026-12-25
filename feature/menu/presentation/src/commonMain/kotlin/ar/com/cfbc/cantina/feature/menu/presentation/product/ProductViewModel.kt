@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.serialization.saved
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.onFailure
@@ -13,6 +14,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.Product
+import ar.com.cfbc.cantina.feature.menu.presentation.ProductRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.isGarnish
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineSpec
@@ -47,10 +49,24 @@ class ProductViewModel(
     private val orderDraft: OrderDraft,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private var choice by savedStateHandle.saved { ProductChoice() }
+    // Al editar, la línea del pedido es el punto de partida; después manda lo que el cliente cambió.
+    private val editLineIndex =
+        savedStateHandle.toRoute<ProductRoute>().editLineIndex?.takeIf { it in orderDraft.state.value.lines.indices }
+    private val editedLine = editLineIndex?.let { orderDraft.state.value.lines[it] }
+
+    private var choice by savedStateHandle.saved {
+        editedLine?.let { ProductChoice(it.selectedOptions, it.note, it.quantity) } ?: ProductChoice()
+    }
 
     private val _state =
-        MutableStateFlow(ProductState(dish = productId.toDishArt(), note = choice.note, quantity = choice.quantity))
+        MutableStateFlow(
+            ProductState(
+                dish = productId.toDishArt(),
+                note = choice.note,
+                quantity = choice.quantity,
+                isEditing = editLineIndex != null,
+            ),
+        )
     val state: StateFlow<ProductState> = _state.asStateFlow()
 
     private val eventChannel = Channel<ProductEvent>()
@@ -103,7 +119,12 @@ class ProductViewModel(
         val current = product
         if (state.value.availability != ProductAvailability.Available || current == null) return
         val line = OrderLine(current, choice.selectedOptions, choice.note.trim(), choice.quantity)
-        val index = orderDraft.add(line, deliveryFee)
+        val index =
+            if (editLineIndex != null) {
+                orderDraft.replace(editLineIndex, line, deliveryFee)
+            } else {
+                orderDraft.add(line, deliveryFee)
+            }
         viewModelScope.launch { eventChannel.send(ProductEvent.Added(index)) }
     }
 

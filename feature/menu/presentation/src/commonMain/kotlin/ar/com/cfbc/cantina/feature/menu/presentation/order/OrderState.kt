@@ -19,6 +19,7 @@ data class OrderState(
 /** [options] son las opciones elegidas, separadas por « · ». */
 @Immutable
 data class OrderLineUi(
+    val productId: String,
     val name: String,
     val dish: DishArt?,
     val garnish: Garnish?,

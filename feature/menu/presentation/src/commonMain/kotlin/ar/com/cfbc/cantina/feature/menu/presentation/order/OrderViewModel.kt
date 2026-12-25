@@ -79,6 +79,7 @@ private fun OrderLine.toOrderLineUi(): OrderLineUi {
             }
         }
     return OrderLineUi(
+        productId = product.id,
         name = product.name,
         dish = product.id.toDishArt(),
         garnish =

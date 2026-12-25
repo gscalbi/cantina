@@ -6,9 +6,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object MenuRoute
 
+/** [editLineIndex] es la línea de Mi pedido que se corrige; sin ella el plato se suma. */
 @Serializable
 data class ProductRoute(
     val productId: String,
+    val editLineIndex: Int? = null,
 )
 
 /** Mi pedido. [addedLineIndex] es la línea recién agregada, que entra con movimiento. */

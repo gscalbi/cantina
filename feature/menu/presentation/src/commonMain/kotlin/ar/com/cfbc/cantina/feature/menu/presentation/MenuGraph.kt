@@ -33,6 +33,9 @@ fun NavGraphBuilder.menuGraph(
         )
     }
     composable<OrderRoute> {
-        OrderRoot(onBackClick = { navController.popBackStack() })
+        OrderRoot(
+            onBackClick = { navController.popBackStack() },
+            onEditClick = { index, productId -> navController.navigate(ProductRoute(productId, index)) },
+        )
     }
 }

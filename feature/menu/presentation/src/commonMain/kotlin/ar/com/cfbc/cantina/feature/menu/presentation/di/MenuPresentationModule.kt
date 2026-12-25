@@ -11,6 +11,7 @@ import org.koin.dsl.module
 
 val menuPresentationModule =
     module {
+        includes(platformMenuPresentationModule)
         singleOf(::OrderDraft)
         viewModelOf(::MenuViewModel)
         viewModel { (productId: String) -> ProductViewModel(productId, get(), get(), get()) }

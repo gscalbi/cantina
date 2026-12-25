@@ -48,6 +48,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_de
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_add_more
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_delivery_fee
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_edit
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_empty_text
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_empty_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_note
@@ -73,19 +74,27 @@ private val AddedOffset = (-16).dp
 @Composable
 fun OrderRoot(
     onBackClick: () -> Unit,
+    onEditClick: (lineIndex: Int, productId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OrderViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    OrderScreen(state = state, onAction = viewModel::onAction, onBackClick = onBackClick, modifier = modifier)
+    OrderScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+        onEditClick = onEditClick,
+        modifier = modifier,
+    )
 }
 
-/** Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. */
+/** Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. «Editar» abre el plato con lo que se eligió. */
 @Composable
 fun OrderScreen(
     state: OrderState,
     onAction: (OrderAction) -> Unit,
     onBackClick: () -> Unit,
+    onEditClick: (lineIndex: Int, productId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -107,6 +116,7 @@ fun OrderScreen(
                         isAdded = index == state.addedLineIndex,
                         onDecreaseClick = { onAction(OrderAction.OnDecreaseClick(index)) },
                         onIncreaseClick = { onAction(OrderAction.OnIncreaseClick(index)) },
+                        onEditClick = { onEditClick(index, line.productId) },
                         onRemoveClick = { onAction(OrderAction.OnRemoveClick(index)) },
                     )
                 }
@@ -176,6 +186,7 @@ private fun OrderLineRow(
     isAdded: Boolean,
     onDecreaseClick: () -> Unit,
     onIncreaseClick: () -> Unit,
+    onEditClick: () -> Unit,
     onRemoveClick: () -> Unit,
 ) {
     Column(
@@ -226,13 +237,20 @@ private fun OrderLineRow(
                 increaseDescription = stringResource(Res.string.product_increase),
                 maxQuantity = OrderLineSpec.MAX_QUANTITY,
             )
-            LinkButton(
-                text = stringResource(Res.string.order_remove),
-                onClick = onRemoveClick,
-                leadingGlyph = Glyph.Trash,
-            )
+            LineLinks(onEditClick, onRemoveClick)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun LineLinks(
+    onEditClick: () -> Unit,
+    onRemoveClick: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        LinkButton(text = stringResource(Res.string.order_edit), onClick = onEditClick, leadingGlyph = Glyph.Edit)
+        LinkButton(text = stringResource(Res.string.order_remove), onClick = onRemoveClick, leadingGlyph = Glyph.Trash)
     }
 }
 
@@ -294,6 +312,7 @@ private val PreviewState =
         lines =
             listOf(
                 OrderLineUi(
+                    "milanesa",
                     "Milanesa napolitana",
                     DishArt.Milanesa,
                     Garnish.Mash,
@@ -302,7 +321,7 @@ private val PreviewState =
                     2,
                     "$ 20.600",
                 ),
-                OrderLineUi("Agua mineral", DishArt.Agua, null, "", "", 1, "$ 1.900"),
+                OrderLineUi("agua", "Agua mineral", DishArt.Agua, null, "", "", 1, "$ 1.900"),
             ),
         formattedSubtotal = "$ 22.500",
         formattedFee = "$ 1.200",
@@ -312,7 +331,7 @@ private val PreviewState =
 @Composable
 private fun OrderPreview(state: OrderState) {
     CantinaTheme {
-        OrderScreen(state = state, onAction = {}, onBackClick = {})
+        OrderScreen(state = state, onAction = {}, onBackClick = {}, onEditClick = { _, _ -> })
     }
 }
 

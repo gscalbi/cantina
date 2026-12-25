@@ -21,6 +21,8 @@
     <string name="product_decrease">Restar uno</string>
     <string name="product_increase">Sumar uno</string>
     <string name="product_add">Agregar</string>
+    <string name="product_save">Guardar</string>
+    <string name="product_back_to_order">Volver a Mi pedido</string>
     <string name="product_closed">Cantina cerrada</string>
     <string name="product_out_of_stock">Sin stock</string>
     <string name="product_extra">+ %1$s</string>
@@ -33,6 +35,7 @@
     <string name="order_see_menu">Ver la carta</string>
     <string name="order_add_more">Sumar algo más</string>
     <string name="order_remove">Quitar</string>
+    <string name="order_edit">Editar</string>
     <string name="order_note">Nota · %1$s</string>
     <string name="order_subtotal">Subtotal</string>
     <string name="order_delivery_fee">Envío en Conesa</string>
