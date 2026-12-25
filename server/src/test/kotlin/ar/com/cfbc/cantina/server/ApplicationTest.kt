@@ -12,7 +12,7 @@ class ApplicationTest {
     @Test
     fun healthAnswersOk() =
         testApplication {
-            application { module() }
+            application { module(TestDatabase.create()) }
 
             val response = client.get("/health")
 
