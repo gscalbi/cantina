@@ -14,12 +14,13 @@ private class UserDefaultsOrderDraftStore : OrderDraftStore {
 
     override fun read(): String? = defaults.stringForKey(OrderDraftStoreSpec.KEY)
 
-    override fun write(value: String?) {
+    override fun write(value: String?): Boolean {
         if (value == null) {
             defaults.removeObjectForKey(OrderDraftStoreSpec.KEY)
         } else {
             defaults.setObject(value, OrderDraftStoreSpec.KEY)
         }
+        return defaults.synchronize()
     }
 }
 

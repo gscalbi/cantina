@@ -22,29 +22,31 @@ class OrderDraft(
     private val _state = MutableStateFlow(store.read()?.decodeOrderDraft() ?: OrderDraftState())
     val state: StateFlow<OrderDraftState> = _state.asStateFlow()
 
-    /** [deliveryFee] es el envío de la carta con la que se eligió el plato. Devuelve la posición de la línea. */
+    /** [deliveryFee] es el envío de la carta del plato. Devuelve su posición, o `null` si no se pudo guardar. */
     fun add(
         line: OrderLine,
         deliveryFee: Money,
-    ): Int {
-        change { it.copy(lines = it.lines + line, deliveryFee = deliveryFee) }
+    ): Int? {
+        val saved = change { it.copy(lines = it.lines + line, deliveryFee = deliveryFee) }
         return _state.value.lines.lastIndex
+            .takeIf { saved }
     }
 
-    /** Reemplaza la línea editada. Si ya no existe, queda como una más. Devuelve su posición. */
+    /** Reemplaza la línea editada; si ya no existe, queda como una más. `null` si no se pudo guardar. */
     fun replace(
         index: Int,
         line: OrderLine,
         deliveryFee: Money,
-    ): Int {
+    ): Int? {
         if (index !in _state.value.lines.indices) return add(line, deliveryFee)
-        change { draft ->
-            draft.copy(
-                lines = draft.lines.mapIndexed { i, old -> if (i == index) line else old },
-                deliveryFee = deliveryFee,
-            )
-        }
-        return index
+        val saved =
+            change { draft ->
+                draft.copy(
+                    lines = draft.lines.mapIndexed { i, old -> if (i == index) line else old },
+                    deliveryFee = deliveryFee,
+                )
+            }
+        return index.takeIf { saved }
     }
 
     fun changeQuantity(
@@ -60,9 +62,12 @@ class OrderDraft(
 
     fun selectPickup(isPickup: Boolean) = change { it.copy(isPickup = isPickup) }
 
-    private fun change(transform: (OrderDraftState) -> OrderDraftState) {
-        _state.update(transform)
-        store.write(_state.value.takeIf { it.lines.isNotEmpty() }?.encode())
+    /** El cambio se da por hecho solo después de que el disco lo confirma: si falla, el pedido queda como estaba. */
+    private fun change(transform: (OrderDraftState) -> OrderDraftState): Boolean {
+        val next = transform(_state.value)
+        val saved = store.write(next.takeIf { it.lines.isNotEmpty() }?.encode())
+        if (saved) _state.value = next
+        return saved
     }
 }
 

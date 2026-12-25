@@ -13,11 +13,14 @@ import kotlin.test.Test
 
 private class InMemoryOrderDraftStore(
     var value: String? = null,
+    var diskFull: Boolean = false,
 ) : OrderDraftStore {
     override fun read() = value
 
-    override fun write(value: String?) {
+    override fun write(value: String?): Boolean {
+        if (diskFull) return false
         this.value = value
+        return true
     }
 }
 
@@ -96,5 +99,19 @@ class OrderDraftTest {
         val draft = OrderDraft(InMemoryOrderDraftStore("{no es un pedido"))
 
         assertThat(draft.state.value.lines).isEmpty()
+    }
+
+    @Test
+    fun changeNotSavedToDiskIsNotAppliedNorReported() {
+        val store = InMemoryOrderDraftStore()
+        val draft = OrderDraft(store)
+        draft.add(line, Money.Zero)
+        store.diskFull = true
+
+        val index = draft.add(line, Money.Zero)
+
+        assertThat(index).isNull()
+        assertThat(draft.state.value.lines).isEqualTo(listOf(line))
+        assertThat(OrderDraft(store).state.value.lines).isEqualTo(listOf(line))
     }
 }

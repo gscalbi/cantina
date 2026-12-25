@@ -114,20 +114,25 @@ fun MenuScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         MenuHeader(isOpen = state.isOpen, showStatus = !state.isLoading && state.error == null)
+        val menuUnavailable = state.categories.isEmpty() && (state.isLoading || state.error != null)
         if (state.error != null && state.categories.isEmpty()) {
             LoadFailed(
                 isOffline = state.isOffline,
                 message = state.error,
                 onRetryClick = { onAction(MenuAction.OnRetryClick) },
+                modifier = Modifier.weight(1f),
             )
         } else {
             DeliveryMode(isPickup = state.isPickup, onSelect = { onAction(MenuAction.OnDeliveryModeSelect(it)) })
-            if (state.isLoading && state.categories.isEmpty()) {
-                MenuLoading()
+            if (menuUnavailable) {
+                MenuLoading(modifier = Modifier.weight(1f))
             } else {
                 MenuCategories(state, onAction, onProductClick, sharedDish)
-                OrderAccess(state.orderItemCount, state.formattedOrderSubtotal, onOrderClick)
             }
+        }
+        // El pedido guardado en el teléfono se puede abrir aunque la carta no haya cargado.
+        if (!menuUnavailable || state.orderItemCount > 0) {
+            OrderAccess(state.orderItemCount, state.formattedOrderSubtotal, onOrderClick)
         }
     }
 }
@@ -338,8 +343,8 @@ private fun OrderAccess(
 
 /** Reserva las filas para que la carta no salte al llegar. */
 @Composable
-private fun MenuLoading() {
-    Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
+private fun MenuLoading(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(horizontal = ScreenPadding)) {
         Text(
             text = stringResource(Res.string.menu_loading),
             modifier =

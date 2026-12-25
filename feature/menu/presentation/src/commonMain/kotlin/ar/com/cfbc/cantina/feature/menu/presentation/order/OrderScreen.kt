@@ -5,6 +5,8 @@ package ar.com.cfbc.cantina.feature.menu.presentation.order
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -180,6 +182,7 @@ private fun EmptyOrder(
 }
 
 /** «Sumar o guardar»: la línea recién agregada baja 16 dp y aparece en 300 ms. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OrderLineRow(
     line: OrderLineUi,
@@ -224,10 +227,12 @@ private fun OrderLineRow(
             }
             Text(text = line.formattedPrice, style = MaterialTheme.typography.titleMedium)
         }
-        Row(
+        // Con letra grande o pantalla angosta, las acciones pasan a una segunda fila en vez de apretarse.
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             QuantityStepper(
                 quantity = line.quantity,
@@ -243,12 +248,13 @@ private fun OrderLineRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LineLinks(
     onEditClick: () -> Unit,
     onRemoveClick: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         LinkButton(text = stringResource(Res.string.order_edit), onClick = onEditClick, leadingGlyph = Glyph.Edit)
         LinkButton(text = stringResource(Res.string.order_remove), onClick = onRemoveClick, leadingGlyph = Glyph.Trash)
     }

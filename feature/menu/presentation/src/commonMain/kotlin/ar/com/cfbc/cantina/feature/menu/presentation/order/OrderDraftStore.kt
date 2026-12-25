@@ -4,5 +4,6 @@ package ar.com.cfbc.cantina.feature.menu.presentation.order
 interface OrderDraftStore {
     fun read(): String?
 
-    fun write(value: String?)
+    /** Devuelve `true` solo cuando el cambio ya quedó guardado en disco. */
+    fun write(value: String?): Boolean
 }
