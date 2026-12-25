@@ -12,12 +12,13 @@ Android e iOS desde un mismo código, con Kotlin Multiplatform y Compose Multipl
 Hace falta JDK 21 y el SDK de Android (`ANDROID_HOME`).
 
 ```sh
-./gradlew :server:run                 # servidor en http://localhost:8080
+./gradlew :server:run                 # servidor en http://localhost:8080, con Postgres embebido y carta de ejemplo
 ./gradlew :androidApp:installDebug    # app en el emulador, que ve la PC en 10.0.2.2
 ./gradlew verifyAll                   # ktlint, detekt, lint, pruebas y APK debug: lo mismo que el CI en Linux
 ```
 
-La URL del servidor y el ID de cliente web de Google están en `gradle.properties`. Son públicos; se pueden
+El puerto se cambia con `CANTINA_PORT` (`CANTINA_PORT=9090 ./gradlew :server:run`). La carta está en `GET /menu`. La base
+vive en `server/build/postgres`: borrarla vuelve a empezar desde cero. La URL del servidor y el ID de cliente web de Google están en `gradle.properties`. Son públicos; se pueden
 cambiar con `-P` o en `~/.gradle/gradle.properties`. iOS: abrir `iosApp/iosApp.xcodeproj` en Xcode.
 
 - [Brief de diseño](design/BRIEF.md) y las tres propuestas en [`design/`](design)
