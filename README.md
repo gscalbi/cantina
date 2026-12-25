@@ -5,7 +5,7 @@
 App para pedir comida a la cantina del [Conesa Foot Ball Club](https://www.cfbc.com.ar), con delivery y retiro en la sede.
 Android e iOS desde un mismo código, con Kotlin Multiplatform y Compose Multiplatform.
 
-**Estado:** la app muestra la carta y el detalle de cada plato. Todavía no se puede armar ni confirmar un pedido.
+**Estado:** el vecino arma el pedido, ingresa, lo confirma en efectivo (delivery o retiro, con vuelto) y lo sigue hasta que se entrega o se rechaza. La pantalla de la cantina para recibirlo viene aparte.
 
 ## Correrlo en esta PC
 

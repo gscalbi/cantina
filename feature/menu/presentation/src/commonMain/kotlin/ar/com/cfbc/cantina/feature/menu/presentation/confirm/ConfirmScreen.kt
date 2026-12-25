@@ -1,5 +1,9 @@
+@file:Suppress("TooManyFunctions") // Una pieza por parte de la pantalla y un preview por estado (UI-10).
+
 package ar.com.cfbc.cantina.feature.menu.presentation.confirm
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,34 +11,71 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
+import ar.com.cfbc.cantina.core.designsystem.CantinaTextField
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
-import ar.com.cfbc.cantina.core.designsystem.ClothRibbon
 import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.SegmentOption
+import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
+import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
+import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.menu.presentation.OrderMiniLine
+import ar.com.cfbc.cantina.feature.menu.presentation.OrderScreenHeader
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_accept_changes
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_address_label
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_address_placeholder
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_back
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_line_quantity
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_back_to_menu
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_button
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_button_retry
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_button_review
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_empty
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_intro
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_new_total
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_previous_total
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_sold_out
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_unit_price
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_was
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_delivery_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_payment_cash
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_payment_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_phone_hint
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_phone_label
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_phone_placeholder
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_pickup_note
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_tender_label
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_tender_placeholder
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_your_order
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_edit
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_note
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderTotals
 import org.jetbrains.compose.resources.stringResource
@@ -45,109 +86,463 @@ private val ScreenPadding = 20.dp
 @Composable
 fun ConfirmRoot(
     onBackClick: () -> Unit,
+    onBackToMenuClick: () -> Unit,
+    onOrderPlaced: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ConfirmViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ConfirmScreen(state = state, onBackClick = onBackClick, modifier = modifier)
+
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is ConfirmEvent.OrderPlaced -> onOrderPlaced(event.orderId)
+        }
+    }
+
+    ConfirmScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+        onBackToMenuClick = onBackToMenuClick,
+        modifier = modifier,
+    )
 }
 
-/** Volver y «Editar» llevan a Mi pedido. */
+/**
+ * Volver y «Editar» llevan a Mi pedido. Con [ConfirmState.changes] se muestran los cambios en lugar del formulario;
+ * si no quedó nada, «Volver a la carta» sale por [onBackToMenuClick].
+ */
 @Composable
 fun ConfirmScreen(
     state: ConfirmState,
+    onAction: (ConfirmAction) -> Unit,
     onBackClick: () -> Unit,
+    onBackToMenuClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val changes = state.changes
+    if (changes != null) {
+        ChangesContent(
+            changes = changes,
+            onAcceptClick = { onAction(ConfirmAction.OnAcceptChangesClick) },
+            onBackClick = onBackClick,
+            onBackToMenuClick = onBackToMenuClick,
+            modifier = modifier,
+        )
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
+            OrderScreenHeader(
+                title = stringResource(Res.string.confirm_title),
+                backDescription = stringResource(Res.string.confirm_back),
+                onBackClick = onBackClick,
+            )
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = ScreenPadding, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                DeliverySection(
+                    isPickup = state.isPickup,
+                    address = state.address,
+                    addressError = state.addressError,
+                    phone = state.phone,
+                    phoneError = state.phoneError,
+                    onDeliveryModeSelect = { onAction(ConfirmAction.OnDeliveryModeSelect(it)) },
+                    onAddressChange = { onAction(ConfirmAction.OnAddressChange(it)) },
+                    onPhoneChange = { onAction(ConfirmAction.OnPhoneChange(it)) },
+                )
+                PaymentSection(
+                    tender = state.tender,
+                    tenderHint = state.tenderHint,
+                    tenderError = state.tenderError,
+                    onTenderChange = { onAction(ConfirmAction.OnTenderChange(it)) },
+                )
+                YourOrderSection(
+                    lines = state.lines,
+                    isPickup = state.isPickup,
+                    formattedSubtotal = state.formattedSubtotal,
+                    formattedFee = state.formattedFee,
+                    formattedTotal = state.formattedTotal,
+                    onEditClick = onBackClick,
+                )
+            }
+            ConfirmBar(
+                hasLines = state.lines.isNotEmpty(),
+                isSubmitting = state.isSubmitting,
+                sendError = state.sendError,
+                formattedTotal = state.formattedTotal,
+                onConfirmClick = { onAction(ConfirmAction.OnConfirmClick) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun YourOrderSection(
+    lines: List<OrderLineUi>,
+    isPickup: Boolean,
+    formattedSubtotal: String,
+    formattedFee: String,
+    formattedTotal: String,
+    onEditClick: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = stringResource(Res.string.confirm_your_order), style = MaterialTheme.typography.titleMedium)
+            LinkButton(text = stringResource(Res.string.order_edit), onClick = onEditClick)
+        }
+        lines.forEach { OrderMiniLine(it) }
+        OrderTotals(isPickup, formattedSubtotal, formattedFee, formattedTotal)
+    }
+}
+
+@Composable
+private fun DeliverySection(
+    isPickup: Boolean,
+    address: String,
+    addressError: UiText?,
+    phone: String,
+    phoneError: UiText?,
+    onDeliveryModeSelect: (isPickup: Boolean) -> Unit,
+    onAddressChange: (String) -> Unit,
+    onPhoneChange: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(text = stringResource(Res.string.confirm_delivery_title), style = MaterialTheme.typography.titleMedium)
+        SegmentedSelector(
+            first = SegmentOption(stringResource(Res.string.menu_delivery), Glyph.Bike),
+            second = SegmentOption(stringResource(Res.string.menu_pickup), Glyph.Store),
+            secondSelected = isPickup,
+            onSelect = onDeliveryModeSelect,
+        )
+        if (isPickup) {
+            Text(
+                text = stringResource(Res.string.confirm_pickup_note),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        } else {
+            CantinaTextField(
+                value = address,
+                onValueChange = onAddressChange,
+                label = stringResource(Res.string.confirm_address_label),
+                placeholder = stringResource(Res.string.confirm_address_placeholder),
+                errorText = addressError?.asString(),
+            )
+        }
+        Column {
+            CantinaTextField(
+                value = phone,
+                onValueChange = onPhoneChange,
+                label = stringResource(Res.string.confirm_phone_label),
+                placeholder = stringResource(Res.string.confirm_phone_placeholder),
+                errorText = phoneError?.asString(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            )
+            Text(
+                text = stringResource(Res.string.confirm_phone_hint),
+                modifier = Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+/** Por ahora solo se paga en efectivo: la elección ya viene hecha. */
+@Composable
+private fun PaymentSection(
+    tender: String,
+    tenderHint: UiText?,
+    tenderError: UiText?,
+    onTenderChange: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(text = stringResource(Res.string.confirm_payment_title), style = MaterialTheme.typography.titleMedium)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+        ) {
+            Row(
+                modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlyphIcon(Glyph.Check, contentDescription = null)
+                Text(
+                    text = stringResource(Res.string.confirm_payment_cash),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+        Column {
+            CantinaTextField(
+                value = tender,
+                onValueChange = onTenderChange,
+                label = stringResource(Res.string.confirm_tender_label),
+                placeholder = stringResource(Res.string.confirm_tender_placeholder),
+                errorText = tenderError?.asString(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            val hint = tenderHint
+            if (hint != null && tenderError == null) {
+                Text(
+                    text = hint.asString(),
+                    modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConfirmBar(
+    hasLines: Boolean,
+    isSubmitting: Boolean,
+    sendError: UiText?,
+    formattedTotal: String,
+    onConfirmClick: () -> Unit,
+) {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val error = sendError
+            if (error != null) {
+                Text(
+                    text = error.asString(),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            PrimaryButton(
+                text =
+                    when {
+                        !hasLines -> stringResource(Res.string.confirm_button_review)
+                        error != null -> stringResource(Res.string.confirm_button_retry)
+                        else -> stringResource(Res.string.confirm_button)
+                    },
+                onClick = onConfirmClick,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hasLines && !isSubmitting,
+                value = formattedTotal.takeIf { hasLines },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChangesContent(
+    changes: OrderChangesUi,
+    onAcceptClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onBackToMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBackClick) {
-                GlyphIcon(Glyph.Back, contentDescription = stringResource(Res.string.confirm_back))
-            }
-            Text(
-                text = stringResource(Res.string.confirm_title),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            CantinaCrest(modifier = Modifier.padding(end = 12.dp).size(40.dp))
-        }
-        ClothRibbon()
+        OrderScreenHeader(
+            title = stringResource(Res.string.confirm_changes_title),
+            backDescription = stringResource(Res.string.confirm_back),
+            onBackClick = onBackClick,
+        )
         Column(
             modifier =
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = ScreenPadding, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = stringResource(Res.string.confirm_your_order), style = MaterialTheme.typography.titleMedium)
-                LinkButton(text = stringResource(Res.string.order_edit), onClick = onBackClick)
+            Text(text = stringResource(Res.string.confirm_changes_intro), style = MaterialTheme.typography.bodyLarge)
+            changes.changed.forEach { ChangedLine(it) }
+            if (changes.remaining.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.confirm_changes_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            } else {
+                changes.remaining.forEach { OrderMiniLine(it) }
+                ChangesTotals(changes)
             }
-            state.lines.forEach { MiniLine(it) }
-            OrderTotals(state.isPickup, state.formattedSubtotal, state.formattedFee, state.formattedTotal)
+        }
+        Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            PrimaryButton(
+                text =
+                    if (changes.remaining.isEmpty()) {
+                        stringResource(Res.string.confirm_back_to_menu)
+                    } else {
+                        stringResource(Res.string.confirm_accept_changes)
+                    },
+                onClick = if (changes.remaining.isEmpty()) onBackToMenuClick else onAcceptClick,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun MiniLine(line: OrderLineUi) {
-    val bold = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = stringResource(Res.string.confirm_line_quantity, line.quantity), style = bold)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = line.name, style = bold)
-            if (line.options.isNotEmpty()) {
-                Text(
-                    text = line.options,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+private fun ChangedLine(line: ChangedLineUi) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            DishIllustration(dish = line.dish, garnish = null, modifier = Modifier.width(56.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = line.name, style = MaterialTheme.typography.titleMedium)
+                if (line.options.isNotEmpty()) {
+                    Text(
+                        text = line.options,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
-            if (line.note.isNotEmpty()) {
+        }
+        if (line.formattedNewUnitPrice == null) {
+            Text(
+                text = stringResource(Res.string.confirm_changes_sold_out),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = stringResource(Res.string.order_note, line.note),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(Res.string.confirm_changes_unit_price),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text =
+                        stringResource(
+                            Res.string.confirm_changes_was,
+                            line.formattedPreviousUnitPrice,
+                            line.formattedNewUnitPrice,
+                        ),
+                    style = MaterialTheme.typography.bodyLarge,
                 )
             }
         }
-        Text(text = line.formattedPrice, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun ChangesTotals(changes: OrderChangesUi) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TotalRow(stringResource(Res.string.confirm_changes_previous_total), changes.formattedPreviousTotal)
+        TotalRow(stringResource(Res.string.confirm_changes_new_total), changes.formattedNewTotal, isTotal = true)
+    }
+}
+
+@Composable
+private fun TotalRow(
+    label: String,
+    value: String,
+    isTotal: Boolean = false,
+) {
+    val style = if (isTotal) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(text = label, style = style)
+        Text(text = value, style = style)
+    }
+}
+
+private val PreviewLine =
+    OrderLineUi(
+        "milanesa",
+        "Milanesa napolitana",
+        DishArt.Milanesa,
+        null,
+        "Puré de papas · Individual",
+        "Sin sal",
+        2,
+        "$ 20.600",
+    )
+
+private val PreviewState =
+    ConfirmState(
+        lines = listOf(PreviewLine),
+        address = "San Martín 124",
+        phone = "000 000-0000",
+        tender = "25000",
+        formattedSubtotal = "$ 20.600",
+        formattedFee = "$ 1.200",
+        formattedTotal = "$ 21.800",
+    )
+
+@Composable
+private fun ConfirmPreview(state: ConfirmState) {
+    CantinaTheme {
+        ConfirmScreen(state = state, onAction = {}, onBackClick = {}, onBackToMenuClick = {})
     }
 }
 
 @Preview
 @Composable
-private fun ConfirmPreview() {
-    CantinaTheme {
-        ConfirmScreen(
-            state =
-                ConfirmState(
-                    lines =
+private fun ConfirmDeliveryPreview() = ConfirmPreview(PreviewState)
+
+@Preview
+@Composable
+private fun ConfirmPickupPreview() = ConfirmPreview(PreviewState.copy(isPickup = true, formattedFee = "$ 0"))
+
+@Preview
+@Composable
+private fun ConfirmErrorsPreview() =
+    ConfirmPreview(
+        PreviewState.copy(
+            phone = "",
+            phoneError = UiText.DynamicString("Ingresá un teléfono de contacto."),
+            sendError = UiText.DynamicString("No pudimos enviar tu pedido. Guardamos todos los datos."),
+        ),
+    )
+
+@Preview
+@Composable
+private fun ConfirmChangesPreview() =
+    ConfirmPreview(
+        PreviewState.copy(
+            changes =
+                OrderChangesUi(
+                    changed =
                         listOf(
-                            OrderLineUi(
-                                "milanesa",
+                            ChangedLineUi(
                                 "Milanesa napolitana",
                                 DishArt.Milanesa,
-                                null,
-                                "Puré de papas · Individual",
-                                "Sin sal",
-                                2,
-                                "$ 20.600",
+                                "Individual",
+                                "$ 10.300",
+                                "$ 11.000",
                             ),
+                            ChangedLineUi("Agua mineral", DishArt.Agua, "", "$ 1.900", null),
                         ),
-                    formattedSubtotal = "$ 20.600",
+                    remaining = listOf(PreviewLine.copy(formattedPrice = "$ 22.000")),
                     formattedFee = "$ 1.200",
-                    formattedTotal = "$ 21.800",
+                    formattedPreviousTotal = "$ 21.800",
+                    formattedNewTotal = "$ 23.200",
                 ),
-            onBackClick = {},
-        )
-    }
-}
+        ),
+    )
