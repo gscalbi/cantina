@@ -1,0 +1,35 @@
+package ar.com.cfbc.cantina.core.designsystem
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+
+private val CantinaColorScheme =
+    lightColorScheme(
+        primary = Teal,
+        onPrimary = Dish,
+        primaryContainer = Pale,
+        onPrimaryContainer = Ink,
+        secondary = Sky,
+        onSecondary = Ink,
+        tertiary = Good,
+        onTertiary = Dish,
+        error = Bad,
+        onError = Dish,
+        background = Dish,
+        onBackground = Ink,
+        surface = Dish,
+        onSurface = Ink,
+        onSurfaceVariant = Muted,
+        outline = Line,
+        outlineVariant = Line,
+    )
+
+/** Tema de la app. Solo claro: el diseño elegido no tiene modo oscuro. */
+@Composable
+fun CantinaTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = CantinaColorScheme,
+        content = content,
+    )
+}

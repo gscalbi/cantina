@@ -1,0 +1,28 @@
+rootProject.name = "cantina"
+
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+pluginManagement {
+    includeBuild("build-logic")
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+include(":androidApp")
+include(":composeApp")
+include(":core:domain")
+include(":core:data")
+include(":core:presentation")
+include(":core:designsystem")
+include(":server")

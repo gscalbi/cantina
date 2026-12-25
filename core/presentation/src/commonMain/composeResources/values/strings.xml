@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_unauthorized">Tu sesión venció. Ingresá de nuevo.</string>
+    <string name="error_forbidden">Tu cuenta no tiene permiso para hacer esto.</string>
+    <string name="error_not_found">No encontramos lo que buscabas.</string>
+    <string name="error_request_timeout">La cantina tardó demasiado en responder. Probá de nuevo.</string>
+    <string name="error_conflict">Algo cambió mientras tanto. Revisá y probá de nuevo.</string>
+    <string name="error_too_many_requests">Demasiados intentos. Esperá un momento y probá de nuevo.</string>
+    <string name="error_no_internet">No hay conexión. Revisá internet y probá de nuevo.</string>
+    <string name="error_server">La cantina no pudo responder. Probá de nuevo en un rato.</string>
+    <string name="error_serialization">No pudimos leer la respuesta de la cantina.</string>
+    <string name="error_disk_full">El teléfono no tiene espacio libre.</string>
+    <string name="error_unknown">Algo salió mal. Probá de nuevo.</string>
+</resources>
