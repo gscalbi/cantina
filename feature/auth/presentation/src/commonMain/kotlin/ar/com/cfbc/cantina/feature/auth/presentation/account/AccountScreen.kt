@@ -103,7 +103,6 @@ internal fun AccountScreen(
                 )
                 if (state.isStaff) {
                     PrimaryButton(
-                    PrimaryButton(
                         text = stringResource(Res.string.account_kitchen),
                         onClick = onKitchenClick,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),

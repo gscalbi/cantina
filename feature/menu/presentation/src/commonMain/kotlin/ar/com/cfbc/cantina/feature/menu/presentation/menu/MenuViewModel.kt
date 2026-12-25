@@ -73,10 +73,6 @@ class MenuViewModel(
                 _state.update { it.copy(isSaveFailed = !saved) }
             }
 
-            MenuAction.OnResume -> {
-                if (!_state.value.isLoading) refreshMenu()
-            }
-
             MenuAction.OnRetryClick -> {
                 loadMenu()
             }
@@ -85,12 +81,6 @@ class MenuViewModel(
             MenuAction.OnResume -> {
                 if (_state.value.categories.isNotEmpty()) refreshMenu()
             }
-        }
-    }
-
-    private fun refreshMenu() {
-        viewModelScope.launch {
-            menuRemoteDataSource.getMenu().onSuccess { menu -> _state.update { it.showing(menu) } }
         }
     }
 
