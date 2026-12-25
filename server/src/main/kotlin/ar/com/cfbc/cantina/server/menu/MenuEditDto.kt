@@ -41,9 +41,15 @@ fun ChangeProductRequest.toProductEdit(): ProductEdit? {
     val name = name?.trim()
     val description = description?.trim()
     val valid =
-        (name == null || name.length in 1..Limits.NAME_LENGTH) &&
-            (description == null || description.length <= Limits.DESCRIPTION_LENGTH) &&
+        (name == null || (name.length in 1..Limits.NAME_LENGTH && name.isPostgresText())) &&
+            (
+                description == null ||
+                    (description.length <= Limits.DESCRIPTION_LENGTH && description.isPostgresText())
+            ) &&
             (priceCents == null || priceCents in 1..Limits.PRICE_CENTS) &&
             (name != null || description != null || priceCents != null || inStock != null)
     return if (valid) ProductEdit(name, description, priceCents?.let(::Money), inStock) else null
 }
+
+/** Postgres no guarda el carácter NUL en un `text`: sin este filtro la edición terminaría en un 500. */
+private fun String.isPostgresText() = '\u0000' !in this

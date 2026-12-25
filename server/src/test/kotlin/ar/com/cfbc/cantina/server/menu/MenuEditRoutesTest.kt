@@ -123,6 +123,8 @@ class MenuEditRoutesTest {
                     """{"version":$version,"name":"   "}""",
                     """{"version":$version,"name":"${"a".repeat(81)}"}""",
                     """{"version":$version,"description":"${"a".repeat(301)}"}""",
+                    """{"version":$version,"name":"Agua\u0000"}""",
+                    """{"version":$version,"description":"Bien\u0000fría"}""",
                     """{"version":$version,"priceCents":0}""",
                     """{"version":$version,"priceCents":-5}""",
                     """{"version":$version,"priceCents":100000001}""",
