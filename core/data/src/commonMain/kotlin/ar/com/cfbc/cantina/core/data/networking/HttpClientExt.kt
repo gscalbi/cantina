@@ -6,7 +6,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
@@ -23,6 +25,22 @@ suspend inline fun <reified Request, reified Response : Any> HttpClient.post(
 ): Result<Response, DataError.Network> =
     safeCall {
         post(route) { setBody(body) }
+    }
+
+suspend inline fun <reified Request, reified Response : Any> HttpClient.put(
+    route: String,
+    body: Request,
+): Result<Response, DataError.Network> =
+    safeCall {
+        put(route) { setBody(body) }
+    }
+
+suspend inline fun <reified Request, reified Response : Any> HttpClient.patch(
+    route: String,
+    body: Request,
+): Result<Response, DataError.Network> =
+    safeCall {
+        patch(route) { setBody(body) }
     }
 
 /**

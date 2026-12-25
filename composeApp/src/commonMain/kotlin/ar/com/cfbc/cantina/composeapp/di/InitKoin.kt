@@ -5,6 +5,8 @@ import ar.com.cfbc.cantina.feature.auth.data.di.authDataModule
 import ar.com.cfbc.cantina.feature.auth.presentation.di.authPresentationModule
 import ar.com.cfbc.cantina.feature.menu.data.di.menuDataModule
 import ar.com.cfbc.cantina.feature.menu.presentation.di.menuPresentationModule
+import ar.com.cfbc.cantina.feature.menuedit.data.di.menuEditDataModule
+import ar.com.cfbc.cantina.feature.menuedit.presentation.di.menuEditPresentationModule
 import org.koin.core.context.startKoin
 import org.koin.dsl.KoinAppDeclaration
 
@@ -12,6 +14,14 @@ import org.koin.dsl.KoinAppDeclaration
 fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
         config?.invoke(this)
-        modules(coreDataModule, authDataModule, authPresentationModule, menuDataModule, menuPresentationModule)
+        modules(
+            coreDataModule,
+            authDataModule,
+            authPresentationModule,
+            menuDataModule,
+            menuPresentationModule,
+            menuEditDataModule,
+            menuEditPresentationModule,
+        )
     }
 }

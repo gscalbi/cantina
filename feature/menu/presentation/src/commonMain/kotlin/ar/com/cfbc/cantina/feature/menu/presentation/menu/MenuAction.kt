@@ -10,4 +10,7 @@ sealed interface MenuAction {
     ) : MenuAction
 
     data object OnRetryClick : MenuAction
+
+    /** La carta vuelve a verse: se actualiza sin tapar lo que ya se muestra ni tocar el pedido armado. */
+    data object OnResume : MenuAction
 }

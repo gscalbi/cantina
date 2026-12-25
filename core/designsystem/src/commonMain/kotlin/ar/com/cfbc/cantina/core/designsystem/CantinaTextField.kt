@@ -43,6 +43,7 @@ fun CantinaTextField(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     errorText: String? = null,
+    enabled: Boolean = true,
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
@@ -58,6 +59,7 @@ fun CantinaTextField(
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
+            enabled = enabled,
             modifier =
                 Modifier
                     .padding(top = 8.dp)

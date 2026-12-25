@@ -11,6 +11,8 @@ kotlin {
             implementation(projects.feature.auth.presentation)
             implementation(projects.feature.menu.data)
             implementation(projects.feature.menu.presentation)
+            implementation(projects.feature.menuedit.data)
+            implementation(projects.feature.menuedit.presentation)
             implementation(libs.navigation.compose)
             implementation(libs.koin.core)
         }

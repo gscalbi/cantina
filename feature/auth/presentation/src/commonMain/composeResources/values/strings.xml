@@ -18,5 +18,6 @@
     <string name="account_back">Volver a La carta</string>
     <string name="account_google">Ingresaste con Google</string>
     <string name="account_dev">Ingresaste con una cuenta de prueba</string>
+    <string name="account_edit_menu">Editar menú</string>
     <string name="account_sign_out">Cerrar sesión</string>
 </resources>
