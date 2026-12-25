@@ -1,0 +1,30 @@
+name: iOS
+
+# Los PRs ya compilan el código de iOS en Linux con verifyAll. Acá se enlaza el framework y se corren las pruebas
+# en simulador, que necesitan una Mac.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['server/**', 'docs/**', 'design/**', 'assets/**', '**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  framework:
+    name: Framework iOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test --continue
