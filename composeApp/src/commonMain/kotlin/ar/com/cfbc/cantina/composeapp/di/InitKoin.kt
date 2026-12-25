@@ -1,0 +1,13 @@
+package ar.com.cfbc.cantina.composeapp.di
+
+import ar.com.cfbc.cantina.core.data.di.coreDataModule
+import org.koin.core.context.startKoin
+import org.koin.dsl.KoinAppDeclaration
+
+/** DI-4: se llama una sola vez por plataforma, desde la Application de Android y desde iOSApp.swift. */
+fun initKoin(config: KoinAppDeclaration? = null) {
+    startKoin {
+        config?.invoke(this)
+        modules(coreDataModule)
+    }
+}
