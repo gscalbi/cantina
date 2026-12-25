@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.server.menu
 
 import ar.com.cfbc.cantina.server.TestDatabase
 import ar.com.cfbc.cantina.server.database.loadSampleMenu
+import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.execute
 import ar.com.cfbc.cantina.server.module
 import assertk.assertThat
@@ -105,6 +106,23 @@ class MenuRoutesTest {
             assertThat(products.getValue("mila").priceCents).isEqualTo(1_000_000)
             assertThat(products.getValue("cola").inStock).isFalse()
             assertThat(products.getValue("agua").inStock).isTrue()
+        }
+
+    @Test
+    fun databaseCreatedWithSampleAsMigrationV1000KeepsItsMenuAndMigratesAgain() =
+        withMenu { getMenu ->
+            dataSource.execute("UPDATE product SET price_cents = 1000000 WHERE id = 'mila'")
+            dataSource.execute(
+                "INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, " +
+                    "checksum, installed_by, execution_time, success) " +
+                    "VALUES (3, '1000', 'sample menu', 'SQL', 'V1000__sample_menu.sql', 0, 'test', 0, true)",
+            )
+
+            dataSource.migrate()
+            dataSource.loadSampleMenu()
+
+            val mila = getMenu().categories.flatMap { it.products }.single { it.id == "mila" }
+            assertThat(mila.priceCents).isEqualTo(1_000_000)
         }
 
     @Test
