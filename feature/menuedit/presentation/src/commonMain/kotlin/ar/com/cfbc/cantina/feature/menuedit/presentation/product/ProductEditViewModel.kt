@@ -76,7 +76,7 @@ class ProductEditViewModel(
 
             is ProductEditAction.OnPriceChange -> {
                 val digits = action.price.filter { it.isDigit() }.take(ProductEditLimits.PRICE_DIGITS)
-                priceEdited = digits != originalPriceText
+                priceEdited = digits.toLongOrNull()?.times(ProductEditLimits.CENTS_PER_PESO) != original?.price?.cents
                 _state.update { it.copy(priceText = digits, priceError = null, saveError = null) }
             }
 

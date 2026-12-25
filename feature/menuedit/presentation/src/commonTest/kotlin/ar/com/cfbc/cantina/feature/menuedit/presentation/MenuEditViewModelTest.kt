@@ -173,6 +173,30 @@ class MenuEditViewModelTest {
         }
 
     @Test
+    fun typingThePesosOfAPriceWithCentsAfterAConflictStillSavesIt() =
+        runTest {
+            val category = dataSource.menu.categories.single()
+            val withCents = category.products.single().copy(price = Money(200_050))
+            dataSource.menu = dataSource.menu.copy(categories = listOf(category.copy(products = listOf(withCents))))
+            val viewModel = editor()
+            dataSource.changeBehindTheScenes("agua", description = "Sin gas")
+            viewModel.onAction(ProductEditAction.OnNameChange("Agua mineral"))
+            viewModel.onAction(ProductEditAction.OnSaveClick)
+            assertThat(viewModel.state.value.saveError).isNotNull()
+
+            viewModel.onAction(ProductEditAction.OnPriceChange("2000"))
+            val events = collectEvents(viewModel)
+            viewModel.onAction(ProductEditAction.OnSaveClick)
+
+            assertThat(events).containsExactly(ProductEditEvent.Saved)
+            assertThat(
+                dataSource.edits
+                    .last()
+                    .third.price,
+            ).isEqualTo(Money(200_000))
+        }
+
+    @Test
     fun aConflictKeepsWhatIEditedAndTakesTheRestFromTheServer() =
         runTest {
             val viewModel = editor()

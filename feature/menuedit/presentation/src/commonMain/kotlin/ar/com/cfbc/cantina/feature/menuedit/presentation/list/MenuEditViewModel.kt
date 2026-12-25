@@ -30,9 +30,6 @@ class MenuEditViewModel(
     private var menu: EditableMenu? = null
     private val changingProducts = mutableSetOf<String>()
 
-    /** Cuenta los cambios ya aplicados: una carga que empezÃ³ antes trae datos viejos y se descarta. */
-    private var appliedChanges = 0
-
     fun onAction(action: MenuEditAction) {
         when (action) {
             MenuEditAction.OnResume, MenuEditAction.OnRetryClick -> loadMenu()
@@ -110,7 +107,7 @@ class MenuEditViewModel(
         }
     }
 
-    /** Un conflicto es que otro cambiÃ³ la carta antes: se trae la vigente y se avisa. */
+    /** Un conflicto es que otro cambió la carta antes: se trae la vigente y se avisa. */
     private fun failed(error: DataError.Network) {
         if (error == DataError.Network.CONFLICT) {
             _state.update { it.copy(changeError = UiText.Resource(Res.string.menuedit_conflict)) }
