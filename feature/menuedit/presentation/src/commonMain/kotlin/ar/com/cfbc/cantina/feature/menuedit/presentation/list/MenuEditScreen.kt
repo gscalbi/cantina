@@ -1,0 +1,314 @@
+@file:Suppress("TooManyFunctions") // Una pieza por parte de la pantalla y un preview por estado (UI-10).
+
+package ar.com.cfbc.cantina.feature.menuedit.presentation.list
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
+import ar.com.cfbc.cantina.core.designsystem.CantinaSwitch
+import ar.com.cfbc.cantina.core.designsystem.CantinaTabs
+import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.designsystem.DishIllustration
+import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.cloth
+import ar.com.cfbc.cantina.core.designsystem.enterOnChange
+import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.menuedit.presentation.LoadFailed
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_back
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_closed
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_edit
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_edit_of
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_in_stock
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_loading
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_open
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_out_of_stock
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_shop_switch
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_stock_of
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_title
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+private object MenuEditScreenSpec {
+    const val CATEGORY_MILLIS = 200
+    const val CHANGING_ALPHA = 0.5f
+}
+
+private val ScreenPadding = 20.dp
+
+@Composable
+fun MenuEditRoot(
+    onMenuClick: () -> Unit,
+    onEditClick: (productId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: MenuEditViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(MenuEditAction.OnResume) }
+    MenuEditScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onMenuClick = onMenuClick,
+        onEditClick = onEditClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun MenuEditScreen(
+    state: MenuEditState,
+    onAction: (MenuEditAction) -> Unit,
+    onMenuClick: () -> Unit,
+    onEditClick: (productId: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        MenuEditHeader(
+            isOpen = state.isOpen,
+            showShop = state.categories.isNotEmpty(),
+            isShopChanging = state.isShopChanging,
+            onShopOpenChange = { onAction(MenuEditAction.OnShopOpenChange(it)) },
+            onMenuClick = onMenuClick,
+        )
+        if (state.changeError != null) ChangeError(state.changeError)
+        when {
+            state.error != null && state.categories.isEmpty() -> {
+                LoadFailed(
+                    isOffline = state.isOffline,
+                    message = state.error,
+                    onRetryClick = { onAction(MenuEditAction.OnRetryClick) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            state.categories.isEmpty() -> {
+                Text(
+                    text = stringResource(Res.string.menuedit_loading),
+                    modifier =
+                        Modifier
+                            .padding(ScreenPadding)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+
+            else -> {
+                MenuEditCategories(state, onAction, onEditClick, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuEditCategories(
+    state: MenuEditState,
+    onAction: (MenuEditAction) -> Unit,
+    onEditClick: (productId: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        CantinaTabs(
+            titles = state.categories.map { it.name },
+            selectedIndex = state.selectedCategoryIndex,
+            onSelect = { onAction(MenuEditAction.OnCategorySelect(it)) },
+            modifier = Modifier.padding(horizontal = ScreenPadding),
+        )
+        val products =
+            state.categories
+                .getOrNull(state.selectedCategoryIndex)
+                ?.products
+                .orEmpty()
+        LazyColumn(
+            modifier =
+                Modifier.weight(1f).enterOnChange(
+                    state.selectedCategoryIndex,
+                    fromY = 6.dp,
+                    fromAlpha = 0.25f,
+                    millis = MenuEditScreenSpec.CATEGORY_MILLIS,
+                ),
+            contentPadding = PaddingValues(horizontal = ScreenPadding),
+        ) {
+            items(products, key = { it.id }) { product ->
+                MenuEditRow(
+                    product = product,
+                    onStockChange = { onAction(MenuEditAction.OnStockChange(product.id, it)) },
+                    onEditClick = { onEditClick(product.id) },
+                )
+            }
+        }
+    }
+}
+
+/** Abrir o cerrar la cantina va en el encabezado, con su estado en palabras. */
+@Composable
+private fun MenuEditHeader(
+    isOpen: Boolean,
+    showShop: Boolean,
+    isShopChanging: Boolean,
+    onShopOpenChange: (Boolean) -> Unit,
+    onMenuClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth().cloth().padding(horizontal = ScreenPadding, vertical = 12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CantinaCrest(modifier = Modifier.size(44.dp))
+            Text(
+                text = stringResource(Res.string.menuedit_title),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            if (showShop) {
+                CantinaSwitch(
+                    checked = isOpen,
+                    onCheckedChange = onShopOpenChange,
+                    label = stringResource(if (isOpen) Res.string.menuedit_open else Res.string.menuedit_closed),
+                    modifier =
+                        Modifier
+                            .alpha(if (isShopChanging) MenuEditScreenSpec.CHANGING_ALPHA else 1f)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+        LinkButton(
+            text = stringResource(Res.string.menuedit_back),
+            onClick = onMenuClick,
+            leadingGlyph = Glyph.Back,
+        )
+    }
+}
+
+@Composable
+private fun ChangeError(text: UiText) {
+    Text(
+        text = text.asString(),
+        modifier =
+            Modifier
+                .padding(horizontal = ScreenPadding, vertical = 12.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+@Composable
+private fun MenuEditRow(
+    product: EditProductUi,
+    onStockChange: (Boolean) -> Unit,
+    onEditClick: () -> Unit,
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.width(88.dp)) {
+                DishIllustration(
+                    dish = product.dish,
+                    modifier =
+                        Modifier
+                            .width(92.dp)
+                            .offset(x = (-4).dp)
+                            .alpha(if (product.inStock) 1f else MenuEditScreenSpec.CHANGING_ALPHA),
+                )
+            }
+            Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(text = product.name, style = MaterialTheme.typography.titleMedium)
+                Text(text = product.formattedPrice, style = MaterialTheme.typography.bodyLarge)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CantinaSwitch(
+                        checked = product.inStock,
+                        onCheckedChange = { if (!product.isChanging) onStockChange(it) },
+                        label =
+                            stringResource(
+                                if (product.inStock) Res.string.menuedit_in_stock else Res.string.menuedit_out_of_stock,
+                            ),
+                        modifier = Modifier.alpha(if (product.isChanging) MenuEditScreenSpec.CHANGING_ALPHA else 1f),
+                    )
+                    LinkButton(
+                        text = stringResource(Res.string.menuedit_edit),
+                        onClick = onEditClick,
+                        leadingGlyph = Glyph.Edit,
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+private val PreviewCategories =
+    listOf(
+        EditCategoryUi(
+            id = "platos",
+            name = "Platos",
+            products =
+                listOf(
+                    EditProductUi("mila", "Milanesa napolitana", "$ 9.800", true, DishArt.Milanesa, false),
+                    EditProductUi("ravioli", "Ravioles con tuco", "$ 8.500", false, DishArt.Ravioles, false),
+                ),
+        ),
+        EditCategoryUi(id = "bebidas", name = "Bebidas", products = emptyList()),
+    )
+
+@Composable
+private fun MenuEditPreview(state: MenuEditState) {
+    CantinaTheme {
+        MenuEditScreen(state = state, onAction = {}, onMenuClick = {}, onEditClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun MenuEditOpenPreview() = MenuEditPreview(MenuEditState(isLoading = false, categories = PreviewCategories))
+
+@Preview
+@Composable
+private fun MenuEditClosedPreview() =
+    MenuEditPreview(MenuEditState(isLoading = false, isOpen = false, categories = PreviewCategories))
+
+@Preview
+@Composable
+private fun MenuEditLoadingPreview() = MenuEditPreview(MenuEditState())
+
+@Preview
+@Composable
+private fun MenuEditOfflinePreview() =
+    MenuEditPreview(MenuEditState(isLoading = false, isOffline = true, error = UiText.DynamicString("Sin conexión")))

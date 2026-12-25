@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menuedit_title">Editar menú</string>
+    <string name="menuedit_back">Ver carta</string>
+    <string name="menuedit_open">Abierta</string>
+    <string name="menuedit_closed">Cerrada</string>
+    <string name="menuedit_shop_switch">Cantina abierta</string>
+    <string name="menuedit_in_stock">Con stock</string>
+    <string name="menuedit_out_of_stock">Sin stock</string>
+    <string name="menuedit_stock_of">Stock de %1$s</string>
+    <string name="menuedit_edit">Editar</string>
+    <string name="menuedit_edit_of">Editar %1$s</string>
+    <string name="menuedit_loading">Cargando la carta…</string>
+    <string name="menuedit_retry">Reintentar</string>
+    <string name="menuedit_offline_title">Sin conexión</string>
+    <string name="menuedit_error_title">No pudimos cargar la carta</string>
+    <string name="menuedit_offline_text">Revisá tu conexión a internet y volvé a intentar.</string>
+    <string name="menuedit_conflict">La carta cambió mientras la editabas. Ya la actualizamos: revisá y volvé a intentar.</string>
+    <string name="product_edit_title">Editar producto</string>
+    <string name="product_edit_back">Volver a Editar menú</string>
+    <string name="product_edit_name">Nombre</string>
+    <string name="product_edit_description">Descripción</string>
+    <string name="product_edit_price">Precio en pesos</string>
+    <string name="product_edit_save">Guardar cambios</string>
+    <string name="product_edit_name_error">Escribí el nombre del producto.</string>
+    <string name="product_edit_description_error">Escribí una descripción.</string>
+    <string name="product_edit_price_error">Poné un precio en pesos mayor a cero.</string>
+    <string name="product_edit_conflict">La carta cambió mientras editabas. Revisá los datos y guardá de nuevo.</string>
+</resources>
