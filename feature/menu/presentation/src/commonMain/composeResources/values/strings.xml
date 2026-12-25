@@ -41,4 +41,10 @@
     <string name="order_subtotal">Subtotal</string>
     <string name="order_delivery_fee">Envío en Conesa</string>
     <string name="order_total">Total</string>
+    <string name="order_continue">Continuar para confirmar</string>
+    <string name="menu_account">Mi cuenta</string>
+    <string name="confirm_title">Confirmar pedido</string>
+    <string name="confirm_back">Volver a Mi pedido</string>
+    <string name="confirm_your_order">Tu pedido</string>
+    <string name="confirm_line_quantity">%1$d ×</string>
 </resources>

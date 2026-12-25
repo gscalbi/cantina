@@ -50,6 +50,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_add_more
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_continue
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_delivery_fee
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_edit
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_empty_text
@@ -78,6 +79,8 @@ private val AddedOffset = (-16).dp
 fun OrderRoot(
     onBackClick: () -> Unit,
     onEditClick: (lineIndex: Int, productId: String) -> Unit,
+    onSignInRequired: (itemCount: Int, formattedTotal: String) -> Unit,
+    onConfirmClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OrderViewModel = koinViewModel(),
 ) {
@@ -87,17 +90,24 @@ fun OrderRoot(
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
         onEditClick = onEditClick,
+        onContinueClick = {
+            if (state.isSignedIn) onConfirmClick() else onSignInRequired(state.itemCount, state.formattedTotal)
+        },
         modifier = modifier,
     )
 }
 
-/** Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. «Editar» abre el plato con lo que se eligió. */
+/**
+ * Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. «Editar» abre el plato con lo que se eligió.
+ * Continuar lleva a confirmar, pasando antes por el ingreso si hace falta.
+ */
 @Composable
 fun OrderScreen(
     state: OrderState,
     onAction: (OrderAction) -> Unit,
     onBackClick: () -> Unit,
     onEditClick: (lineIndex: Int, productId: String) -> Unit,
+    onContinueClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -126,7 +136,21 @@ fun OrderScreen(
                 }
                 OrderSummary(state, onAction, onBackClick)
             }
+            ContinueBar(onContinueClick)
         }
+    }
+}
+
+@Composable
+private fun ContinueBar(onContinueClick: () -> Unit) {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        PrimaryButton(
+            text = stringResource(Res.string.order_continue),
+            onClick = onContinueClick,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
+            trailingGlyph = Glyph.Arrow,
+        )
     }
 }
 
@@ -284,21 +308,33 @@ private fun OrderSummary(
             secondSelected = state.isPickup,
             onSelect = { onAction(OrderAction.OnDeliveryModeSelect(it)) },
         )
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                    .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PriceRow(stringResource(Res.string.order_subtotal), state.formattedSubtotal)
-            PriceRow(
-                stringResource(if (state.isPickup) Res.string.menu_pickup else Res.string.order_delivery_fee),
-                state.formattedFee,
-            )
-            PriceRow(stringResource(Res.string.order_total), state.formattedTotal, isTotal = true)
-        }
+        OrderTotals(state.isPickup, state.formattedSubtotal, state.formattedFee, state.formattedTotal)
+    }
+}
+
+/** Subtotal, envío o retiro, y total. También en Confirmar. */
+@Composable
+internal fun OrderTotals(
+    isPickup: Boolean,
+    formattedSubtotal: String,
+    formattedFee: String,
+    formattedTotal: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PriceRow(stringResource(Res.string.order_subtotal), formattedSubtotal)
+        PriceRow(
+            stringResource(if (isPickup) Res.string.menu_pickup else Res.string.order_delivery_fee),
+            formattedFee,
+        )
+        PriceRow(stringResource(Res.string.order_total), formattedTotal, isTotal = true)
     }
 }
 
@@ -339,7 +375,7 @@ private val PreviewState =
 @Composable
 private fun OrderPreview(state: OrderState) {
     CantinaTheme {
-        OrderScreen(state = state, onAction = {}, onBackClick = {}, onEditClick = { _, _ -> })
+        OrderScreen(state = state, onAction = {}, onBackClick = {}, onEditClick = { _, _ -> }, onContinueClick = {})
     }
 }
 

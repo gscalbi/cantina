@@ -10,11 +10,13 @@ projectCompileSdkMinor = "1"
 agp = "9.5.3"
 androidx-activity = "1.13.1"
 assertk = "0.28.1"
+androidx-credentials = "1.6.0"
 buildkonfig = "0.25.0"
 composeMultiplatform = "1.13.0"
 detekt = "2.0.0-alpha.8"
 embedded-postgres = "2.2.3"
 flyway = "13.15.0"
+googleid = "1.2.1"
 koin = "4.2.2"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
@@ -43,6 +45,9 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
 
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
+androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 lifecycle-viewmodel-savedstate = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate", version.ref = "lifecycle" }

@@ -1,9 +1,11 @@
 package ar.com.cfbc.cantina.feature.menu.data
 
 import ar.com.cfbc.cantina.core.data.networking.HttpClientFactory
+import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import io.ktor.client.engine.mock.MockEngine
@@ -11,17 +13,33 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
 class KtorMenuRemoteDataSourceTest {
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
+    private object SignedOut : SessionStorage {
+        override val session = MutableStateFlow<AuthSession?>(null)
+
+        override suspend fun set(session: AuthSession?) = Unit
+
+        override suspend fun replace(
+            expected: AuthSession,
+            new: AuthSession?,
+        ) = false
+    }
+
     private fun dataSource(
         status: HttpStatusCode,
         body: String,
     ) = KtorMenuRemoteDataSource(
-        HttpClientFactory.create(MockEngine { respond(body, status, jsonHeaders) }, baseUrl = "http://localhost"),
+        HttpClientFactory.create(
+            MockEngine { respond(body, status, jsonHeaders) },
+            SignedOut,
+            baseUrl = "http://localhost",
+        ),
     )
 
     @Test

@@ -15,4 +15,5 @@ data class MenuState(
     val error: UiText? = null,
     val isOffline: Boolean = false,
     val isSaveFailed: Boolean = false,
+    val isSignedIn: Boolean = false,
 )

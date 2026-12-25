@@ -65,6 +65,7 @@ class AuthRoutesTest {
             assertThat(session.status).isEqualTo(HttpStatusCode.OK)
             val tokens = session.body<SessionDto>()
             assertThat(tokens.role).isEqualTo(RoleDto.CUSTOMER)
+            assertThat(tokens.email).isEqualTo("vecino@example.com")
             assertThat(tokens.accessTokenExpiresInSeconds).isEqualTo(15 * 60L)
             assertThat(me(tokens.accessToken).body<MeDto>()).isEqualTo(MeDto("vecino@example.com", RoleDto.CUSTOMER))
         }

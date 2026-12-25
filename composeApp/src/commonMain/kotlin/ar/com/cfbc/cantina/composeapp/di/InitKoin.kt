@@ -1,6 +1,8 @@
 package ar.com.cfbc.cantina.composeapp.di
 
 import ar.com.cfbc.cantina.core.data.di.coreDataModule
+import ar.com.cfbc.cantina.feature.auth.data.di.authDataModule
+import ar.com.cfbc.cantina.feature.auth.presentation.di.authPresentationModule
 import ar.com.cfbc.cantina.feature.menu.data.di.menuDataModule
 import ar.com.cfbc.cantina.feature.menu.presentation.di.menuPresentationModule
 import org.koin.core.context.startKoin
@@ -10,6 +12,6 @@ import org.koin.dsl.KoinAppDeclaration
 fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
         config?.invoke(this)
-        modules(coreDataModule, menuDataModule, menuPresentationModule)
+        modules(coreDataModule, authDataModule, authPresentationModule, menuDataModule, menuPresentationModule)
     }
 }

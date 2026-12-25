@@ -6,20 +6,27 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import ar.com.cfbc.cantina.feature.menu.presentation.confirm.ConfirmRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.menu.MenuRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.product.ProductRoot
 
-/** NAV-2: el grafo de la feature. [sharedTransitionScope] es `null` con movimiento reducido: el plato no viaja. */
+/**
+ * NAV-2: el grafo de la feature. [sharedTransitionScope] es `null` con movimiento reducido: el plato no viaja.
+ * NAV-3: ingresar y Mi cuenta son de otra feature y se abren por [onSignInRequired] y [onAccountClick].
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 fun NavGraphBuilder.menuGraph(
     navController: NavController,
     sharedTransitionScope: SharedTransitionScope?,
+    onSignInRequired: (itemCount: Int, formattedTotal: String) -> Unit,
+    onAccountClick: () -> Unit,
 ) {
     composable<MenuRoute> {
         MenuRoot(
             onProductClick = { navController.navigate(ProductRoute(it)) },
             onOrderClick = { navController.navigate(OrderRoute()) },
+            onAccountClick = onAccountClick,
             sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) },
         )
     }
@@ -36,6 +43,11 @@ fun NavGraphBuilder.menuGraph(
         OrderRoot(
             onBackClick = { navController.popBackStack() },
             onEditClick = { index, productId -> navController.navigate(ProductRoute(productId, index)) },
+            onSignInRequired = onSignInRequired,
+            onConfirmClick = { navController.navigate(ConfirmRoute) },
         )
+    }
+    composable<ConfirmRoute> {
+        ConfirmRoot(onBackClick = { navController.popBackStack() })
     }
 }

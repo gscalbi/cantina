@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.menu
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.format
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 class MenuViewModel(
     private val menuRemoteDataSource: MenuRemoteDataSource,
     private val orderDraft: OrderDraft,
+    sessionStorage: SessionStorage,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MenuState())
     val state: StateFlow<MenuState> = _state.asStateFlow()
@@ -36,6 +38,9 @@ class MenuViewModel(
                     )
                 }
             }.launchIn(viewModelScope)
+        sessionStorage.session
+            .onEach { session -> _state.update { it.copy(isSignedIn = session != null) } }
+            .launchIn(viewModelScope)
         loadMenu()
     }
 

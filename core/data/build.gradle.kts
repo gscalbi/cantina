@@ -32,6 +32,5 @@ buildkonfig {
     packageName = "ar.com.cfbc.cantina.core.data"
     defaultConfigs {
         buildConfigField(STRING, "API_BASE_URL", providers.gradleProperty("cantina.apiBaseUrl").get())
-        buildConfigField(STRING, "GOOGLE_WEB_CLIENT_ID", providers.gradleProperty("cantina.googleWebClientId").get())
     }
 }
