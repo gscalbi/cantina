@@ -31,10 +31,12 @@ import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import java.util.UUID
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 class OrderRoutesTest {
     private val dataSource = TestDatabase.create()
@@ -120,11 +122,11 @@ class OrderRoutesTest {
     @Test
     fun aManipulatedPriceIsNeverCharged() =
         withServer {
-            val lowTotal = createOrder(delivery().copy(expectedTotalCents = 100))
+            val lowTotal = createOrder(delivery().withFirstLine { it.copy(expectedUnitPriceCents = 1) })
             val priceField =
                 createRawOrder(
-                    """{"pickup":true,"phone":"000 000-0000","expectedTotalCents":100,""" +
-                        """"lines":[{"productId":"agua","quantity":1,"unitPriceCents":1}]}""",
+                    """{"pickup":true,"phone":"000 000-0000","expectedDeliveryFeeCents":0,"lines":""" +
+                        """[{"productId":"agua","quantity":1,"expectedUnitPriceCents":160000,"priceCents":1}]}""",
                 )
 
             assertThat(lowTotal.status).isEqualTo(HttpStatusCode.Conflict)
@@ -149,8 +151,66 @@ class OrderRoutesTest {
                 .isEqualTo(listOf("mila" to 1_580_000L, "agua" to 200_000L))
             assertThat(problem.quote?.totalCents).isEqualTo(3_480_000L)
 
-            assertThat(createOrder(delivery().copy(expectedTotalCents = 3_480_000)).status)
+            val accepted = delivery().copy(lines = delivery().lines.map { it.copy(expectedUnitPriceCents = 200_000) })
+            assertThat(createOrder(accepted.withFirstLine { it.copy(expectedUnitPriceCents = 1_580_000) }).status)
                 .isEqualTo(HttpStatusCode.Created)
+        }
+
+    @Test
+    fun priceChangesThatKeepTheSameTotalAreStillReported() =
+        withServer {
+            // Milanesa con extras: de 1.580.000 a 1.560.000; agua: de 160.000 a 200.000. El total sigue en 3.440.000.
+            dataSource.execute("UPDATE product SET price_cents = 960000 WHERE id = 'mila'")
+            dataSource.execute("UPDATE product SET price_cents = 200000 WHERE id = 'agua'")
+
+            val response = createOrder(delivery())
+
+            assertThat(response.status).isEqualTo(HttpStatusCode.Conflict)
+            val problem = response.body<OrderProblemDto>()
+            assertThat(problem.problem).isEqualTo(OrderProblemCode.PRICE_CHANGED)
+            assertThat(problem.quote?.totalCents).isEqualTo(3_440_000L)
+            assertThat(orderCount()).isEqualTo(0)
+        }
+
+    @Test
+    fun closingTheShopWhileAnOrderIsBeingPricedWins() =
+        withServer {
+            // La cantina cierra y todavía no confirmó: el pedido tiene que esperar y ver el cierre.
+            coroutineScope {
+                dataSource.connection.use { staffEdit ->
+                    staffEdit.autoCommit = false
+                    staffEdit.createStatement().use { it.execute("UPDATE shop SET is_open = false") }
+                    val pending = async { createOrder(pickup()) }
+                    delay(1.seconds)
+                    staffEdit.commit()
+
+                    val response = pending.await()
+                    assertThat(response.status).isEqualTo(HttpStatusCode.Conflict)
+                    assertThat(response.body<OrderProblemDto>().problem).isEqualTo(OrderProblemCode.SHOP_CLOSED)
+                }
+            }
+            assertThat(orderCount()).isEqualTo(0)
+        }
+
+    @Test
+    fun runningOutOfStockWhileAnOrderIsBeingPricedWins() =
+        withServer {
+            coroutineScope {
+                dataSource.connection.use { staffEdit ->
+                    staffEdit.autoCommit = false
+                    staffEdit.createStatement().use {
+                        it.execute(
+                            "UPDATE product SET in_stock = false WHERE id = 'agua'",
+                        )
+                    }
+                    val pending = async { createOrder(pickup()) }
+                    delay(1.seconds)
+                    staffEdit.commit()
+
+                    assertThat(pending.await().body<OrderProblemDto>().problem).isEqualTo(OrderProblemCode.OUT_OF_STOCK)
+                }
+            }
+            assertThat(orderCount()).isEqualTo(0)
         }
 
     @Test
@@ -342,13 +402,19 @@ private fun delivery(tenderCents: Long? = null) =
         tenderCents = tenderCents,
         lines =
             listOf(
-                OrderLineRequestDto("mila", 2, mapOf("guarnicion" to "pure", "tamano" to "compartir"), " Sin ajo "),
-                OrderLineRequestDto("agua", 1),
+                OrderLineRequestDto(
+                    productId = "mila",
+                    quantity = 2,
+                    expectedUnitPriceCents = 1_580_000,
+                    options = mapOf("guarnicion" to "pure", "tamano" to "compartir"),
+                    note = " Sin ajo ",
+                ),
+                OrderLineRequestDto("agua", 1, expectedUnitPriceCents = 160_000),
             ),
-        expectedTotalCents = 3_440_000,
+        expectedDeliveryFeeCents = 120_000,
     )
 
-private fun pickup() = delivery().copy(pickup = true, address = "San Martín 124", expectedTotalCents = 3_320_000)
+private fun pickup() = delivery().copy(pickup = true, address = "San Martín 124", expectedDeliveryFeeCents = 0)
 
 private fun CreateOrderRequest.withFirstLine(change: (OrderLineRequestDto) -> OrderLineRequestDto) =
     copy(lines = listOf(change(lines.first())) + lines.drop(1))

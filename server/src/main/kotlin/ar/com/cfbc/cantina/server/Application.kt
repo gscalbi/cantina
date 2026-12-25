@@ -60,6 +60,6 @@ fun Application.module(
         }
         menuRoutes(menuDataSource)
         authRoutes(sessions, authConfig, googleVerifier)
-        orderRoutes(PostgresOrderDataSource(dataSource, clock), menuDataSource)
+        orderRoutes(PostgresOrderDataSource(dataSource, clock))
     }
 }

@@ -41,15 +41,19 @@ data class OrderRequest(
     val phone: String,
     val tender: Money?,
     val lines: List<OrderLineRequest>,
-    val expectedTotal: Money,
+    val expectedDeliveryFee: Money,
 )
 
-/** @property options id del grupo → id de la opción elegida. Va una por cada grupo del producto. */
+/**
+ * @property options id del grupo → id de la opción elegida. Va una por cada grupo del producto.
+ * @property expectedUnitPrice el precio con extras que vio la persona. Sirve para avisar un cambio, nunca para cobrar.
+ */
 data class OrderLineRequest(
     val productId: String,
     val quantity: Int,
     val options: Map<String, String>,
     val note: String?,
+    val expectedUnitPrice: Money,
 )
 
 data class Order(
@@ -140,7 +144,7 @@ fun Menu.price(request: OrderRequest): Pricing {
             Pricing.Refused(OrderProblem.OUT_OF_STOCK, quote)
         }
 
-        quote.total != request.expectedTotal -> {
+        quote.differsFrom(request) -> {
             Pricing.Refused(OrderProblem.PRICE_CHANGED, quote)
         }
 
@@ -183,6 +187,11 @@ private fun OrderRequest.formProblem(): OrderProblem? {
         }
     }
 }
+
+/** Compara cada precio y el envío: dos cambios pueden compensarse y dejar el mismo total. */
+private fun Quote.differsFrom(request: OrderRequest): Boolean =
+    deliveryFee != request.expectedDeliveryFee ||
+        lines.zip(request.lines).any { (quoted, requested) -> quoted.line.unitPrice != requested.expectedUnitPrice }
 
 /** `null` si pide un producto o una opción que no existe, o le falta elegir en algún grupo. */
 private fun Menu.quote(request: OrderRequest): Quote? {

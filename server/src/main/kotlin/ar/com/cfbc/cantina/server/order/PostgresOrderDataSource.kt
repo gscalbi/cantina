@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.server.database.queryLong
 import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
+import ar.com.cfbc.cantina.server.menu.readMenu
 import java.sql.Connection
 import java.sql.ResultSet
 import javax.sql.DataSource
@@ -16,6 +17,18 @@ data class StoredOrder(
     val order: Order,
     val requestHash: String,
 )
+
+sealed interface OrderCreation {
+    data class Refused(
+        val pricing: Pricing.Refused,
+    ) : OrderCreation
+
+    /** @property created si lo creó esta llamada o ya estaba guardado con esa clave. */
+    data class Saved(
+        val stored: StoredOrder,
+        val created: Boolean,
+    ) : OrderCreation
+}
 
 sealed interface StatusChange {
     data class Changed(
@@ -34,25 +47,40 @@ class PostgresOrderDataSource(
     private val dataSource: DataSource,
     private val clock: Clock,
 ) {
-    suspend fun findByKey(
-        userId: Long,
-        idempotencyKey: String,
-    ): StoredOrder? = dataSource.transaction { findStored(userId, idempotencyKey) }
-
     /**
-     * Guarda el pedido con su precio ya calculado. Si un pedido con la misma clave se guardó antes, aunque sea al
-     * mismo tiempo, no se crea otro y devuelve ese.
-     *
-     * @return el pedido guardado y si lo creó esta llamada.
+     * Pone precio con la carta y guarda el pedido en la misma transacción. Bloquea para lectura la cantina y los
+     * productos pedidos con sus opciones: una edición que llegue en el medio espera, y una que no confirmó todavía
+     * hace esperar al pedido, que después la ve. Si ya hay un pedido con la misma clave, aunque sea de una llamada
+     * simultánea, devuelve ese sin crear otro.
      */
     suspend fun create(
         userId: Long,
         idempotencyKey: String,
         requestHash: String,
         request: OrderRequest,
-        quote: Quote,
-    ): Pair<StoredOrder, Boolean> =
+    ): OrderCreation =
         dataSource.transaction {
+            // Una repetición devuelve lo que se creó, aunque después haya cambiado la carta.
+            findStored(userId, idempotencyKey)?.let { return@transaction OrderCreation.Saved(it, created = false) }
+            val productIds =
+                createArrayOf(
+                    "text",
+                    request.lines
+                        .map { it.productId }
+                        .distinct()
+                        .toTypedArray(),
+                )
+            query("SELECT 1 FROM shop FOR SHARE") { }
+            query("SELECT 1 FROM product WHERE id = ANY (?) ORDER BY id FOR SHARE", productIds) { }
+            query(
+                "SELECT 1 FROM option WHERE product_id = ANY (?) ORDER BY product_id, group_id, id FOR SHARE",
+                productIds,
+            ) { }
+            val quote =
+                when (val pricing = readMenu().price(request)) {
+                    is Pricing.Refused -> return@transaction OrderCreation.Refused(pricing)
+                    is Pricing.Accepted -> pricing.quote
+                }
             val orderId =
                 queryLong(
                     "INSERT INTO customer_order (user_id, idempotency_key, request_hash, status, pickup, address, " +
@@ -71,9 +99,9 @@ class PostgresOrderDataSource(
                     quote.deliveryFee.cents,
                     quote.total.cents,
                     clock.now().timestamp(),
-                ) ?: return@transaction checkNotNull(findStored(userId, idempotencyKey)) to false
+                ) ?: return@transaction OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey)), false)
             quote.lines.forEachIndexed { position, quoted -> insertLine(orderId, position, quoted.line) }
-            checkNotNull(findStored(userId, idempotencyKey)) to true
+            OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey)), created = true)
         }
 
     /** Solo si es de esa persona: un pedido ajeno es lo mismo que uno que no existe. */

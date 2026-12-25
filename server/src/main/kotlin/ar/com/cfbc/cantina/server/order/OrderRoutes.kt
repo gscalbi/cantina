@@ -2,7 +2,6 @@ package ar.com.cfbc.cantina.server.order
 
 import ar.com.cfbc.cantina.server.auth.AuthenticatedUser
 import ar.com.cfbc.cantina.server.auth.staffOnly
-import ar.com.cfbc.cantina.server.menu.PostgresMenuDataSource
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
@@ -22,13 +21,10 @@ private object Idempotency {
     const val MAX_KEY_LENGTH = 100
 }
 
-fun Route.orderRoutes(
-    orders: PostgresOrderDataSource,
-    menuDataSource: PostgresMenuDataSource,
-) {
+fun Route.orderRoutes(orders: PostgresOrderDataSource) {
     authenticate {
         route("/orders") {
-            post { call.createOrder(orders, menuDataSource) }
+            post { call.createOrder(orders) }
             get("/{id}") {
                 val user = checkNotNull(call.principal<AuthenticatedUser>())
                 val order = call.parameters["id"]?.toLongOrNull()?.let { orders.findOwn(it, user.id) }
@@ -59,27 +55,15 @@ fun Route.orderRoutes(
     }
 }
 
-private suspend fun RoutingCall.createOrder(
-    orders: PostgresOrderDataSource,
-    menuDataSource: PostgresMenuDataSource,
-) {
+private suspend fun RoutingCall.createOrder(orders: PostgresOrderDataSource) {
     val user = checkNotNull(principal<AuthenticatedUser>())
     val key = request.headers[Idempotency.HEADER]?.takeIf { it.length in 1..Idempotency.MAX_KEY_LENGTH }
     val body = receiveOrNull<CreateOrderRequest>()
     if (key == null || body == null) return respond(HttpStatusCode.BadRequest)
     val hash = body.hash()
-    // Una repetición devuelve lo que se creó, aunque después haya cambiado la carta.
-    orders.findByKey(user.id, key)?.let { return respondStored(it, hash, created = false) }
-    val orderRequest = body.toOrderRequest()
-    when (val pricing = menuDataSource.getMenu().price(orderRequest)) {
-        is Pricing.Refused -> {
-            respondProblem(pricing.problem, pricing.quote)
-        }
-
-        is Pricing.Accepted -> {
-            val (stored, created) = orders.create(user.id, key, hash, orderRequest, pricing.quote)
-            respondStored(stored, hash, created)
-        }
+    when (val creation = orders.create(user.id, key, hash, body.toOrderRequest())) {
+        is OrderCreation.Refused -> respondProblem(creation.pricing.problem, creation.pricing.quote)
+        is OrderCreation.Saved -> respondStored(creation.stored, hash, creation.created)
     }
 }
 

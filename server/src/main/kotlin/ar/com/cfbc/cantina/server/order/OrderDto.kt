@@ -5,7 +5,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * @property expectedTotalCents el total que vio la persona. Si el del servidor es otro, no se crea el pedido.
+ * @property expectedDeliveryFeeCents el envío que vio la persona. Si cambió, o cambió el precio de una línea, no se
+ *   crea el pedido.
  * @property tenderCents con cuánto paga en efectivo, para el vuelto. `null` si paga justo.
  */
 @Serializable
@@ -15,14 +16,18 @@ data class CreateOrderRequest(
     val phone: String,
     val tenderCents: Long? = null,
     val lines: List<OrderLineRequestDto>,
-    val expectedTotalCents: Long,
+    val expectedDeliveryFeeCents: Long,
 )
 
-/** @property options id del grupo → id de la opción elegida. */
+/**
+ * @property options id del grupo → id de la opción elegida.
+ * @property expectedUnitPriceCents precio con extras que vio la persona.
+ */
 @Serializable
 data class OrderLineRequestDto(
     val productId: String,
     val quantity: Int,
+    val expectedUnitPriceCents: Long,
     val options: Map<String, String> = emptyMap(),
     val note: String? = null,
 )
@@ -147,9 +152,15 @@ fun CreateOrderRequest.toOrderRequest() =
         tender = tenderCents?.let { Money(it.coerceAtLeast(0)) },
         lines =
             lines.map {
-                OrderLineRequest(it.productId, it.quantity, it.options, it.note?.trim()?.ifEmpty { null })
+                OrderLineRequest(
+                    productId = it.productId,
+                    quantity = it.quantity,
+                    options = it.options,
+                    note = it.note?.trim()?.ifEmpty { null },
+                    expectedUnitPrice = Money(it.expectedUnitPriceCents.coerceAtLeast(0)),
+                )
             },
-        expectedTotal = Money(expectedTotalCents.coerceAtLeast(0)),
+        expectedDeliveryFee = Money(expectedDeliveryFeeCents.coerceAtLeast(0)),
     )
 
 fun OrderStatusDto.toOrderStatus() = OrderStatus.valueOf(name)
