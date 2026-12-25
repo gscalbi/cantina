@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.menu
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
@@ -54,8 +55,9 @@ class MenuViewModel(
                 }
             }.launchIn(viewModelScope)
         sessionStorage.session
-            .onEach { session -> _state.update { it.copy(isSignedIn = session != null) } }
-            .launchIn(viewModelScope)
+            .onEach { session ->
+                _state.update { it.copy(isSignedIn = session != null, isStaff = session?.role == Role.STAFF) }
+            }.launchIn(viewModelScope)
         loadMenu()
         followActiveOrder()
     }
@@ -69,6 +71,10 @@ class MenuViewModel(
             is MenuAction.OnDeliveryModeSelect -> {
                 val saved = orderDraft.selectPickup(action.isPickup)
                 _state.update { it.copy(isSaveFailed = !saved) }
+            }
+
+            MenuAction.OnResume -> {
+                if (!_state.value.isLoading) refreshMenu()
             }
 
             MenuAction.OnRetryClick -> {
@@ -117,6 +123,13 @@ class MenuViewModel(
             }.onFailure { error -> if (error == DataError.Network.NOT_FOUND) activeOrder.clear(id) }
     }
 
+    /** Sin pantalla de carga: si falla, queda la carta que ya se veía. */
+    private fun refreshMenu() {
+        viewModelScope.launch {
+            menuRemoteDataSource.getMenu().onSuccess { menu -> _state.update { it.showing(menu) } }
+        }
+    }
+
     private fun loadMenu() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null, isOffline = false) }
@@ -139,6 +152,8 @@ class MenuViewModel(
         val categories = menu.categories.map { it.toCategoryUi() }
         return copy(
             isLoading = false,
+            error = null,
+            isOffline = false,
             isOpen = menu.isOpen,
             categories = categories,
             selectedCategoryIndex = selectedCategoryIndex.coerceIn(0, (categories.size - 1).coerceAtLeast(0)),

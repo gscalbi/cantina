@@ -9,6 +9,8 @@ kotlin {
             implementation(projects.core.designsystem)
             implementation(projects.feature.auth.data)
             implementation(projects.feature.auth.presentation)
+            implementation(projects.feature.kitchen.data)
+            implementation(projects.feature.kitchen.presentation)
             implementation(projects.feature.menu.data)
             implementation(projects.feature.menu.presentation)
             implementation(projects.feature.menuedit.data)

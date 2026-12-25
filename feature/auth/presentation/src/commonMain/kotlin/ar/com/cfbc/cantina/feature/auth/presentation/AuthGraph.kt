@@ -7,12 +7,13 @@ import androidx.navigation.toRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountRoot
 import ar.com.cfbc.cantina.feature.auth.presentation.signin.SignInRoot
 
-/** NAV-2 y NAV-3: qué pasa después de ingresar o salir lo decide quien arma la navegación. */
+/** NAV-2 y NAV-3: qué pasa después de ingresar o salir, y a dónde lleva Pedidos, lo decide quien arma la navegación. */
 fun NavGraphBuilder.authGraph(
     navController: NavController,
     onSignedIn: () -> Unit,
     onSignedOut: () -> Unit,
     onEditMenuClick: () -> Unit,
+    onKitchenClick: () -> Unit,
 ) {
     composable<SignInRoute> { entry ->
         val route = entry.toRoute<SignInRoute>()
@@ -28,6 +29,7 @@ fun NavGraphBuilder.authGraph(
             onBackClick = { navController.popBackStack() },
             onSignedOut = onSignedOut,
             onEditMenuClick = onEditMenuClick,
+            onKitchenClick = onKitchenClick,
         )
     }
 }

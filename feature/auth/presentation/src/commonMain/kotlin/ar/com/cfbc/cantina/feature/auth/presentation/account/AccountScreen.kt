@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishTable
+import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
@@ -32,6 +33,7 @@ import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_dev
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_edit_menu
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_google
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_kitchen
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_sign_out
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.ic_google
@@ -44,6 +46,7 @@ internal fun AccountRoot(
     onBackClick: () -> Unit,
     onSignedOut: () -> Unit,
     onEditMenuClick: () -> Unit,
+    onKitchenClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AccountViewModel = koinViewModel(),
 ) {
@@ -58,6 +61,7 @@ internal fun AccountRoot(
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
         onEditMenuClick = onEditMenuClick,
+        onKitchenClick = onKitchenClick,
         modifier = modifier,
     )
 }
@@ -69,6 +73,7 @@ internal fun AccountScreen(
     onAction: (AccountAction) -> Unit,
     onBackClick: () -> Unit,
     onEditMenuClick: () -> Unit,
+    onKitchenClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -98,6 +103,13 @@ internal fun AccountScreen(
                 )
                 if (state.isStaff) {
                     PrimaryButton(
+                    PrimaryButton(
+                        text = stringResource(Res.string.account_kitchen),
+                        onClick = onKitchenClick,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        trailingGlyph = Glyph.Arrow,
+                    )
+                    OutlineButton(
                         text = stringResource(Res.string.account_edit_menu),
                         onClick = onEditMenuClick,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -142,7 +154,7 @@ private fun Identity(
 @Composable
 private fun AccountPreview(state: AccountState) {
     CantinaTheme {
-        AccountScreen(state = state, onAction = {}, onBackClick = {}, onEditMenuClick = {})
+        AccountScreen(state = state, onAction = {}, onBackClick = {}, onEditMenuClick = {}, onKitchenClick = {})
     }
 }
 

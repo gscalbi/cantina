@@ -19,6 +19,8 @@ import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.feature.auth.presentation.AccountRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.SignInRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.authGraph
+import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenRoute
+import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenGraph
 import ar.com.cfbc.cantina.feature.menu.presentation.ConfirmRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.MenuRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
@@ -55,6 +57,7 @@ fun App() {
                             navController.navigate(SignInRoute(itemCount, formattedTotal))
                         },
                         onAccountClick = { navController.navigate(AccountRoute) },
+                        onKitchenClick = { navController.navigate(KitchenRoute) },
                     )
                     authGraph(
                         navController = navController,
@@ -66,8 +69,13 @@ fun App() {
                         },
                         onSignedOut = { navController.popBackStack<MenuRoute>(inclusive = false) },
                         onEditMenuClick = { navController.navigate(MenuEditRoute) },
+                        onKitchenClick = { navController.navigate(KitchenRoute) },
                     )
                     menuEditGraph(
+                        navController = navController,
+                        onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
+                    )
+                    kitchenGraph(
                         navController = navController,
                         onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
                     )

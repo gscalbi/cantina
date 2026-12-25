@@ -26,6 +26,7 @@
     <string name="product_closed">Cantina cerrada</string>
     <string name="product_out_of_stock">Sin stock</string>
     <string name="product_extra">+ %1$s</string>
+    <string name="menu_kitchen">Pedidos</string>
     <string name="menu_order_access">Ver mi pedido</string>
     <string name="menu_order_access_count">Ver mi pedido (%1$d)</string>
     <string name="menu_order_empty">Vacío</string>

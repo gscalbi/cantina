@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
@@ -35,6 +36,7 @@ import kotlin.math.roundToInt
 
 private object SwitchSpec {
     const val MILLIS = 200
+    const val DISABLED_ALPHA = 0.5f
 }
 
 private val ThumbTravel = 18.dp
@@ -50,6 +52,7 @@ fun CantinaSwitch(
     label: String,
     modifier: Modifier = Modifier,
     labelColor: Color = Color.Unspecified,
+    enabled: Boolean = true,
 ) {
     val track by animateColorAsState(
         targetValue = if (checked) Good else SwitchOff,
@@ -66,7 +69,8 @@ fun CantinaSwitch(
         modifier =
             modifier
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+                .alpha(if (enabled) 1f else SwitchSpec.DISABLED_ALPHA)
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
