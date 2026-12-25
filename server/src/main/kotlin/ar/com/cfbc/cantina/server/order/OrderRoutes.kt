@@ -2,11 +2,10 @@ package ar.com.cfbc.cantina.server.order
 
 import ar.com.cfbc.cantina.server.auth.AuthenticatedUser
 import ar.com.cfbc.cantina.server.auth.staffOnly
+import ar.com.cfbc.cantina.server.receiveOrNull
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
-import io.ktor.server.plugins.BadRequestException
-import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingCall
@@ -80,14 +79,6 @@ private val OrderProblem.status
 
             OrderProblem.IDEMPOTENCY_KEY_REUSED -> HttpStatusCode.UnprocessableEntity
         }
-
-/** PAY-7: un cuerpo mal formado se contesta sin registrar el error, que trae parte del texto con teléfono o calle. */
-private suspend inline fun <reified T : Any> RoutingCall.receiveOrNull(): T? =
-    try {
-        receive<T>()
-    } catch (_: BadRequestException) {
-        null
-    }
 
 private suspend fun RoutingCall.respondStored(
     stored: StoredOrder,

@@ -1,12 +1,54 @@
 package ar.com.cfbc.cantina.server.menu
 
+import ar.com.cfbc.cantina.server.auth.staffOnly
+import ar.com.cfbc.cantina.server.receiveOrNull
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.patch
+import io.ktor.server.routing.put
+import io.ktor.server.routing.route
 
-/** La carta es pública: se mira sin ingresar. */
 fun Route.menuRoutes(menuDataSource: PostgresMenuDataSource) {
+    // La carta es pública: se mira sin ingresar.
     get("/menu") {
         call.respond(menuDataSource.getMenu().toMenuDto())
+    }
+    authenticate {
+        staffOnly {
+            route("/staff") {
+                put("/shop") {
+                    val body =
+                        call.receiveOrNull<ChangeShopRequest>() ?: return@put call.respond(HttpStatusCode.BadRequest)
+                    when (val change = menuDataSource.setOpen(body.isOpen, body.version)) {
+                        is ShopChange.Changed -> call.respond(change.shop.toShopDto())
+                        is ShopChange.Conflict -> call.respond(HttpStatusCode.Conflict, change.current.toShopDto())
+                    }
+                }
+                patch("/products/{id}") {
+                    val id = call.parameters["id"] ?: return@patch call.respond(HttpStatusCode.BadRequest)
+                    val body = call.receiveOrNull<ChangeProductRequest>()
+                    val edit = body?.toProductEdit() ?: return@patch call.respond(HttpStatusCode.BadRequest)
+                    when (val change = menuDataSource.editProduct(id, body.version, edit)) {
+                        is ProductChange.Changed -> {
+                            call.respond(change.product.toProductDto())
+                        }
+
+                        is ProductChange.Conflict -> {
+                            call.respond(
+                                HttpStatusCode.Conflict,
+                                change.current.toProductDto(),
+                            )
+                        }
+
+                        ProductChange.NotFound -> {
+                            call.respond(HttpStatusCode.NotFound)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
