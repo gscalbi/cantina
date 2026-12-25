@@ -53,6 +53,7 @@ import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
+import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.domain.DataError
@@ -94,6 +95,7 @@ private val SkeletonWidths = listOf(0.85f, 1f, 0.38f)
 fun MenuRoot(
     onProductClick: (productId: String) -> Unit,
     onOrderClick: () -> Unit,
+    onTrackingClick: (orderId: Long) -> Unit,
     onAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
@@ -106,6 +108,7 @@ fun MenuRoot(
         onAction = viewModel::onAction,
         onProductClick = onProductClick,
         onOrderClick = onOrderClick,
+        onTrackingClick = onTrackingClick,
         onAccountClick = onAccountClick,
         modifier = modifier,
         sharedDish = sharedDish,
@@ -118,6 +121,7 @@ fun MenuScreen(
     onAction: (MenuAction) -> Unit,
     onProductClick: (productId: String) -> Unit,
     onOrderClick: () -> Unit,
+    onTrackingClick: (orderId: Long) -> Unit,
     onAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
@@ -147,7 +151,13 @@ fun MenuScreen(
         }
         // El pedido guardado en el teléfono se puede abrir aunque la carta no haya cargado.
         if (!menuUnavailable || state.orderItemCount > 0) {
-            OrderAccess(state.orderItemCount, state.formattedOrderSubtotal, onOrderClick)
+            OrderAccess(
+                itemCount = state.orderItemCount,
+                formattedSubtotal = state.formattedOrderSubtotal,
+                activeOrder = state.activeOrder,
+                onClick = onOrderClick,
+                onTrackingClick = onTrackingClick,
+            )
         }
     }
 }
@@ -339,15 +349,24 @@ private fun MenuItemRow(
     }
 }
 
-/** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. */
+/** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. Si hay un pedido en curso, también se puede seguir. */
 @Composable
 private fun OrderAccess(
     itemCount: Int,
     formattedSubtotal: String,
+    activeOrder: ActiveOrderUi?,
     onClick: () -> Unit,
+    onTrackingClick: (orderId: Long) -> Unit,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (activeOrder != null) {
+            SoftButton(
+                text = activeOrder.label.asString(),
+                onClick = { onTrackingClick(activeOrder.id) },
+                modifier = Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding, top = 12.dp),
+            )
+        }
         PrimaryButton(
             text =
                 if (itemCount > 0) {
@@ -440,7 +459,8 @@ private val PreviewCategories =
 @Composable
 private fun MenuPreview(state: MenuState) {
     CantinaTheme {
-        MenuScreen(state = state, onAction = {}, onProductClick = {}, onOrderClick = {}, onAccountClick = {})
+        MenuScreen(state = state, onAction = {
+        }, onProductClick = {}, onOrderClick = {}, onTrackingClick = {}, onAccountClick = {})
     }
 }
 

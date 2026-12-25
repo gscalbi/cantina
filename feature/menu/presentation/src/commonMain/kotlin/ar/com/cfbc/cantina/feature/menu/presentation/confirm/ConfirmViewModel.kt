@@ -1,39 +1,253 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.confirm
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.serialization.saved
 import androidx.lifecycle.viewModelScope
-import ar.com.cfbc.cantina.core.presentation.format
+import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.core.domain.onFailure
+import ar.com.cfbc.cantina.core.domain.onSuccess
+import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.menu.domain.OrderProblem
+import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
+import ar.com.cfbc.cantina.feature.menu.domain.OrderRemoteDataSource
+import ar.com.cfbc.cantina.feature.menu.domain.OrderSubmission
+import ar.com.cfbc.cantina.feature.menu.domain.PlacedOrder
+import ar.com.cfbc.cantina.feature.menu.domain.SubmitOrderError
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_error_closed
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_error_review
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_save_failed
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_send_failed
+import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftState
+import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.toOrderLineUi
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
-private object ConfirmViewModelSpec {
-    const val STOP_TIMEOUT_MILLIS = 5_000L
-}
+/** MVI-10: lo que la persona cargó sobrevive a que Android cierre la app. */
+@Serializable
+private data class ConfirmForm(
+    val address: String = "",
+    val phone: String = "",
+    val tender: String = "",
+)
 
-/** Muestra el pedido armado tal como quedó en el teléfono. */
+/**
+ * Arma y envía el pedido en efectivo. Los precios y el total finales son del servidor (PAY-2). El envío queda en
+ * [pendingOrder] mientras no se sepa si el servidor lo guardó: reintentar lo resuelve con la misma clave (PAY-5).
+ */
 class ConfirmViewModel(
-    orderDraft: OrderDraft,
+    private val orderDraft: OrderDraft,
+    private val orders: OrderRemoteDataSource,
+    private val activeOrder: ActiveOrder,
+    private val pendingOrder: PendingOrder,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    val state: StateFlow<ConfirmState> =
+    private var form by savedStateHandle.saved { ConfirmForm() }
+
+    private val _state =
+        MutableStateFlow(
+            ConfirmState(
+                address = form.address,
+                phone = form.phone,
+                tender = form.tender,
+                // Un envío sin respuesta de antes: la persona tiene que saber que hay que reintentarlo.
+                sendError = UiText.Resource(Res.string.confirm_send_failed).takeIf { pendingOrder.current() != null },
+            ).withDraft(orderDraft.state.value),
+        )
+    val state: StateFlow<ConfirmState> = _state.asStateFlow()
+
+    private val eventChannel = Channel<ConfirmEvent>()
+    val events: Flow<ConfirmEvent> = eventChannel.receiveAsFlow()
+
+    /** El precio nuevo que mostró el servidor, hasta que la persona lo acepte. */
+    private var pendingQuote: OrderQuote? = null
+
+    init {
         orderDraft.state
-            .map { it.toConfirmState() }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(ConfirmViewModelSpec.STOP_TIMEOUT_MILLIS),
-                orderDraft.state.value.toConfirmState(),
+            .onEach { draft -> _state.update { it.withDraft(draft) } }
+            .launchIn(viewModelScope)
+    }
+
+    fun onAction(action: ConfirmAction) {
+        when (action) {
+            is ConfirmAction.OnDeliveryModeSelect -> {
+                orderDraft.selectPickup(action.isPickup)
+            }
+
+            is ConfirmAction.OnAddressChange -> {
+                val address = action.address.take(ConfirmSpec.MAX_ADDRESS_LENGTH)
+                form = form.copy(address = address)
+                _state.update { it.copy(address = address, addressError = null, sendError = null) }
+            }
+
+            is ConfirmAction.OnPhoneChange -> {
+                val phone = action.phone.take(ConfirmSpec.MAX_PHONE_LENGTH)
+                form = form.copy(phone = phone)
+                _state.update { it.copy(phone = phone, phoneError = null, sendError = null) }
+            }
+
+            is ConfirmAction.OnTenderChange -> {
+                val tender = action.tender.filter { it.isDigit() }.take(ConfirmSpec.MAX_TENDER_DIGITS)
+                form = form.copy(tender = tender)
+                _state.update { it.copy(tender = tender, tenderError = null, sendError = null).withDraft(draft()) }
+            }
+
+            ConfirmAction.OnConfirmClick -> {
+                confirm()
+            }
+
+            ConfirmAction.OnAcceptChangesClick -> {
+                acceptChanges()
+            }
+        }
+    }
+
+    private fun draft(): OrderDraftState = orderDraft.state.value
+
+    private fun confirm() {
+        if (_state.value.isSubmitting) return
+        val pending = pendingOrder.current()
+        if (pending == null && draft().lines.isEmpty()) return
+        _state.update { it.copy(isSubmitting = true, sendError = null) }
+        viewModelScope.launch {
+            // Antes de crear algo nuevo se averigua, sin crear nada, qué pasó con el envío que quedó sin respuesta.
+            if (pending != null && !settle(pending)) return@launch
+            sendCurrentForm()
+        }
+    }
+
+    /**
+     * Consulta [pending] por su clave. `true` si el servidor nunca lo recibió y se puede enviar lo que hay en pantalla
+     * (con una clave nueva); `false` si ya se resolvió: el pedido existe, o no se pudo averiguar y se reintenta.
+     */
+    private suspend fun settle(pending: OrderSubmission): Boolean =
+        when (val result = orders.findByKey(pending.idempotencyKey)) {
+            is Result.Success -> {
+                val saved = result.data
+                if (saved == null) {
+                    pendingOrder.clear()
+                    true
+                } else {
+                    // Ya existe con los datos de aquel envío: se sigue, y lo que se editó después se conserva.
+                    placed(saved, clearDraft = draft().lines == pending.lines)
+                    false
+                }
+            }
+
+            is Result.Failure -> {
+                _state.update {
+                    it.copy(isSubmitting = false, sendError = UiText.Resource(Res.string.confirm_send_failed))
+                }
+                false
+            }
+        }
+
+    private suspend fun sendCurrentForm() {
+        val current = _state.value
+        val draft = draft()
+        val validated = current.validated(draft)
+        if (draft.lines.isEmpty() || validated != null) {
+            _state.value = (validated ?: current).copy(isSubmitting = false)
+            return
+        }
+        val submission =
+            OrderSubmission(
+                idempotencyKey = newIdempotencyKey(),
+                isPickup = draft.isPickup,
+                address = current.address.trim(),
+                phone = current.phone.trim(),
+                tender = current.tender.toTender(),
+                lines = draft.lines,
+                expectedDeliveryFee = draft.fee,
             )
+        // Sin el intento guardado no hay cómo saber si llegó si se pierde la respuesta: no se envía (PAY-5).
+        if (!pendingOrder.save(submission)) {
+            _state.update {
+                it.copy(isSubmitting = false, sendError = UiText.Resource(Res.string.confirm_save_failed))
+            }
+            return
+        }
+        orders
+            .create(submission)
+            .onSuccess { order -> placed(order, clearDraft = true) }
+            .onFailure { error -> handleFailure(error, draft) }
+    }
+
+    private suspend fun placed(
+        order: PlacedOrder,
+        clearDraft: Boolean,
+    ) {
+        // Ya existe en el servidor: seguirlo y soltar el envío pendiente no se puede quedar a medias.
+        withContext(NonCancellable) {
+            activeOrder.set(order.id)
+            if (clearDraft) orderDraft.clear()
+            pendingOrder.clear()
+        }
+        _state.update { it.copy(isSubmitting = false) }
+        eventChannel.send(ConfirmEvent.OrderPlaced(order.id))
+    }
+
+    private fun handleFailure(
+        error: SubmitOrderError,
+        draft: OrderDraftState,
+    ) {
+        when (error) {
+            // El pedido pudo haber llegado: queda pendiente para que reintentar no lo duplique.
+            is SubmitOrderError.Network -> {
+                _state.update {
+                    it.copy(isSubmitting = false, sendError = UiText.Resource(Res.string.confirm_send_failed))
+                }
+            }
+
+            is SubmitOrderError.Refused -> {
+                // El servidor no lo creó: lo que se envíe después es un intento nuevo.
+                pendingOrder.clear()
+                val quote = error.quote?.takeIf { it.lines.size == draft.lines.size }
+                if (error.problem.isCatalogChange() && quote != null) {
+                    pendingQuote = quote
+                    _state.update { it.copy(isSubmitting = false, changes = draft.changesFrom(quote)) }
+                } else {
+                    _state.update { it.refusedBy(error.problem, draft).copy(isSubmitting = false) }
+                }
+            }
+        }
+    }
+
+    private fun acceptChanges() {
+        val quote = pendingQuote ?: return
+        orderDraft.accept(quote)
+        pendingQuote = null
+        _state.update { it.copy(changes = null) }
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    private fun newIdempotencyKey(): String = Uuid.random().toString()
 }
 
-private fun OrderDraftState.toConfirmState() =
-    ConfirmState(
-        lines = lines.map { it.toOrderLineUi() },
-        isPickup = isPickup,
-        formattedSubtotal = subtotal.format(),
-        formattedFee = fee.format(),
-        formattedTotal = (subtotal + fee).format(),
-    )
+private object ConfirmSpec {
+    const val MAX_ADDRESS_LENGTH = 100
+    const val MAX_PHONE_LENGTH = 28
+    const val MAX_TENDER_DIGITS = 9
+    const val CENTS_PER_PESO = 100L
+}
+
+/** Los pesos que escribió, en centavos. `null` si lo dejó en blanco: paga justo. */
+internal fun String.toTender(): Money? = toLongOrNull()?.let { Money(it * ConfirmSpec.CENTS_PER_PESO) }

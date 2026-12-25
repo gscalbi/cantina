@@ -10,6 +10,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.confirm.ConfirmRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.menu.MenuRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.product.ProductRoot
+import ar.com.cfbc.cantina.feature.menu.presentation.tracking.TrackingRoot
 
 /**
  * NAV-2: el grafo de la feature. [sharedTransitionScope] es `null` con movimiento reducido: el plato no viaja.
@@ -26,6 +27,7 @@ fun NavGraphBuilder.menuGraph(
         MenuRoot(
             onProductClick = { navController.navigate(ProductRoute(it)) },
             onOrderClick = { navController.navigate(OrderRoute()) },
+            onTrackingClick = { navController.navigate(TrackingRoute(it)) },
             onAccountClick = onAccountClick,
             sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) },
         )
@@ -48,6 +50,17 @@ fun NavGraphBuilder.menuGraph(
         )
     }
     composable<ConfirmRoute> {
-        ConfirmRoot(onBackClick = { navController.popBackStack() })
+        ConfirmRoot(
+            onBackClick = { navController.popBackStack() },
+            onBackToMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
+            // Volver desde el seguimiento lleva a la carta, no a un formulario ya enviado.
+            onOrderPlaced = { orderId -> navController.navigate(TrackingRoute(orderId)) { popUpTo<MenuRoute>() } },
+        )
+    }
+    composable<TrackingRoute> { entry ->
+        TrackingRoot(
+            orderId = entry.toRoute<TrackingRoute>().orderId,
+            onBackToMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
+        )
     }
 }

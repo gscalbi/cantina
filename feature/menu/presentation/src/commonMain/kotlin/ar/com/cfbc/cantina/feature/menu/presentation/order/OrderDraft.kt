@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.order
 
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
+import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,6 +63,26 @@ class OrderDraft(
 
     fun selectPickup(isPickup: Boolean) = change { it.copy(isPickup = isPickup) }
 
+    /** El pedido ya se envió: se vacía, pero queda elegido si es delivery o retiro. */
+    fun clear() = change { it.copy(lines = emptyList()) }
+
+    /**
+     * Acepta lo que cambió en la carta: quita lo agotado y toma los precios y el envío del servidor ([quote] trae una
+     * línea por cada línea del pedido, en su orden). `false` si no se pudo guardar.
+     */
+    fun accept(quote: OrderQuote): Boolean =
+        change { draft ->
+            if (quote.lines.size != draft.lines.size) return@change draft
+            draft.copy(
+                lines =
+                    draft.lines.zip(quote.lines).mapNotNull { (line, quoted) ->
+                        line.withUnitPrice(quoted.unitPrice).takeIf { quoted.inStock }
+                    },
+                // En retiro no hay envío que comparar: se conserva el último que se vio.
+                deliveryFee = if (draft.isPickup) draft.deliveryFee else quote.deliveryFee,
+            )
+        }
+
     /** El cambio se da por hecho solo después de que el disco lo confirma: si falla, el pedido queda como estaba. */
     private fun change(transform: (OrderDraftState) -> OrderDraftState): Boolean {
         val next = transform(_state.value)
@@ -69,6 +90,12 @@ class OrderDraft(
         if (saved) _state.value = next
         return saved
     }
+}
+
+/** El extra de las opciones se mantiene: lo que cambia es el precio base del plato. */
+private fun OrderLine.withUnitPrice(unitPrice: Money): OrderLine {
+    val extras = product.unitPrice(selectedOptions).cents - product.price.cents
+    return copy(product = product.copy(price = Money(unitPrice.cents - extras)))
 }
 
 data class OrderDraftState(

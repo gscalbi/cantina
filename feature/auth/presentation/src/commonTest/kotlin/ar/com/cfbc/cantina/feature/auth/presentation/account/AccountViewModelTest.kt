@@ -26,7 +26,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountViewModelTest {
     private val signedIn =
-        AuthSession("ingreso-1", "access", "refresh", "vecino@example.com", Role.CUSTOMER, SignInProvider.GOOGLE)
+        AuthSession("ingreso-1", "access", "refresh", "vecino@example.com", Role.CUSTOMER, SignInProvider.GOOGLE, 1)
 
     /** Como `PersistentSessionStorage` mientras guarda una renovación: el borrado espera a que suelte el mutex. */
     private class BusyStorage(

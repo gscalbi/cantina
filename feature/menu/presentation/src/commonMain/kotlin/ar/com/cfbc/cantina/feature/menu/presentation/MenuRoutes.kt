@@ -22,3 +22,9 @@ data class OrderRoute(
 /** Confirmar el pedido. Se llega con una sesión iniciada. */
 @Serializable
 data object ConfirmRoute
+
+/** Seguimiento del pedido [orderId], el que devolvió el servidor al confirmar. */
+@Serializable
+data class TrackingRoute(
+    val orderId: Long,
+)

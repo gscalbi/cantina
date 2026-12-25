@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.menu
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.presentation.UiText
 
@@ -16,4 +17,12 @@ data class MenuState(
     val isOffline: Boolean = false,
     val isSaveFailed: Boolean = false,
     val isSignedIn: Boolean = false,
+    val activeOrder: ActiveOrderUi? = null,
+)
+
+/** El pedido en curso, para volver a seguirlo. [label] ya dice el número y, si se supo, en qué paso está. */
+@Immutable
+data class ActiveOrderUi(
+    val id: Long,
+    val label: UiText,
 )

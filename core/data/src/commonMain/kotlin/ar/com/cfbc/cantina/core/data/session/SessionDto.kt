@@ -13,6 +13,7 @@ import kotlin.uuid.Uuid
 data class SessionDto(
     val accessToken: String,
     val refreshToken: String,
+    val userId: Long,
     val email: String,
     val role: RoleDto,
 )
@@ -40,6 +41,7 @@ fun SessionDto.toAuthSession(
     id = id,
     accessToken = accessToken,
     refreshToken = refreshToken,
+    userId = userId,
     email = email,
     role =
         when (role) {

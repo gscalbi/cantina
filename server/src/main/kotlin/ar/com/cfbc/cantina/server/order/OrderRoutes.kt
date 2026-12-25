@@ -24,6 +24,12 @@ fun Route.orderRoutes(orders: PostgresOrderDataSource) {
     authenticate {
         route("/orders") {
             post { call.createOrder(orders) }
+            get("/by-key/{key}") {
+                val user = checkNotNull(call.principal<AuthenticatedUser>())
+                val key = call.parameters["key"]?.takeIf { it.length in 1..Idempotency.MAX_KEY_LENGTH }
+                val order = key?.let { orders.findByKey(user.id, it) }
+                if (order == null) call.respond(HttpStatusCode.NotFound) else call.respond(order.toOrderDto())
+            }
             get("/{id}") {
                 val user = checkNotNull(call.principal<AuthenticatedUser>())
                 val order = call.parameters["id"]?.toLongOrNull()?.let { orders.findOwn(it, user.id) }
