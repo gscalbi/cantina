@@ -71,6 +71,15 @@ class SafeCallTest {
         }
 
     @Test
+    fun unexpectedContentTypeIsSerializationError() =
+        runTest {
+            val htmlHeaders = headersOf(HttpHeaders.ContentType, "text/html")
+            val client = client { respond("<html>portal</html>", HttpStatusCode.OK, htmlHeaders) }
+
+            assertThat(client.get<PingDto>("ping")).isEqualTo(Result.Failure(DataError.Network.SERIALIZATION))
+        }
+
+    @Test
     fun unexpectedExceptionIsUnknownError() =
         runTest {
             val client = client { error("motor roto") }

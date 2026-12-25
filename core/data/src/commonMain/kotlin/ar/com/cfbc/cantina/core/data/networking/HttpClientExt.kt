@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.core.data.networking
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Result
 import io.ktor.client.HttpClient
+import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -38,6 +39,8 @@ suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<
     } catch (_: JsonConvertException) {
         Result.Failure(DataError.Network.SERIALIZATION)
     } catch (_: SerializationException) {
+        Result.Failure(DataError.Network.SERIALIZATION)
+    } catch (_: NoTransformationFoundException) {
         Result.Failure(DataError.Network.SERIALIZATION)
     }
 }
