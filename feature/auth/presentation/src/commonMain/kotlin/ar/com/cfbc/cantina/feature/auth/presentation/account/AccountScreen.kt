@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
+import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.auth.presentation.AuthHeader
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_back
@@ -44,22 +45,20 @@ internal fun AccountRoot(
     viewModel: AccountViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AccountScreen(
-        state = state,
-        onAction = viewModel::onAction,
-        onBackClick = onBackClick,
-        onSignedOut = onSignedOut,
-        modifier = modifier,
-    )
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            AccountEvent.SignedOut -> onSignedOut()
+        }
+    }
+    AccountScreen(state = state, onAction = viewModel::onAction, onBackClick = onBackClick, modifier = modifier)
 }
 
-/** Con quién se ingresó y salir. Salir vuelve a la carta. */
+/** Con quién se ingresó y salir. Salir vuelve a la carta cuando la sesión ya se borró. */
 @Composable
 internal fun AccountScreen(
     state: AccountState,
     onAction: (AccountAction) -> Unit,
     onBackClick: () -> Unit,
-    onSignedOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -89,11 +88,9 @@ internal fun AccountScreen(
                 )
                 OutlineButton(
                     text = stringResource(Res.string.account_sign_out),
-                    onClick = {
-                        onAction(AccountAction.OnSignOutClick)
-                        onSignedOut()
-                    },
+                    onClick = { onAction(AccountAction.OnSignOutClick) },
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isSigningOut,
                 )
             }
         }
@@ -128,7 +125,7 @@ private fun Identity(
 @Composable
 private fun AccountPreview(state: AccountState) {
     CantinaTheme {
-        AccountScreen(state = state, onAction = {}, onBackClick = {}, onSignedOut = {})
+        AccountScreen(state = state, onAction = {}, onBackClick = {})
     }
 }
 
