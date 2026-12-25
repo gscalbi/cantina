@@ -22,7 +22,7 @@ class PostgresMenuDataSource(
         }
 }
 
-private fun Connection.readMenu(): Menu {
+internal fun Connection.readMenu(): Menu {
     val optionsByGroup =
         query(
             "SELECT product_id, group_id, id, name, extra_cents FROM option ORDER BY product_id, group_id, position",

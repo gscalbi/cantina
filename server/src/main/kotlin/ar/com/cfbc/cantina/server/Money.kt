@@ -10,4 +10,12 @@ value class Money(
     init {
         require(cents >= 0) { "Money cannot be negative" }
     }
+
+    operator fun plus(other: Money) = Money(Math.addExact(cents, other.cents))
+
+    operator fun times(quantity: Int) = Money(Math.multiplyExact(cents, quantity.toLong()))
+
+    companion object {
+        val Zero = Money(0)
+    }
 }

@@ -1,18 +1,19 @@
 package ar.com.cfbc.cantina.server.auth
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import ar.com.cfbc.cantina.server.database.prepare
+import ar.com.cfbc.cantina.server.database.queryLong
+import ar.com.cfbc.cantina.server.database.timestamp
+import ar.com.cfbc.cantina.server.database.transaction
+import ar.com.cfbc.cantina.server.database.update
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.sql.Connection
-import java.sql.Timestamp
 import java.util.Base64
 import javax.sql.DataSource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 val AccessTokenLifetime = 15.minutes
 private val RefreshTokenLifetime = 30.days
@@ -44,7 +45,7 @@ class PostgresSessionDataSource(
     private val random = SecureRandom()
 
     suspend fun createNonce(): String =
-        transaction {
+        dataSource.transaction {
             val now = clock.now()
             update("DELETE FROM login_nonce WHERE expires_at <= ?", now.timestamp())
             newToken().also { update("INSERT INTO login_nonce VALUES (?, ?)", it, (now + NonceLifetime).timestamp()) }
@@ -52,7 +53,7 @@ class PostgresSessionDataSource(
 
     /** `true` solo la primera vez y antes de que venza: un ID token copiado no sirve para otro ingreso. */
     suspend fun consumeNonce(nonce: String): Boolean =
-        transaction {
+        dataSource.transaction {
             update("DELETE FROM login_nonce WHERE nonce = ? AND expires_at > ?", nonce, clock.now().timestamp()) == 1
         }
 
@@ -72,7 +73,7 @@ class PostgresSessionDataSource(
         email: String,
         emailIsAuthoritative: Boolean,
     ): SessionTokens =
-        transaction {
+        dataSource.transaction {
             val userId =
                 checkNotNull(
                     queryLong(
@@ -93,7 +94,7 @@ class PostgresSessionDataSource(
      * sesión y deja de valer todo lo que salió de ella. `null` si no se puede renovar.
      */
     suspend fun refresh(refreshToken: String): SessionTokens? =
-        transaction {
+        dataSource.transaction {
             val now = clock.now().timestamp()
             val hash = refreshToken.sha256()
             val sessionId =
@@ -124,7 +125,7 @@ class PostgresSessionDataSource(
         }
 
     suspend fun findUser(accessToken: String): SessionUser? =
-        transaction {
+        dataSource.transaction {
             queryUser(
                 "SELECT u.id, u.email, u.email_authoritative FROM access_token a " +
                     "JOIN session s ON s.id = a.session_id JOIN app_user u ON u.id = s.user_id " +
@@ -165,14 +166,6 @@ class PostgresSessionDataSource(
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     }
 
-    private suspend fun <T> transaction(block: Connection.() -> T): T =
-        withContext(Dispatchers.IO) {
-            dataSource.connection.use { connection ->
-                connection.autoCommit = false
-                connection.block().also { connection.commit() }
-            }
-        }
-
     private companion object {
         const val TOKEN_BYTES = 32
         const val GOOGLE_SUBJECT_PREFIX = "google:"
@@ -183,30 +176,12 @@ class PostgresSessionDataSource(
     }
 }
 
-private fun Instant.timestamp() = Timestamp.from(toJavaInstant())
-
 private fun String.sha256(): String =
     MessageDigest.getInstance("SHA-256").digest(toByteArray()).joinToString("") { "%02x".format(it) }
 
-private fun Connection.prepare(
-    sql: String,
-    vararg params: Any,
-) = prepareStatement(sql).apply { params.forEachIndexed { index, value -> setObject(index + 1, value) } }
-
-private fun Connection.update(
-    sql: String,
-    vararg params: Any,
-): Int = prepare(sql, *params).use { it.executeUpdate() }
-
-private fun Connection.queryLong(
-    sql: String,
-    vararg params: Any,
-): Long? =
-    prepare(sql, *params).use { statement -> statement.executeQuery().use { if (it.next()) it.getLong(1) else null } }
-
 private fun Connection.queryUser(
     sql: String,
-    vararg params: Any,
+    vararg params: Any?,
 ): SessionUser? =
     prepare(sql, *params).use { statement ->
         statement.executeQuery().use {
