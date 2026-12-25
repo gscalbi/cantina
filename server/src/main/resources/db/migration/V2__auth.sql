@@ -1,8 +1,10 @@
--- Una persona por cuenta: `google:<sub>` o, en desarrollo, `dev:<cuenta>`. El rol sale del correo y la configuración.
+-- Una persona por cuenta: `google:<sub>` o, en desarrollo, `dev:<cuenta>`. El rol sale del correo y la configuración,
+-- y solo si Google es autoridad de ese correo (Gmail o `hd` del mismo dominio).
 CREATE TABLE app_user (
-    id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    subject text NOT NULL UNIQUE,
-    email   text NOT NULL
+    id                  bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    subject             text    NOT NULL UNIQUE,
+    email               text    NOT NULL,
+    email_authoritative boolean NOT NULL
 );
 
 -- Cada nonce sirve para un solo ingreso con Google.

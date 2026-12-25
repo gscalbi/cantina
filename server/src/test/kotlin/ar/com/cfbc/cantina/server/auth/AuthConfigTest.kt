@@ -34,8 +34,12 @@ class AuthConfigTest {
 
     @Test
     fun devStaffAccountIsStaffOnlyWithTheDevFlag() {
-        assertThat(AuthConfig(devLogin = true).roleFor(AuthConfig.DEV_STAFF_EMAIL)).isEqualTo(Role.STAFF)
-        assertThat(AuthConfig().roleFor(AuthConfig.DEV_STAFF_EMAIL)).isEqualTo(Role.CUSTOMER)
+        assertThat(
+            AuthConfig(devLogin = true).roleFor(AuthConfig.DEV_STAFF_EMAIL, emailIsAuthoritative = true),
+        ).isEqualTo(Role.STAFF)
+        assertThat(
+            AuthConfig().roleFor(AuthConfig.DEV_STAFF_EMAIL, emailIsAuthoritative = true),
+        ).isEqualTo(Role.CUSTOMER)
     }
 
     @Test

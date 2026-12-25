@@ -30,7 +30,7 @@ fun Application.installSessionAuth(
         bearer {
             authenticate { credential ->
                 sessions.findUser(credential.token)?.let { user ->
-                    AuthenticatedUser(user.id, user.email, config.roleFor(user.email))
+                    AuthenticatedUser(user.id, user.email, config.roleFor(user.email, user.emailIsAuthoritative))
                 }
             }
         }

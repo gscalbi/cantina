@@ -49,7 +49,7 @@ fun Application.module(
 ) {
     install(ContentNegotiation) { json() }
     val menuDataSource = PostgresMenuDataSource(dataSource)
-    val sessions = PostgresSessionDataSource(dataSource, clock)
+    val sessions = PostgresSessionDataSource(dataSource, clock, allowDevSessions = authConfig.devLogin)
     val googleVerifier = authConfig.googleClientId?.let { GoogleIdTokenVerifier(it, googleKeys, clock) }
     installSessionAuth(sessions, authConfig)
     routing {

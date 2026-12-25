@@ -33,6 +33,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.util.Date
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -45,11 +46,12 @@ class AuthRoutesTest {
     private val clock = FakeClock(Instant.parse("2026-12-25T12:00:00Z"))
 
     private fun withServer(
-        config: AuthConfig = AuthConfig(googleClientId = CLIENT_ID, staffEmails = setOf(STAFF_EMAIL)),
+        config: AuthConfig = AuthConfig(googleClientId = CLIENT_ID, staffEmails = setOf(STAFF_EMAIL, GMAIL_STAFF)),
+        dataSource: DataSource = TestDatabase.create(),
         block: suspend Api.() -> Unit,
     ) = testApplication {
         application {
-            module(TestDatabase.create(), config, ImmutableJWKSet(JWKSet(googleKey.toPublicJWK())), clock)
+            module(dataSource, config, ImmutableJWKSet(JWKSet(googleKey.toPublicJWK())), clock)
             routing { authenticate { staffOnly { get("/staff-test") { call.respondText("staff") } } } }
         }
         Api(jsonClient()).block()
@@ -68,12 +70,37 @@ class AuthRoutesTest {
         }
 
     @Test
-    fun verifiedEmailInTheStaffListGetsTheStaffRole() =
+    fun staffEmailOfTheGoogleWorkspaceDomainGetsTheStaffRole() =
         withServer {
-            val tokens = googleLogin(idToken(nonce(), email = "Encargado@Example.com")).body<SessionDto>()
+            val tokens =
+                googleLogin(idToken(nonce(), email = "Encargado@Example.com", hostedDomain = "example.com"))
+                    .body<SessionDto>()
 
             assertThat(tokens.role).isEqualTo(RoleDto.STAFF)
             assertThat(client.get("/staff-test") { bearerAuth(tokens.accessToken) }.status).isEqualTo(HttpStatusCode.OK)
+        }
+
+    @Test
+    fun staffGmailAddressGetsTheStaffRole() =
+        withServer {
+            assertThat(googleLogin(idToken(nonce(), email = GMAIL_STAFF)).body<SessionDto>().role)
+                .isEqualTo(RoleDto.STAFF)
+        }
+
+    @Test
+    fun staffEmailThatGoogleDoesNotOwnIsOnlyACustomer() =
+        withServer {
+            // Sin `hd`, Google no es autoridad del correo: el buzón pudo cambiar de dueño (guía de Google).
+            val withoutDomain = googleLogin(idToken(nonce(), email = STAFF_EMAIL)).body<SessionDto>()
+            val otherDomain =
+                googleLogin(idToken(nonce(), email = STAFF_EMAIL, hostedDomain = "otro.com")).body<SessionDto>()
+
+            for (tokens in listOf(withoutDomain, otherDomain)) {
+                assertThat(tokens.role).isEqualTo(RoleDto.CUSTOMER)
+                assertThat(me(tokens.accessToken).body<MeDto>().role).isEqualTo(RoleDto.CUSTOMER)
+                assertThat(client.get("/staff-test") { bearerAuth(tokens.accessToken) }.status)
+                    .isEqualTo(HttpStatusCode.Forbidden)
+            }
         }
 
     @Test
@@ -191,9 +218,26 @@ class AuthRoutesTest {
                 .isEqualTo(HttpStatusCode.OK)
         }
 
+    @Test
+    fun devSessionsStopWorkingWhenTheServerRestartsWithoutTheFlag() {
+        val dataSource = TestDatabase.create()
+        lateinit var sessions: List<SessionDto>
+        withServer(AuthConfig(devLogin = true), dataSource) {
+            sessions = listOf(devLogin(DevAccount.CUSTOMER), devLogin(DevAccount.STAFF)).map { it.body() }
+        }
+
+        withServer(AuthConfig(googleClientId = CLIENT_ID), dataSource) {
+            for (session in sessions) {
+                assertThat(me(session.accessToken).status).isEqualTo(HttpStatusCode.Unauthorized)
+                assertThat(refresh(session.refreshToken).status).isEqualTo(HttpStatusCode.Unauthorized)
+            }
+        }
+    }
+
     private fun idToken(
         nonce: String,
         email: String = "vecino@example.com",
+        hostedDomain: String? = null,
         emailVerified: Boolean = true,
         audience: String = CLIENT_ID,
         issuer: String = "https://accounts.google.com",
@@ -212,6 +256,7 @@ class AuthRoutesTest {
                 .claim("email", email)
                 .claim("email_verified", emailVerified)
                 .claim("nonce", nonce)
+                .apply { if (hostedDomain != null) claim("hd", hostedDomain) }
                 .build()
         val header = JWSHeader.Builder(JWSAlgorithm.RS256).keyID(signingKey.keyID).build()
         return SignedJWT(header, claims).apply { sign(RSASSASigner(signingKey)) }.serialize()
@@ -220,6 +265,7 @@ class AuthRoutesTest {
     private companion object {
         const val CLIENT_ID = "cantina-test.apps.googleusercontent.com"
         const val STAFF_EMAIL = "encargado@example.com"
+        const val GMAIL_STAFF = "cantina.prueba@gmail.com"
     }
 }
 

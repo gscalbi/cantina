@@ -22,7 +22,7 @@ fun Route.authRoutes(
             accessToken = accessToken,
             refreshToken = refreshToken,
             accessTokenExpiresInSeconds = AccessTokenLifetime.inWholeSeconds,
-            role = config.roleFor(email).toRoleDto(),
+            role = config.roleFor(user.email, user.emailIsAuthoritative).toRoleDto(),
         )
 
     route("/auth") {
@@ -37,7 +37,7 @@ fun Route.authRoutes(
                     call.respond(HttpStatusCode.Unauthorized)
                     return@post
                 }
-                call.respond(sessions.startSession("google:${identity.subject}", identity.email).toSessionDto())
+                call.respond(sessions.startGoogleSession(identity).toSessionDto())
             }
         }
         post("/refresh") {
@@ -48,8 +48,8 @@ fun Route.authRoutes(
             post("/dev") {
                 val tokens =
                     when (call.receive<DevLoginRequest>().account) {
-                        DevAccount.CUSTOMER -> sessions.startSession("dev:customer", AuthConfig.DEV_CUSTOMER_EMAIL)
-                        DevAccount.STAFF -> sessions.startSession("dev:staff", AuthConfig.DEV_STAFF_EMAIL)
+                        DevAccount.CUSTOMER -> sessions.startDevSession("customer", AuthConfig.DEV_CUSTOMER_EMAIL)
+                        DevAccount.STAFF -> sessions.startDevSession("staff", AuthConfig.DEV_STAFF_EMAIL)
                     }
                 call.respond(tokens.toSessionDto())
             }

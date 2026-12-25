@@ -10,9 +10,17 @@ data class AuthConfig(
     val staffEmails: Set<String> = emptySet(),
     val devLogin: Boolean = false,
 ) {
-    fun roleFor(email: String): Role {
+    /**
+     * Un correo de la lista da el rol cantina solo si Google es autoridad de ese correo. Si no, el buzón pudo
+     * cambiar de dueño y `email_verified` seguir en `true`.
+     */
+    fun roleFor(
+        email: String,
+        emailIsAuthoritative: Boolean,
+    ): Role {
         val normalized = email.lowercase()
-        val isStaff = normalized in staffEmails || (devLogin && normalized == DEV_STAFF_EMAIL)
+        val isStaff =
+            emailIsAuthoritative && (normalized in staffEmails || (devLogin && normalized == DEV_STAFF_EMAIL))
         return if (isStaff) Role.STAFF else Role.CUSTOMER
     }
 

@@ -21,18 +21,25 @@ private val NonceLifetime = 10.minutes
 data class SessionTokens(
     val accessToken: String,
     val refreshToken: String,
-    val email: String,
+    val user: SessionUser,
 )
 
+/** @property emailIsAuthoritative si Google es autoridad del correo. Solo así el correo puede dar el rol cantina. */
 data class SessionUser(
     val id: Long,
     val email: String,
+    val emailIsAuthoritative: Boolean,
 )
 
-/** Sesiones propias con tokens opacos: acceso corto y renovación de un solo uso que rota en cada pedido. */
+/**
+ * Sesiones propias con tokens opacos: acceso corto y renovación de un solo uso que rota en cada pedido.
+ *
+ * @property allowDevSessions si es `false`, las sesiones del ingreso de desarrollo no sirven, aunque sigan en la base.
+ */
 class PostgresSessionDataSource(
     private val dataSource: DataSource,
     private val clock: Clock,
+    private val allowDevSessions: Boolean,
 ) {
     private val random = SecureRandom()
 
@@ -49,20 +56,36 @@ class PostgresSessionDataSource(
             update("DELETE FROM login_nonce WHERE nonce = ? AND expires_at > ?", nonce, clock.now().timestamp()) == 1
         }
 
-    suspend fun startSession(
+    suspend fun startGoogleSession(identity: GoogleIdentity): SessionTokens =
+        startSession("$GOOGLE_SUBJECT_PREFIX${identity.subject}", identity.email, identity.emailIsAuthoritative)
+
+    suspend fun startDevSession(
+        account: String,
+        email: String,
+    ): SessionTokens {
+        check(allowDevSessions) { "Dev sessions are disabled" }
+        return startSession("$DEV_SUBJECT_PREFIX$account", email, emailIsAuthoritative = true)
+    }
+
+    private suspend fun startSession(
         subject: String,
         email: String,
+        emailIsAuthoritative: Boolean,
     ): SessionTokens =
         transaction {
             val userId =
-                queryLong(
-                    "INSERT INTO app_user (subject, email) VALUES (?, ?) " +
-                        "ON CONFLICT (subject) DO UPDATE SET email = excluded.email RETURNING id",
-                    subject,
-                    email,
+                checkNotNull(
+                    queryLong(
+                        "INSERT INTO app_user (subject, email, email_authoritative) VALUES (?, ?, ?) " +
+                            "ON CONFLICT (subject) DO UPDATE SET email = excluded.email, " +
+                            "email_authoritative = excluded.email_authoritative RETURNING id",
+                        subject,
+                        email,
+                        emailIsAuthoritative,
+                    ),
                 )
-            val sessionId = queryLong("INSERT INTO session (user_id) VALUES (?) RETURNING id", checkNotNull(userId))
-            issueTokens(checkNotNull(sessionId), email)
+            val sessionId = queryLong("INSERT INTO session (user_id) VALUES (?) RETURNING id", userId)
+            issueTokens(checkNotNull(sessionId), SessionUser(userId, email, emailIsAuthoritative))
         }
 
     /**
@@ -90,34 +113,34 @@ class PostgresSessionDataSource(
                 )
                 return@transaction null
             }
-            val email =
-                queryString(
-                    "SELECT u.email FROM session s JOIN app_user u ON u.id = s.user_id " +
-                        "WHERE s.id = ? AND s.revoked_at IS NULL",
+            val user =
+                queryUser(
+                    "SELECT u.id, u.email, u.email_authoritative FROM session s JOIN app_user u ON u.id = s.user_id " +
+                        "WHERE s.id = ? AND s.revoked_at IS NULL AND $ALLOWED_SUBJECT",
                     sessionId,
+                    allowDevSessions,
                 ) ?: return@transaction null
-            issueTokens(sessionId, email)
+            issueTokens(sessionId, user)
         }
 
     suspend fun findUser(accessToken: String): SessionUser? =
         transaction {
-            prepare(
-                "SELECT u.id, u.email FROM access_token a JOIN session s ON s.id = a.session_id " +
-                    "JOIN app_user u ON u.id = s.user_id " +
-                    "WHERE a.token_hash = ? AND a.expires_at > ? AND s.revoked_at IS NULL",
+            queryUser(
+                "SELECT u.id, u.email, u.email_authoritative FROM access_token a " +
+                    "JOIN session s ON s.id = a.session_id JOIN app_user u ON u.id = s.user_id " +
+                    "WHERE a.token_hash = ? AND a.expires_at > ? AND s.revoked_at IS NULL AND $ALLOWED_SUBJECT",
                 accessToken.sha256(),
                 clock.now().timestamp(),
-            ).use { statement ->
-                statement.executeQuery().use { if (it.next()) SessionUser(it.getLong(1), it.getString(2)) else null }
-            }
+                allowDevSessions,
+            )
         }
 
     private fun Connection.issueTokens(
         sessionId: Long,
-        email: String,
+        user: SessionUser,
     ): SessionTokens {
         val now = clock.now()
-        val tokens = SessionTokens(accessToken = newToken(), refreshToken = newToken(), email = email)
+        val tokens = SessionTokens(accessToken = newToken(), refreshToken = newToken(), user = user)
         insertToken("access_token", tokens.accessToken, sessionId, now + AccessTokenLifetime)
         insertToken("refresh_token", tokens.refreshToken, sessionId, now + RefreshTokenLifetime)
         return tokens
@@ -152,6 +175,11 @@ class PostgresSessionDataSource(
 
     private companion object {
         const val TOKEN_BYTES = 32
+        const val GOOGLE_SUBJECT_PREFIX = "google:"
+        const val DEV_SUBJECT_PREFIX = "dev:"
+
+        /** Recibe como parámetro si se admiten las sesiones de desarrollo. */
+        const val ALLOWED_SUBJECT = "(? OR u.subject NOT LIKE '$DEV_SUBJECT_PREFIX%')"
     }
 }
 
@@ -176,8 +204,16 @@ private fun Connection.queryLong(
 ): Long? =
     prepare(sql, *params).use { statement -> statement.executeQuery().use { if (it.next()) it.getLong(1) else null } }
 
-private fun Connection.queryString(
+private fun Connection.queryUser(
     sql: String,
     vararg params: Any,
-): String? =
-    prepare(sql, *params).use { statement -> statement.executeQuery().use { if (it.next()) it.getString(1) else null } }
+): SessionUser? =
+    prepare(sql, *params).use { statement ->
+        statement.executeQuery().use {
+            if (it.next()) {
+                SessionUser(it.getLong("id"), it.getString("email"), it.getBoolean("email_authoritative"))
+            } else {
+                null
+            }
+        }
+    }

@@ -26,6 +26,7 @@ data class GoogleIdentity(
     val subject: String,
     val email: String,
     val nonce: String,
+    val emailIsAuthoritative: Boolean,
 )
 
 /** Valida firma, emisor, audiencia, vencimiento y correo verificado. El nonce lo consume quien lo emitió. */
@@ -68,6 +69,10 @@ class GoogleIdTokenVerifier(
                 clientId in audience &&
                 now < expiresAt + AllowedClockSkew &&
                 getClaim("email_verified") == true
-        return if (isValid) GoogleIdentity(subject, email.lowercase(), nonce) else null
+        if (!isValid) return null
+        val domain = email.substringAfterLast('@').lowercase()
+        // Guía de Google: el correo es confiable si es de Gmail o si `hd` dice que es de un dominio de Workspace.
+        val emailIsAuthoritative = domain == "gmail.com" || (getClaim("hd") as? String)?.lowercase() == domain
+        return GoogleIdentity(subject, email.lowercase(), nonce, emailIsAuthoritative)
     }
 }
