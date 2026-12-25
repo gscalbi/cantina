@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.server.menu
 
 import ar.com.cfbc.cantina.server.TestDatabase
+import ar.com.cfbc.cantina.server.auth.AuthConfig
 import ar.com.cfbc.cantina.server.database.loadSampleMenu
 import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.execute
@@ -26,7 +27,7 @@ class MenuRoutesTest {
 
     private fun withMenu(block: suspend (getMenu: suspend () -> MenuDto) -> Unit) =
         testApplication {
-            application { module(dataSource) }
+            application { module(dataSource, AuthConfig()) }
             val client = jsonClient()
             block { client.get("/menu").also { assertThat(it.status).isEqualTo(HttpStatusCode.OK) }.body() }
         }
