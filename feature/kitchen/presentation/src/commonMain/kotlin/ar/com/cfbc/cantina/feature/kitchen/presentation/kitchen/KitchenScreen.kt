@@ -58,6 +58,7 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_cash_due
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_closed
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_delivery_fee
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_edit_menu
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_empty_in_kitchen
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_empty_new_text
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_empty_new_title
@@ -90,6 +91,7 @@ private val TicketEnterOffset = 12.dp
 @Composable
 fun KitchenRoot(
     onMenuClick: () -> Unit,
+    onEditMenuClick: () -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     onAccessLost: () -> Unit,
     modifier: Modifier = Modifier,
@@ -105,6 +107,7 @@ fun KitchenRoot(
         state = state,
         onAction = viewModel::onAction,
         onMenuClick = onMenuClick,
+        onEditMenuClick = onEditMenuClick,
         onRejectClick = onRejectClick,
         modifier = modifier,
     )
@@ -116,6 +119,7 @@ fun KitchenScreen(
     state: KitchenState,
     onAction: (KitchenAction) -> Unit,
     onMenuClick: () -> Unit,
+    onEditMenuClick: () -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -128,6 +132,7 @@ fun KitchenScreen(
             onShopRetryClick = { onAction(KitchenAction.OnShopRetryClick) },
             onOpenChange = { onAction(KitchenAction.OnShopOpenChange(it)) },
             onMenuClick = onMenuClick,
+            onEditMenuClick = onEditMenuClick,
         )
         ClothRibbon()
         when {
@@ -171,6 +176,7 @@ private fun KitchenHeader(
     onShopRetryClick: () -> Unit,
     onOpenChange: (Boolean) -> Unit,
     onMenuClick: () -> Unit,
+    onEditMenuClick: () -> Unit,
 ) {
     val switchDescription = stringResource(Res.string.kitchen_shop_switch)
     Column(modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 8.dp)) {
@@ -208,6 +214,11 @@ private fun KitchenHeader(
             if (isShopFailed) {
                 LinkButton(text = stringResource(Res.string.kitchen_shop_retry), onClick = onShopRetryClick)
             }
+            LinkButton(
+                text = stringResource(Res.string.kitchen_edit_menu),
+                onClick = onEditMenuClick,
+                trailingGlyph = Glyph.Edit,
+            )
         }
     }
 }
@@ -432,7 +443,7 @@ private fun KitchenLoadFailed(
 @Composable
 private fun KitchenPreview(state: KitchenState) {
     CantinaTheme {
-        KitchenScreen(state = state, onAction = {}, onMenuClick = {}, onRejectClick = {})
+        KitchenScreen(state = state, onAction = {}, onMenuClick = {}, onEditMenuClick = {}, onRejectClick = {})
     }
 }
 

@@ -74,10 +74,16 @@ fun App() {
                     menuEditGraph(
                         navController = navController,
                         onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
+                        onOrdersClick = {
+                            navController.navigate(KitchenRoute) { popUpTo<MenuEditRoute> { inclusive = true } }
+                        },
                     )
                     kitchenGraph(
                         navController = navController,
                         onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
+                        onEditMenuClick = {
+                            navController.navigate(MenuEditRoute) { popUpTo<KitchenRoute> { inclusive = true } }
+                        },
                     )
                 }
             }

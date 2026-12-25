@@ -7,14 +7,16 @@ import androidx.navigation.toRoute
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen.KitchenRoot
 import ar.com.cfbc.cantina.feature.kitchen.presentation.reject.RejectRoot
 
-/** NAV-2 y NAV-3: la carta es de otra feature y se vuelve a ella por [onMenuClick]. */
+/** NAV-2 y NAV-3: la carta y Editar menú son de otras features; se va a ellas por [onMenuClick] y [onEditMenuClick]. */
 fun NavGraphBuilder.kitchenGraph(
     navController: NavController,
     onMenuClick: () -> Unit,
+    onEditMenuClick: () -> Unit,
 ) {
     composable<KitchenRoute> {
         KitchenRoot(
             onMenuClick = onMenuClick,
+            onEditMenuClick = onEditMenuClick,
             onAccessLost = onMenuClick,
             onRejectClick = { navController.navigate(RejectRoute(it)) },
         )

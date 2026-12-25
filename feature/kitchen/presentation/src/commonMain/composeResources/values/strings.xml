@@ -7,6 +7,7 @@
     <string name="kitchen_shop_retry">Reintentar</string>
     <string name="kitchen_shop_switch">Cantina abierta</string>
     <string name="kitchen_back_to_menu">Ver carta</string>
+    <string name="kitchen_edit_menu">Editar menú</string>
     <string name="kitchen_tab_new">Nuevos %1$d</string>
     <string name="kitchen_tab_in_kitchen">En cocina %1$d</string>
     <string name="kitchen_tab_ready">Listos %1$d</string>

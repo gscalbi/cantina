@@ -52,6 +52,7 @@ import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.men
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_in_stock
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_loading
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_open
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_orders
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_out_of_stock
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_shop_switch
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_stock_of
@@ -69,6 +70,7 @@ private val ScreenPadding = 20.dp
 @Composable
 fun MenuEditRoot(
     onMenuClick: () -> Unit,
+    onOrdersClick: () -> Unit,
     onEditClick: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MenuEditViewModel = koinViewModel(),
@@ -79,6 +81,7 @@ fun MenuEditRoot(
         state = state,
         onAction = viewModel::onAction,
         onMenuClick = onMenuClick,
+        onOrdersClick = onOrdersClick,
         onEditClick = onEditClick,
         modifier = modifier,
     )
@@ -89,6 +92,7 @@ fun MenuEditScreen(
     state: MenuEditState,
     onAction: (MenuEditAction) -> Unit,
     onMenuClick: () -> Unit,
+    onOrdersClick: () -> Unit,
     onEditClick: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -99,6 +103,7 @@ fun MenuEditScreen(
             isShopChanging = state.isShopChanging,
             onShopOpenChange = { onAction(MenuEditAction.OnShopOpenChange(it)) },
             onMenuClick = onMenuClick,
+            onOrdersClick = onOrdersClick,
         )
         if (state.changeError != null) ChangeError(state.changeError)
         when {
@@ -177,6 +182,7 @@ private fun MenuEditHeader(
     isShopChanging: Boolean,
     onShopOpenChange: (Boolean) -> Unit,
     onMenuClick: () -> Unit,
+    onOrdersClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().cloth().padding(horizontal = ScreenPadding, vertical = 12.dp)) {
@@ -203,11 +209,18 @@ private fun MenuEditHeader(
                 )
             }
         }
-        LinkButton(
-            text = stringResource(Res.string.menuedit_back),
-            onClick = onMenuClick,
-            leadingGlyph = Glyph.Back,
-        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            LinkButton(
+                text = stringResource(Res.string.menuedit_back),
+                onClick = onMenuClick,
+                leadingGlyph = Glyph.Back,
+            )
+            LinkButton(
+                text = stringResource(Res.string.menuedit_orders),
+                onClick = onOrdersClick,
+                trailingGlyph = Glyph.Note,
+            )
+        }
     }
 }
 
@@ -291,7 +304,7 @@ private val PreviewCategories =
 @Composable
 private fun MenuEditPreview(state: MenuEditState) {
     CantinaTheme {
-        MenuEditScreen(state = state, onAction = {}, onMenuClick = {}, onEditClick = {})
+        MenuEditScreen(state = state, onAction = {}, onMenuClick = {}, onOrdersClick = {}, onEditClick = {})
     }
 }
 
