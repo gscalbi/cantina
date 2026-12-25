@@ -4,6 +4,7 @@ import ar.com.cfbc.cantina.server.Money
 
 data class Menu(
     val isOpen: Boolean,
+    val version: Long,
     val deliveryFee: Money,
     val categories: List<Category>,
 )
@@ -20,6 +21,7 @@ data class Product(
     val description: String,
     val price: Money,
     val inStock: Boolean,
+    val version: Long,
     val optionGroups: List<OptionGroup>,
 )
 
