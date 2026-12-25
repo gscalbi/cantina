@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // Un botón por tipo de acción y un preview por estado (UI-10).
+
 package ar.com.cfbc.cantina.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
@@ -83,6 +85,24 @@ fun OutlineButton(
         enabled = enabled,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         leadingIcon = leadingIcon,
+    )
+}
+
+/** Acción que no se deshace, como rechazar un pedido: rojo con letra blanca. Siempre lleva palabras. */
+@Composable
+fun DangerButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    ActionButton(
+        text = text,
+        onClick = onClick,
+        container = if (enabled) Bad else Disabled,
+        content = if (enabled) Color.White else OnDisabled,
+        modifier = modifier,
+        enabled = enabled,
     )
 }
 
@@ -226,6 +246,18 @@ private fun OutlineButtonPreview() {
     CantinaTheme {
         OutlineButton(
             text = stringResource(Res.string.sample_button_secondary),
+            onClick = {},
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun DangerButtonPreview() {
+    CantinaTheme {
+        DangerButton(
+            text = stringResource(Res.string.sample_button_primary),
             onClick = {},
             modifier = Modifier.fillMaxWidth(),
         )

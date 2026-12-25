@@ -7,14 +7,19 @@ import androidx.navigation.toRoute
 import ar.com.cfbc.cantina.feature.menuedit.presentation.list.MenuEditRoot
 import ar.com.cfbc.cantina.feature.menuedit.presentation.product.ProductEditRoot
 
-/** NAV-2: el grafo de la feature. Volver lleva a Mi cuenta, de donde se entró; [onMenuClick] va a la carta (NAV-3). */
+/**
+ * NAV-2: el grafo de la feature. Volver lleva a Mi cuenta, de donde se entró.
+ * NAV-3: [onMenuClick] va a la carta y [onOrdersClick] a Pedidos.
+ */
 fun NavGraphBuilder.menuEditGraph(
     navController: NavController,
     onMenuClick: () -> Unit,
+    onOrdersClick: () -> Unit,
 ) {
     composable<MenuEditRoute> {
         MenuEditRoot(
             onMenuClick = onMenuClick,
+            onOrdersClick = onOrdersClick,
             onEditClick = { navController.navigate(ProductEditRoute(it)) },
         )
     }

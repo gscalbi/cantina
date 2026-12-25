@@ -14,7 +14,8 @@ import ar.com.cfbc.cantina.feature.menu.presentation.tracking.TrackingRoot
 
 /**
  * NAV-2: el grafo de la feature. [sharedTransitionScope] es `null` con movimiento reducido: el plato no viaja.
- * NAV-3: ingresar y Mi cuenta son de otra feature y se abren por [onSignInRequired] y [onAccountClick].
+ * NAV-3: ingresar, Mi cuenta y Pedidos de la cantina son de otra feature y se abren por [onSignInRequired],
+ * [onAccountClick] y [onKitchenClick].
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 fun NavGraphBuilder.menuGraph(
@@ -22,6 +23,7 @@ fun NavGraphBuilder.menuGraph(
     sharedTransitionScope: SharedTransitionScope?,
     onSignInRequired: (itemCount: Int, formattedTotal: String) -> Unit,
     onAccountClick: () -> Unit,
+    onKitchenClick: () -> Unit,
 ) {
     composable<MenuRoute> {
         MenuRoot(
@@ -29,6 +31,7 @@ fun NavGraphBuilder.menuGraph(
             onOrderClick = { navController.navigate(OrderRoute()) },
             onTrackingClick = { navController.navigate(TrackingRoute(it)) },
             onAccountClick = onAccountClick,
+            onKitchenClick = onKitchenClick,
             sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) },
         )
     }

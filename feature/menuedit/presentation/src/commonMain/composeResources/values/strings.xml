@@ -2,6 +2,7 @@
 <resources>
     <string name="menuedit_title">Editar menú</string>
     <string name="menuedit_back">Ver carta</string>
+    <string name="menuedit_orders">Ver pedidos</string>
     <string name="menuedit_open">Abierta</string>
     <string name="menuedit_closed">Cerrada</string>
     <string name="menuedit_shop_switch">Cantina abierta</string>

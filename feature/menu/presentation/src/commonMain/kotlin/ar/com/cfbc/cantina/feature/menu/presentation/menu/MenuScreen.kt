@@ -67,6 +67,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_cl
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed_note
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_club
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_kitchen
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_loading
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_open
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_access
@@ -97,6 +98,7 @@ fun MenuRoot(
     onOrderClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
     onAccountClick: () -> Unit,
+    onKitchenClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
     viewModel: MenuViewModel = koinViewModel(),
@@ -110,6 +112,7 @@ fun MenuRoot(
         onOrderClick = onOrderClick,
         onTrackingClick = onTrackingClick,
         onAccountClick = onAccountClick,
+        onKitchenClick = onKitchenClick,
         modifier = modifier,
         sharedDish = sharedDish,
     )
@@ -123,6 +126,7 @@ fun MenuScreen(
     onOrderClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
     onAccountClick: () -> Unit,
+    onKitchenClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
 ) {
@@ -149,6 +153,7 @@ fun MenuScreen(
                 MenuCategories(state, onAction, onProductClick, sharedDish)
             }
         }
+        if (state.isStaff) KitchenAccess(onClick = onKitchenClick)
         // El pedido guardado en el teléfono se puede abrir aunque la carta no haya cargado.
         if (!menuUnavailable || state.orderItemCount > 0) {
             OrderAccess(
@@ -349,6 +354,17 @@ private fun MenuItemRow(
     }
 }
 
+/** Solo con una cuenta de cantina: lleva a los pedidos. El servidor vuelve a validar el rol en cada llamada. */
+@Composable
+private fun KitchenAccess(onClick: () -> Unit) {
+    SoftButton(
+        text = stringResource(Res.string.menu_kitchen),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp),
+        leadingGlyph = Glyph.Note,
+    )
+}
+
 /** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. Si hay un pedido en curso, también se puede seguir. */
 @Composable
 private fun OrderAccess(
@@ -459,8 +475,15 @@ private val PreviewCategories =
 @Composable
 private fun MenuPreview(state: MenuState) {
     CantinaTheme {
-        MenuScreen(state = state, onAction = {
-        }, onProductClick = {}, onOrderClick = {}, onTrackingClick = {}, onAccountClick = {})
+        MenuScreen(
+            state = state,
+            onAction = {},
+            onProductClick = {},
+            onOrderClick = {},
+            onTrackingClick = {},
+            onAccountClick = {},
+            onKitchenClick = {},
+        )
     }
 }
 
@@ -484,6 +507,11 @@ private fun MenuWithOrderPreview() =
 @Composable
 private fun MenuClosedPreview() =
     MenuPreview(MenuState(isLoading = false, isOpen = false, categories = PreviewCategories, isPickup = true))
+
+@Preview
+@Composable
+private fun MenuStaffPreview() =
+    MenuPreview(MenuState(isLoading = false, categories = PreviewCategories, isSignedIn = true, isStaff = true))
 
 @Preview
 @Composable

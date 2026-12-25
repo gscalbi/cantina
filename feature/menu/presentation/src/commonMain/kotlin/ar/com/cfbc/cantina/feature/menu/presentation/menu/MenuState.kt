@@ -18,6 +18,7 @@ data class MenuState(
     val isSaveFailed: Boolean = false,
     val isSignedIn: Boolean = false,
     val activeOrder: ActiveOrderUi? = null,
+    val isStaff: Boolean = false,
 )
 
 /** El pedido en curso, para volver a seguirlo. [label] ya dice el número y, si se supo, en qué paso está. */
