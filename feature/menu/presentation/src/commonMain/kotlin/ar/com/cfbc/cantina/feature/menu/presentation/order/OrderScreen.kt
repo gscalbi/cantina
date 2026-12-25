@@ -5,6 +5,8 @@ package ar.com.cfbc.cantina.feature.menu.presentation.order
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,11 +45,13 @@ import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
+import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_add_more
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_delivery_fee
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_edit
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_empty_text
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_empty_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_note
@@ -73,23 +77,32 @@ private val AddedOffset = (-16).dp
 @Composable
 fun OrderRoot(
     onBackClick: () -> Unit,
+    onEditClick: (lineIndex: Int, productId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OrderViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    OrderScreen(state = state, onAction = viewModel::onAction, onBackClick = onBackClick, modifier = modifier)
+    OrderScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+        onEditClick = onEditClick,
+        modifier = modifier,
+    )
 }
 
-/** Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. */
+/** Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. «Editar» abre el plato con lo que se eligió. */
 @Composable
 fun OrderScreen(
     state: OrderState,
     onAction: (OrderAction) -> Unit,
     onBackClick: () -> Unit,
+    onEditClick: (lineIndex: Int, productId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         OrderHeader(onBackClick)
+        if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
         if (state.lines.isEmpty()) {
             EmptyOrder(onBackClick, Modifier.weight(1f))
         } else {
@@ -107,6 +120,7 @@ fun OrderScreen(
                         isAdded = index == state.addedLineIndex,
                         onDecreaseClick = { onAction(OrderAction.OnDecreaseClick(index)) },
                         onIncreaseClick = { onAction(OrderAction.OnIncreaseClick(index)) },
+                        onEditClick = { onEditClick(index, line.productId) },
                         onRemoveClick = { onAction(OrderAction.OnRemoveClick(index)) },
                     )
                 }
@@ -170,12 +184,14 @@ private fun EmptyOrder(
 }
 
 /** «Sumar o guardar»: la línea recién agregada baja 16 dp y aparece en 300 ms. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OrderLineRow(
     line: OrderLineUi,
     isAdded: Boolean,
     onDecreaseClick: () -> Unit,
     onIncreaseClick: () -> Unit,
+    onEditClick: () -> Unit,
     onRemoveClick: () -> Unit,
 ) {
     Column(
@@ -213,10 +229,12 @@ private fun OrderLineRow(
             }
             Text(text = line.formattedPrice, style = MaterialTheme.typography.titleMedium)
         }
-        Row(
+        // Con letra grande o pantalla angosta, las acciones pasan a una segunda fila en vez de apretarse.
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             QuantityStepper(
                 quantity = line.quantity,
@@ -226,13 +244,21 @@ private fun OrderLineRow(
                 increaseDescription = stringResource(Res.string.product_increase),
                 maxQuantity = OrderLineSpec.MAX_QUANTITY,
             )
-            LinkButton(
-                text = stringResource(Res.string.order_remove),
-                onClick = onRemoveClick,
-                leadingGlyph = Glyph.Trash,
-            )
+            LineLinks(onEditClick, onRemoveClick)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LineLinks(
+    onEditClick: () -> Unit,
+    onRemoveClick: () -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        LinkButton(text = stringResource(Res.string.order_edit), onClick = onEditClick, leadingGlyph = Glyph.Edit)
+        LinkButton(text = stringResource(Res.string.order_remove), onClick = onRemoveClick, leadingGlyph = Glyph.Trash)
     }
 }
 
@@ -294,6 +320,7 @@ private val PreviewState =
         lines =
             listOf(
                 OrderLineUi(
+                    "milanesa",
                     "Milanesa napolitana",
                     DishArt.Milanesa,
                     Garnish.Mash,
@@ -302,7 +329,7 @@ private val PreviewState =
                     2,
                     "$ 20.600",
                 ),
-                OrderLineUi("Agua mineral", DishArt.Agua, null, "", "", 1, "$ 1.900"),
+                OrderLineUi("agua", "Agua mineral", DishArt.Agua, null, "", "", 1, "$ 1.900"),
             ),
         formattedSubtotal = "$ 22.500",
         formattedFee = "$ 1.200",
@@ -312,7 +339,7 @@ private val PreviewState =
 @Composable
 private fun OrderPreview(state: OrderState) {
     CantinaTheme {
-        OrderScreen(state = state, onAction = {}, onBackClick = {})
+        OrderScreen(state = state, onAction = {}, onBackClick = {}, onEditClick = { _, _ -> })
     }
 }
 

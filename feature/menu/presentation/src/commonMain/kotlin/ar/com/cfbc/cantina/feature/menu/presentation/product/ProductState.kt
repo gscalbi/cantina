@@ -6,7 +6,10 @@ import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.presentation.UiText
 
-/** [dish] se conoce por el id desde el primer cuadro: el plato viaja de la carta antes de que llegue el detalle. */
+/**
+ * [isEditing]: se corrige un plato de Mi pedido. [dish] se conoce por el id desde el primer cuadro: el plato viaja
+ * de la carta antes de que llegue el detalle.
+ */
 @Stable
 data class ProductState(
     val isLoading: Boolean = true,
@@ -19,6 +22,8 @@ data class ProductState(
     val groups: List<OptionGroupUi> = emptyList(),
     val note: String = "",
     val quantity: Int = 1,
+    val isEditing: Boolean = false,
+    val isSaveFailed: Boolean = false,
     val formattedTotal: String = "",
     val availability: ProductAvailability = ProductAvailability.Available,
 )

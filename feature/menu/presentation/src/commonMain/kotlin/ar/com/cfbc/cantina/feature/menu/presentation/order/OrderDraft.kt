@@ -12,42 +12,63 @@ internal object OrderLineSpec {
     const val MAX_QUANTITY = 99
 }
 
-/** El pedido que arma el invitado. Lo comparten la carta, el detalle y Mi pedido mientras la app está abierta. */
-class OrderDraft {
-    private val _state = MutableStateFlow(OrderDraftState())
+/**
+ * El pedido que arma el invitado. Lo comparten la carta, el detalle y Mi pedido, y se guarda en [store] para que
+ * sobreviva al cierre de la app.
+ */
+class OrderDraft(
+    private val store: OrderDraftStore,
+) {
+    private val _state = MutableStateFlow(store.read()?.decodeOrderDraft() ?: OrderDraftState())
     val state: StateFlow<OrderDraftState> = _state.asStateFlow()
 
-    /** [deliveryFee] es el envío de la carta con la que se eligió el plato. Devuelve la posición de la línea. */
+    /** [deliveryFee] es el envío de la carta del plato. Devuelve su posición, o `null` si no se pudo guardar. */
     fun add(
         line: OrderLine,
         deliveryFee: Money,
-    ): Int {
-        _state.update { it.copy(lines = it.lines + line, deliveryFee = deliveryFee) }
+    ): Int? {
+        val saved = change { it.copy(lines = it.lines + line, deliveryFee = deliveryFee) }
         return _state.value.lines.lastIndex
+            .takeIf { saved }
+    }
+
+    /** Reemplaza la línea editada; si ya no existe, queda como una más. `null` si no se pudo guardar. */
+    fun replace(
+        index: Int,
+        line: OrderLine,
+        deliveryFee: Money,
+    ): Int? {
+        if (index !in _state.value.lines.indices) return add(line, deliveryFee)
+        val saved =
+            change { draft ->
+                draft.copy(
+                    lines = draft.lines.mapIndexed { i, old -> if (i == index) line else old },
+                    deliveryFee = deliveryFee,
+                )
+            }
+        return index.takeIf { saved }
     }
 
     fun changeQuantity(
         index: Int,
         quantity: Int,
-    ) = _state.update { draft ->
+    ) = change { draft ->
         draft.copy(
-            lines =
-                draft.lines.mapIndexed { i, line ->
-                    if (i ==
-                        index
-                    ) {
-                        line.copy(quantity = quantity)
-                    } else {
-                        line
-                    }
-                },
+            lines = draft.lines.mapIndexed { i, line -> if (i == index) line.copy(quantity = quantity) else line },
         )
     }
 
-    fun remove(index: Int) =
-        _state.update { draft -> draft.copy(lines = draft.lines.filterIndexed { i, _ -> i != index }) }
+    fun remove(index: Int) = change { draft -> draft.copy(lines = draft.lines.filterIndexed { i, _ -> i != index }) }
 
-    fun selectPickup(isPickup: Boolean) = _state.update { it.copy(isPickup = isPickup) }
+    fun selectPickup(isPickup: Boolean) = change { it.copy(isPickup = isPickup) }
+
+    /** El cambio se da por hecho solo después de que el disco lo confirma: si falla, el pedido queda como estaba. */
+    private fun change(transform: (OrderDraftState) -> OrderDraftState): Boolean {
+        val next = transform(_state.value)
+        val saved = store.write(next.takeIf { it.lines.isNotEmpty() }?.encode())
+        if (saved) _state.value = next
+        return saved
+    }
 }
 
 data class OrderDraftState(

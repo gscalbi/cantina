@@ -10,9 +10,10 @@ import ar.com.cfbc.cantina.feature.menu.presentation.OrderRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.isGarnish
 import ar.com.cfbc.cantina.feature.menu.presentation.toDishArt
 import ar.com.cfbc.cantina.feature.menu.presentation.toGarnish
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 private object OrderViewModelSpec {
@@ -25,45 +26,53 @@ class OrderViewModel(
 ) : ViewModel() {
     private val addedLineIndex = savedStateHandle.toRoute<OrderRoute>().addedLineIndex
 
+    private val isSaveFailed = MutableStateFlow(false)
+
     val state: StateFlow<OrderState> =
-        orderDraft.state
-            .map { it.toOrderState() }
+        combine(orderDraft.state, isSaveFailed) { draft, failed -> draft.toOrderState(failed) }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(OrderViewModelSpec.STOP_TIMEOUT_MILLIS),
-                orderDraft.state.value.toOrderState(),
+                orderDraft.state.value.toOrderState(isSaveFailed.value),
             )
 
     fun onAction(action: OrderAction) {
         val lines = orderDraft.state.value.lines
-        when (action) {
-            is OrderAction.OnDecreaseClick -> {
-                lines.getOrNull(action.index)?.let {
-                    orderDraft.changeQuantity(action.index, (it.quantity - 1).coerceAtLeast(1))
+        val saved =
+            when (action) {
+                is OrderAction.OnDecreaseClick -> {
+                    lines.getOrNull(action.index)?.let {
+                        orderDraft.changeQuantity(action.index, (it.quantity - 1).coerceAtLeast(1))
+                    }
+                }
+
+                is OrderAction.OnIncreaseClick -> {
+                    lines.getOrNull(action.index)?.let {
+                        orderDraft.changeQuantity(
+                            action.index,
+                            (it.quantity + 1).coerceAtMost(OrderLineSpec.MAX_QUANTITY),
+                        )
+                    }
+                }
+
+                is OrderAction.OnRemoveClick -> {
+                    orderDraft.remove(action.index)
+                }
+
+                is OrderAction.OnDeliveryModeSelect -> {
+                    orderDraft.selectPickup(action.isPickup)
                 }
             }
-
-            is OrderAction.OnIncreaseClick -> {
-                lines.getOrNull(action.index)?.let {
-                    orderDraft.changeQuantity(action.index, (it.quantity + 1).coerceAtMost(OrderLineSpec.MAX_QUANTITY))
-                }
-            }
-
-            is OrderAction.OnRemoveClick -> {
-                orderDraft.remove(action.index)
-            }
-
-            is OrderAction.OnDeliveryModeSelect -> {
-                orderDraft.selectPickup(action.isPickup)
-            }
-        }
+        // `null`: el toque no cambiaba nada (la línea ya no existe).
+        if (saved != null) isSaveFailed.value = !saved
     }
 
-    private fun OrderDraftState.toOrderState() =
+    private fun OrderDraftState.toOrderState(isSaveFailed: Boolean) =
         OrderState(
             lines = lines.map { it.toOrderLineUi() },
             addedLineIndex = addedLineIndex,
             isPickup = isPickup,
+            isSaveFailed = isSaveFailed,
             formattedSubtotal = subtotal.format(),
             formattedFee = fee.format(),
             formattedTotal = (subtotal + fee).format(),
@@ -79,6 +88,7 @@ private fun OrderLine.toOrderLineUi(): OrderLineUi {
             }
         }
     return OrderLineUi(
+        productId = product.id,
         name = product.name,
         dish = product.id.toDishArt(),
         garnish =

@@ -11,6 +11,7 @@ data class OrderState(
     val lines: List<OrderLineUi> = emptyList(),
     val addedLineIndex: Int? = null,
     val isPickup: Boolean = false,
+    val isSaveFailed: Boolean = false,
     val formattedSubtotal: String = "",
     val formattedFee: String = "",
     val formattedTotal: String = "",
@@ -19,6 +20,7 @@ data class OrderState(
 /** [options] son las opciones elegidas, separadas por « · ». */
 @Immutable
 data class OrderLineUi(
+    val productId: String,
     val name: String,
     val dish: DishArt?,
     val garnish: Garnish?,
