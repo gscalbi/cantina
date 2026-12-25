@@ -10,3 +10,9 @@ data object MenuRoute
 data class ProductRoute(
     val productId: String,
 )
+
+/** Mi pedido. [addedLineIndex] es la línea recién agregada, que entra con movimiento. */
+@Serializable
+data class OrderRoute(
+    val addedLineIndex: Int? = null,
+)

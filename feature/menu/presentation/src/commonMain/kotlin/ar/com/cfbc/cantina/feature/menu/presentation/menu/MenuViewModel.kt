@@ -5,29 +5,44 @@ import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
+import ar.com.cfbc.cantina.core.presentation.format
 import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
+import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class MenuViewModel(
     private val menuRemoteDataSource: MenuRemoteDataSource,
+    private val orderDraft: OrderDraft,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MenuState())
     val state: StateFlow<MenuState> = _state.asStateFlow()
 
     init {
+        orderDraft.state
+            .onEach { draft ->
+                _state.update {
+                    it.copy(
+                        isPickup = draft.isPickup,
+                        orderItemCount = draft.itemCount,
+                        formattedOrderSubtotal = draft.subtotal.format(),
+                    )
+                }
+            }.launchIn(viewModelScope)
         loadMenu()
     }
 
     fun onAction(action: MenuAction) {
         when (action) {
             is MenuAction.OnCategorySelect -> _state.update { it.copy(selectedCategoryIndex = action.index) }
-            is MenuAction.OnDeliveryModeSelect -> _state.update { it.copy(isPickup = action.isPickup) }
+            is MenuAction.OnDeliveryModeSelect -> orderDraft.selectPickup(action.isPickup)
             MenuAction.OnRetryClick -> loadMenu()
         }
     }

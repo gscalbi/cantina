@@ -1,0 +1,29 @@
+package ar.com.cfbc.cantina.feature.menu.presentation.order
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.designsystem.Garnish
+
+/** [addedLineIndex] es la línea recién agregada: entra con movimiento. */
+@Stable
+data class OrderState(
+    val lines: List<OrderLineUi> = emptyList(),
+    val addedLineIndex: Int? = null,
+    val isPickup: Boolean = false,
+    val formattedSubtotal: String = "",
+    val formattedFee: String = "",
+    val formattedTotal: String = "",
+)
+
+/** [options] son las opciones elegidas, separadas por « · ». */
+@Immutable
+data class OrderLineUi(
+    val name: String,
+    val dish: DishArt?,
+    val garnish: Garnish?,
+    val options: String,
+    val note: String,
+    val quantity: Int,
+    val formattedPrice: String,
+)

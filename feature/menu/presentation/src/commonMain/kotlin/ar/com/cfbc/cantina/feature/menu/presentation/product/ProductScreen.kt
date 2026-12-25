@@ -45,7 +45,6 @@ import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
-import ar.com.cfbc.cantina.feature.menu.domain.ProductSelection
 import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
@@ -76,7 +75,7 @@ private val ScreenPadding = 20.dp
 fun ProductRoot(
     productId: String,
     onBackClick: () -> Unit,
-    onAddToOrder: (ProductSelection) -> Unit,
+    onAdded: (lineIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
     viewModel: ProductViewModel = koinViewModel(parameters = { parametersOf(productId) }),
@@ -85,7 +84,7 @@ fun ProductRoot(
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
-            is ProductEvent.Added -> onAddToOrder(event.selection)
+            is ProductEvent.Added -> onAdded(event.lineIndex)
         }
     }
 
@@ -110,14 +109,16 @@ fun ProductScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         ProductHeader(onBackClick = onBackClick)
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            if (state.error != null) {
-                LoadFailed(
-                    isOffline = state.isOffline,
-                    message = state.error,
-                    onRetryClick = { onAction(ProductAction.OnRetryClick) },
-                )
-            } else {
+        if (state.error != null) {
+            // LoadFailed ya se desplaza solo: dentro de otro scroll vertical recibiría alto infinito.
+            LoadFailed(
+                isOffline = state.isOffline,
+                message = state.error,
+                onRetryClick = { onAction(ProductAction.OnRetryClick) },
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 DishTable(
                     dish = state.dish,
                     garnish = state.garnish,
@@ -126,8 +127,8 @@ fun ProductScreen(
                 )
                 if (!state.isLoading) ProductContent(state, onAction)
             }
+            ProductBar(state, onAction)
         }
-        if (state.error == null) ProductBar(state, onAction)
     }
 }
 

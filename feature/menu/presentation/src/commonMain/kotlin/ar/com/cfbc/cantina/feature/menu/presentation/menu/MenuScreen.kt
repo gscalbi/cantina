@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.cloth
@@ -60,6 +62,9 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_cl
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_loading
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_open
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_access
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_access_count
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_empty
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_out_of_stock
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_title
@@ -82,6 +87,7 @@ private val SkeletonWidths = listOf(0.85f, 1f, 0.38f)
 @Composable
 fun MenuRoot(
     onProductClick: (productId: String) -> Unit,
+    onOrderClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
     viewModel: MenuViewModel = koinViewModel(),
@@ -91,6 +97,7 @@ fun MenuRoot(
         state = state,
         onAction = viewModel::onAction,
         onProductClick = onProductClick,
+        onOrderClick = onOrderClick,
         modifier = modifier,
         sharedDish = sharedDish,
     )
@@ -101,6 +108,7 @@ fun MenuScreen(
     state: MenuState,
     onAction: (MenuAction) -> Unit,
     onProductClick: (productId: String) -> Unit,
+    onOrderClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
 ) {
@@ -118,13 +126,14 @@ fun MenuScreen(
                 MenuLoading()
             } else {
                 MenuCategories(state, onAction, onProductClick, sharedDish)
+                OrderAccess(state.orderItemCount, state.formattedOrderSubtotal, onOrderClick)
             }
         }
     }
 }
 
 @Composable
-private fun MenuCategories(
+private fun ColumnScope.MenuCategories(
     state: MenuState,
     onAction: (MenuAction) -> Unit,
     onProductClick: (productId: String) -> Unit,
@@ -139,7 +148,7 @@ private fun MenuCategories(
     LazyColumn(
         modifier =
             Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .enterOnChange(
                     state.selectedCategoryIndex,
                     fromY = 6.dp,
@@ -303,6 +312,30 @@ private fun MenuItemRow(
     }
 }
 
+/** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. */
+@Composable
+private fun OrderAccess(
+    itemCount: Int,
+    formattedSubtotal: String,
+    onClick: () -> Unit,
+) {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        PrimaryButton(
+            text =
+                if (itemCount > 0) {
+                    stringResource(Res.string.menu_order_access_count, itemCount)
+                } else {
+                    stringResource(Res.string.menu_order_access)
+                },
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
+            trailingGlyph = Glyph.Next,
+            value = if (itemCount > 0) formattedSubtotal else stringResource(Res.string.menu_order_empty),
+        )
+    }
+}
+
 /** Reserva las filas para que la carta no salte al llegar. */
 @Composable
 private fun MenuLoading() {
@@ -380,13 +413,25 @@ private val PreviewCategories =
 @Composable
 private fun MenuPreview(state: MenuState) {
     CantinaTheme {
-        MenuScreen(state = state, onAction = {}, onProductClick = {})
+        MenuScreen(state = state, onAction = {}, onProductClick = {}, onOrderClick = {})
     }
 }
 
 @Preview
 @Composable
 private fun MenuOpenPreview() = MenuPreview(MenuState(isLoading = false, categories = PreviewCategories))
+
+@Preview
+@Composable
+private fun MenuWithOrderPreview() =
+    MenuPreview(
+        MenuState(
+            isLoading = false,
+            categories = PreviewCategories,
+            orderItemCount = 2,
+            formattedOrderSubtotal = "$ 19.600",
+        ),
+    )
 
 @Preview
 @Composable

@@ -1,0 +1,330 @@
+@file:Suppress("TooManyFunctions") // Una pieza por parte de la pantalla y un preview por estado (UI-10).
+
+package ar.com.cfbc.cantina.feature.menu.presentation.order
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
+import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.designsystem.DishIllustration
+import ar.com.cfbc.cantina.core.designsystem.DishTable
+import ar.com.cfbc.cantina.core.designsystem.Garnish
+import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
+import ar.com.cfbc.cantina.core.designsystem.SegmentOption
+import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
+import ar.com.cfbc.cantina.core.designsystem.SoftButton
+import ar.com.cfbc.cantina.core.designsystem.enterOnChange
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_add_more
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_delivery_fee
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_empty_text
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_empty_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_note
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_remove
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_see_menu
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_subtotal
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_total
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_back_to_menu
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_decrease
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_increase
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+private object OrderScreenSpec {
+    const val ADDED_ALPHA = 0.2f
+    const val ADDED_MILLIS = 300
+}
+
+private val ScreenPadding = 20.dp
+private val AddedOffset = (-16).dp
+
+@Composable
+fun OrderRoot(
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: OrderViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    OrderScreen(state = state, onAction = viewModel::onAction, onBackClick = onBackClick, modifier = modifier)
+}
+
+/** Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. */
+@Composable
+fun OrderScreen(
+    state: OrderState,
+    onAction: (OrderAction) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        OrderHeader(onBackClick)
+        if (state.lines.isEmpty()) {
+            EmptyOrder(onBackClick, Modifier.weight(1f))
+        } else {
+            Column(
+                modifier =
+                    Modifier
+                        .weight(
+                            1f,
+                        ).verticalScroll(rememberScrollState())
+                        .padding(horizontal = ScreenPadding),
+            ) {
+                state.lines.forEachIndexed { index, line ->
+                    OrderLineRow(
+                        line = line,
+                        isAdded = index == state.addedLineIndex,
+                        onDecreaseClick = { onAction(OrderAction.OnDecreaseClick(index)) },
+                        onIncreaseClick = { onAction(OrderAction.OnIncreaseClick(index)) },
+                        onRemoveClick = { onAction(OrderAction.OnRemoveClick(index)) },
+                    )
+                }
+                OrderSummary(state, onAction, onBackClick)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrderHeader(onBackClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBackClick) {
+            GlyphIcon(Glyph.Back, contentDescription = stringResource(Res.string.product_back_to_menu))
+        }
+        Text(
+            text = stringResource(Res.string.order_title),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        CantinaCrest(modifier = Modifier.padding(end = 12.dp).size(40.dp))
+    }
+}
+
+@Composable
+private fun EmptyOrder(
+    onSeeMenuClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 38.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        DishTable(dish = null, modifier = Modifier.height(210.dp))
+        Column(
+            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.order_empty_title),
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(Res.string.order_empty_text),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+            PrimaryButton(
+                text = stringResource(Res.string.order_see_menu),
+                onClick = onSeeMenuClick,
+                modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** «Sumar o guardar»: la línea recién agregada baja 16 dp y aparece en 300 ms. */
+@Composable
+private fun OrderLineRow(
+    line: OrderLineUi,
+    isAdded: Boolean,
+    onDecreaseClick: () -> Unit,
+    onIncreaseClick: () -> Unit,
+    onRemoveClick: () -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier.enterOnChange(
+                Unit,
+                AddedOffset,
+                OrderScreenSpec.ADDED_ALPHA,
+                OrderScreenSpec.ADDED_MILLIS,
+                animateFirst = isAdded,
+            ),
+    ) {
+        Row(
+            modifier = Modifier.padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DishIllustration(dish = line.dish, garnish = line.garnish, modifier = Modifier.width(72.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = line.name, style = MaterialTheme.typography.titleMedium)
+                if (line.options.isNotEmpty()) {
+                    Text(
+                        text = line.options,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (line.note.isNotEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.order_note, line.note),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            Text(text = line.formattedPrice, style = MaterialTheme.typography.titleMedium)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            QuantityStepper(
+                quantity = line.quantity,
+                onDecrease = onDecreaseClick,
+                onIncrease = onIncreaseClick,
+                decreaseDescription = stringResource(Res.string.product_decrease),
+                increaseDescription = stringResource(Res.string.product_increase),
+                maxQuantity = OrderLineSpec.MAX_QUANTITY,
+            )
+            LinkButton(
+                text = stringResource(Res.string.order_remove),
+                onClick = onRemoveClick,
+                leadingGlyph = Glyph.Trash,
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun OrderSummary(
+    state: OrderState,
+    onAction: (OrderAction) -> Unit,
+    onAddMoreClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.padding(top = 18.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SoftButton(
+            text = stringResource(Res.string.order_add_more),
+            onClick = onAddMoreClick,
+            modifier = Modifier.fillMaxWidth(),
+            leadingGlyph = Glyph.Plus,
+        )
+        SegmentedSelector(
+            first = SegmentOption(stringResource(Res.string.menu_delivery), Glyph.Bike),
+            second = SegmentOption(stringResource(Res.string.menu_pickup), Glyph.Store),
+            secondSelected = state.isPickup,
+            onSelect = { onAction(OrderAction.OnDeliveryModeSelect(it)) },
+        )
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                    .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PriceRow(stringResource(Res.string.order_subtotal), state.formattedSubtotal)
+            PriceRow(
+                stringResource(if (state.isPickup) Res.string.menu_pickup else Res.string.order_delivery_fee),
+                state.formattedFee,
+            )
+            PriceRow(stringResource(Res.string.order_total), state.formattedTotal, isTotal = true)
+        }
+    }
+}
+
+@Composable
+private fun PriceRow(
+    label: String,
+    value: String,
+    isTotal: Boolean = false,
+) {
+    val style = if (isTotal) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(text = label, style = style)
+        Text(text = value, style = style)
+    }
+}
+
+private val PreviewState =
+    OrderState(
+        lines =
+            listOf(
+                OrderLineUi(
+                    "Milanesa napolitana",
+                    DishArt.Milanesa,
+                    Garnish.Mash,
+                    "Puré de papas · Individual",
+                    "Sin sal",
+                    2,
+                    "$ 20.600",
+                ),
+                OrderLineUi("Agua mineral", DishArt.Agua, null, "", "", 1, "$ 1.900"),
+            ),
+        formattedSubtotal = "$ 22.500",
+        formattedFee = "$ 1.200",
+        formattedTotal = "$ 23.700",
+    )
+
+@Composable
+private fun OrderPreview(state: OrderState) {
+    CantinaTheme {
+        OrderScreen(state = state, onAction = {}, onBackClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun OrderDeliveryPreview() = OrderPreview(PreviewState)
+
+@Preview
+@Composable
+private fun OrderPickupPreview() =
+    OrderPreview(PreviewState.copy(isPickup = true, formattedFee = "$ 0", formattedTotal = "$ 22.500"))
+
+@Preview
+@Composable
+private fun OrderEmptyPreview() = OrderPreview(OrderState())

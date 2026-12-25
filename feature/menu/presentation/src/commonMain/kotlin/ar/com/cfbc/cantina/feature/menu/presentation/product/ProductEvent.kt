@@ -1,10 +1,8 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.product
 
-import ar.com.cfbc.cantina.feature.menu.domain.ProductSelection
-
-/** Solo el ViewModel conoce lo que el cliente eligió. */
+/** Solo el ViewModel sabe en qué posición del pedido quedó el plato. */
 sealed interface ProductEvent {
     data class Added(
-        val selection: ProductSelection,
+        val lineIndex: Int,
     ) : ProductEvent
 }

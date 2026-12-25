@@ -24,4 +24,17 @@
     <string name="product_closed">Cantina cerrada</string>
     <string name="product_out_of_stock">Sin stock</string>
     <string name="product_extra">+ %1$s</string>
+    <string name="menu_order_access">Ver mi pedido</string>
+    <string name="menu_order_access_count">Ver mi pedido (%1$d)</string>
+    <string name="menu_order_empty">Vacío</string>
+    <string name="order_title">Mi pedido</string>
+    <string name="order_empty_title">Tu pedido está vacío</string>
+    <string name="order_empty_text">Elegí algo de la carta para empezar.</string>
+    <string name="order_see_menu">Ver la carta</string>
+    <string name="order_add_more">Sumar algo más</string>
+    <string name="order_remove">Quitar</string>
+    <string name="order_note">Nota · %1$s</string>
+    <string name="order_subtotal">Subtotal</string>
+    <string name="order_delivery_fee">Envío en Conesa</string>
+    <string name="order_total">Total</string>
 </resources>

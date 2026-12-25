@@ -10,6 +10,8 @@ data class MenuState(
     val categories: List<CategoryUi> = emptyList(),
     val selectedCategoryIndex: Int = 0,
     val isPickup: Boolean = false,
+    val orderItemCount: Int = 0,
+    val formattedOrderSubtotal: String = "",
     val error: UiText? = null,
     val isOffline: Boolean = false,
 )

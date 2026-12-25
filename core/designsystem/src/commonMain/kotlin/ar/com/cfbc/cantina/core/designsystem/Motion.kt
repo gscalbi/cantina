@@ -2,7 +2,9 @@ package ar.com.cfbc.cantina.core.designsystem
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -20,18 +22,23 @@ val CantinaEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 fun <T> cantinaTween(durationMillis: Int) = tween<T>(durationMillis, easing = CantinaEasing)
 
+/** [cantinaTween], o el estado final directo con movimiento reducido. */
+@Composable
+internal fun <T> cantinaTweenOrSnap(durationMillis: Int): FiniteAnimationSpec<T> =
+    if (rememberReducedMotion()) snap() else cantinaTween(durationMillis)
+
 private object PressSpec {
     const val SCALE = 0.978f
     const val MILLIS = 150
 }
 
-/** Al presionar, el componente se achica a 0,978 durante 150 ms y vuelve al soltar (UI-8). */
+/** Al presionar, el componente se achica a 0,978 durante 150 ms y vuelve al soltar (UI-8). Sin movimiento, salta. */
 @Composable
 internal fun Modifier.pressScale(interactionSource: InteractionSource): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) PressSpec.SCALE else 1f,
-        animationSpec = cantinaTween(PressSpec.MILLIS),
+        animationSpec = cantinaTweenOrSnap(PressSpec.MILLIS),
         label = "pressScale",
     )
     return graphicsLayer {

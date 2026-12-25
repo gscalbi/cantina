@@ -45,8 +45,6 @@ fun App() {
                     menuGraph(
                         navController = navController,
                         sharedTransitionScope = if (reducedMotion) null else this@SharedTransitionLayout,
-                        // El pedido lo arma otra feature: por ahora agregar vuelve a la carta.
-                        onAddToOrder = { navController.popBackStack() },
                     )
                 }
             }
