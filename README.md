@@ -25,8 +25,8 @@ Ingreso en el servidor, con variables de entorno:
 
 | Variable | Qué hace |
 |---|---|
-| `CANTINA_STAFF_EMAILS` | Correos con rol cantina, separados por comas. Se comparan con el correo verificado por Google. |
-| `CANTINA_DEV_LOGIN=true` | Habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`, sin Google. |
+| `CANTINA_STAFF_EMAILS` | Correos con rol cantina, separados por comas. Valen solo cuentas de Gmail o de Google Workspace del mismo dominio. |
+| `CANTINA_DEV_LOGIN=true` | Habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`, sin Google. Sin la bandera, esas sesiones dejan de valer. |
 | `CANTINA_PRODUCTION=true` | Modo producción: exige `CANTINA_GOOGLE_CLIENT_ID` y no arranca con `CANTINA_DEV_LOGIN`. |
 | `CANTINA_GOOGLE_CLIENT_ID` | Audiencia de los ID tokens. `:server:run` usa `cantina.googleWebClientId` si no está. |
 
