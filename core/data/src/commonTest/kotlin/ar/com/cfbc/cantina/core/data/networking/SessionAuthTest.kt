@@ -40,12 +40,12 @@ class SessionAuthTest {
 
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
     private val signedIn =
-        AuthSession("ingreso-1", "old", "refresh-1", "vecino@example.com", Role.CUSTOMER, SignInProvider.GOOGLE)
+        AuthSession("ingreso-1", "old", "refresh-1", "vecino@example.com", Role.CUSTOMER, SignInProvider.GOOGLE, 1)
     private val renewed = signedIn.copy(accessToken = "new", refreshToken = "refresh-2")
     private val otherAccount =
-        AuthSession("ingreso-2", "other", "refresh-other", "otra@example.com", Role.STAFF, SignInProvider.GOOGLE)
+        AuthSession("ingreso-2", "other", "refresh-other", "otra@example.com", Role.STAFF, SignInProvider.GOOGLE, 2)
     private val renewedBody =
-        """{"accessToken":"new","refreshToken":"refresh-2","email":"vecino@example.com","role":"customer"}"""
+        """{"accessToken":"new","refreshToken":"refresh-2","userId":1,"email":"vecino@example.com","role":"customer"}"""
 
     private fun client(
         storage: InMemorySessionStorage,

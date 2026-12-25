@@ -38,9 +38,8 @@ class PendingOrder(
 
     private fun owner() =
         sessionStorage.session.value
-            ?.email
-            ?.trim()
-            ?.lowercase()
+            ?.userId
+            ?.toString()
 }
 
 @Serializable

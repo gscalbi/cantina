@@ -68,13 +68,14 @@ class ConfirmViewModelTest {
     }
 
     @Test
-    fun retryAfterCutConnectionKeepsDataAndReusesTheKeySoItIsNotDuplicated() =
+    fun cutBeforeTheServerSavedItKeepsDataAndRetryChecksTheKeyThenSendsAgain() =
         runTest {
             val viewModel = viewModel()
             viewModel.fill()
             viewModel.onAction(ConfirmAction.OnTenderChange("30000"))
             server.createResults += Result.Failure(SubmitOrderError.Network(DataError.Network.NO_INTERNET))
             server.createResults += Result.Success(placedOrder())
+            server.findResults += Result.Success(null)
 
             viewModel.onAction(ConfirmAction.OnConfirmClick)
 
@@ -84,99 +85,114 @@ class ConfirmViewModelTest {
             assertThat(failed.address).isEqualTo("San Martín 124")
             assertThat(failed.phone).isEqualTo("000 000-0000")
             assertThat(failed.tender).isEqualTo("30000")
+            assertThat(pendingStore.values).hasSize(1)
 
             val events = mutableListOf<ConfirmEvent>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.toList(events) }
             viewModel.onAction(ConfirmAction.OnConfirmClick)
 
             assertThat(events).isEqualTo(listOf(ConfirmEvent.OrderPlaced(7)))
-
+            assertThat(server.lookups).isEqualTo(listOf(server.submissions[0].idempotencyKey))
             assertThat(server.submissions).hasSize(2)
-            assertThat(server.submissions[1].idempotencyKey).isEqualTo(server.submissions[0].idempotencyKey)
-            assertThat(server.submissions[1]).isEqualTo(server.submissions[0])
             assertThat(server.submissions[0].tender).isEqualTo(Money(3_000_000))
             assertThat(draft.state.value.lines).isEmpty()
-            assertThat(activeOrderStore.orders[Accounts.CUSTOMER_EMAIL]).isEqualTo(7L)
+            assertThat(activeOrderStore.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(7L)
             assertThat(pendingStore.values).isEmpty()
         }
 
     @Test
-    fun lostResponseAfterTheServerSavedItIsResolvedWithTheSameKeyEvenFromANewScreenWithAnEditedPhone() =
+    fun cutBeforeTheServerSavedItThenEditingSendsTheEditedDataAndNotTheOldOnes() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.fill()
+            server.createResults += Result.Failure(SubmitOrderError.Network(DataError.Network.REQUEST_TIMEOUT))
+            server.createResults += Result.Success(placedOrder())
+            server.findResults += Result.Success(null)
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            viewModel.onAction(ConfirmAction.OnPhoneChange("111 111-1111"))
+            viewModel.onAction(ConfirmAction.OnDeliveryModeSelect(isPickup = true))
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            assertThat(server.submissions).hasSize(2)
+            assertThat(server.submissions[1].phone).isEqualTo("111 111-1111")
+            assertThat(server.submissions[1].isPickup).isEqualTo(true)
+            assertThat(server.submissions[1].idempotencyKey == server.submissions[0].idempotencyKey).isEqualTo(false)
+            assertThat(draft.state.value.lines).isEmpty()
+        }
+
+    @Test
+    fun lostResponseAfterTheServerSavedItRecoversThatOrderKeepsTheEditsAndNeverCreatesAnother() =
         runTest {
             val first = viewModel()
             first.fill()
-            first.onAction(ConfirmAction.OnTenderChange("30000"))
-            // El servidor guardó el pedido, pero la respuesta no llegó.
             server.createResults += Result.Failure(SubmitOrderError.Network(DataError.Network.REQUEST_TIMEOUT))
             first.onAction(ConfirmAction.OnConfirmClick)
 
-            // Sale de Confirmar y vuelve: pantalla nueva, sin lo que había en la anterior.
+            // Sale de Confirmar, vuelve, y cambia el pedido: pantalla nueva con otro teléfono y otro plato.
             val second = ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle())
             assertThat(second.state.value.sendError).isNotNull()
             second.fill(phone = "111 111-1111")
-            server.createResults += Result.Success(placedOrder())
+            draft.add(AguaLine, Money(120_000))
+            server.findResults += Result.Success(placedOrder())
             val events = mutableListOf<ConfirmEvent>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { second.events.toList(events) }
 
             second.onAction(ConfirmAction.OnConfirmClick)
 
-            assertThat(server.submissions).hasSize(2)
-            assertThat(server.submissions[1]).isEqualTo(server.submissions[0])
             assertThat(events).isEqualTo(listOf(ConfirmEvent.OrderPlaced(7)))
+            assertThat(server.submissions).hasSize(1)
+            assertThat(server.lookups).isEqualTo(listOf(server.submissions[0].idempotencyKey))
             assertThat(pendingStore.values).isEmpty()
-            assertThat(draft.state.value.lines).isEmpty()
+            assertThat(activeOrderStore.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(7L)
+            // Lo que se editó después no se borra.
+            assertThat(draft.state.value.lines).hasSize(2)
         }
 
     @Test
-    fun editingAfterALostResponseStillResendsTheOriginalOrder() =
+    fun whenItCannotBeCheckedNothingNewIsCreated() =
         runTest {
             val viewModel = viewModel()
             viewModel.fill()
             server.createResults += Result.Failure(SubmitOrderError.Network(DataError.Network.REQUEST_TIMEOUT))
-            server.createResults += Result.Failure(SubmitOrderError.Network(DataError.Network.REQUEST_TIMEOUT))
+            server.findResults += Result.Failure(DataError.Network.NO_INTERNET)
             viewModel.onAction(ConfirmAction.OnConfirmClick)
 
-            viewModel.onAction(ConfirmAction.OnPhoneChange("111 111-1111"))
             viewModel.onAction(ConfirmAction.OnConfirmClick)
 
-            assertThat(server.submissions).hasSize(2)
-            assertThat(server.submissions[1]).isEqualTo(server.submissions[0])
+            assertThat(server.submissions).hasSize(1)
             assertThat(viewModel.state.value.sendError).isNotNull()
+            assertThat(pendingStore.values).hasSize(1)
         }
 
     @Test
-    fun whenTheServerRefusedThePendingOrderTheCurrentFormIsSentWithANewKey() =
+    fun ifTheAttemptCannotBeSavedNothingIsSentAndTheFormIsKept() =
+        runTest {
+            pendingStore.failWrites = true
+            val viewModel = viewModel()
+            viewModel.fill()
+
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            assertThat(server.submissions).isEmpty()
+            assertThat(viewModel.state.value.sendError).isNotNull()
+            assertThat(viewModel.state.value.isSubmitting).isEqualTo(false)
+            assertThat(viewModel.state.value.phone).isEqualTo("000 000-0000")
+            assertThat(draft.state.value.lines).hasSize(1)
+        }
+
+    @Test
+    fun anotherAccountDoesNotInheritThePendingOrderEvenWithTheSameEmail() =
         runTest {
             val viewModel = viewModel()
             viewModel.fill()
             server.createResults += Result.Failure(SubmitOrderError.Network(DataError.Network.REQUEST_TIMEOUT))
-            server.createResults += Result.Failure(SubmitOrderError.Refused(OrderProblem.INVALID_PHONE, null))
-            server.createResults += Result.Success(placedOrder())
-            viewModel.onAction(ConfirmAction.OnConfirmClick)
-            viewModel.onAction(ConfirmAction.OnPhoneChange("111 111-1111"))
-            val events = mutableListOf<ConfirmEvent>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.toList(events) }
-
             viewModel.onAction(ConfirmAction.OnConfirmClick)
 
-            assertThat(server.submissions).hasSize(3)
-            assertThat(server.submissions[2].phone).isEqualTo("111 111-1111")
-            assertThat(server.submissions[2].idempotencyKey == server.submissions[0].idempotencyKey).isEqualTo(false)
-            assertThat(events).isEqualTo(listOf(ConfirmEvent.OrderPlaced(7)))
-        }
-
-    @Test
-    fun anotherAccountDoesNotInheritThePendingOrder() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.fill()
-            server.createResults += Result.Failure(SubmitOrderError.Network(DataError.Network.REQUEST_TIMEOUT))
-            viewModel.onAction(ConfirmAction.OnConfirmClick)
-
-            sessions.signInAs(Accounts.OTHER_EMAIL)
+            sessions.signInAs(Accounts.OTHER_ID)
 
             assertThat(pendingOrder.current()).isNull()
-            sessions.signInAs(Accounts.CUSTOMER_EMAIL)
+            sessions.signInAs(Accounts.CUSTOMER_ID)
             assertThat(pendingOrder.current()).isNotNull()
         }
 

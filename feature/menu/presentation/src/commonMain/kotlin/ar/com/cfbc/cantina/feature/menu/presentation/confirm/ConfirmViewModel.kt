@@ -18,6 +18,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.SubmitOrderError
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_error_closed
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_error_review
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_save_failed
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_send_failed
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
@@ -127,35 +128,35 @@ class ConfirmViewModel(
         if (pending == null && draft().lines.isEmpty()) return
         _state.update { it.copy(isSubmitting = true, sendError = null) }
         viewModelScope.launch {
-            // Antes de admitir un envío nuevo se resuelve el que quedó sin respuesta, tal como se mandó.
-            if (pending != null && !resolve(pending)) return@launch
+            // Antes de crear algo nuevo se averigua, sin crear nada, qué pasó con el envío que quedó sin respuesta.
+            if (pending != null && !settle(pending)) return@launch
             sendCurrentForm()
         }
     }
 
-    /** Reenvía [pending] con su misma clave. `true` si el servidor no lo creó y se sigue con lo que hay en pantalla. */
-    private suspend fun resolve(pending: OrderSubmission): Boolean =
-        when (val result = orders.create(pending)) {
+    /**
+     * Consulta [pending] por su clave. `true` si el servidor nunca lo recibió y se puede enviar lo que hay en pantalla
+     * (con una clave nueva); `false` si ya se resolvió: el pedido existe, o no se pudo averiguar y se reintenta.
+     */
+    private suspend fun settle(pending: OrderSubmission): Boolean =
+        when (val result = orders.findByKey(pending.idempotencyKey)) {
             is Result.Success -> {
-                placed(result.data)
-                false
+                val saved = result.data
+                if (saved == null) {
+                    pendingOrder.clear()
+                    true
+                } else {
+                    // Ya existe con los datos de aquel envío: se sigue, y lo que se editó después se conserva.
+                    placed(saved, clearDraft = draft().lines == pending.lines)
+                    false
+                }
             }
 
             is Result.Failure -> {
-                when (result.error) {
-                    is SubmitOrderError.Network -> {
-                        _state.update {
-                            it.copy(isSubmitting = false, sendError = UiText.Resource(Res.string.confirm_send_failed))
-                        }
-                        false
-                    }
-
-                    is SubmitOrderError.Refused -> {
-                        // El servidor lo entendió y no lo creó: ese envío ya no existe.
-                        pendingOrder.clear()
-                        true
-                    }
+                _state.update {
+                    it.copy(isSubmitting = false, sendError = UiText.Resource(Res.string.confirm_send_failed))
                 }
+                false
             }
         }
 
@@ -177,19 +178,27 @@ class ConfirmViewModel(
                 lines = draft.lines,
                 expectedDeliveryFee = draft.fee,
             )
-        // Se guarda antes de enviar: si la respuesta se pierde, hay con qué resolverlo (PAY-5).
-        pendingOrder.save(submission)
+        // Sin el intento guardado no hay cómo saber si llegó si se pierde la respuesta: no se envía (PAY-5).
+        if (!pendingOrder.save(submission)) {
+            _state.update {
+                it.copy(isSubmitting = false, sendError = UiText.Resource(Res.string.confirm_save_failed))
+            }
+            return
+        }
         orders
             .create(submission)
-            .onSuccess { order -> placed(order) }
+            .onSuccess { order -> placed(order, clearDraft = true) }
             .onFailure { error -> handleFailure(error, draft) }
     }
 
-    private suspend fun placed(order: PlacedOrder) {
-        // Ya existe en el servidor: seguirlo y vaciar el pedido no se puede quedar a medias.
+    private suspend fun placed(
+        order: PlacedOrder,
+        clearDraft: Boolean,
+    ) {
+        // Ya existe en el servidor: seguirlo y soltar el envío pendiente no se puede quedar a medias.
         withContext(NonCancellable) {
             activeOrder.set(order.id)
-            orderDraft.clear()
+            if (clearDraft) orderDraft.clear()
             pendingOrder.clear()
         }
         _state.update { it.copy(isSubmitting = false) }

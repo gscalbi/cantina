@@ -28,7 +28,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrackingViewModelTest {
     private val server = FakeOrderRemoteDataSource()
-    private val store = InMemoryActiveOrderStore().apply { orders[Accounts.CUSTOMER_EMAIL] = 7 }
+    private val store = InMemoryActiveOrderStore().apply { orders[Accounts.CUSTOMER_OWNER] = 7 }
     private val activeOrder = ActiveOrder(store, FakeSessionStorage())
 
     @AfterTest
@@ -84,7 +84,7 @@ class TrackingViewModelTest {
             advanceTimeBy(30_000)
 
             assertThat(server.getCalls).isEqualTo(calls)
-            assertThat(store.orders[Accounts.CUSTOMER_EMAIL]).isNull()
+            assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isNull()
         }
 
     @Test
@@ -99,7 +99,7 @@ class TrackingViewModelTest {
             val order = viewModel.state.value.order
             assertThat(order?.isRejected).isEqualTo(true)
             assertThat(order?.rejectReason).isEqualTo("Cerramos")
-            assertThat(store.orders[Accounts.CUSTOMER_EMAIL]).isNull()
+            assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isNull()
         }
 
     @Test

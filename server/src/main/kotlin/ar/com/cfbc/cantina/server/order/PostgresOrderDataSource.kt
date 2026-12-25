@@ -112,6 +112,12 @@ class PostgresOrderDataSource(
             OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey)), created = true)
         }
 
+    /** El pedido que esa persona creó con esa clave, sin crear nada: dice si un envío sin respuesta llegó. */
+    suspend fun findByKey(
+        userId: Long,
+        idempotencyKey: String,
+    ): Order? = dataSource.transaction { findStored(userId, idempotencyKey)?.order }
+
     /** Solo si es de esa persona: un pedido ajeno es lo mismo que uno que no existe. */
     suspend fun findOwn(
         orderId: Long,

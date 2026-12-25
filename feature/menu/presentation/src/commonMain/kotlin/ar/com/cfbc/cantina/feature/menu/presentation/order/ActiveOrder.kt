@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.update
 
 /**
  * MVI-10: el pedido que se está siguiendo se guarda en el teléfono para poder volver a él después de cerrar la app.
- * Cada cuenta tiene el suyo ([owner] es su correo): otra cuenta en el mismo teléfono no lo ve ni lo toca.
+ * Cada cuenta tiene el suyo ([owner] es su ID de usuario en el servidor, no el correo, que puede pasar a otra
+ * persona): otra cuenta en el mismo teléfono no lo ve ni lo toca.
  */
 interface ActiveOrderStore {
     fun read(owner: String): Long?
@@ -40,12 +41,12 @@ class ActiveOrder(
     private val reported = MutableStateFlow<Reported?>(null)
 
     val orderId: Flow<Long?> =
-        combine(sessionStorage.session, version) { session, _ -> session?.email?.owner()?.let(store::read) }
+        combine(sessionStorage.session, version) { session, _ -> session?.userId?.toString()?.let(store::read) }
             .distinctUntilChanged()
 
     val followed: Flow<FollowedOrder?> =
         combine(orderId, sessionStorage.session, reported) { id, session, reported ->
-            val owner = session?.email?.owner()
+            val owner = session?.userId?.toString()
             id?.let {
                 FollowedOrder(
                     it,
@@ -83,8 +84,8 @@ class ActiveOrder(
 
     private fun currentOwner() =
         sessionStorage.session.value
-            ?.email
-            ?.owner()
+            ?.userId
+            ?.toString()
 
     private class Reported(
         val owner: String,
@@ -92,5 +93,3 @@ class ActiveOrder(
         val status: OrderStatus,
     )
 }
-
-private fun String.owner() = trim().lowercase()

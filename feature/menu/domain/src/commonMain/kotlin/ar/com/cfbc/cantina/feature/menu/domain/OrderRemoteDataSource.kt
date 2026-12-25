@@ -8,4 +8,7 @@ interface OrderRemoteDataSource {
     suspend fun create(submission: OrderSubmission): Result<PlacedOrder, SubmitOrderError>
 
     suspend fun get(orderId: Long): Result<PlacedOrder, DataError.Network>
+
+    /** Consulta un envío anterior por su clave sin crear nada: `null` si el servidor nunca lo recibió. */
+    suspend fun findByKey(idempotencyKey: String): Result<PlacedOrder?, DataError.Network>
 }

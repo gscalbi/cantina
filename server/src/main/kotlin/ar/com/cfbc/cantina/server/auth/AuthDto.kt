@@ -46,6 +46,7 @@ data class SessionDto(
     val accessToken: String,
     val refreshToken: String,
     val accessTokenExpiresInSeconds: Long,
+    val userId: Long,
     val email: String,
     val role: RoleDto,
 )

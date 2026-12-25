@@ -13,6 +13,8 @@ data class AuthSession(
     val email: String,
     val role: Role,
     val provider: SignInProvider,
+    /** El identificador estable del usuario en el servidor: el correo puede pasar a otra persona. */
+    val userId: Long,
 )
 
 enum class Role { CUSTOMER, STAFF }

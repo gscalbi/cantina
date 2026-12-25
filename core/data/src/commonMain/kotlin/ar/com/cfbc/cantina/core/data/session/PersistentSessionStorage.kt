@@ -49,14 +49,15 @@ private data class StoredSession(
     val email: String,
     val role: Role,
     val provider: SignInProvider,
+    val userId: Long,
 )
 
-private fun AuthSession.toStoredSession() = StoredSession(id, accessToken, refreshToken, email, role, provider)
+private fun AuthSession.toStoredSession() = StoredSession(id, accessToken, refreshToken, email, role, provider, userId)
 
 private fun String.toAuthSession(): AuthSession? =
     try {
         Json.decodeFromString(StoredSession.serializer(), this).let {
-            AuthSession(it.id, it.accessToken, it.refreshToken, it.email, it.role, it.provider)
+            AuthSession(it.id, it.accessToken, it.refreshToken, it.email, it.role, it.provider, it.userId)
         }
     } catch (_: SerializationException) {
         null

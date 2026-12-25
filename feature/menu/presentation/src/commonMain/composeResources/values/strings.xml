@@ -68,6 +68,7 @@
     <string name="confirm_error_closed">La cantina está cerrada. Podés pedir cuando vuelva a abrir.</string>
     <string name="confirm_error_review">No pudimos aceptar tu pedido. Revisalo y volvé a intentar.</string>
     <string name="confirm_send_failed">No pudimos enviar tu pedido. Guardamos todos los datos.</string>
+    <string name="confirm_save_failed">No pudimos guardar tu pedido en el teléfono, así que no lo enviamos. Probá de nuevo.</string>
     <string name="confirm_button">Confirmar</string>
     <string name="confirm_button_retry">Reintentar</string>
     <string name="confirm_button_review">Revisá tu pedido</string>

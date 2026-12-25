@@ -132,6 +132,18 @@ class OrderRoutesTest {
         }
 
     @Test
+    fun anAttemptCanBeLookedUpByItsKeyWithoutCreatingAnything() =
+        withServer {
+            assertThat(getOrderByKey("nunca-llego").status).isEqualTo(HttpStatusCode.NotFound)
+            assertThat(orderCount()).isEqualTo(0)
+
+            val original = createOrder(pickup(), key = "llego").body<OrderDto>()
+
+            assertThat(getOrderByKey("llego").body<OrderDto>()).isEqualTo(original)
+            assertThat(orderCount()).isEqualTo(1)
+        }
+
+    @Test
     fun reusingAKeyForAnotherOrderIsRejected() =
         withServer {
             val key = UUID.randomUUID().toString()
@@ -468,6 +480,9 @@ private data class Api(
             contentType(ContentType.Application.Json)
             setBody(json)
         }
+
+    suspend fun getOrderByKey(key: String): HttpResponse =
+        client.get("/orders/by-key/$key") { if (customer.isNotEmpty()) bearerAuth(customer) }
 
     suspend fun getOrder(id: Long): HttpResponse =
         client.get("/orders/$id") { if (customer.isNotEmpty()) bearerAuth(customer) }

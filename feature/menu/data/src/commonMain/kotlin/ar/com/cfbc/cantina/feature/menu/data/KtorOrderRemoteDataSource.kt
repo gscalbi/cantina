@@ -55,6 +55,17 @@ class KtorOrderRemoteDataSource(
     override suspend fun get(orderId: Long): Result<PlacedOrder, DataError.Network> =
         httpClient.get<OrderDto>("/orders/$orderId").map { it.toPlacedOrder() }
 
+    override suspend fun findByKey(idempotencyKey: String): Result<PlacedOrder?, DataError.Network> =
+        when (val result = httpClient.get<OrderDto>("/orders/by-key/$idempotencyKey")) {
+            is Result.Success -> {
+                Result.Success(result.data.toPlacedOrder())
+            }
+
+            is Result.Failure -> {
+                if (result.error == DataError.Network.NOT_FOUND) Result.Success(null) else Result.Failure(result.error)
+            }
+        }
+
     private suspend fun post(submission: OrderSubmission): HttpResponse =
         httpClient.post("/orders") {
             header(OrderRequestSpec.IDEMPOTENCY_HEADER, submission.idempotencyKey)

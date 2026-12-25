@@ -50,6 +50,7 @@ internal class InMemoryActiveOrderStore : ActiveOrderStore {
 
 internal class InMemoryPendingOrderStore : PendingOrderStore {
     val values = mutableMapOf<String, String>()
+    var failWrites = false
 
     override fun read(owner: String) = values[owner]
 
@@ -57,18 +58,21 @@ internal class InMemoryPendingOrderStore : PendingOrderStore {
         owner: String,
         value: String?,
     ): Boolean {
+        if (failWrites) return false
         if (value == null) values.remove(owner) else values[owner] = value
         return true
     }
 }
 
-internal fun sessionOf(email: String) =
-    AuthSession("session-$email", "access", "refresh", email, Role.CUSTOMER, SignInProvider.DEVELOPMENT)
+internal fun sessionOf(
+    userId: Long,
+    email: String = Accounts.EMAIL,
+) = AuthSession("session-$userId", "access", "refresh", email, Role.CUSTOMER, SignInProvider.DEVELOPMENT, userId)
 
 internal class FakeSessionStorage(
-    email: String? = Accounts.CUSTOMER_EMAIL,
+    userId: Long? = Accounts.CUSTOMER_ID,
 ) : SessionStorage {
-    private val _session = MutableStateFlow(email?.let(::sessionOf))
+    private val _session = MutableStateFlow(userId?.let { sessionOf(it) })
     override val session: StateFlow<AuthSession?> = _session
 
     override suspend fun set(session: AuthSession?) {
@@ -83,8 +87,11 @@ internal class FakeSessionStorage(
         return true
     }
 
-    fun signInAs(email: String?) {
-        _session.value = email?.let(::sessionOf)
+    fun signInAs(
+        userId: Long?,
+        email: String = Accounts.EMAIL,
+    ) {
+        _session.value = userId?.let { sessionOf(it, email) }
     }
 }
 
@@ -93,12 +100,19 @@ internal class FakeOrderRemoteDataSource : OrderRemoteDataSource {
     val submissions = mutableListOf<OrderSubmission>()
     val createResults = ArrayDeque<Result<PlacedOrder, SubmitOrderError>>()
     val getResults = ArrayDeque<Result<PlacedOrder, DataError.Network>>()
+    val findResults = ArrayDeque<Result<PlacedOrder?, DataError.Network>>()
+    val lookups = mutableListOf<String>()
     var getCalls = 0
         private set
 
     override suspend fun create(submission: OrderSubmission): Result<PlacedOrder, SubmitOrderError> {
         submissions += submission
         return createResults.removeFirst()
+    }
+
+    override suspend fun findByKey(idempotencyKey: String): Result<PlacedOrder?, DataError.Network> {
+        lookups += idempotencyKey
+        return findResults.removeFirst()
     }
 
     override suspend fun get(orderId: Long): Result<PlacedOrder, DataError.Network> {
@@ -149,6 +163,10 @@ internal fun placedOrder(
 )
 
 internal object Accounts {
-    const val CUSTOMER_EMAIL = "cliente@example.com"
-    const val OTHER_EMAIL = "otra@example.com"
+    const val CUSTOMER_ID = 1L
+    const val OTHER_ID = 2L
+    const val CUSTOMER_OWNER = "1"
+
+    /** El mismo correo lo pueden tener dos usuarios del servidor, uno después de otro. */
+    const val EMAIL = "cliente@example.com"
 }

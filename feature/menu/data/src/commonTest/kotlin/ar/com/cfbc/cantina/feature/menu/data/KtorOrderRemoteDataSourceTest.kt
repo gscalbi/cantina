@@ -140,4 +140,17 @@ class KtorOrderRemoteDataSourceTest {
 
             assertThat((result as Result.Failure).error).isEqualTo(DataError.Network.NOT_FOUND)
         }
+
+    @Test
+    fun anAttemptTheServerNeverReceivedIsNullAndOneItSavedComesBack() =
+        runTest {
+            val missing = dataSource(HttpStatusCode.NotFound, "").findByKey("key-1")
+            assertThat(missing).isEqualTo(Result.Success(null))
+
+            val saved = dataSource(HttpStatusCode.OK, orderJson).findByKey("key-1")
+            assertThat((saved as Result.Success).data?.status).isEqualTo(OrderStatus.IN_KITCHEN)
+
+            val offline = dataSource(HttpStatusCode.InternalServerError, "").findByKey("key-1")
+            assertThat((offline as Result.Failure).error).isEqualTo(DataError.Network.SERVER_ERROR)
+        }
 }
