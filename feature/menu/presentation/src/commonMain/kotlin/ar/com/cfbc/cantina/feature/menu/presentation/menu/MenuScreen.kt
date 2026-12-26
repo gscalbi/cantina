@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -92,6 +93,7 @@ private object MenuScreenSpec {
 
 private val ScreenPadding = 20.dp
 private val RowMinHeight = 129.dp
+private val CompactMenuRowWidth = 320.dp
 private val SkeletonWidths = listOf(0.85f, 1f, 0.38f)
 
 @Composable
@@ -323,7 +325,7 @@ private fun MenuItemRow(
 ) {
     val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     Column {
-        Box(
+        BoxWithConstraints(
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -331,6 +333,8 @@ private fun MenuItemRow(
                     .clickable(enabled = product.inStock, role = Role.Button, onClick = onClick)
                     .padding(vertical = 12.dp),
         ) {
+            val descriptionEndPadding =
+                if (product.inStock && !largeText && maxWidth < CompactMenuRowWidth) 36.dp else 0.dp
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.width(if (largeText) 72.dp else 108.dp)) {
                     DishIllustration(
@@ -348,7 +352,7 @@ private fun MenuItemRow(
                     Text(text = product.name, style = MaterialTheme.typography.titleLarge)
                     Text(
                         text = product.description,
-                        modifier = Modifier.padding(vertical = 5.dp),
+                        modifier = Modifier.padding(top = 5.dp, bottom = 5.dp, end = descriptionEndPadding),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyLarge,
                     )

@@ -5,7 +5,9 @@ package ar.com.cfbc.cantina.feature.menu.presentation.product
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,6 +78,7 @@ private object ProductScreenSpec {
 }
 
 private val ScreenPadding = 20.dp
+private val ProductActionRowMinWidth = 320.dp
 
 @Composable
 fun ProductRoot(
@@ -245,19 +248,25 @@ private fun OptionRow(
             onClick = null,
             colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary),
         )
-        Text(
-            text = option.name,
+        FlowRow(
             modifier = Modifier.weight(1f),
-            style =
-                MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = if (option.isSelected) FontWeight.Bold else null,
-                ),
-        )
-        if (option.formattedExtra != null) {
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = stringResource(Res.string.product_extra, option.formattedExtra),
-                style = MaterialTheme.typography.bodyLarge,
+                text = option.name,
+                modifier = Modifier.padding(end = if (option.formattedExtra != null) 10.dp else 0.dp),
+                style =
+                    MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = if (option.isSelected) FontWeight.Bold else null,
+                    ),
             )
+            if (option.formattedExtra != null) {
+                Text(
+                    text = stringResource(Res.string.product_extra, option.formattedExtra),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
         }
     }
 }
@@ -305,19 +314,20 @@ private fun ProductBar(
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         val padding = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 12.dp, bottom = 16.dp)
-        if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
-            Column(modifier = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                quantity()
-                button(Modifier.fillMaxWidth())
-            }
-        } else {
-            Row(
-                modifier = padding,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                quantity()
-                button(Modifier.weight(1f))
+        BoxWithConstraints(modifier = padding) {
+            if (LocalDensity.current.fontScale > LARGE_FONT_SCALE || maxWidth < ProductActionRowMinWidth) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    quantity()
+                    button(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    quantity()
+                    button(Modifier.weight(1f))
+                }
             }
         }
     }
