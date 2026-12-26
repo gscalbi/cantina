@@ -31,6 +31,14 @@ class MercadoPagoConfigTest {
         assertFailure { config(simulated + keys) }.isInstanceOf<IllegalArgumentException>()
     }
 
+    @Test
+    fun theTestBuyerIsOnlyATestUser() {
+        val name = "CANTINA_MERCADOPAGO_TEST_PAYER_EMAIL"
+
+        assertThat(config(keys + (name to "test@testuser.com"))?.testPayerEmail).isEqualTo("test@testuser.com")
+        assertFailure { config(keys + (name to "alguien@example.com")) }.isInstanceOf<IllegalArgumentException>()
+    }
+
     /** Valor calculado aparte con la fórmula que documenta Mercado Pago. */
     @Test
     fun theSignatureFollowsTheDocumentedManifest() {

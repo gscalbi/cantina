@@ -4,6 +4,7 @@ import ar.com.cfbc.cantina.server.Money
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.math.BigDecimal
+import kotlin.time.Instant
 
 /** `POST /v1/orders` para Checkout Pro. Los importes van como texto con dos decimales. */
 @Serializable
@@ -59,6 +60,13 @@ internal data class ChargeDto(
     val currency: String? = null,
     @SerialName("checkout_url") val checkoutUrl: String? = null,
     val transactions: TransactionsDto? = null,
+    @SerialName("last_updated_date") val lastUpdatedDate: String? = null,
+)
+
+/** `GET /v1/orders`: no trae `checkout_url`. */
+@Serializable
+internal data class ChargeSearchDto(
+    val data: List<ChargeDto>,
 )
 
 @Serializable
@@ -93,6 +101,7 @@ internal fun ChargeDto.toProviderCharge(): ProviderCharge {
         currency = currency,
         total = totalAmount?.toCents(),
         accredited = accredited.sumOf { it.amount?.toCents() ?: 0 },
+        updatedAt = lastUpdatedDate?.let(Instant::parseOrNull),
     )
 }
 

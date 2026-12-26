@@ -30,6 +30,8 @@ CREATE TABLE payment_charge (
     created_at        timestamptz NOT NULL,
     -- Vacío: hay que consultarlo cuanto antes.
     checked_at        timestamptz,
+    -- Cuándo se hizo la última consulta que Mercado Pago contestó.
+    answered_at       timestamptz,
     CHECK ((provider_order_id IS NULL) = (checkout_url IS NULL)),
     CHECK (state NOT IN ('approved', 'refund_due') OR provider_order_id IS NOT NULL)
 );

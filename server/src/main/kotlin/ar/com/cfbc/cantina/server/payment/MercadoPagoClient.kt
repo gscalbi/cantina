@@ -9,17 +9,31 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 internal sealed interface ChargeCreation {
     data class Created(
         val charge: CreatedCharge,
     ) : ChargeCreation
 
-    /** Mercado Pago no aceptó este pedido: repetirlo con la misma clave no sirve. */
-    data object Refused : ChargeCreation
+    /** Ya se usó esta clave: el cobro existe y hay que buscarlo. */
+    data object AlreadyCreated : ChargeCreation
 
-    /** No se sabe si lo creó: se repite con la misma clave. */
+    /** No contestó o dio un error: se repite con la misma clave, para no dejar suelto un cobro que sí se creó. */
     data object Unknown : ChargeCreation
+}
+
+internal sealed interface ChargeSearch {
+    data class Found(
+        val charge: CreatedCharge,
+    ) : ChargeSearch
+
+    data object Missing : ChargeSearch
+
+    /** Mercado Pago no contestó. */
+    data object Unknown : ChargeSearch
 }
 
 /** Checkout Pro con la API de Orders. */
@@ -40,7 +54,7 @@ internal class MercadoPagoClient(
                 totalAmount = amount,
                 externalReference = charge.reference,
                 expirationTime = charge.validity.toIsoString(),
-                payer = PayerDto(payerEmail),
+                payer = PayerDto(config.testPayerEmail ?: payerEmail),
                 items = listOf(ItemDto("Pedido ${charge.orderId} - Cantina CFBC", amount, quantity = 1)),
                 config =
                     ChargeConfigDto(
@@ -50,11 +64,28 @@ internal class MercadoPagoClient(
                     ),
             )
         val response = send("", CreateTimeout) { postJson(charge.reference, WireJson.encodeToString(body)) }
-        val dto = response?.takeIf { it.statusCode() in Success }?.toChargeDto()
+        val dto = response?.successBody<ChargeDto>()
         return when {
             dto?.checkoutUrl != null -> ChargeCreation.Created(CreatedCharge(dto.id, dto.checkoutUrl))
-            response != null && response.statusCode() in ClientError - Transient -> ChargeCreation.Refused
+            response?.statusCode() == CONFLICT -> ChargeCreation.AlreadyCreated
             else -> ChargeCreation.Unknown
+        }
+    }
+
+    /** Busca el cobro que se creó con esa referencia, aunque se haya perdido la respuesta. */
+    suspend fun search(
+        reference: String,
+        createdAt: Instant,
+    ): ChargeSearch {
+        val from = Instant.fromEpochSeconds((createdAt - 1.hours).epochSeconds)
+        val query = "?external_reference=$reference&begin_date=$from&end_date=${from + 1.days}"
+        val found = send(query, ShortTimeout) { GET() }?.successBody<ChargeSearchDto>()
+        val match = found?.data?.find { it.externalReference == reference }
+        val charge = match?.let { send("/${it.id}", ShortTimeout) { GET() }?.successBody<ChargeDto>() }
+        return when {
+            found != null && match == null -> ChargeSearch.Missing
+            charge?.checkoutUrl != null -> ChargeSearch.Found(CreatedCharge(charge.id, charge.checkoutUrl))
+            else -> ChargeSearch.Unknown
         }
     }
 
@@ -92,12 +123,11 @@ internal class MercadoPagoClient(
         .header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(body))
 
-    private fun HttpResponse<String>?.toProviderCharge() =
-        this?.takeIf { it.statusCode() in Success }?.toChargeDto()?.toProviderCharge()
+    private fun HttpResponse<String>?.toProviderCharge() = this?.successBody<ChargeDto>()?.toProviderCharge()
 
-    private fun HttpResponse<String>.toChargeDto(): ChargeDto? =
+    private inline fun <reified T> HttpResponse<String>.successBody(): T? =
         try {
-            WireJson.decodeFromString<ChargeDto>(body())
+            if (statusCode() in Success) WireJson.decodeFromString<T>(body()) else null
         } catch (_: SerializationException) {
             null
         }
@@ -107,10 +137,7 @@ internal class MercadoPagoClient(
         val CreateTimeout: Duration = Duration.ofSeconds(7)
         val ShortTimeout: Duration = Duration.ofSeconds(3)
         val Success = 200..299
-        val ClientError = (400..499).toSet()
-
-        /** Demora, clave en uso por otra llamada y demasiados pedidos. */
-        val Transient = setOf(408, 423, 429)
+        const val CONFLICT = 409
         val WireJson = Json { ignoreUnknownKeys = true }
     }
 }

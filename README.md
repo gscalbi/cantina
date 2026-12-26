@@ -92,6 +92,7 @@ defecto. El servidor comprueba la base al arrancar y `GET /health` responde `200
 | `CANTINA_MERCADOPAGO_ACCESS_TOKEN` | Access Token de Mercado Pago. Sin él y la clave de avisos, solo se ofrece efectivo. |
 | `CANTINA_MERCADOPAGO_WEBHOOK_SECRET` | Clave secreta de los avisos, del panel de Mercado Pago. Va siempre junto con el Access Token. |
 | `CANTINA_MERCADOPAGO_RETURN_URL` | Opcional. Dirección a la que vuelve la persona al salir del pago. |
+| `CANTINA_MERCADOPAGO_TEST_PAYER_EMAIL` | Solo para la compra de prueba. Correo `@testuser.com` que se informa como comprador: con credenciales de prueba Mercado Pago rechaza los demás. Sin definir, se informa el de la cuenta. |
 | `CANTINA_MERCADOPAGO_SIMULATED_URL` | Solo desarrollo: usa un Mercado Pago simulado. Es la dirección con la que el teléfono ve al servidor, por ejemplo `http://10.0.2.2:8080`. |
 | `CANTINA_TRUSTED_PROXY` | IP exacta del proxy inmediato. Solo se toma `X-Real-IP` de ese proxy. |
 
@@ -119,8 +120,8 @@ estado a Mercado Pago. Si un aviso no llega, el servidor consulta los cobros abi
 | `POST /orders/{id}/checkout` | Devuelve una dirección para pagar. Si el pago fue rechazado, crea otro cobro. |
 | `POST /orders/{id}/cash` | Cancela el cobro y pasa a efectivo, con `tenderCents` opcional. |
 
-`409` devuelve el pedido como está, si ya no espera un pago. `503` es que Mercado Pago no contestó y se puede repetir. El
-pedido sin pagar se cancela (`cancelled`) a los 30 minutos. `refundDue` avisa que entró un pago que hay que devolver.
+`409` devuelve el pedido como está, si ya no espera un pago o si, al pasar a efectivo, Mercado Pago todavía lo revisa. `503` es que Mercado Pago no contestó y se puede repetir. El
+pedido sin pagar se cancela (`cancelled`) a los 30 minutos, cuando Mercado Pago confirma que no se pagó a tiempo. `refundDue` avisa que entró un pago que hay que devolver.
 
 En desarrollo, el arranque usa PostgreSQL local cuando las tres variables de base externa están ausentes.
 Una configuración parcial detiene el arranque. Si se interrumpe la JVM, el siguiente arranque recupera la base local.

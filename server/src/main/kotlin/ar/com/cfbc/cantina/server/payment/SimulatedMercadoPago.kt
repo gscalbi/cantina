@@ -20,6 +20,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Clock
 
 /**
  * Mercado Pago de mentira para desarrollo y pruebas: la parte de la API de Orders que usa [MercadoPagoClient] y una
@@ -29,31 +30,33 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal class SimulatedMercadoPago(
     private val checkoutUrl: String,
+    private val clock: Clock = Clock.System,
 ) {
     private val charges = ConcurrentHashMap<String, ChargeDto>()
-    private val idsByKey = ConcurrentHashMap<String, String>()
+    private val usedKeys = ConcurrentHashMap.newKeySet<String>()
     private val requests = ConcurrentHashMap<String, CreateChargeRequest>()
 
     fun find(id: String): ChargeDto? = charges[id]
 
+    fun all(): Collection<ChargeDto> = charges.values
+
     fun request(id: String): CreateChargeRequest? = requests[id]
 
-    /** Como Mercado Pago, repetir la clave devuelve el mismo cobro. */
+    /** `null` si la clave ya se usó. Como Mercado Pago, no devuelve el cobro anterior. */
     fun create(
         key: String,
         request: CreateChargeRequest,
-    ): ChargeDto {
+    ): ChargeDto? {
+        if (!usedKeys.add(key)) return null
         val id =
-            idsByKey.computeIfAbsent(key) {
-                "ORD" +
-                    UUID
-                        .randomUUID()
-                        .toString()
-                        .replace("-", "")
-                        .uppercase()
-            }
+            "ORD" +
+                UUID
+                    .randomUUID()
+                    .toString()
+                    .replace("-", "")
+                    .uppercase()
         requests[id] = request
-        return charges.computeIfAbsent(id) {
+        val charge =
             ChargeDto(
                 id = id,
                 status = "created",
@@ -61,9 +64,13 @@ internal class SimulatedMercadoPago(
                 totalAmount = request.totalAmount,
                 currency = "ARS",
                 checkoutUrl = "$checkoutUrl/checkout/$id",
+                lastUpdatedDate = clock.now().toString(),
             )
-        }
+        charges[id] = charge
+        return charge
     }
+
+    fun search(reference: String): List<ChargeDto> = charges.values.filter { it.externalReference == reference }
 
     /** `null` si ya no se puede cancelar. */
     fun cancel(id: String): ChargeDto? {
@@ -71,7 +78,7 @@ internal class SimulatedMercadoPago(
         val charge =
             charges.computeIfPresent(id) { _, charge ->
                 isCancelled = charge.status == "created"
-                if (isCancelled) charge.copy(status = "canceled") else charge
+                if (isCancelled) charge.copy(status = "canceled", lastUpdatedDate = clock.now().toString()) else charge
             }
         return charge.takeIf { isCancelled }
     }
@@ -94,7 +101,11 @@ internal class SimulatedMercadoPago(
         charges.computeIfPresent(id) { _, charge ->
             if (charge.status !in setOf("created", "processing")) return@computeIfPresent charge
             val payment = PaymentDto(status, detail, charge.totalAmount)
-            charge.copy(status = status, transactions = TransactionsDto(listOf(payment)))
+            charge.copy(
+                status = status,
+                transactions = TransactionsDto(listOf(payment)),
+                lastUpdatedDate = clock.now().toString(),
+            )
         }
     }
 }
@@ -109,7 +120,13 @@ internal fun Route.simulatedMercadoPagoRoutes(
             val key = call.request.header("X-Idempotency-Key")
             val request = call.receiveOrNull<CreateChargeRequest>()
             if (key == null || request == null) return@post call.respond(HttpStatusCode.BadRequest)
-            call.respond(HttpStatusCode.Created, simulator.create(key, request))
+            val charge = simulator.create(key, request)
+            if (charge == null) call.respond(HttpStatusCode.Conflict) else call.respond(HttpStatusCode.Created, charge)
+        }
+        get {
+            val found = simulator.search(call.request.queryParameters["external_reference"].orEmpty())
+            // Como la búsqueda real, no trae la dirección para pagar.
+            call.respond(ChargeSearchDto(found.map { it.copy(checkoutUrl = null) }))
         }
         get("/{id}") {
             val charge = simulator.find(call.parameters["id"].orEmpty())

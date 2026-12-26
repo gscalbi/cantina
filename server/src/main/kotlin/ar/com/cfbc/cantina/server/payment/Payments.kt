@@ -8,6 +8,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 /** Une la base con Mercado Pago. Ninguna llamada a Mercado Pago ocurre con una transacción abierta. */
 internal class Payments(
@@ -28,6 +29,8 @@ internal class Payments(
         val charge = charges.startCharge(orderId, user.id)
         val isReady = charge == null || charge.checkoutUrl != null || createCheckout(charge, user.email)
         val order = orders.findOwn(orderId, user.id)
+        // Si el pedido cambió mientras se creaba el cobro, hay que cancelarlo.
+        if (order?.payment?.checkoutUrl == null) wakeUp()
         return when {
             order == null -> PaymentChange.NotFound
 
@@ -50,9 +53,8 @@ internal class Payments(
                 true
             }
 
-            ChargeCreation.Refused -> {
-                charges.discard(charge.id)
-                false
+            ChargeCreation.AlreadyCreated -> {
+                limited { adopt(charge.id, charge.reference, charge.createdAt) } is ChargeSearch.Found
             }
 
             ChargeCreation.Unknown, null -> {
@@ -62,7 +64,7 @@ internal class Payments(
 
     /**
      * Cancela el cobro y recién entonces pasa a efectivo. Si el pago ya se acreditó, vale el pago. Uno que Mercado Pago
-     * está revisando no se puede cancelar: se pasa igual y, si después se acredita, queda para devolver.
+     * está revisando no se puede cancelar y todavía se puede acreditar: el pedido no cambia hasta que se resuelva.
      */
     suspend fun switchToCash(
         orderId: Long,
@@ -71,7 +73,7 @@ internal class Payments(
     ): PaymentChange {
         var obstacle = charges.cashObstacle(orderId, userId, tender)
         if (obstacle == null) {
-            val isSettled = limited { charges.chargesOf(orderId).all { settle(it, abandon = true) } }
+            val isSettled = limited { charges.payableCharges(orderId).all { settle(it, abandon = true) } }
             if (isSettled != true) return PaymentChange.Unavailable
             obstacle = charges.switchToCash(orderId, userId, tender)
             wakeUp()
@@ -129,16 +131,48 @@ internal class Payments(
         charge: ChargeToCheck,
         abandon: Boolean,
     ): Boolean {
-        charges.markChecked(charge.id)
-        val current = mercadoPago.find(charge.providerOrderId) ?: return false
-        val isUnneeded = !charges.apply(charge.id, current) || abandon
-        return if (isUnneeded && current.isCancelable) cancel(charge) else true
+        val askedAt = charges.markChecked(charge.id)
+        val search = if (charge.providerOrderId == null) adopt(charge.id, charge.reference, charge.createdAt) else null
+        val providerOrderId = charge.providerOrderId ?: (search as? ChargeSearch.Found)?.charge?.providerOrderId
+        val current = providerOrderId?.let { mercadoPago.find(it) }
+        return when {
+            current == null -> {
+                search == ChargeSearch.Missing
+            }
+
+            (!charges.apply(charge.id, current, askedAt) || abandon) && current.isCancelable -> {
+                cancel(charge.id, providerOrderId, askedAt)
+            }
+
+            else -> {
+                true
+            }
+        }
     }
 
-    private suspend fun cancel(charge: ChargeToCheck): Boolean {
+    /** Recupera un cobro del que se perdió la respuesta, para poder pagarlo, consultarlo y cancelarlo. */
+    private suspend fun adopt(
+        chargeId: Long,
+        reference: String,
+        createdAt: Instant,
+    ): ChargeSearch {
+        val search = mercadoPago.search(reference, createdAt)
+        when (search) {
+            is ChargeSearch.Found -> charges.saveCreated(chargeId, search.charge)
+            ChargeSearch.Missing -> charges.closeMissing(chargeId)
+            ChargeSearch.Unknown -> Unit
+        }
+        return search
+    }
+
+    private suspend fun cancel(
+        chargeId: Long,
+        providerOrderId: String,
+        askedAt: Instant,
+    ): Boolean {
         // Si no se pudo cancelar, pudo pagarse en el medio: se vuelve a consultar.
-        val result = mercadoPago.cancel(charge.providerOrderId) ?: mercadoPago.find(charge.providerOrderId)
-        if (result != null) charges.apply(charge.id, result)
+        val result = mercadoPago.cancel(providerOrderId) ?: mercadoPago.find(providerOrderId)
+        if (result != null) charges.apply(chargeId, result, askedAt)
         return result?.isCancelable == false
     }
 

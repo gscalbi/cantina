@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.server.payment
 import ar.com.cfbc.cantina.server.Money
 import ar.com.cfbc.cantina.server.order.Order
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 private const val CURRENCY = "ARS"
 
@@ -20,6 +21,7 @@ internal data class Charge(
     val total: Money,
     val validity: Duration,
     val checkoutUrl: String?,
+    val createdAt: Instant,
 )
 
 internal data class CreatedCharge(
@@ -27,9 +29,12 @@ internal data class CreatedCharge(
     val checkoutUrl: String,
 )
 
+/** @property providerOrderId `null` si no se sabe si Mercado Pago lo creó: se busca por [reference]. */
 internal data class ChargeToCheck(
     val id: Long,
-    val providerOrderId: String,
+    val providerOrderId: String?,
+    val reference: String,
+    val createdAt: Instant,
 )
 
 internal enum class ChargeOutcome {
@@ -41,7 +46,12 @@ internal enum class ChargeOutcome {
     VOID,
 }
 
-/** Lo que Mercado Pago contesta cuando se le consulta un cobro. */
+/**
+ * Lo que Mercado Pago contesta cuando se le consulta un cobro.
+ *
+ * @property updatedAt último cambio del cobro. La API de Orders no informa la hora de acreditación, y no puede ser
+ *   posterior a esta.
+ */
 internal data class ProviderCharge(
     val outcome: ChargeOutcome,
     val isCancelable: Boolean,
@@ -49,6 +59,7 @@ internal data class ProviderCharge(
     val currency: String?,
     val total: Long?,
     val accredited: Long,
+    val updatedAt: Instant?,
 ) {
     fun pays(
         reference: String,

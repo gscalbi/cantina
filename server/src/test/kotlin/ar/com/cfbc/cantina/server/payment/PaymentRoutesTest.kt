@@ -38,6 +38,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
@@ -46,13 +47,19 @@ import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import io.ktor.server.request.header
+import io.ktor.server.request.httpMethod
+import io.ktor.server.request.path
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.time.Clock
@@ -73,10 +80,18 @@ private val Polling = 50.milliseconds
 class PaymentRoutesTest {
     private val dataSource = TestDatabase.create()
     private val clock = MovableClock()
-    private val simulator = SimulatedMercadoPago("https://pago.invalid")
+    private val simulator = SimulatedMercadoPago("https://pago.invalid", clock)
 
     @Volatile
     private var mercadoPagoIsDown = false
+
+    /** Mercado Pago crea el cobro, pero la respuesta no llega. */
+    @Volatile
+    private var losesCreations = false
+
+    /** Mientras está, la creación queda esperando. */
+    @Volatile
+    private var creationGate: CompletableDeferred<Unit>? = null
 
     private fun withServer(
         checkEvery: Duration = OnlyNotifications,
@@ -85,7 +100,16 @@ class PaymentRoutesTest {
         val mercadoPago =
             embeddedServer(Netty, port = 0) {
                 intercept(ApplicationCallPipeline.Plugins) {
-                    if (mercadoPagoIsDown) {
+                    val isCreation = call.request.httpMethod == HttpMethod.Post && call.request.path() == "/v1/orders"
+                    if (isCreation) creationGate?.await()
+                    if (isCreation && losesCreations) {
+                        simulator.create(
+                            checkNotNull(call.request.header("X-Idempotency-Key")),
+                            Json.decodeFromString(call.receiveText()),
+                        )
+                        call.respond(HttpStatusCode.InternalServerError)
+                        finish()
+                    } else if (mercadoPagoIsDown) {
                         call.respond(HttpStatusCode.ServiceUnavailable)
                         finish()
                     }
@@ -275,18 +299,43 @@ class PaymentRoutesTest {
         }
 
     @Test
-    fun ordersExpireWithMercadoPagoDownAndAPaymentFoundLaterIsKeptForRefund() =
+    fun thePaymentTimeDecidesAndNotWhenTheServerFindsOut() =
+        withServer {
+            // Nadie consulta hasta el aviso, que llega con los dos pedidos vencidos y todavía sin cancelar.
+            val onTime = createOrder().body<OrderDto>()
+            val late = createOrder().body<OrderDto>()
+            clock.advance(29.minutes)
+            simulator.pay(onTime.chargeId)
+            clock.advance(2.minutes)
+            simulator.pay(late.chargeId)
+
+            notify(late.chargeId)
+            notify(onTime.chargeId)
+
+            val refunded = awaitOrder(late.id) { it.refundDue && it.status == OrderStatusDto.CANCELLED }
+            assertThat(refunded.payment?.status).isEqualTo(PaymentStatusDto.UNPAID)
+            val paid = awaitOrder(onTime.id) { it.payment?.status == PaymentStatusDto.PAID }
+            assertThat(paid.status).isEqualTo(OrderStatusDto.RECEIVED)
+            assertThat(paid.refundDue).isFalse()
+        }
+
+    @Test
+    fun withMercadoPagoDownExpirationWaitsForItsAnswer() =
         withServer(Polling) {
-            val order = createOrder().body<OrderDto>()
+            val onTime = createOrder().body<OrderDto>()
+            val unpaid = createOrder().body<OrderDto>()
+            simulator.pay(onTime.chargeId)
             mercadoPagoIsDown = true
-            simulator.pay(order.chargeId)
             clock.advance(31.minutes)
-            awaitOrder(order.id) { it.status == OrderStatusDto.CANCELLED }
+            delay(300.milliseconds)
+            assertThat(getOrder(onTime.id).status).isEqualTo(OrderStatusDto.RECEIVED)
+            assertThat(openCheckout(unpaid.id).status).isEqualTo(HttpStatusCode.Conflict)
 
             mercadoPagoIsDown = false
             clock.advance(11.seconds)
 
-            awaitOrder(order.id) { it.refundDue }
+            assertThat(awaitOrder(onTime.id) { it.payment?.status == PaymentStatusDto.PAID }.refundDue).isFalse()
+            awaitOrder(unpaid.id) { it.status == OrderStatusDto.CANCELLED }
         }
 
     @Test
@@ -372,18 +421,70 @@ class PaymentRoutesTest {
         }
 
     @Test
-    fun aPaymentUnderReviewAllowsCashAndIsKeptForRefundIfAccredited() =
+    fun aPaymentUnderReviewKeepsTheOrderWaitingUntilItIsResolved() =
         withServer {
+            val accredited = createOrder().body<OrderDto>()
+            val declined = createOrder().body<OrderDto>()
+            for (order in listOf(accredited, declined)) {
+                simulator.leavePending(order.chargeId)
+                val response = payInCash(order.id)
+                assertThat(response.status).isEqualTo(HttpStatusCode.Conflict)
+                assertThat(response.body<OrderDto>().payment?.status).isEqualTo(PaymentStatusDto.PENDING)
+            }
+
+            simulator.pay(accredited.chargeId)
+            notify(accredited.chargeId)
+            simulator.decline(declined.chargeId)
+
+            val paid = awaitOrder(accredited.id) { it.payment?.status == PaymentStatusDto.PAID }
+            assertThat(paid.refundDue).isFalse()
+            assertThat(payInCash(declined.id).status).isEqualTo(HttpStatusCode.OK)
+        }
+
+    @Test
+    fun switchingToCashWhileTheChargeIsBeingCreatedNeverLeavesAWayToPayTwice() =
+        withServer {
+            mercadoPagoIsDown = true
             val order = createOrder().body<OrderDto>()
-            simulator.leavePending(order.chargeId)
-            assertThat(payInCash(order.id).status).isEqualTo(HttpStatusCode.OK)
+            mercadoPagoIsDown = false
+            val gate = CompletableDeferred<Unit>().also { creationGate = it }
+            coroutineScope {
+                val checkout = async { openCheckout(order.id) }
+                delay(300.milliseconds)
+                assertThat(payInCash(order.id).status).isEqualTo(HttpStatusCode.OK)
+                gate.complete(Unit)
 
-            simulator.pay(order.chargeId)
-            notify(order.chargeId)
+                val response = checkout.await()
+                assertThat(response.status).isEqualTo(HttpStatusCode.Conflict)
+                assertThat(response.body<OrderDto>().payment).isNull()
+            }
+            eventually { simulator.all().single().status == "canceled" }
+            assertThat(getOrder(order.id).refundDue).isFalse()
+        }
 
-            val refunded = awaitOrder(order.id) { it.refundDue }
-            assertThat(refunded.payment).isNull()
-            assertThat(refunded.status).isEqualTo(OrderStatusDto.RECEIVED)
+    @Test
+    fun aChargeWhoseResponseWasLostIsRecoveredInsteadOfOpeningAnother() =
+        withServer {
+            losesCreations = true
+            val order = createOrder().body<OrderDto>()
+            assertThat(order.payment?.checkoutUrl).isNull()
+            losesCreations = false
+
+            val recovered = openCheckout(order.id)
+
+            assertThat(recovered.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(recovered.body<OrderDto>().chargeId).isEqualTo(simulator.all().single().id)
+        }
+
+    @Test
+    fun aLostChargeIsCancelledWhenTheOrderNoLongerNeedsIt() =
+        withServer {
+            losesCreations = true
+            val order = createOrder().body<OrderDto>()
+
+            changeStatus(order.id, OrderStatusDto.REJECTED, "Sin stock")
+
+            eventually { simulator.all().single().status == "canceled" }
         }
 
     @Test

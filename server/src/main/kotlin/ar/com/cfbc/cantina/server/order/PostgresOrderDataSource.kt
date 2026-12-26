@@ -15,7 +15,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toKotlinInstant
 
-private val PaymentWindow = 30.minutes
+/** Tiempo para pagar con Mercado Pago. */
+internal val PaymentWindow = 30.minutes
 
 /** Un pedido guardado y el hash del cuerpo con que se creó, para comparar una repetición. */
 data class StoredOrder(
