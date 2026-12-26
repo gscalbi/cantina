@@ -408,7 +408,9 @@ class PaymentRoutesTest {
                         { notify(order.chargeId) },
                     )
                 }
-                val settled = awaitOrder(order.id) { it.payment?.status != PaymentStatusDto.PENDING }
+                // Entre el vencimiento y la respuesta de Mercado Pago se ve «verifying».
+                val unresolved = setOf(PaymentStatusDto.PENDING, PaymentStatusDto.VERIFYING)
+                val settled = awaitOrder(order.id) { it.payment?.status !in unresolved }
                 assertThat(settled.payment?.status).isEqualTo(PaymentStatusDto.PAID)
                 assertThat(settled.status).isEqualTo(OrderStatusDto.RECEIVED)
                 assertThat(settled.refundDue).isFalse()
