@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class MenuDto(
     val isOpen: Boolean,
+    val acceptsMercadoPago: Boolean,
     val version: Long,
     val deliveryFeeCents: Long,
     val categories: List<CategoryDto>,
@@ -42,9 +43,10 @@ data class ProductOptionDto(
     val extraCents: Long,
 )
 
-fun Menu.toMenuDto() =
+fun Menu.toMenuDto(acceptsMercadoPago: Boolean) =
     MenuDto(
         isOpen = isOpen,
+        acceptsMercadoPago = acceptsMercadoPago,
         version = version,
         deliveryFeeCents = deliveryFee.cents,
         categories = categories.map { it.toCategoryDto() },

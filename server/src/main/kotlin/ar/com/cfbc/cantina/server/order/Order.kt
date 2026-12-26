@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.server.order
 import ar.com.cfbc.cantina.server.Money
 import ar.com.cfbc.cantina.server.menu.Menu
 import ar.com.cfbc.cantina.server.menu.Product
+import kotlin.time.Instant
 
 private object Limit {
     const val LINES = 50
@@ -21,12 +22,15 @@ enum class OrderStatus {
     READY_FOR_PICKUP,
     DELIVERED,
     REJECTED,
+
+    /** Venció sin que se acreditara el pago. Solo lo pone el servidor. */
+    CANCELLED,
     ;
 
     /** El único estado desde el que un pedido llega a este. `null` si no se puede llegar. */
     fun previous(pickup: Boolean): OrderStatus? =
         when (this) {
-            RECEIVED -> null
+            RECEIVED, CANCELLED -> null
             IN_KITCHEN, REJECTED -> RECEIVED
             ON_THE_WAY -> IN_KITCHEN.takeUnless { pickup }
             READY_FOR_PICKUP -> IN_KITCHEN.takeIf { pickup }
@@ -34,11 +38,33 @@ enum class OrderStatus {
         }
 }
 
+enum class PaymentMethod { CASH, MERCADO_PAGO }
+
+enum class PaymentStatus {
+    PENDING,
+    DECLINED,
+
+    /** Pasó la hora límite y falta confirmar con Mercado Pago si se pagó a tiempo. */
+    VERIFYING,
+    PAID,
+
+    /** El pedido terminó sin que se acreditara el pago. */
+    UNPAID,
+}
+
+/** @property checkoutUrl dirección para pagar, si hay un cobro abierto. */
+data class OnlinePayment(
+    val status: PaymentStatus,
+    val expiresAt: Instant,
+    val checkoutUrl: String?,
+)
+
 /** Lo que manda la app: productos, opciones y cantidades. Los precios los pone el servidor (PAY-2). */
 data class OrderRequest(
     val pickup: Boolean,
     val address: String?,
     val phone: String,
+    val paymentMethod: PaymentMethod,
     val tender: Money?,
     val lines: List<OrderLineRequest>,
     val expectedDeliveryFee: Money,
@@ -56,6 +82,10 @@ data class OrderLineRequest(
     val expectedUnitPrice: Money,
 )
 
+/**
+ * @property payment `null` si se paga en efectivo.
+ * @property isRefundDue si entró plata por Mercado Pago que hay que devolver.
+ */
 data class Order(
     val id: Long,
     val status: OrderStatus,
@@ -68,6 +98,8 @@ data class Order(
     val deliveryFee: Money,
     val total: Money,
     val rejectReason: String?,
+    val payment: OnlinePayment?,
+    val isRefundDue: Boolean,
 )
 
 /** @property unitPrice precio del producto más los extras de sus opciones. */
@@ -109,6 +141,7 @@ enum class OrderProblem {
     OUT_OF_STOCK,
     PRICE_CHANGED,
     IDEMPOTENCY_KEY_REUSED,
+    MERCADO_PAGO_UNAVAILABLE,
 }
 
 sealed interface Pricing {

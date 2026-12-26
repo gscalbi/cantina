@@ -14,6 +14,12 @@ import ar.com.cfbc.cantina.server.menu.PostgresMenuDataSource
 import ar.com.cfbc.cantina.server.menu.menuRoutes
 import ar.com.cfbc.cantina.server.order.PostgresOrderDataSource
 import ar.com.cfbc.cantina.server.order.orderRoutes
+import ar.com.cfbc.cantina.server.payment.MercadoPagoClient
+import ar.com.cfbc.cantina.server.payment.MercadoPagoConfig
+import ar.com.cfbc.cantina.server.payment.Payments
+import ar.com.cfbc.cantina.server.payment.PostgresPaymentDataSource
+import ar.com.cfbc.cantina.server.payment.mountSimulatedMercadoPago
+import ar.com.cfbc.cantina.server.payment.paymentRoutes
 import com.nimbusds.jose.jwk.source.JWKSource
 import com.nimbusds.jose.proc.SecurityContext
 import io.ktor.http.HttpStatusCode
@@ -28,10 +34,13 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import kotlinx.coroutines.launch
 import java.nio.file.Path
 import javax.sql.DataSource
 import kotlin.system.exitProcess
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 fun main() {
     val config =
@@ -75,7 +84,8 @@ internal fun httpServer(
             channelPipelineConfig = connections::install
         },
     ) {
-        module(dataSource, config.auth, limits = limits)
+        module(dataSource, config.auth, limits = limits, mercadoPago = config.mercadoPago)
+        config.mercadoPago?.let { mountSimulatedMercadoPago(it, config.port) }
     }
 }
 
@@ -85,12 +95,20 @@ internal fun Application.module(
     googleKeys: JWKSource<SecurityContext> = googleSigningKeys(),
     clock: Clock = Clock.System,
     limits: RequestLimits? = null,
+    mercadoPago: MercadoPagoConfig? = null,
+    paymentCheckEvery: Duration = 5.seconds,
 ) {
     installRequestProtection(limits)
     install(ContentNegotiation) { json() }
     val menuDataSource = PostgresMenuDataSource(dataSource)
     val sessions = PostgresSessionDataSource(dataSource, clock, allowDevSessions = authConfig.devLogin)
     val googleVerifier = authConfig.googleClientId?.let { GoogleIdTokenVerifier(it, googleKeys, clock) }
+    val orders = PostgresOrderDataSource(dataSource, clock)
+    val payments =
+        mercadoPago?.let {
+            Payments(PostgresPaymentDataSource(dataSource, clock), orders, MercadoPagoClient(it), clock)
+        }
+    if (payments != null) launch { payments.run(paymentCheckEvery) }
     installSessionAuth(sessions, authConfig, limits)
     routing {
         get("/health") {
@@ -100,8 +118,9 @@ internal fun Application.module(
                 call.respondText("unavailable", status = HttpStatusCode.ServiceUnavailable)
             }
         }
-        menuRoutes(menuDataSource)
+        menuRoutes(menuDataSource, acceptsMercadoPago = mercadoPago != null)
         authRoutes(sessions, authConfig, googleVerifier, limits)
-        orderRoutes(PostgresOrderDataSource(dataSource, clock))
+        orderRoutes(orders, payments)
+        if (payments != null) paymentRoutes(payments, mercadoPago.webhookSecret)
     }
 }

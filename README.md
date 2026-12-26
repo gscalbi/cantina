@@ -89,10 +89,15 @@ defecto. El servidor comprueba la base al arrancar y `GET /health` responde `200
 | `CANTINA_STAFF_EMAILS` | Correos con rol cantina, separados por comas. Solo Gmail o Google Workspace del mismo dominio. |
 | `CANTINA_ALLOWED_EMAILS` | Lista opcional de correos habilitados, separados por comas. Si se define, incluí también los de cantina. Google debe ser la autoridad de esos correos (Gmail o Workspace). |
 | `CANTINA_DEV_LOGIN` | `true` habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`. |
+| `CANTINA_MERCADOPAGO_ACCESS_TOKEN` | Access Token de Mercado Pago. Sin él y la clave de avisos, solo se ofrece efectivo. |
+| `CANTINA_MERCADOPAGO_WEBHOOK_SECRET` | Clave secreta de los avisos, del panel de Mercado Pago. Va siempre junto con el Access Token. |
+| `CANTINA_MERCADOPAGO_RETURN_URL` | Opcional. Dirección a la que vuelve la persona al salir del pago. |
+| `CANTINA_MERCADOPAGO_TEST_PAYER_EMAIL` | Solo para la compra de prueba. Correo `@testuser.com` que se informa como comprador: con credenciales de prueba Mercado Pago rechaza los demás. Sin definir, se informa el de la cuenta. |
+| `CANTINA_MERCADOPAGO_SIMULATED_URL` | Solo desarrollo: usa un Mercado Pago simulado. Es la dirección con la que el teléfono ve al servidor, por ejemplo `http://10.0.2.2:8080`. |
 | `CANTINA_TRUSTED_PROXY` | IP exacta del proxy inmediato. Solo se toma `X-Real-IP` de ese proxy. |
 
-La URL, el usuario y la contraseña de la base, el ID de Google, ambas listas de correo y la IP del proxy admiten
-el sufijo `_FILE`. Definí la variable directa o la que apunta al archivo.
+La URL, el usuario y la contraseña de la base, el ID de Google, ambas listas de correo, la IP del proxy y los datos de
+Mercado Pago admiten el sufijo `_FILE`. Definí la variable directa o la que apunta al archivo.
 
 En producción, configurá el proxy para **reemplazar** `X-Real-IP` con la IP del cliente y limitá el acceso al puerto HTTP
 al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 240 solicitudes por IP y 120 por cuenta.
@@ -101,6 +106,25 @@ conexión se cierra si pasa 15 segundos sin completar las cabeceras o la respues
 Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta. El cuerpo admite hasta 64 KiB y el
 procesamiento HTTP dispone de 10 segundos. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso verifican los
 tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen rol cantina.
+
+### Mercado Pago
+
+En el panel de Mercado Pago, configurá la URL de avisos `https://<servidor>/payments/mercado-pago/notifications` con el
+evento «Order (Mercado Pago)». Es la única ruta de pagos sin sesión: exige la firma `x-signature` y le pregunta el
+estado a Mercado Pago. Si un aviso no llega, el servidor consulta los cobros abiertos cada pocos segundos.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /menu` | `acceptsMercadoPago` dice si se puede ofrecer. |
+| `POST /orders` | Con `"paymentMethod":"mercado_pago"` crea el cobro. `payment` trae `status`, `expiresAt` y `checkoutUrl`. |
+| `POST /orders/{id}/checkout` | Devuelve una dirección para pagar. Si el pago fue rechazado, crea otro cobro. |
+| `POST /orders/{id}/cash` | Cancela el cobro y pasa a efectivo, con `tenderCents` opcional. |
+
+`409` devuelve el pedido como está, si ya no espera un pago o si, al pasar a efectivo, Mercado Pago todavía lo revisa. `503` es que Mercado Pago no contestó y se puede repetir. El
+pedido sin pagar se cancela (`cancelled`) a los 30 minutos, cuando Mercado Pago confirma que no se pagó a tiempo.
+Hasta entonces `payment.status` es `verifying` y no hay dirección para pagar. Decide la hora de acreditación: a tiempo
+queda pagado y tarde queda para devolver. Si entró plata y Mercado Pago todavía no informa esa hora, el pedido sigue en
+`verifying`, se vuelve a consultar y la cantina lo ve por si prefiere rechazarlo, con devolución. `refundDue` avisa que entró un pago que hay que devolver.
 
 En desarrollo, el arranque usa PostgreSQL local cuando las tres variables de base externa están ausentes.
 Una configuración parcial detiene el arranque. Si se interrumpe la JVM, el siguiente arranque recupera la base local.
