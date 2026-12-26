@@ -208,10 +208,10 @@ private fun ActionButton(
                 Text(
                     text = text,
                     modifier =
-                        if (alignValue || fitTrailing) {
-                            Modifier.weight(1f)
-                        } else {
-                            Modifier
+                        when {
+                            alignValue -> Modifier.weight(1f)
+                            fitTrailing -> Modifier.weight(1f, fill = false)
+                            else -> Modifier
                         },
                     style = MaterialTheme.typography.labelLarge,
                 )

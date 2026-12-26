@@ -5,6 +5,7 @@ package ar.com.cfbc.cantina.feature.menuedit.presentation.list
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +41,7 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
@@ -186,17 +189,15 @@ private fun MenuEditHeader(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().cloth().padding(horizontal = ScreenPadding, vertical = 12.dp)) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            CantinaCrest(modifier = Modifier.size(44.dp))
-            Text(
-                text = stringResource(Res.string.menuedit_title),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineMedium,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                CantinaCrest(modifier = Modifier.size(44.dp))
+                Text(text = stringResource(Res.string.menuedit_title), style = MaterialTheme.typography.headlineMedium)
+            }
             if (showShop) {
                 CantinaSwitch(
                     checked = isOpen,
@@ -209,7 +210,7 @@ private fun MenuEditHeader(
                 )
             }
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             LinkButton(
                 text = stringResource(Res.string.menuedit_back),
                 onClick = onMenuClick,
@@ -243,17 +244,18 @@ private fun MenuEditRow(
     onStockChange: (Boolean) -> Unit,
     onEditClick: () -> Unit,
 ) {
+    val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     Column {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(modifier = Modifier.width(88.dp)) {
+            Box(modifier = Modifier.width(if (largeText) 60.dp else 88.dp)) {
                 DishIllustration(
                     dish = product.dish,
                     modifier =
                         Modifier
-                            .width(92.dp)
+                            .width(if (largeText) 64.dp else 92.dp)
                             .offset(x = (-4).dp)
                             .alpha(if (product.inStock) 1f else MenuEditScreenSpec.CHANGING_ALPHA),
                 )
@@ -261,10 +263,10 @@ private fun MenuEditRow(
             Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(text = product.name, style = MaterialTheme.typography.titleMedium)
                 Text(text = product.formattedPrice, style = MaterialTheme.typography.bodyLarge)
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     CantinaSwitch(
                         checked = product.inStock,
