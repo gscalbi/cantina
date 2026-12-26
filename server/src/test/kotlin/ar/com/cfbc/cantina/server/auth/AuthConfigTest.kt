@@ -33,6 +33,12 @@ class AuthConfigTest {
     }
 
     @Test
+    fun emptyConfiguredAllowlistIsRefusedInsteadOfAdmittingEveryone() {
+        assertFailure { AuthConfig.fromEnvironment(mapOf("CANTINA_ALLOWED_EMAILS" to "")) }
+            .isInstanceOf<IllegalArgumentException>()
+    }
+
+    @Test
     fun devStaffAccountIsStaffOnlyWithTheDevFlag() {
         assertThat(
             AuthConfig(devLogin = true).roleFor(AuthConfig.DEV_STAFF_EMAIL, emailIsAuthoritative = true),
