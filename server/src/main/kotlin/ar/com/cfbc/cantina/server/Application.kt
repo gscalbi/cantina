@@ -20,6 +20,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.connector
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
@@ -50,7 +51,10 @@ fun main() {
                 null
             }
         embedded.use {
-            startServer(config, config.database ?: checkNotNull(embedded).postgresDatabase)
+            val dataSource = config.database ?: checkNotNull(embedded).postgresDatabase
+            dataSource.migrate()
+            if (config.sampleMenu) dataSource.loadSampleMenu()
+            httpServer(config, dataSource).start(wait = true)
         }
     } catch (_: Exception) {
         System.err.println("Could not start the server. Check the database and HTTP port configuration.")
@@ -58,22 +62,21 @@ fun main() {
     }
 }
 
-private fun startServer(
+internal fun httpServer(
     config: ServerConfig,
     dataSource: DataSource,
-) {
-    dataSource.migrate()
-    if (config.sampleMenu) dataSource.loadSampleMenu()
+): EmbeddedServer<*, *> {
     val limits = if (config.production) RequestLimits(config.trustedProxy) else null
-    embeddedServer(
+    val connections = ConnectionLimits(config.trustedProxy)
+    return embeddedServer(
         Netty,
         configure = {
             connector { port = config.port }
-            requestReadTimeoutSeconds = 10
+            channelPipelineConfig = connections::install
         },
     ) {
         module(dataSource, config.auth, limits = limits)
-    }.start(wait = true)
+    }
 }
 
 internal fun Application.module(

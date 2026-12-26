@@ -40,20 +40,21 @@ internal fun Application.installRequestProtection(limits: RequestLimits?) {
         try {
             limits?.checkAddress(call)
             checkBodySize(call.request.contentLength() ?: 0)
-            if (!inFlight.tryAcquire()) {
-                call.rejectRequest(HttpStatusCode.ServiceUnavailable)
-                return@intercept
-            }
-            try {
-                val completed =
-                    withTimeoutOrNull(HttpBounds.Deadline) {
-                        call.request.bufferBody()
-                        proceed()
+            val completed =
+                withTimeoutOrNull(HttpBounds.Deadline) {
+                    // The body is read before taking a slot: slow clients must not use up the ones shared by everybody.
+                    call.request.bufferBody()
+                    if (inFlight.tryAcquire()) {
+                        try {
+                            proceed()
+                        } finally {
+                            inFlight.release()
+                        }
+                    } else {
+                        call.rejectRequest(HttpStatusCode.ServiceUnavailable)
                     }
-                if (completed == null && !call.response.isCommitted) call.rejectRequest(HttpStatusCode.RequestTimeout)
-            } finally {
-                inFlight.release()
-            }
+                }
+            if (completed == null && !call.response.isCommitted) call.rejectRequest(HttpStatusCode.RequestTimeout)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -128,10 +129,11 @@ internal class RequestLimits(
                 call.request.headers
                     .getAll(REAL_IP_HEADER)
                     ?.singleOrNull()
+                    ?.let(::ipAddress)
             } else {
                 null
             }
-        return forwarded?.let(::ipAddress) ?: normalizedPeer
+        return networkOf(forwarded ?: normalizedPeer)
     }
 
     private companion object {
@@ -158,8 +160,9 @@ private class MinuteLimit(
             window = now
         }
         val count = counts[key] ?: 0
-        val full = count == 0 && counts.size >= MAX_KEYS
-        if (full || count >= maximum) throw RateLimitExceeded()
+        if (count >= maximum) throw RateLimitExceeded()
+        // Forgetting the oldest key bounds the memory without rejecting new clients.
+        if (count == 0 && counts.size >= MAX_KEYS) counts.remove(counts.keys.first())
         counts[key] = count + 1
     }
 

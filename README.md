@@ -96,6 +96,8 @@ el sufijo `_FILE`. Definí la variable directa o la que apunta al archivo.
 
 En producción, configurá el proxy para **reemplazar** `X-Real-IP` con la IP del cliente y limitá el acceso al puerto HTTP
 al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 240 solicitudes por IP y 120 por cuenta.
+En IPv6 cada red /64 cuenta como una sola IP. Se admiten 1024 conexiones a la vez y 64 por IP, salvo las del proxy. Una
+conexión se cierra si pasa 15 segundos sin completar las cabeceras o la respuesta, o sin uso.
 Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta. El cuerpo admite hasta 64 KiB y el
 procesamiento HTTP dispone de 10 segundos. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso verifican los
 tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen rol cantina.

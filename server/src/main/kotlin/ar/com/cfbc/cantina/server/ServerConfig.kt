@@ -91,3 +91,15 @@ internal fun ipAddress(value: String): String? {
     val bytes = NetUtil.createByteArrayFromIpAddressString(value)
     return bytes?.let { InetAddress.getByAddress(it).hostAddress }
 }
+
+/** The unit that limits count: an IPv4 address, or the /64 that a single IPv6 customer controls. */
+internal fun networkOf(address: String): String {
+    val bytes = ipAddress(address)?.let(NetUtil::createByteArrayFromIpAddressString)
+    if (bytes == null || bytes.size == AddressSize.IPV4_BYTES) return address
+    return bytes.copyOf(AddressSize.IPV6_NETWORK_BYTES).toHexString()
+}
+
+private object AddressSize {
+    const val IPV4_BYTES = 4
+    const val IPV6_NETWORK_BYTES = 8
+}
