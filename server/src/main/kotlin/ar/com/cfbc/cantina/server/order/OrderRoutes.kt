@@ -47,6 +47,9 @@ internal fun Route.orderRoutes(
                 get {
                     call.respond(orders.active().map { it.toOrderDto() })
                 }
+                get("/refunds") {
+                    call.respond(orders.refunds().map { it.toOrderDto() })
+                }
                 post("/{id}/status") {
                     val orderId = call.parameters["id"]?.toLongOrNull()
                     val body = call.receiveOrNull<ChangeStatusRequest>()

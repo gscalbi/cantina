@@ -89,7 +89,7 @@ internal class PostgresPaymentDataSource(
             update(
                 "UPDATE payment_charge SET checked_at = NULL, " +
                     "state = CASE state WHEN 'closed' THEN 'open' ELSE state END " +
-                    "WHERE lower(provider_order_id) = lower(?) AND state NOT IN ('approved', 'refund_due')",
+                    "WHERE lower(provider_order_id) = lower(?) AND state NOT IN ('approved', 'refunded')",
                 providerOrderId,
             )
         }
@@ -147,14 +147,16 @@ internal class PostgresPaymentDataSource(
                         answeredAt = getTimestamp("answered_at")?.toInstant()?.toKotlinInstant(),
                     )
                 }.single()
-            if (known.state == ChargeState.APPROVED || known.state == ChargeState.REFUND_DUE) {
+            if (known.state == ChargeState.APPROVED || known.state.isRefund) {
                 return@transaction order.awaitsPayment
             }
             val newState = nextState(order, known, provider, receivedAt)
             update(
-                "UPDATE payment_charge SET state = ?, answered_at = ? WHERE id = ?",
+                "UPDATE payment_charge SET state = ?, answered_at = ?, " +
+                    "checked_at = CASE WHEN ? THEN NULL ELSE checked_at END WHERE id = ?",
                 newState.name.lowercase(),
                 askedAt.timestamp(),
+                newState == ChargeState.REFUND_DUE,
                 chargeId,
             )
             val paymentStatus =
@@ -248,7 +250,7 @@ internal fun Connection.releaseCharges(orderId: Long) {
     update(
         "UPDATE payment_charge SET checked_at = NULL, " +
             "state = CASE WHEN state IN ('approved', 'unsettled') THEN 'refund_due' ELSE state END " +
-            "WHERE order_id = ?",
+            "WHERE order_id = ? AND state <> 'refunded'",
         orderId,
     )
 }
