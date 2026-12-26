@@ -278,8 +278,9 @@ def main():
         f"-Pcantina.apiBaseUrl=http://localhost:{server_port}", cwd=ROOT)
     java = str(pathlib.Path(os.environ["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java"))
     classpath = str(ROOT / "server" / "build" / "install" / "server" / "lib" / "*")
-    env = os.environ.copy()
-    env.update(CANTINA_PORT=str(server_port), CANTINA_DEV_LOGIN="true", CANTINA_PRODUCTION="false")
+    env = {key: value for key, value in os.environ.items() if not key.startswith("CANTINA_")}
+    env.update(CANTINA_PORT=str(server_port), CANTINA_DEV_LOGIN="true", CANTINA_PRODUCTION="false",
+               CANTINA_SAMPLE_MENU="true", CANTINA_EMBEDDED_POSTGRES_PORT=str(port()))
     with tempfile.TemporaryDirectory(prefix="cantina-e2e-") as directory:
         log_path = pathlib.Path(directory) / "server.log"
         # Cerrar stdin termina la JVM normalmente y ejecuta el shutdown hook de Postgres también en Windows.

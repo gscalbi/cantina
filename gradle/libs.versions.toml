@@ -15,6 +15,7 @@ buildkonfig = "0.25.0"
 composeMultiplatform = "1.13.0"
 detekt = "2.0.0-alpha.8"
 embedded-postgres = "2.2.3"
+postgresql = "42.7.14"
 flyway = "13.15.0"
 googleid = "1.2.1"
 koin = "4.2.2"
@@ -78,6 +79,7 @@ ktor-server-auth = { module = "io.ktor:ktor-server-auth", version.ref = "ktor" }
 nimbus-jose-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbus-jose-jwt" }
 embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "embedded-postgres" }
 flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 

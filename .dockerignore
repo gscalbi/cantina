@@ -1,0 +1,7 @@
+**
+!server/
+!server/Dockerfile
+!server/build/
+!server/build/container/
+!server/build/container/lib/
+!server/build/container/lib/*.jar
