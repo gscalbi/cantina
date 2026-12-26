@@ -8,19 +8,28 @@ application {
 }
 
 tasks.named<JavaExec>("run") {
-    // Con configuration cache, `run` repite el entorno de la primera vez: sin esto, un CANTINA_DEV_LOGIN viejo seguiría
-    // activo. Leídas acá, las variables son entradas y un cambio recalcula la tarea. Vacía es lo mismo que no definida.
-    listOf("CANTINA_PORT", "CANTINA_PRODUCTION", "CANTINA_DEV_LOGIN", "CANTINA_STAFF_EMAILS").forEach { name ->
-        environment(name, providers.environmentVariable(name).getOrElse(""))
+    // JavaExec toma el entorno de esta invocación de Gradle, sin guardar claves en la configuration cache.
+    notCompatibleWithConfigurationCache("The server reads the current environment at execution")
+    val debugGoogleClientId = providers.gradleProperty("cantina.googleWebClientId")
+    doFirst {
+        val env = System.getenv()
+        setEnvironment(env)
+        if (env["CANTINA_PRODUCTION"].isNullOrBlank() || env["CANTINA_PRODUCTION"] == "false") {
+            if (env["CANTINA_GOOGLE_CLIENT_ID"].isNullOrBlank() &&
+                env["CANTINA_GOOGLE_CLIENT_ID_FILE"].isNullOrBlank()
+            ) {
+                environment("CANTINA_GOOGLE_CLIENT_ID", debugGoogleClientId.get())
+            }
+        }
     }
-    // Sin variable, acepta los ID tokens que pide la app local: la audiencia de `cantina.googleWebClientId`.
-    environment(
-        "CANTINA_GOOGLE_CLIENT_ID",
-        providers
-            .environmentVariable("CANTINA_GOOGLE_CLIENT_ID")
-            .orElse(providers.gradleProperty("cantina.googleWebClientId"))
-            .get(),
-    )
+}
+
+tasks.register<Sync>("containerLibs") {
+    from(tasks.jar)
+    from(configurations.runtimeClasspath) {
+        exclude("embedded-postgres-binaries-*.jar")
+    }
+    into(layout.buildDirectory.dir("container/lib"))
 }
 
 dependencies {
@@ -33,6 +42,7 @@ dependencies {
     implementation(libs.flyway.core)
     runtimeOnly(libs.flyway.postgresql)
     implementation(libs.embedded.postgres)
+    implementation(libs.postgresql)
     implementation(libs.logback.classic)
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.content.negotiation)

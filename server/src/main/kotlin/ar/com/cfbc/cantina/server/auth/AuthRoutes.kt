@@ -1,5 +1,7 @@
 package ar.com.cfbc.cantina.server.auth
 
+import ar.com.cfbc.cantina.server.RequestLimits
+import ar.com.cfbc.cantina.server.limitSignInRequests
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
@@ -12,10 +14,11 @@ import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-fun Route.authRoutes(
+internal fun Route.authRoutes(
     sessions: PostgresSessionDataSource,
     config: AuthConfig,
     googleVerifier: GoogleIdTokenVerifier?,
+    limits: RequestLimits?,
 ) {
     fun SessionTokens.toSessionDto() =
         SessionDto(
@@ -28,6 +31,7 @@ fun Route.authRoutes(
         )
 
     route("/auth") {
+        if (limits != null) limitSignInRequests(limits)
         post("/nonce") {
             call.respond(NonceDto(sessions.createNonce()))
         }
@@ -35,25 +39,36 @@ fun Route.authRoutes(
             post("/google") {
                 val idToken = call.receive<GoogleLoginRequest>().idToken
                 val identity = withContext(Dispatchers.IO) { googleVerifier.verify(idToken) }
-                if (identity == null || !sessions.consumeNonce(identity.nonce)) {
+                val allowedIdentity = identity?.takeIf { config.allows(it.email, it.emailIsAuthoritative) }
+                if (allowedIdentity == null || !sessions.consumeNonce(allowedIdentity.nonce)) {
                     call.respond(HttpStatusCode.Unauthorized)
                     return@post
                 }
-                call.respond(sessions.startGoogleSession(identity).toSessionDto())
+                limits?.checkSignInAccount(allowedIdentity.email)
+                call.respond(sessions.startGoogleSession(allowedIdentity).toSessionDto())
             }
         }
         post("/refresh") {
-            val tokens = sessions.refresh(call.receive<RefreshRequest>().refreshToken)
+            val tokens =
+                sessions.refresh(call.receive<RefreshRequest>().refreshToken) { user ->
+                    limits?.checkSignInAccount(user.email)
+                    config.allows(user.email, user.emailIsAuthoritative)
+                }
             if (tokens == null) call.respond(HttpStatusCode.Unauthorized) else call.respond(tokens.toSessionDto())
         }
         if (config.devLogin) {
             post("/dev") {
-                val tokens =
-                    when (call.receive<DevLoginRequest>().account) {
-                        DevAccount.CUSTOMER -> sessions.startDevSession("customer", AuthConfig.DEV_CUSTOMER_EMAIL)
-                        DevAccount.STAFF -> sessions.startDevSession("staff", AuthConfig.DEV_STAFF_EMAIL)
+                val account = call.receive<DevLoginRequest>().account
+                val (name, email) =
+                    when (account) {
+                        DevAccount.CUSTOMER -> "customer" to AuthConfig.DEV_CUSTOMER_EMAIL
+                        DevAccount.STAFF -> "staff" to AuthConfig.DEV_STAFF_EMAIL
                     }
-                call.respond(tokens.toSessionDto())
+                if (!config.allows(email, emailIsAuthoritative = true)) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@post
+                }
+                call.respond(sessions.startDevSession(name, email).toSessionDto())
             }
         }
     }

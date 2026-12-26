@@ -2,6 +2,8 @@ package ar.com.cfbc.cantina.server.order
 
 import ar.com.cfbc.cantina.server.auth.AuthenticatedUser
 import ar.com.cfbc.cantina.server.auth.staffOnly
+import ar.com.cfbc.cantina.server.payment.PaymentChange
+import ar.com.cfbc.cantina.server.payment.Payments
 import ar.com.cfbc.cantina.server.receiveOrNull
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
@@ -20,10 +22,14 @@ private object Idempotency {
     const val MAX_KEY_LENGTH = 100
 }
 
-fun Route.orderRoutes(orders: PostgresOrderDataSource) {
+/** @param payments `null` si Mercado Pago no está configurado: solo se acepta efectivo. */
+internal fun Route.orderRoutes(
+    orders: PostgresOrderDataSource,
+    payments: Payments?,
+) {
     authenticate {
         route("/orders") {
-            post { call.createOrder(orders) }
+            post { call.createOrder(orders, payments) }
             get("/by-key/{key}") {
                 val user = checkNotNull(call.principal<AuthenticatedUser>())
                 val key = call.parameters["key"]?.takeIf { it.length in 1..Idempotency.MAX_KEY_LENGTH }
@@ -41,6 +47,9 @@ fun Route.orderRoutes(orders: PostgresOrderDataSource) {
                 get {
                     call.respond(orders.active().map { it.toOrderDto() })
                 }
+                get("/refunds") {
+                    call.respond(orders.refunds().map { it.toOrderDto() })
+                }
                 post("/{id}/status") {
                     val orderId = call.parameters["id"]?.toLongOrNull()
                     val body = call.receiveOrNull<ChangeStatusRequest>()
@@ -50,9 +59,18 @@ fun Route.orderRoutes(orders: PostgresOrderDataSource) {
                         return@post call.respond(HttpStatusCode.BadRequest)
                     }
                     when (val change = orders.changeStatus(orderId, target, reason)) {
-                        is StatusChange.Changed -> call.respond(change.order.toOrderDto())
-                        is StatusChange.Conflict -> call.respond(HttpStatusCode.Conflict, change.current.toOrderDto())
-                        StatusChange.NotFound -> call.respond(HttpStatusCode.NotFound)
+                        is StatusChange.Changed -> {
+                            payments?.wakeUp()
+                            call.respond(change.order.toOrderDto())
+                        }
+
+                        is StatusChange.Conflict -> {
+                            call.respond(HttpStatusCode.Conflict, change.current.toOrderDto())
+                        }
+
+                        StatusChange.NotFound -> {
+                            call.respond(HttpStatusCode.NotFound)
+                        }
                     }
                 }
             }
@@ -60,15 +78,33 @@ fun Route.orderRoutes(orders: PostgresOrderDataSource) {
     }
 }
 
-private suspend fun RoutingCall.createOrder(orders: PostgresOrderDataSource) {
+private suspend fun RoutingCall.createOrder(
+    orders: PostgresOrderDataSource,
+    payments: Payments?,
+) {
     val user = checkNotNull(principal<AuthenticatedUser>())
     val key = request.headers[Idempotency.HEADER]?.takeIf { it.length in 1..Idempotency.MAX_KEY_LENGTH }
     val body = receiveOrNull<CreateOrderRequest>()
     if (key == null || body == null) return respond(HttpStatusCode.BadRequest)
+    if (body.paymentMethod == PaymentMethodDto.MERCADO_PAGO && payments == null) {
+        return respondProblem(OrderProblem.MERCADO_PAGO_UNAVAILABLE)
+    }
     val hash = body.hash()
     when (val creation = orders.create(user.id, key, hash, body.toOrderRequest())) {
-        is OrderCreation.Refused -> respondProblem(creation.pricing.problem, creation.pricing.quote)
-        is OrderCreation.Saved -> respondStored(creation.stored, hash, creation.created)
+        is OrderCreation.Refused -> {
+            respondProblem(creation.pricing.problem, creation.pricing.quote)
+        }
+
+        is OrderCreation.Saved -> {
+            val stored = creation.stored
+            // Si Mercado Pago no contesta, el pedido igual queda guardado y se puede reintentar.
+            val checkout =
+                payments
+                    ?.takeIf { stored.requestHash == hash && stored.order.payment?.status == PaymentStatus.PENDING }
+                    ?.openCheckout(stored.order.id, user)
+            val order = (checkout as? PaymentChange.Changed)?.order ?: stored.order
+            respondStored(stored.copy(order = order), hash, creation.created)
+        }
     }
 }
 
@@ -81,7 +117,11 @@ private val OrderProblem.status
             OrderProblem.INSUFFICIENT_TENDER,
             -> HttpStatusCode.BadRequest
 
-            OrderProblem.SHOP_CLOSED, OrderProblem.OUT_OF_STOCK, OrderProblem.PRICE_CHANGED -> HttpStatusCode.Conflict
+            OrderProblem.SHOP_CLOSED,
+            OrderProblem.OUT_OF_STOCK,
+            OrderProblem.PRICE_CHANGED,
+            OrderProblem.MERCADO_PAGO_UNAVAILABLE,
+            -> HttpStatusCode.Conflict
 
             OrderProblem.IDEMPOTENCY_KEY_REUSED -> HttpStatusCode.UnprocessableEntity
         }

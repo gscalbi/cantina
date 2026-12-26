@@ -40,11 +40,12 @@ La primera ejecución descarga dependencias y puede tardar varios minutos.
 Con el emulador iniciado, en dos terminales:
 
 ```sh
-CANTINA_DEV_LOGIN=true ./gradlew :server:run # servidor en http://localhost:8080, con carta de ejemplo
+CANTINA_SAMPLE_MENU=true CANTINA_DEV_LOGIN=true ./gradlew :server:run # http://localhost:8080
 ./gradlew :androidApp:installDebug    # app en el emulador, que ve la PC en 10.0.2.2
 ```
 
-En PowerShell, definí `$env:CANTINA_DEV_LOGIN='true'` antes de `./gradlew :server:run`. En Android 17, concedé acceso
+En PowerShell, definí `$env:CANTINA_DEV_LOGIN='true'` y `$env:CANTINA_SAMPLE_MENU='true'` antes de
+`./gradlew :server:run`. En Android 17, concedé acceso
 a la red local: `adb -s <serie> shell pm grant ar.com.cfbc.cantina android.permission.ACCESS_LOCAL_NETWORK`.
 
 ```sh
@@ -56,17 +57,87 @@ vive en `server/build/postgres`: borrarla vuelve a empezar desde cero. La URL de
 cambiar con `-P` o en `~/.gradle/gradle.properties`. iOS: abrir `iosApp/iosApp.xcodeproj` en Xcode.
 El framework de iOS y sus pruebas en simulador corren en una Mac al integrar a `main` ([`ios.yml`](.github/workflows/ios.yml)).
 
-Ingreso en el servidor, con variables de entorno:
+## Configurar el servidor
+
+El flujo [Imagen del servidor](.github/workflows/server-image.yml) construye y prueba la imagen con PostgreSQL aparte.
+En `main` publica `ghcr.io/gscalbi/cantina` con el SHA completo del commit y la etiqueta `latest`.
+
+Prepará una base PostgreSQL y un usuario con permisos para migrar su esquema. Pasá la configuración en un archivo de
+entorno fuera del repo. Por ejemplo, en una red Docker compartida con PostgreSQL y el proxy HTTPS de confianza:
+
+```sh
+docker run --name cantina --network cantina --read-only --cap-drop=ALL \
+  --security-opt=no-new-privileges --env-file /ruta/cantina.env \
+  --mount type=bind,src=/ruta/password,dst=/run/secrets/db-password,readonly \
+  ghcr.io/gscalbi/cantina:latest
+```
+
+El usuario `65532` de la imagen debe poder leer el archivo montado. Si usás el montaje del ejemplo, definí
+`CANTINA_DATABASE_PASSWORD_FILE=/run/secrets/db-password` en el archivo de entorno. La imagen activa producción por
+defecto. El servidor comprueba la base al arrancar y `GET /health` responde `200 ok` o `503 unavailable`.
 
 | Variable | Qué hace |
 |---|---|
-| `CANTINA_STAFF_EMAILS` | Correos con rol cantina, separados por comas. Valen solo cuentas de Gmail o de Google Workspace del mismo dominio. |
-| `CANTINA_DEV_LOGIN=true` | Habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`, sin Google. Sin la bandera, esas sesiones dejan de valer. |
-| `CANTINA_PRODUCTION=true` | Modo producción: exige `CANTINA_GOOGLE_CLIENT_ID` y no arranca con `CANTINA_DEV_LOGIN`. |
-| `CANTINA_GOOGLE_CLIENT_ID` | Audiencia de los ID tokens. `:server:run` usa `cantina.googleWebClientId` si no está. |
+| `CANTINA_PORT` | Puerto HTTP. Por defecto, `8080`. |
+| `CANTINA_PRODUCTION` | `true` exige PostgreSQL externo y el ID de Google. Rechaza el ingreso de desarrollo. |
+| `CANTINA_DATABASE_URL` | URL JDBC de la base, por ejemplo `jdbc:postgresql://postgres:5432/cantina`. |
+| `CANTINA_DATABASE_USER` | Usuario de la base. |
+| `CANTINA_DATABASE_PASSWORD` | Contraseña de la base. |
+| `CANTINA_EMBEDDED_POSTGRES_PORT` | Puerto de PostgreSQL local. Por defecto se elige un puerto libre. |
+| `CANTINA_SAMPLE_MENU` | `true` carga la carta de ejemplo si la base no tiene categorías. Por defecto está desactivada. |
+| `CANTINA_GOOGLE_CLIENT_ID` | Audiencia de los ID tokens. En desarrollo, `:server:run` usa `cantina.googleWebClientId` por defecto. |
+| `CANTINA_STAFF_EMAILS` | Correos con rol cantina, separados por comas. Solo Gmail o Google Workspace del mismo dominio. |
+| `CANTINA_ALLOWED_EMAILS` | Lista opcional de correos habilitados, separados por comas. Si se define, incluí también los de cantina. Google debe ser la autoridad de esos correos (Gmail o Workspace). |
+| `CANTINA_DEV_LOGIN` | `true` habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`. |
+| `CANTINA_MERCADOPAGO_ACCESS_TOKEN` | Access Token de Mercado Pago. Sin él y la clave de avisos, solo se ofrece efectivo. |
+| `CANTINA_MERCADOPAGO_WEBHOOK_SECRET` | Clave secreta de los avisos, del panel de Mercado Pago. Va siempre junto con el Access Token. |
+| `CANTINA_MERCADOPAGO_RETURN_URL` | Opcional. Dirección a la que vuelve la persona al salir del pago. |
+| `CANTINA_MERCADOPAGO_TEST_PAYER_EMAIL` | Solo para la compra de prueba. Correo `@testuser.com` que se informa como comprador: con credenciales de prueba Mercado Pago rechaza los demás. Sin definir, se informa el de la cuenta. |
+| `CANTINA_MERCADOPAGO_SIMULATED_URL` | Solo desarrollo: usa un Mercado Pago simulado. Es la dirección con la que el teléfono ve al servidor, por ejemplo `http://10.0.2.2:8080`. |
+| `CANTINA_TRUSTED_PROXY` | IP exacta del proxy inmediato. Solo se toma `X-Real-IP` de ese proxy. |
 
-La app debug ofrece además ingresar con las dos cuentas de desarrollo; para que funcionen, el servidor tiene que correr con
-`CANTINA_DEV_LOGIN=true ./gradlew :server:run`. La sesión queda cifrada en el teléfono (Android Keystore, Keychain en iOS).
+La URL, el usuario y la contraseña de la base, el ID de Google, ambas listas de correo, la IP del proxy y los datos de
+Mercado Pago admiten el sufijo `_FILE`. Definí la variable directa o la que apunta al archivo.
+
+En producción, configurá el proxy para **reemplazar** `X-Real-IP` con la IP del cliente y limitá el acceso al puerto HTTP
+al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 240 solicitudes por IP y 120 por cuenta.
+En IPv6 cada red /64 cuenta como una sola IP. Se admiten 1024 conexiones a la vez y 64 por IP, salvo las del proxy. Una
+conexión se cierra si pasa 15 segundos sin completar las cabeceras o la respuesta, o sin uso.
+Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta. El cuerpo admite hasta 64 KiB y el
+procesamiento HTTP dispone de 10 segundos. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso verifican los
+tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen rol cantina.
+
+### Mercado Pago
+
+En el panel de Mercado Pago, configurá la URL de avisos `https://<servidor>/payments/mercado-pago/notifications` con el
+evento «Order (Mercado Pago)». Es la única ruta de pagos sin sesión: exige la firma `x-signature` y le pregunta el
+estado a Mercado Pago. Si un aviso no llega, el servidor consulta los cobros abiertos cada pocos segundos.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /menu` | `acceptsMercadoPago` dice si se puede ofrecer. |
+| `POST /orders` | Con `"paymentMethod":"mercado_pago"` crea el cobro. `payment` trae `status`, `expiresAt` y `checkoutUrl`. |
+| `POST /orders/{id}/checkout` | Devuelve una dirección para pagar. Si el pago fue rechazado, crea otro cobro. |
+| `POST /orders/{id}/cash` | Cancela el cobro y pasa a efectivo, con `tenderCents` opcional. |
+| `GET /staff/orders/refunds` | Para la cantina: pedidos con una devolución en curso o con problema y las últimas confirmadas. |
+
+`409` devuelve el pedido como está, si ya no espera un pago o si, al pasar a efectivo, Mercado Pago todavía lo revisa. `503` es que Mercado Pago no contestó y se puede repetir. El
+pedido sin pagar se cancela (`cancelled`) a los 30 minutos, cuando Mercado Pago confirma que no se pagó a tiempo.
+Hasta entonces `payment.status` es `verifying` y no hay dirección para pagar. Decide la hora de acreditación: a tiempo
+queda pagado y tarde queda para devolver. Si entró plata y Mercado Pago todavía no informa esa hora, el pedido sigue en
+`verifying`, se vuelve a consultar y la cantina lo ve por si prefiere rechazarlo, con devolución.
+
+Lo que no paga el pedido se devuelve solo y por el total: al rechazar uno pagado, si el pago entra tarde o si es por otro
+monto. Mientras Mercado Pago no contesta se reintenta, cada vez más espaciado hasta una hora. `refund` es `in_progress`,
+`confirmed` o `failed`, y falta si no hay nada que devolver. Con `failed`, Mercado Pago la rechazó (por ejemplo, por falta de saldo) o
+pasó cerca de un día sin confirmarla: devolvela desde el panel de Mercado Pago y el servidor la pasa a `confirmed`.
+
+En desarrollo, el arranque usa PostgreSQL local cuando las tres variables de base externa están ausentes.
+Una configuración parcial detiene el arranque. Si se interrumpe la JVM, el siguiente arranque recupera la base local.
+`/auth/dev` y sus sesiones requieren la bandera de desarrollo.
+
+La app debug ofrece además ingresar con las dos cuentas de desarrollo. Habilitalas con `CANTINA_DEV_LOGIN=true` al
+ejecutar `./gradlew :server:run`. La sesión queda cifrada en el teléfono (Android Keystore, Keychain en iOS).
 
 La app pide un nonce (`POST /auth/nonce`), lo pasa a Google y manda el ID token a `POST /auth/google`. Recibe un acceso de
 15 minutos y una renovación de un solo uso para `POST /auth/refresh`: reutilizar una vieja cierra la sesión.

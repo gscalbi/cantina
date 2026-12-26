@@ -93,7 +93,10 @@ class PostgresSessionDataSource(
      * Cambia una renovación por un par nuevo. Si la renovación ya se usó, alguien tiene una copia: se revoca la
      * sesión y deja de valer todo lo que salió de ella. `null` si no se puede renovar.
      */
-    suspend fun refresh(refreshToken: String): SessionTokens? =
+    suspend fun refresh(
+        refreshToken: String,
+        allows: (SessionUser) -> Boolean,
+    ): SessionTokens? =
         dataSource.transaction {
             val now = clock.now().timestamp()
             val hash = refreshToken.sha256()
@@ -121,7 +124,7 @@ class PostgresSessionDataSource(
                     sessionId,
                     allowDevSessions,
                 ) ?: return@transaction null
-            issueTokens(sessionId, user)
+            if (allows(user)) issueTokens(sessionId, user) else null
         }
 
     suspend fun findUser(accessToken: String): SessionUser? =
