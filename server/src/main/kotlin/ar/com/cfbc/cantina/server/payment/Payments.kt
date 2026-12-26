@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -17,6 +18,7 @@ internal class Payments(
     private val charges: PostgresPaymentDataSource,
     private val orders: PostgresOrderDataSource,
     private val mercadoPago: MercadoPagoClient,
+    private val clock: Clock,
 ) {
     private val wakeUps = Channel<Unit>(Channel.CONFLATED)
 
@@ -163,6 +165,7 @@ internal class Payments(
         val search = if (charge.providerOrderId == null) adopt(charge.id, charge.reference, charge.createdAt) else null
         val providerOrderId = charge.providerOrderId ?: (search as? ChargeSearch.Found)?.providerOrderId
         val found = providerOrderId?.let { mercadoPago.find(it) }
+        val receivedAt = clock.now()
         val current =
             if (found?.outcome == ChargeOutcome.ACCREDITED) {
                 found.copy(accreditedAt = mercadoPago.accreditedAt(charge.reference))
@@ -174,7 +177,7 @@ internal class Payments(
                 search == ChargeSearch.Missing
             }
 
-            (!charges.apply(charge.id, current, askedAt) || abandon) && current.isCancelable -> {
+            (!charges.apply(charge.id, current, askedAt, receivedAt) || abandon) && current.isCancelable -> {
                 cancel(charge.id, providerOrderId, askedAt)
             }
 
@@ -206,7 +209,7 @@ internal class Payments(
     ): Boolean {
         // Si no se pudo cancelar, pudo pagarse en el medio: se vuelve a consultar.
         val result = mercadoPago.cancel(providerOrderId) ?: mercadoPago.find(providerOrderId)
-        if (result != null) charges.apply(chargeId, result, askedAt)
+        if (result != null) charges.apply(chargeId, result, askedAt, receivedAt = clock.now())
         return result?.isCancelable == false
     }
 

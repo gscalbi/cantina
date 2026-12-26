@@ -105,7 +105,9 @@ internal fun Application.module(
     val googleVerifier = authConfig.googleClientId?.let { GoogleIdTokenVerifier(it, googleKeys, clock) }
     val orders = PostgresOrderDataSource(dataSource, clock)
     val payments =
-        mercadoPago?.let { Payments(PostgresPaymentDataSource(dataSource, clock), orders, MercadoPagoClient(it)) }
+        mercadoPago?.let {
+            Payments(PostgresPaymentDataSource(dataSource, clock), orders, MercadoPagoClient(it), clock)
+        }
     if (payments != null) launch { payments.run(paymentCheckEvery) }
     installSessionAuth(sessions, authConfig, limits)
     routing {

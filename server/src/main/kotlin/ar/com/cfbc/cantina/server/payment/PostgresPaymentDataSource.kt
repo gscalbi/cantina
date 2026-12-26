@@ -128,15 +128,16 @@ internal class PostgresPaymentDataSource(
      * anterior, no hace nada (PAY-5). La plata que no paga el pedido queda para devolver.
      *
      * @param askedAt cuándo se hizo la consulta.
+     * @param receivedAt cuándo se recibió el estado de Orders, antes de consultar la fecha de acreditación.
      * @return si el pedido sigue esperando un pago.
      */
     suspend fun apply(
         chargeId: Long,
         provider: ProviderCharge,
         askedAt: Instant,
-    ): Boolean {
-        val receivedAt = clock.now()
-        return dataSource.transaction {
+        receivedAt: Instant,
+    ): Boolean =
+        dataSource.transaction {
             val order = lockOrderOf(chargeId)
             val known =
                 query("SELECT state, reference, answered_at FROM payment_charge WHERE id = ?", chargeId) {
@@ -172,7 +173,6 @@ internal class PostgresPaymentDataSource(
             }
             order.awaitsPayment && newState != ChargeState.APPROVED
         }
-    }
 
     /**
      * Cancela lo que venció sin pago y devuelve cuántos. Espera a que Mercado Pago conteste una consulta posterior al

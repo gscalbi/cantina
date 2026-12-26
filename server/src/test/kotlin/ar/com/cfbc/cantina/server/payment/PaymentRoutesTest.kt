@@ -97,6 +97,9 @@ class PaymentRoutesTest {
     @Volatile
     private var queryGate: CompletableDeferred<Unit>? = null
 
+    @Volatile
+    private var advanceOnPaymentSearch = Duration.ZERO
+
     private fun withServer(
         checkEvery: Duration = OnlyNotifications,
         block: suspend Api.() -> Unit,
@@ -107,6 +110,7 @@ class PaymentRoutesTest {
                     val isCreation = call.request.httpMethod == HttpMethod.Post && call.request.path() == "/v1/orders"
                     if (isCreation) creationGate?.await()
                     if (call.request.httpMethod == HttpMethod.Get) queryGate?.await()
+                    if (call.request.path() == "/v1/payments/search") clock.advance(advanceOnPaymentSearch)
                     if (isCreation && losesCreations) {
                         simulator.create(
                             checkNotNull(call.request.header("X-Idempotency-Key")),
@@ -319,6 +323,28 @@ class PaymentRoutesTest {
             val paid = awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }
             assertThat(paid.status).isEqualTo(OrderStatusDto.RECEIVED)
             assertThat(paid.refundDue).isFalse()
+        }
+
+    @Test
+    fun accreditationSeenBeforeExpiryCountsEvenIfPaymentSearchCrossesTheDeadline() =
+        withServer {
+            val order = createOrder().body<OrderDto>()
+            clock.advance(29.minutes + 59.seconds)
+            simulator.pay(order.chargeId)
+            simulator.accreditedAt.remove(order.chargeId)
+            simulator.replace(checkNotNull(simulator.find(order.chargeId)).copy(lastUpdatedDate = null))
+            advanceOnPaymentSearch = 2.seconds
+
+            assertThat(notify(order.chargeId).status).isEqualTo(HttpStatusCode.OK)
+
+            val paid = awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }
+            assertThat(clock.now()).isEqualTo(order.payment?.expiresAt?.plus(1.seconds))
+            assertThat(paid.refundDue).isFalse()
+            assertThat(notify(order.chargeId).status).isEqualTo(HttpStatusCode.OK)
+            assertThat(staffOrders().single()).isEqualTo(paid)
+            val accepted = changeStatus(order.id, OrderStatusDto.IN_KITCHEN)
+            assertThat(accepted.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(accepted.body<OrderDto>().payment?.status).isEqualTo(PaymentStatusDto.PAID)
         }
 
     @Test
