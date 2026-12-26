@@ -7,7 +7,7 @@ import kotlin.time.Instant
 
 private const val CURRENCY = "ARS"
 
-internal enum class ChargeState { OPEN, DECLINED, CLOSED, APPROVED, REFUND_DUE }
+internal enum class ChargeState { OPEN, DECLINED, CLOSED, APPROVED, UNSETTLED, REFUND_DUE }
 
 /**
  * Un cobro ya guardado que hay que crear en Mercado Pago, o que ya tiene dirección para pagar.
@@ -20,13 +20,9 @@ internal data class Charge(
     val reference: String,
     val total: Money,
     val validity: Duration,
+    val providerOrderId: String?,
     val checkoutUrl: String?,
     val createdAt: Instant,
-)
-
-internal data class CreatedCharge(
-    val providerOrderId: String,
-    val checkoutUrl: String,
 )
 
 /** @property providerOrderId `null` si no se sabe si Mercado Pago lo creó: se busca por [reference]. */
@@ -36,6 +32,8 @@ internal data class ChargeToCheck(
     val reference: String,
     val createdAt: Instant,
 )
+
+internal fun Charge.toChargeToCheck() = ChargeToCheck(id, providerOrderId, reference, createdAt)
 
 internal enum class ChargeOutcome {
     PENDING,
@@ -49,8 +47,8 @@ internal enum class ChargeOutcome {
 /**
  * Lo que Mercado Pago contesta cuando se le consulta un cobro.
  *
- * @property updatedAt último cambio del cobro. La API de Orders no informa la hora de acreditación, y no puede ser
- *   posterior a esta.
+ * @property updatedAt último cambio del cobro. La API de Orders no informa la hora de acreditación: esta alcanza para
+ *   saber que fue antes, nunca que fue después.
  */
 internal data class ProviderCharge(
     val outcome: ChargeOutcome,

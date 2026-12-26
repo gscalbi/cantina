@@ -81,6 +81,9 @@ enum class PaymentStatusDto {
     @SerialName("declined")
     DECLINED,
 
+    @SerialName("verifying")
+    VERIFYING,
+
     @SerialName("paid")
     PAID,
 

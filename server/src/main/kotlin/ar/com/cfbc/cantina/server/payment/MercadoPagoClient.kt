@@ -15,7 +15,8 @@ import kotlin.time.Instant
 
 internal sealed interface ChargeCreation {
     data class Created(
-        val charge: CreatedCharge,
+        val providerOrderId: String,
+        val checkoutUrl: String,
     ) : ChargeCreation
 
     /** Ya se usó esta clave: el cobro existe y hay que buscarlo. */
@@ -27,7 +28,7 @@ internal sealed interface ChargeCreation {
 
 internal sealed interface ChargeSearch {
     data class Found(
-        val charge: CreatedCharge,
+        val providerOrderId: String,
     ) : ChargeSearch
 
     data object Missing : ChargeSearch
@@ -66,13 +67,13 @@ internal class MercadoPagoClient(
         val response = send("", CreateTimeout) { postJson(charge.reference, WireJson.encodeToString(body)) }
         val dto = response?.successBody<ChargeDto>()
         return when {
-            dto?.checkoutUrl != null -> ChargeCreation.Created(CreatedCharge(dto.id, dto.checkoutUrl))
+            dto?.checkoutUrl != null -> ChargeCreation.Created(dto.id, dto.checkoutUrl)
             response?.statusCode() == CONFLICT -> ChargeCreation.AlreadyCreated
             else -> ChargeCreation.Unknown
         }
     }
 
-    /** Busca el cobro que se creó con esa referencia, aunque se haya perdido la respuesta. */
+    /** Busca el cobro que se creó con esa referencia. Mercado Pago solo da la dirección para pagar al crearlo. */
     suspend fun search(
         reference: String,
         createdAt: Instant,
@@ -81,10 +82,9 @@ internal class MercadoPagoClient(
         val query = "?external_reference=$reference&begin_date=$from&end_date=${from + 1.days}"
         val found = send(query, ShortTimeout) { GET() }?.successBody<ChargeSearchDto>()
         val match = found?.data?.find { it.externalReference == reference }
-        val charge = match?.let { send("/${it.id}", ShortTimeout) { GET() }?.successBody<ChargeDto>() }
         return when {
-            found != null && match == null -> ChargeSearch.Missing
-            charge?.checkoutUrl != null -> ChargeSearch.Found(CreatedCharge(charge.id, charge.checkoutUrl))
+            match != null -> ChargeSearch.Found(match.id)
+            found != null -> ChargeSearch.Missing
             else -> ChargeSearch.Unknown
         }
     }

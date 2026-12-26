@@ -125,16 +125,15 @@ internal fun Route.simulatedMercadoPagoRoutes(
         }
         get {
             val found = simulator.search(call.request.queryParameters["external_reference"].orEmpty())
-            // Como la búsqueda real, no trae la dirección para pagar.
-            call.respond(ChargeSearchDto(found.map { it.copy(checkoutUrl = null) }))
+            call.respond(ChargeSearchDto(found.map { it.withoutCheckout() }))
         }
         get("/{id}") {
             val charge = simulator.find(call.parameters["id"].orEmpty())
-            if (charge == null) call.respond(HttpStatusCode.NotFound) else call.respond(charge)
+            if (charge == null) call.respond(HttpStatusCode.NotFound) else call.respond(charge.withoutCheckout())
         }
         post("/{id}/cancel") {
             val charge = simulator.cancel(call.parameters["id"].orEmpty())
-            if (charge == null) call.respond(HttpStatusCode.Conflict) else call.respond(charge)
+            if (charge == null) call.respond(HttpStatusCode.Conflict) else call.respond(charge.withoutCheckout())
         }
     }
     route("/checkout/{id}") {
@@ -161,6 +160,9 @@ internal fun Route.simulatedMercadoPagoRoutes(
         }
     }
 }
+
+/** Como Mercado Pago, que solo da la dirección para pagar al crear el cobro. */
+private fun ChargeDto.withoutCheckout() = copy(checkoutUrl = null)
 
 private fun checkoutPage(charge: ChargeDto): String {
     val actions =

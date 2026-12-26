@@ -43,6 +43,9 @@ enum class PaymentMethod { CASH, MERCADO_PAGO }
 enum class PaymentStatus {
     PENDING,
     DECLINED,
+
+    /** Pasó la hora límite y falta confirmar con Mercado Pago si se pagó a tiempo. */
+    VERIFYING,
     PAID,
 
     /** El pedido terminó sin que se acreditara el pago. */

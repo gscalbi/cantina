@@ -13,6 +13,7 @@ import java.sql.ResultSet
 import javax.sql.DataSource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 
 /** Tiempo para pagar con Mercado Pago. */
@@ -67,7 +68,8 @@ class PostgresOrderDataSource(
     ): OrderCreation =
         dataSource.transaction {
             // Una repetición devuelve lo que se creó, aunque después haya cambiado la carta.
-            findStored(userId, idempotencyKey)?.let { return@transaction OrderCreation.Saved(it, created = false) }
+            val now = clock.now()
+            findStored(userId, idempotencyKey, now)?.let { return@transaction OrderCreation.Saved(it, created = false) }
             val productIds =
                 createArrayOf(
                     "text",
@@ -86,7 +88,7 @@ class PostgresOrderDataSource(
                 when (val pricing = readMenu().price(request)) {
                     is Pricing.Refused -> {
                         // La primera búsqueda fue antes de los bloqueos: el original pudo guardarse en el medio.
-                        val stored = findStored(userId, idempotencyKey)
+                        val stored = findStored(userId, idempotencyKey, now)
                         return@transaction stored?.let { OrderCreation.Saved(it, created = false) }
                             ?: OrderCreation.Refused(pricing)
                     }
@@ -95,7 +97,6 @@ class PostgresOrderDataSource(
                         pricing.quote
                     }
                 }
-            val now = clock.now()
             val isOnline = request.paymentMethod == PaymentMethod.MERCADO_PAGO
             val orderId =
                 queryLong(
@@ -119,27 +120,42 @@ class PostgresOrderDataSource(
                     request.paymentMethod.name.lowercase(),
                     if (isOnline) "pending" else null,
                     if (isOnline) (now + PaymentWindow).timestamp() else null,
-                ) ?: return@transaction OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey)), false)
+                )
+                    ?: return@transaction OrderCreation.Saved(
+                        checkNotNull(findStored(userId, idempotencyKey, now)),
+                        false,
+                    )
             quote.lines.forEachIndexed { position, quoted -> insertLine(orderId, position, quoted.line) }
-            OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey)), created = true)
+            OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey, now)), created = true)
         }
 
     /** El pedido que esa persona creó con esa clave, sin crear nada: dice si un envío sin respuesta llegó. */
     suspend fun findByKey(
         userId: Long,
         idempotencyKey: String,
-    ): Order? = dataSource.transaction { findStored(userId, idempotencyKey)?.order }
+    ): Order? = dataSource.transaction { findStored(userId, idempotencyKey, clock.now())?.order }
 
     /** Solo si es de esa persona: un pedido ajeno es lo mismo que uno que no existe. */
     suspend fun findOwn(
         orderId: Long,
         userId: Long,
-    ): Order? = dataSource.transaction { loadOrders("id = ? AND user_id = ?", orderId, userId).singleOrNull() }
+    ): Order? =
+        dataSource.transaction { loadOrders(clock.now(), "id = ? AND user_id = ?", orderId, userId).singleOrNull() }
 
-    /** Los que la cantina todavía tiene que mover: ni entregados, rechazados ni cancelados. Los más viejos primero. */
+    /**
+     * Los que la cantina todavía tiene que mover: ni entregados, rechazados ni cancelados. Los más viejos primero. Uno
+     * vencido sin pago no está, salvo que haya entrado plata sin saber si fue a tiempo: la cantina lo puede rechazar.
+     */
     suspend fun active(): List<Order> =
         dataSource.transaction {
-            loadOrders("status NOT IN ('delivered', 'rejected', 'cancelled')")
+            val now = clock.now()
+            loadOrders(
+                now,
+                "status NOT IN ('delivered', 'rejected', 'cancelled') AND (payment_status IS NULL " +
+                    "OR payment_status = 'paid' OR payment_expires_at > ? OR EXISTS (" +
+                    "SELECT 1 FROM payment_charge WHERE order_id = o.id AND state = 'unsettled'))",
+                now.timestamp(),
+            )
         }
 
     /**
@@ -162,7 +178,7 @@ class PostgresOrderDataSource(
                 }.singleOrNull() ?: return@transaction StatusChange.NotFound
             val isRejection = target == OrderStatus.REJECTED
             if (target.previous(pickup) != status || (awaitsPayment && !isRejection)) {
-                return@transaction StatusChange.Conflict(loadOrders("id = ?", orderId).single())
+                return@transaction StatusChange.Conflict(loadOrders(clock.now(), "id = ?", orderId).single())
             }
             update(
                 "UPDATE customer_order SET status = ?, reject_reason = ?, " +
@@ -173,7 +189,7 @@ class PostgresOrderDataSource(
                 orderId,
             )
             if (isRejection) releaseCharges(orderId)
-            StatusChange.Changed(loadOrders("id = ?", orderId).single())
+            StatusChange.Changed(loadOrders(clock.now(), "id = ?", orderId).single())
         }
 }
 
@@ -184,6 +200,7 @@ private fun String.toOrderStatus() = OrderStatus.valueOf(uppercase())
 private fun Connection.findStored(
     userId: Long,
     idempotencyKey: String,
+    now: Instant,
 ): StoredOrder? {
     val (orderId, hash) =
         query(
@@ -191,7 +208,7 @@ private fun Connection.findStored(
             userId,
             idempotencyKey,
         ) { getLong(1) to getString(2) }.singleOrNull() ?: return null
-    return StoredOrder(loadOrders("id = ?", orderId).single(), hash)
+    return StoredOrder(loadOrders(now, "id = ?", orderId).single(), hash)
 }
 
 private fun Connection.insertLine(
@@ -233,6 +250,7 @@ private object OrderSql {
 
 /** `where` es SQL fijo del código; los valores van siempre como parámetros. */
 private fun Connection.loadOrders(
+    now: Instant,
     where: String,
     vararg params: Any?,
 ): List<Order> {
@@ -244,7 +262,7 @@ private fun Connection.loadOrders(
                 "EXISTS (SELECT 1 FROM payment_charge WHERE order_id = o.id AND state = 'refund_due') AS refund_due " +
                 "FROM customer_order o WHERE $where ORDER BY id",
             *params,
-        ) { toOrder() }
+        ) { toOrder(now) }
     if (orders.isEmpty()) return orders
     val ids = createArrayOf("bigint", orders.map { it.id }.toTypedArray())
     val options =
@@ -273,7 +291,7 @@ private fun Connection.loadOrders(
     return orders.map { it.copy(lines = lines[it.id].orEmpty()) }
 }
 
-private fun ResultSet.toOrder() =
+private fun ResultSet.toOrder(now: Instant) =
     Order(
         id = getLong("id"),
         status = getString("status").toOrderStatus(),
@@ -286,13 +304,18 @@ private fun ResultSet.toOrder() =
         deliveryFee = Money(getLong("delivery_fee_cents")),
         total = Money(getLong("total_cents")),
         rejectReason = getString("reject_reason"),
-        payment =
-            getString("payment_status")?.let {
-                OnlinePayment(
-                    status = PaymentStatus.valueOf(it.uppercase()),
-                    expiresAt = getTimestamp("payment_expires_at").toInstant().toKotlinInstant(),
-                    checkoutUrl = getString("checkout_url"),
-                )
-            },
+        payment = toOnlinePayment(now),
         isRefundDue = getBoolean("refund_due"),
     )
+
+/** Desde la hora límite no se puede pagar, aunque falte saber cómo terminó. */
+private fun ResultSet.toOnlinePayment(now: Instant): OnlinePayment? {
+    val stored = getString("payment_status")?.let { PaymentStatus.valueOf(it.uppercase()) } ?: return null
+    val expiresAt = getTimestamp("payment_expires_at").toInstant().toKotlinInstant()
+    val isWaiting = stored == PaymentStatus.PENDING || stored == PaymentStatus.DECLINED
+    return if (isWaiting && now >= expiresAt) {
+        OnlinePayment(PaymentStatus.VERIFYING, expiresAt, checkoutUrl = null)
+    } else {
+        OnlinePayment(stored, expiresAt, getString("checkout_url"))
+    }
+}

@@ -23,8 +23,10 @@ CREATE TABLE payment_charge (
     -- PAY-5: clave de idempotencia y `external_reference` del cobro.
     reference         text        NOT NULL UNIQUE,
     -- `open` y `declined` se siguen consultando. `closed`: no entró plata. `refund_due`: hay que devolver el total.
-    state             text        NOT NULL CHECK (state IN ('open', 'declined', 'closed', 'approved', 'refund_due')),
-    -- Vacíos hasta que Mercado Pago contesta que creó el cobro.
+    -- `unsettled`: entró plata y no se sabe si fue antes de la hora límite.
+    state             text        NOT NULL CHECK (state IN
+        ('open', 'declined', 'closed', 'approved', 'unsettled', 'refund_due')),
+    -- Vacíos hasta que Mercado Pago contesta que creó el cobro. Si esa respuesta se perdió, la dirección no se recupera.
     provider_order_id text,
     checkout_url      text,
     created_at        timestamptz NOT NULL,
@@ -32,8 +34,8 @@ CREATE TABLE payment_charge (
     checked_at        timestamptz,
     -- Cuándo se hizo la última consulta que Mercado Pago contestó.
     answered_at       timestamptz,
-    CHECK ((provider_order_id IS NULL) = (checkout_url IS NULL)),
-    CHECK (state NOT IN ('approved', 'refund_due') OR provider_order_id IS NOT NULL)
+    CHECK (checkout_url IS NULL OR provider_order_id IS NOT NULL),
+    CHECK (state NOT IN ('approved', 'unsettled', 'refund_due') OR provider_order_id IS NOT NULL)
 );
 
 CREATE INDEX payment_charge_order ON payment_charge (order_id);

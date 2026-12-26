@@ -93,6 +93,10 @@ class PaymentRoutesTest {
     @Volatile
     private var creationGate: CompletableDeferred<Unit>? = null
 
+    /** Mientras está, las consultas quedan esperando. */
+    @Volatile
+    private var queryGate: CompletableDeferred<Unit>? = null
+
     private fun withServer(
         checkEvery: Duration = OnlyNotifications,
         block: suspend Api.() -> Unit,
@@ -102,6 +106,7 @@ class PaymentRoutesTest {
                 intercept(ApplicationCallPipeline.Plugins) {
                     val isCreation = call.request.httpMethod == HttpMethod.Post && call.request.path() == "/v1/orders"
                     if (isCreation) creationGate?.await()
+                    if (call.request.httpMethod == HttpMethod.Get) queryGate?.await()
                     if (isCreation && losesCreations) {
                         simulator.create(
                             checkNotNull(call.request.header("X-Idempotency-Key")),
@@ -299,24 +304,63 @@ class PaymentRoutesTest {
         }
 
     @Test
-    fun thePaymentTimeDecidesAndNotWhenTheServerFindsOut() =
+    fun aPaymentMadeOnTimeCountsEvenIfTheServerFindsOutLater() =
         withServer {
-            // Nadie consulta hasta el aviso, que llega con los dos pedidos vencidos y todavía sin cancelar.
-            val onTime = createOrder().body<OrderDto>()
-            val late = createOrder().body<OrderDto>()
+            val order = createOrder().body<OrderDto>()
             clock.advance(29.minutes)
-            simulator.pay(onTime.chargeId)
+            simulator.pay(order.chargeId)
             clock.advance(2.minutes)
-            simulator.pay(late.chargeId)
 
-            notify(late.chargeId)
-            notify(onTime.chargeId)
+            notify(order.chargeId)
 
-            val refunded = awaitOrder(late.id) { it.refundDue && it.status == OrderStatusDto.CANCELLED }
-            assertThat(refunded.payment?.status).isEqualTo(PaymentStatusDto.UNPAID)
-            val paid = awaitOrder(onTime.id) { it.payment?.status == PaymentStatusDto.PAID }
+            val paid = awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }
             assertThat(paid.status).isEqualTo(OrderStatusDto.RECEIVED)
             assertThat(paid.refundDue).isFalse()
+        }
+
+    @Test
+    fun aPaymentThatCannotBeDatedStaysUnderReviewUntilStaffRejectsIt() =
+        withServer {
+            val datings =
+                listOf<(ChargeDto) -> ChargeDto>(
+                    // Acreditado a tiempo y modificado después, o acreditado tarde: la respuesta es la misma.
+                    { it.copy(lastUpdatedDate = (clock.now() + 31.minutes).toString()) },
+                    { it.copy(lastUpdatedDate = null) },
+                )
+            for (date in datings) {
+                val order = createOrder().body<OrderDto>()
+                simulator.pay(order.chargeId)
+                simulator.replace(date(checkNotNull(simulator.find(order.chargeId))))
+                clock.advance(32.minutes)
+                notify(order.chargeId)
+
+                eventually { staffOrders().any { it.id == order.id } }
+                val seen = getOrder(order.id)
+                assertThat(seen.payment?.status).isEqualTo(PaymentStatusDto.VERIFYING)
+                assertThat(seen.status).isEqualTo(OrderStatusDto.RECEIVED)
+                assertThat(seen.refundDue).isFalse()
+                assertThat(changeStatus(order.id, OrderStatusDto.IN_KITCHEN).status).isEqualTo(HttpStatusCode.Conflict)
+
+                val rejected = changeStatus(order.id, OrderStatusDto.REJECTED, "No sabemos si llegó a tiempo")
+                assertThat(rejected.body<OrderDto>().refundDue).isTrue()
+            }
+        }
+
+    @Test
+    fun anAnswerThatCrossesTheDeadlineIsNotTakenAsPaidOnTime() =
+        withServer {
+            val order = createOrder().body<OrderDto>()
+            clock.advance(29.minutes + 59.seconds)
+            val gate = CompletableDeferred<Unit>().also { queryGate = it }
+            notify(order.chargeId)
+            delay(300.milliseconds)
+            clock.advance(2.seconds)
+            simulator.pay(order.chargeId)
+            simulator.replace(checkNotNull(simulator.find(order.chargeId)).copy(lastUpdatedDate = null))
+            gate.complete(Unit)
+
+            eventually { staffOrders().any { it.id == order.id } }
+            assertThat(getOrder(order.id).payment?.status).isEqualTo(PaymentStatusDto.VERIFYING)
         }
 
     @Test
@@ -328,7 +372,11 @@ class PaymentRoutesTest {
             mercadoPagoIsDown = true
             clock.advance(31.minutes)
             delay(300.milliseconds)
-            assertThat(getOrder(onTime.id).status).isEqualTo(OrderStatusDto.RECEIVED)
+            val waiting = getOrder(unpaid.id)
+            assertThat(waiting.status).isEqualTo(OrderStatusDto.RECEIVED)
+            assertThat(waiting.payment?.status).isEqualTo(PaymentStatusDto.VERIFYING)
+            assertThat(waiting.payment?.checkoutUrl).isNull()
+            assertThat(staffOrders()).isEmpty()
             assertThat(openCheckout(unpaid.id).status).isEqualTo(HttpStatusCode.Conflict)
 
             mercadoPagoIsDown = false
@@ -463,17 +511,29 @@ class PaymentRoutesTest {
         }
 
     @Test
-    fun aChargeWhoseResponseWasLostIsRecoveredInsteadOfOpeningAnother() =
-        withServer {
-            losesCreations = true
-            val order = createOrder().body<OrderDto>()
-            assertThat(order.payment?.checkoutUrl).isNull()
-            losesCreations = false
+    fun aChargeWhoseResponseWasLostIsCancelledBeforeOpeningAnother() =
+        withServer(Polling) {
+            for (isFoundByPollingFirst in listOf(false, true)) {
+                losesCreations = true
+                val order = createOrder().body<OrderDto>()
+                assertThat(order.payment?.checkoutUrl).isNull()
+                val lost = simulator.all().single { it.status == "created" }
+                losesCreations = false
+                if (isFoundByPollingFirst) {
+                    clock.advance(11.seconds)
+                    delay(500.milliseconds)
+                }
 
-            val recovered = openCheckout(order.id)
+                val responses = coroutineScope { List(3) { async { openCheckout(order.id) } }.awaitAll() }
 
-            assertThat(recovered.status).isEqualTo(HttpStatusCode.OK)
-            assertThat(recovered.body<OrderDto>().chargeId).isEqualTo(simulator.all().single().id)
+                assertThat(responses.map { it.status }.toSet()).isEqualTo(setOf(HttpStatusCode.OK))
+                val chargeId = responses.map { it.body<OrderDto>().chargeId }.toSet().single()
+                assertThat(chargeId).isNotEqualTo(lost.id)
+                assertThat(simulator.find(lost.id)?.status).isEqualTo("canceled")
+                simulator.pay(chargeId)
+                notify(chargeId)
+                awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }
+            }
         }
 
     @Test

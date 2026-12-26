@@ -5,7 +5,9 @@ import ar.com.cfbc.cantina.server.auth.AuthenticatedUser
 import ar.com.cfbc.cantina.server.order.PostgresOrderDataSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -21,13 +23,16 @@ internal class Payments(
     /** Si Mercado Pago se cuelga, estas llamadas no ocupan todos los lugares del servidor. */
     private val customerCalls = Semaphore(MAX_CUSTOMER_CALLS)
 
+    /** De dos llamadas por el mismo pedido, la segunda usa el cobro que creó la primera. */
+    private val checkoutLocks = List(CHECKOUT_LOCKS) { Mutex() }
+
     /** Deja el pedido con una dirección para pagar. */
     suspend fun openCheckout(
         orderId: Long,
         user: AuthenticatedUser,
     ): PaymentChange {
-        val charge = charges.startCharge(orderId, user.id)
-        val isReady = charge == null || charge.checkoutUrl != null || createCheckout(charge, user.email)
+        val lock = checkoutLocks[Math.floorMod(orderId, checkoutLocks.size)]
+        val isReady = customerCalls.runIfFree { lock.withLock { ensureCheckout(orderId, user) } } == true
         val order = orders.findOwn(orderId, user.id)
         // Si el pedido cambió mientras se creaba el cobro, hay que cancelarlo.
         if (order?.payment?.checkoutUrl == null) wakeUp()
@@ -37,30 +42,47 @@ internal class Payments(
             !isReady -> PaymentChange.Unavailable
 
             // Ya no se paga, o la cantina lo rechazó mientras Mercado Pago contestaba.
-            charge == null || order.payment?.checkoutUrl == null -> PaymentChange.Conflict(order)
+            order.payment?.checkoutUrl == null -> PaymentChange.Conflict(order)
 
             else -> PaymentChange.Changed(order)
         }
     }
 
-    private suspend fun createCheckout(
-        charge: Charge,
-        payerEmail: String,
-    ): Boolean =
-        when (val creation = limited { mercadoPago.create(charge, payerEmail) }) {
-            is ChargeCreation.Created -> {
-                charges.saveCreated(charge.id, creation.charge)
+    /** `false` si Mercado Pago no contestó. Un pedido que ya no se puede pagar no necesita dirección. */
+    private suspend fun ensureCheckout(
+        orderId: Long,
+        user: AuthenticatedUser,
+    ): Boolean {
+        val charge = charges.startCharge(orderId, user.id)
+        return when {
+            charge == null || charge.checkoutUrl != null -> {
                 true
             }
 
-            ChargeCreation.AlreadyCreated -> {
-                limited { adopt(charge.id, charge.reference, charge.createdAt) } is ChargeSearch.Found
+            charge.providerOrderId != null || create(charge, user.email) == ChargeCreation.AlreadyCreated -> {
+                // Existe, pero su dirección se perdió y nadie la tiene: se cancela y recién entonces se crea otro.
+                val isCancelled = settle(charge.toChargeToCheck(), abandon = true)
+                val next = if (isCancelled) charges.startCharge(orderId, user.id) else charge
+                next == null || (next.id != charge.id && create(next, user.email) is ChargeCreation.Created)
             }
 
-            ChargeCreation.Unknown, null -> {
-                false
+            else -> {
+                val current = charges.startCharge(orderId, user.id)
+                current == null || current.checkoutUrl != null
             }
         }
+    }
+
+    private suspend fun create(
+        charge: Charge,
+        payerEmail: String,
+    ): ChargeCreation {
+        val creation = mercadoPago.create(charge, payerEmail)
+        if (creation is ChargeCreation.Created) {
+            charges.saveCreated(charge.id, creation.providerOrderId, creation.checkoutUrl)
+        }
+        return creation
+    }
 
     /**
      * Cancela el cobro y recién entonces pasa a efectivo. Si el pago ya se acreditó, vale el pago. Uno que Mercado Pago
@@ -73,7 +95,13 @@ internal class Payments(
     ): PaymentChange {
         var obstacle = charges.cashObstacle(orderId, userId, tender)
         if (obstacle == null) {
-            val isSettled = limited { charges.payableCharges(orderId).all { settle(it, abandon = true) } }
+            val isSettled =
+                customerCalls.runIfFree {
+                    charges
+                        .payableCharges(
+                            orderId,
+                        ).all { settle(it, abandon = true) }
+                }
             if (isSettled != true) return PaymentChange.Unavailable
             obstacle = charges.switchToCash(orderId, userId, tender)
             wakeUp()
@@ -133,7 +161,7 @@ internal class Payments(
     ): Boolean {
         val askedAt = charges.markChecked(charge.id)
         val search = if (charge.providerOrderId == null) adopt(charge.id, charge.reference, charge.createdAt) else null
-        val providerOrderId = charge.providerOrderId ?: (search as? ChargeSearch.Found)?.charge?.providerOrderId
+        val providerOrderId = charge.providerOrderId ?: (search as? ChargeSearch.Found)?.providerOrderId
         val current = providerOrderId?.let { mercadoPago.find(it) }
         return when {
             current == null -> {
@@ -150,7 +178,7 @@ internal class Payments(
         }
     }
 
-    /** Recupera un cobro del que se perdió la respuesta, para poder pagarlo, consultarlo y cancelarlo. */
+    /** Recupera un cobro del que se perdió la respuesta, para poder consultarlo y cancelarlo. */
     private suspend fun adopt(
         chargeId: Long,
         reference: String,
@@ -158,7 +186,7 @@ internal class Payments(
     ): ChargeSearch {
         val search = mercadoPago.search(reference, createdAt)
         when (search) {
-            is ChargeSearch.Found -> charges.saveCreated(chargeId, search.charge)
+            is ChargeSearch.Found -> charges.saveCreated(chargeId, search.providerOrderId, checkoutUrl = null)
             ChargeSearch.Missing -> charges.closeMissing(chargeId)
             ChargeSearch.Unknown -> Unit
         }
@@ -176,17 +204,19 @@ internal class Payments(
         return result?.isCancelable == false
     }
 
-    private suspend fun <T> limited(block: suspend () -> T): T? {
-        if (!customerCalls.tryAcquire()) return null
-        return try {
-            block()
-        } finally {
-            customerCalls.release()
-        }
-    }
-
     private companion object {
         const val MAX_CUSTOMER_CALLS = 8
+        const val CHECKOUT_LOCKS = 64
         const val MAX_FAILURES = 3
+    }
+}
+
+/** `null` si no hay lugar. */
+private suspend fun <T> Semaphore.runIfFree(block: suspend () -> T): T? {
+    if (!tryAcquire()) return null
+    return try {
+        block()
+    } finally {
+        release()
     }
 }

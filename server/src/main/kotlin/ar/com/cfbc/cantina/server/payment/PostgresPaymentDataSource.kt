@@ -47,21 +47,25 @@ internal class PostgresPaymentDataSource(
         }
 
     /**
-     * Desde acá se puede pagar. Con el pedido bloqueado: si mientras se creaba pasó a efectivo o se rechazó, la
-     * dirección no se muestra nunca y el cobro se cancela.
+     * Desde que se guarda la dirección se puede pagar. Con el pedido bloqueado: si mientras se creaba pasó a efectivo
+     * o se rechazó, la dirección no se muestra nunca y el cobro se cancela.
+     *
+     * @param checkoutUrl `null` si se recuperó un cobro cuya dirección se perdió.
      */
     suspend fun saveCreated(
         chargeId: Long,
-        created: CreatedCharge,
+        providerOrderId: String,
+        checkoutUrl: String?,
     ) {
         dataSource.transaction {
             val order = lockOrderOf(chargeId)
             update(
                 "UPDATE payment_charge SET provider_order_id = ?, checkout_url = ?, state = 'open' " +
-                    "WHERE id = ? AND provider_order_id IS NULL",
-                created.providerOrderId,
-                created.checkoutUrl,
+                    "WHERE id = ? AND checkout_url IS NULL AND coalesce(provider_order_id = ?, true)",
+                providerOrderId,
+                checkoutUrl,
                 chargeId,
+                providerOrderId,
             )
             if (!order.awaitsPayment) releaseCharges(order.id)
         }
@@ -95,7 +99,7 @@ internal class PostgresPaymentDataSource(
         dataSource.transaction {
             query(
                 "SELECT id, provider_order_id, reference, created_at FROM payment_charge " +
-                    "WHERE state IN ('open', 'declined') AND (checked_at IS NULL OR checked_at <= ?) " +
+                    "WHERE state IN ('open', 'declined', 'unsettled') AND (checked_at IS NULL OR checked_at <= ?) " +
                     "ORDER BY checked_at NULLS FIRST, id LIMIT $BATCH",
                 (clock.now() - CheckInterval).timestamp(),
             ) { toChargeToCheck() }
@@ -121,8 +125,7 @@ internal class PostgresPaymentDataSource(
 
     /**
      * Guarda lo que contestó Mercado Pago. Lo acreditado no cambia más: repetir una respuesta, o recibir tarde una
-     * anterior, no hace nada (PAY-5). La plata que no paga el pedido, o que se acreditó después de la hora límite,
-     * queda para devolver.
+     * anterior, no hace nada (PAY-5). La plata que no paga el pedido queda para devolver.
      *
      * @param askedAt cuándo se hizo la consulta.
      * @return si el pedido sigue esperando un pago.
@@ -131,18 +134,22 @@ internal class PostgresPaymentDataSource(
         chargeId: Long,
         provider: ProviderCharge,
         askedAt: Instant,
-    ): Boolean =
-        dataSource.transaction {
+    ): Boolean {
+        val receivedAt = clock.now()
+        return dataSource.transaction {
             val order = lockOrderOf(chargeId)
-            val (state, reference) =
-                query("SELECT state, reference FROM payment_charge WHERE id = ?", chargeId) {
-                    ChargeState.valueOf(getString(1).uppercase()) to getString(2)
+            val known =
+                query("SELECT state, reference, answered_at FROM payment_charge WHERE id = ?", chargeId) {
+                    KnownCharge(
+                        state = ChargeState.valueOf(getString("state").uppercase()),
+                        reference = getString("reference"),
+                        answeredAt = getTimestamp("answered_at")?.toInstant()?.toKotlinInstant(),
+                    )
                 }.single()
-            if (state == ChargeState.APPROVED || state == ChargeState.REFUND_DUE) {
+            if (known.state == ChargeState.APPROVED || known.state == ChargeState.REFUND_DUE) {
                 return@transaction order.awaitsPayment
             }
-            val paysOrder = order.isPayable(provider.updatedAt ?: askedAt) && provider.pays(reference, order.total)
-            val newState = provider.outcome.toState(paysOrder, order.awaitsPayment)
+            val newState = nextState(order, known, provider, receivedAt)
             update(
                 "UPDATE payment_charge SET state = ?, answered_at = ? WHERE id = ?",
                 newState.name.lowercase(),
@@ -151,7 +158,7 @@ internal class PostgresPaymentDataSource(
             )
             val paymentStatus =
                 when {
-                    paysOrder -> "paid"
+                    newState == ChargeState.APPROVED -> "paid"
 
                     // Un intento viejo no cambia lo que se muestra del último.
                     !order.awaitsPayment || latestCharge(order)?.second?.id != chargeId -> null
@@ -163,12 +170,13 @@ internal class PostgresPaymentDataSource(
             if (paymentStatus != null) {
                 update("UPDATE customer_order SET payment_status = ? WHERE id = ?", paymentStatus, order.id)
             }
-            order.awaitsPayment && !paysOrder
+            order.awaitsPayment && newState != ChargeState.APPROVED
         }
+    }
 
     /**
      * Cancela lo que venció sin pago y devuelve cuántos. Espera a que Mercado Pago conteste una consulta posterior al
-     * vencimiento: si está caído, no se sabe si la persona pagó a tiempo.
+     * vencimiento: si está caído, no se sabe si la persona pagó a tiempo. Mientras tanto se muestra «verifying».
      */
     suspend fun cancelExpired(): Int =
         dataSource.transaction {
@@ -177,8 +185,8 @@ internal class PostgresPaymentDataSource(
                     "UPDATE customer_order o SET status = 'cancelled', payment_status = 'unpaid' " +
                         "WHERE status = 'received' AND payment_status IN ('pending', 'declined') " +
                         "AND payment_expires_at <= ? AND NOT EXISTS (" +
-                        "SELECT 1 FROM payment_charge c WHERE c.order_id = o.id AND $CAN_STILL_BE_PAID " +
-                        "AND (answered_at IS NULL OR answered_at < o.payment_expires_at)) RETURNING id",
+                        "SELECT 1 FROM payment_charge c WHERE c.order_id = o.id AND (state = 'unsettled' OR " +
+                        "($CAN_STILL_BE_PAID AND coalesce(answered_at < o.payment_expires_at, true)))) RETURNING id",
                     clock.now().timestamp(),
                 ) { getLong(1) }
             expired.forEach { releaseCharges(it) }
@@ -239,7 +247,8 @@ internal enum class CashObstacle {
 internal fun Connection.releaseCharges(orderId: Long) {
     update(
         "UPDATE payment_charge SET checked_at = NULL, " +
-            "state = CASE state WHEN 'approved' THEN 'refund_due' ELSE state END WHERE order_id = ?",
+            "state = CASE WHEN state IN ('approved', 'unsettled') THEN 'refund_due' ELSE state END " +
+            "WHERE order_id = ?",
         orderId,
     )
 }
@@ -256,14 +265,43 @@ private class LockedOrder(
     fun isPayable(now: Instant) = awaitsPayment && expiresAt != null && now < expiresAt
 }
 
-private fun ChargeOutcome.toState(
-    paysOrder: Boolean,
-    orderAwaitsPayment: Boolean,
-) = when (this) {
-    ChargeOutcome.ACCREDITED -> if (paysOrder) ChargeState.APPROVED else ChargeState.REFUND_DUE
-    ChargeOutcome.DECLINED -> if (orderAwaitsPayment) ChargeState.DECLINED else ChargeState.CLOSED
-    ChargeOutcome.VOID -> ChargeState.CLOSED
-    ChargeOutcome.PENDING -> ChargeState.OPEN
+private class KnownCharge(
+    val state: ChargeState,
+    val reference: String,
+    val answeredAt: Instant?,
+)
+
+private fun nextState(
+    order: LockedOrder,
+    known: KnownCharge,
+    provider: ProviderCharge,
+    receivedAt: Instant,
+): ChargeState =
+    when (provider.outcome) {
+        ChargeOutcome.ACCREDITED -> accreditedState(order, known, provider, receivedAt)
+        ChargeOutcome.DECLINED -> if (order.awaitsPayment) ChargeState.DECLINED else ChargeState.CLOSED
+        ChargeOutcome.VOID -> ChargeState.CLOSED
+        ChargeOutcome.PENDING -> ChargeState.OPEN
+    }
+
+/**
+ * Mercado Pago no informa cuándo se acreditó. Fue a tiempo si ya estaba acreditado antes de la hora límite, y tarde si
+ * después de esa hora todavía no lo estaba. Lo que no se puede probar no se cobra ni se devuelve solo.
+ */
+private fun accreditedState(
+    order: LockedOrder,
+    known: KnownCharge,
+    provider: ProviderCharge,
+    receivedAt: Instant,
+): ChargeState {
+    val accreditedBy = provider.updatedAt?.coerceAtMost(receivedAt) ?: receivedAt
+    val wasLate = known.state != ChargeState.UNSETTLED && known.answeredAt?.let { !order.isPayable(it) } == true
+    return when {
+        !order.awaitsPayment || !provider.pays(known.reference, order.total) -> ChargeState.REFUND_DUE
+        order.isPayable(accreditedBy) -> ChargeState.APPROVED
+        wasLate -> ChargeState.REFUND_DUE
+        else -> ChargeState.UNSETTLED
+    }
 }
 
 private fun Connection.lockOrder(orderId: Long): LockedOrder? =
@@ -299,8 +337,8 @@ private fun ResultSet.toChargeToCheck() =
 
 private fun Connection.latestCharge(order: LockedOrder): Pair<ChargeState, Charge>? =
     query(
-        "SELECT id, state, reference, checkout_url, created_at FROM payment_charge WHERE order_id = ? " +
-            "ORDER BY id DESC LIMIT 1",
+        "SELECT id, state, reference, provider_order_id, checkout_url, created_at " +
+            "FROM payment_charge WHERE order_id = ? ORDER BY id DESC LIMIT 1",
         order.id,
     ) {
         val createdAt = getTimestamp("created_at").toInstant().toKotlinInstant()
@@ -311,6 +349,7 @@ private fun Connection.latestCharge(order: LockedOrder): Pair<ChargeState, Charg
                 reference = getString("reference"),
                 total = order.total,
                 validity = (checkNotNull(order.expiresAt) - createdAt).inWholeSeconds.coerceAtLeast(1).seconds,
+                providerOrderId = getString("provider_order_id"),
                 checkoutUrl = getString("checkout_url"),
                 createdAt = createdAt,
             )
