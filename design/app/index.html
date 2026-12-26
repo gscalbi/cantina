@@ -900,8 +900,13 @@ $('#outcomes').onclick=event=>{
    o.refund=to;o.unpaid=o.sample=false;
    navigate(to);return announce(to==='devolucion-tarde'?'Tu pago llegó tarde':'Devolución confirmada');
  }
+ if(route()==='cantina-esperando'){
+   const o=active?.pay?active:groupOrders(0).find(o=>o.pay);
+   if(!o)return;
+   o.pay=to;o.sample=false;
+   navigate('cantina','ticket');return announce('Se acreditó el pago del pedido '+o.number);
+ }
  active.pay=to;active.sample=false;
- if(route()==='cantina-esperando'){navigate('cantina','ticket');return announce('Se acreditó el pago del pedido '+active.number)}
  navigate(to||afterConfirm());
  announce(to?$('main h2').textContent:'Se acreditó tu pago');
 };
