@@ -39,3 +39,15 @@ Desde el selector, **Pedidos de cantina** simula el rol que habilita Pedidos en 
 Los dos roles comparten el pedido en esta pestaña. Debajo del teléfono se simula el avance. Recargar reinicia la demostración. Ingreso, roles, pagos y devoluciones son simulados. Productos, importes, envío, nombres, domicilios, teléfonos y comandas son ejemplos.
 
 Dirección *Framed sheet* (semilla 756491435). El mantel enmarca el contenido. Se conservan el título grande, el espacio exterior del teléfono centrado y los signos de suma sobre celeste para facilitar el reconocimiento.
+
+## Pago y avisos
+
+El estado del pago lo define el servidor y decide qué pantalla se ve, sin importar por dónde se entre. Si el pago se acredita mientras el cliente pasa a efectivo, vale el pago. En esos estados el plato está vacío; con el pago acreditado aparece la comida. La espera no tiene animación en bucle.
+
+La comanda sin acreditar usa el fondo `#EEF6F8` de los avisos y el punto de estado en `#485E6B`. No muestra Aceptar. Al acreditarse pasa a ser una comanda común, con la entrada de 260 ms que ya existe.
+
+«Activar avisos» abre el permiso de Android. Si Android ya no lo muestra, el acceso de Mi cuenta abre los ajustes del sistema. En iOS estas pantallas no aparecen por ahora. El ícono chico de la notificación tiene que ser de un solo color, como pide Android.
+
+Con letra grande, si una opción de entrega no entra en un renglón, las dos se apilan a lo ancho, de 56 dp o más. El fondo se desplaza en Y con los mismos 220 ms. Con letra normal el selector no cambia. El ejemplo usa la escala de Android 14.
+
+Debajo del teléfono, «Simular» reemplaza las respuestas de Mercado Pago.
