@@ -58,6 +58,9 @@ internal fun Application.installRequestProtection(limits: RequestLimits?) {
             throw error
         } catch (error: Exception) {
             if (!call.response.isCommitted) call.rejectRequest(error.toStatus())
+        } finally {
+            // Without this, Ktor would still run the route of a rejected request.
+            finish()
         }
     }
 }
