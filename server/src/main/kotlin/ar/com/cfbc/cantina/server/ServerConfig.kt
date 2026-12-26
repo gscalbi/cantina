@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.server
 
 import ar.com.cfbc.cantina.server.auth.AuthConfig
+import ar.com.cfbc.cantina.server.payment.MercadoPagoConfig
 import io.netty.util.NetUtil
 import org.postgresql.ds.PGSimpleDataSource
 import java.io.IOException
@@ -21,6 +22,7 @@ internal class ServerConfig(
             requireNotNull(ipAddress(it)) { "CANTINA_TRUSTED_PROXY must be an IP address" }
         }
     val database = env.externalDatabase(production)
+    val mercadoPago = MercadoPagoConfig.fromEnvironment(env, production, port)
 
     companion object {
         private const val DEFAULT_PORT = 8080

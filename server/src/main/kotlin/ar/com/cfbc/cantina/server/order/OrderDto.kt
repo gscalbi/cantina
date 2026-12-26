@@ -3,11 +3,12 @@ package ar.com.cfbc.cantina.server.order
 import ar.com.cfbc.cantina.server.Money
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /**
  * @property expectedDeliveryFeeCents el envío que vio la persona. Si cambió, o cambió el precio de una línea, no se
  *   crea el pedido.
- * @property tenderCents con cuánto paga en efectivo, para el vuelto. `null` si paga justo.
+ * @property tenderCents con cuánto paga en efectivo, para el vuelto. `null` si paga justo o con Mercado Pago.
  */
 @Serializable
 data class CreateOrderRequest(
@@ -17,6 +18,7 @@ data class CreateOrderRequest(
     val tenderCents: Long? = null,
     val lines: List<OrderLineRequestDto>,
     val expectedDeliveryFeeCents: Long,
+    val paymentMethod: PaymentMethodDto = PaymentMethodDto.CASH,
 )
 
 /**
@@ -57,8 +59,50 @@ enum class OrderStatusDto {
 
     @SerialName("rejected")
     REJECTED,
+
+    @SerialName("cancelled")
+    CANCELLED,
 }
 
+@Serializable
+enum class PaymentMethodDto {
+    @SerialName("cash")
+    CASH,
+
+    @SerialName("mercado_pago")
+    MERCADO_PAGO,
+}
+
+@Serializable
+enum class PaymentStatusDto {
+    @SerialName("pending")
+    PENDING,
+
+    @SerialName("declined")
+    DECLINED,
+
+    @SerialName("paid")
+    PAID,
+
+    @SerialName("unpaid")
+    UNPAID,
+}
+
+/**
+ * @property expiresAt hora límite para pagar.
+ * @property checkoutUrl dirección para pagar. Si falta, se pide con `POST /orders/{id}/checkout`.
+ */
+@Serializable
+data class OnlinePaymentDto(
+    val status: PaymentStatusDto,
+    val expiresAt: Instant,
+    val checkoutUrl: String?,
+)
+
+/**
+ * @property payment el pago con Mercado Pago. `null` si se paga en efectivo.
+ * @property refundDue si hay un pago de Mercado Pago para devolver.
+ */
 @Serializable
 data class OrderDto(
     val id: Long,
@@ -72,6 +116,8 @@ data class OrderDto(
     val deliveryFeeCents: Long,
     val totalCents: Long,
     val rejectReason: String?,
+    val payment: OnlinePaymentDto?,
+    val refundDue: Boolean,
 )
 
 /** @property unitPriceCents precio del producto con los extras de sus opciones. */
@@ -124,6 +170,9 @@ enum class OrderProblemCode {
 
     @SerialName("idempotency_key_reused")
     IDEMPOTENCY_KEY_REUSED,
+
+    @SerialName("mercado_pago_unavailable")
+    MERCADO_PAGO_UNAVAILABLE,
 }
 
 @Serializable
@@ -149,7 +198,8 @@ fun CreateOrderRequest.toOrderRequest() =
         pickup = pickup,
         address = address?.trim()?.ifEmpty { null }.takeUnless { pickup },
         phone = phone.trim(),
-        tender = tenderCents?.let { Money(it.coerceAtLeast(0)) },
+        paymentMethod = PaymentMethod.valueOf(paymentMethod.name),
+        tender = tenderCents?.let { Money(it.coerceAtLeast(0)) }.takeIf { paymentMethod == PaymentMethodDto.CASH },
         lines =
             lines.map {
                 OrderLineRequest(
@@ -188,6 +238,11 @@ fun Order.toOrderDto() =
         deliveryFeeCents = deliveryFee.cents,
         totalCents = total.cents,
         rejectReason = rejectReason,
+        payment =
+            payment?.let {
+                OnlinePaymentDto(PaymentStatusDto.valueOf(it.status.name), it.expiresAt, it.checkoutUrl)
+            },
+        refundDue = isRefundDue,
     )
 
 fun OrderProblem.toOrderProblemDto(quote: Quote? = null) =

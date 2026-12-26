@@ -7,10 +7,15 @@ import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
 import ar.com.cfbc.cantina.server.menu.readMenu
+import ar.com.cfbc.cantina.server.payment.releaseCharges
 import java.sql.Connection
 import java.sql.ResultSet
 import javax.sql.DataSource
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toKotlinInstant
+
+private val PaymentWindow = 30.minutes
 
 /** Un pedido guardado y el hash del cuerpo con que se creó, para comparar una repetición. */
 data class StoredOrder(
@@ -89,11 +94,14 @@ class PostgresOrderDataSource(
                         pricing.quote
                     }
                 }
+            val now = clock.now()
+            val isOnline = request.paymentMethod == PaymentMethod.MERCADO_PAGO
             val orderId =
                 queryLong(
                     "INSERT INTO customer_order (user_id, idempotency_key, request_hash, status, pickup, address, " +
-                        "phone, tender_cents, subtotal_cents, delivery_fee_cents, total_cents, created_at) " +
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                        "phone, tender_cents, subtotal_cents, delivery_fee_cents, total_cents, created_at, " +
+                        "payment_method, payment_status, payment_expires_at) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                         "ON CONFLICT (user_id, idempotency_key) DO NOTHING RETURNING id",
                     userId,
                     idempotencyKey,
@@ -106,7 +114,10 @@ class PostgresOrderDataSource(
                     quote.subtotal.cents,
                     quote.deliveryFee.cents,
                     quote.total.cents,
-                    clock.now().timestamp(),
+                    now.timestamp(),
+                    request.paymentMethod.name.lowercase(),
+                    if (isOnline) "pending" else null,
+                    if (isOnline) (now + PaymentWindow).timestamp() else null,
                 ) ?: return@transaction OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey)), false)
             quote.lines.forEachIndexed { position, quoted -> insertLine(orderId, position, quoted.line) }
             OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey)), created = true)
@@ -124,32 +135,43 @@ class PostgresOrderDataSource(
         userId: Long,
     ): Order? = dataSource.transaction { loadOrders("id = ? AND user_id = ?", orderId, userId).singleOrNull() }
 
-    /** Los que la cantina todavía tiene que mover: ni entregados ni rechazados. Los más viejos primero. */
+    /** Los que la cantina todavía tiene que mover: ni entregados, rechazados ni cancelados. Los más viejos primero. */
     suspend fun active(): List<Order> =
         dataSource.transaction {
-            loadOrders("status NOT IN (?, ?)", OrderStatus.DELIVERED.column, OrderStatus.REJECTED.column)
+            loadOrders("status NOT IN ('delivered', 'rejected', 'cancelled')")
         }
 
-    /** Bloquea el pedido: de dos cambios simultáneos, el segundo ve el estado que dejó el primero. */
+    /**
+     * Bloquea el pedido: de dos cambios simultáneos, el segundo ve el estado que dejó el primero. Uno sin pagar solo se
+     * puede rechazar. Al rechazar uno pagado, el pago queda para devolver.
+     */
     suspend fun changeStatus(
         orderId: Long,
         target: OrderStatus,
         rejectReason: String?,
     ): StatusChange =
         dataSource.transaction {
-            val (pickup, status) =
-                query("SELECT pickup, status FROM customer_order WHERE id = ? FOR UPDATE", orderId) {
-                    getBoolean(1) to getString(2).toOrderStatus()
+            val (pickup, status, awaitsPayment) =
+                query(
+                    "SELECT pickup, status, payment_status IN ('pending', 'declined') AS awaits_payment " +
+                        "FROM customer_order WHERE id = ? FOR UPDATE",
+                    orderId,
+                ) {
+                    Triple(getBoolean("pickup"), getString("status").toOrderStatus(), getBoolean("awaits_payment"))
                 }.singleOrNull() ?: return@transaction StatusChange.NotFound
-            if (target.previous(pickup) != status) {
+            val isRejection = target == OrderStatus.REJECTED
+            if (target.previous(pickup) != status || (awaitsPayment && !isRejection)) {
                 return@transaction StatusChange.Conflict(loadOrders("id = ?", orderId).single())
             }
             update(
-                "UPDATE customer_order SET status = ?, reject_reason = ? WHERE id = ?",
+                "UPDATE customer_order SET status = ?, reject_reason = ?, " +
+                    "payment_status = CASE WHEN ? THEN 'unpaid' ELSE payment_status END WHERE id = ?",
                 target.column,
                 rejectReason,
+                awaitsPayment,
                 orderId,
             )
+            if (isRejection) releaseCharges(orderId)
             StatusChange.Changed(loadOrders("id = ?", orderId).single())
         }
 }
@@ -201,6 +223,13 @@ private fun Connection.insertLine(
     }
 }
 
+private object OrderSql {
+    /** La dirección del último cobro, mientras se pueda pagar. */
+    const val CHECKOUT_URL =
+        "(SELECT CASE WHEN state = 'open' AND o.status = 'received' AND o.payment_status = 'pending' " +
+            "THEN checkout_url END FROM payment_charge WHERE order_id = o.id ORDER BY id DESC LIMIT 1)"
+}
+
 /** `where` es SQL fijo del código; los valores van siempre como parámetros. */
 private fun Connection.loadOrders(
     where: String,
@@ -209,7 +238,10 @@ private fun Connection.loadOrders(
     val orders =
         query(
             "SELECT id, status, pickup, address, phone, tender_cents, subtotal_cents, delivery_fee_cents, " +
-                "total_cents, reject_reason FROM customer_order WHERE $where ORDER BY id",
+                "total_cents, reject_reason, payment_status, payment_expires_at, " +
+                "${OrderSql.CHECKOUT_URL} AS checkout_url, " +
+                "EXISTS (SELECT 1 FROM payment_charge WHERE order_id = o.id AND state = 'refund_due') AS refund_due " +
+                "FROM customer_order o WHERE $where ORDER BY id",
             *params,
         ) { toOrder() }
     if (orders.isEmpty()) return orders
@@ -253,4 +285,13 @@ private fun ResultSet.toOrder() =
         deliveryFee = Money(getLong("delivery_fee_cents")),
         total = Money(getLong("total_cents")),
         rejectReason = getString("reject_reason"),
+        payment =
+            getString("payment_status")?.let {
+                OnlinePayment(
+                    status = PaymentStatus.valueOf(it.uppercase()),
+                    expiresAt = getTimestamp("payment_expires_at").toInstant().toKotlinInstant(),
+                    checkoutUrl = getString("checkout_url"),
+                )
+            },
+        isRefundDue = getBoolean("refund_due"),
     )

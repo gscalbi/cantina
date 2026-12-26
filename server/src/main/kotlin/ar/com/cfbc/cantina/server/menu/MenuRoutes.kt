@@ -11,10 +11,13 @@ import io.ktor.server.routing.patch
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 
-fun Route.menuRoutes(menuDataSource: PostgresMenuDataSource) {
+fun Route.menuRoutes(
+    menuDataSource: PostgresMenuDataSource,
+    acceptsMercadoPago: Boolean,
+) {
     // La carta es pública: se mira sin ingresar.
     get("/menu") {
-        call.respond(menuDataSource.getMenu().toMenuDto())
+        call.respond(menuDataSource.getMenu().toMenuDto(acceptsMercadoPago))
     }
     authenticate {
         staffOnly {
