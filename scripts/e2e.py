@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Recorrido Android contra un servidor y una base descartables."""
+import os
+import json
+import pathlib
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import urllib.error
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PACKAGE = "ar.com.cfbc.cantina"
+SERIAL = os.environ.get("ANDROID_SERIAL")
+if not SERIAL:
+    sys.exit("Definí ANDROID_SERIAL con el emulador dedicado a la prueba.")
+ADB = ["adb", "-s", SERIAL]
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, check=True, **kwargs)
+
+
+def adb(*args):
+    try:
+        return run(*ADB, *args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=40).stdout
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError("Falló adb: " + error.stderr.decode(errors="replace").strip()) from error
+
+
+def port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class Screen:
+    def dump(self):
+        result = adb("shell", "uiautomator", "dump", "/sdcard/cantina-e2e.xml")
+        if b"dumped to" not in result and not getattr(self, "has_snapshot", False):
+            return ET.Element("hierarchy")
+        try:
+            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/cantina-e2e.xml"))
+            self.has_snapshot = True
+            return root
+        except ET.ParseError:
+            return ET.Element("hierarchy")
+
+    def find(self, text, timeout=15):
+        deadline = time.monotonic() + timeout
+        visible = []
+        while time.monotonic() < deadline:
+            root = self.dump()
+            visible = [n.get("text") or n.get("content-desc") for n in root.iter("node")
+                       if n.get("text") or n.get("content-desc")]
+            for node in root.iter("node"):
+                if any(value == text or value.startswith(text + " ·")
+                       for value in (node.get("text", ""), node.get("content-desc", ""))):
+                    return node
+            time.sleep(0.5)
+        raise AssertionError(f"No apareció {text!r} en pantalla. Visibles: {visible}")
+
+    def tap(self, text, timeout=15):
+        node = self.find(text, timeout)
+        bounds = [int(x) for x in re.findall(r"\d+", node.attrib["bounds"])]
+        adb("shell", "input", "tap", str((bounds[0] + bounds[2]) // 2), str((bounds[1] + bounds[3]) // 2))
+        print("Toque:", text, flush=True)
+
+    def swipe_up(self):
+        size = adb("shell", "wm", "size").decode()
+        width, height = map(int, re.findall(r"(\d+)x(\d+)", size)[-1])
+        adb("shell", "input", "swipe", str(width // 2), str(height * 8 // 10),
+            str(width // 2), str(height * 4 // 10), "400")
+
+    def type(self, label, value):
+        self.tap(label)
+        adb("shell", "input", "text", value.replace(" ", "%s"))
+        for _ in range(20):
+            if b"mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+                adb("shell", "input", "keyevent", "4")
+                break
+            time.sleep(0.1)
+
+
+def sign_in(screen, role):
+    screen.tap("Continuar para confirmar")
+    screen.find("Ingresar")
+    screen.swipe_up()
+    screen.tap("Ingresar como " + role + " de prueba")
+    screen.find("Confirmar pedido")
+
+
+def back_to_menu(screen):
+    screen.tap("Volver a Mi pedido")
+    screen.tap("Volver a La carta")
+    screen.find("La cantina")
+
+
+def sign_out(screen):
+    screen.tap("Mi cuenta")
+    screen.tap("Cerrar sesión")
+    screen.find("La cantina")
+
+
+def add_item(screen, quantity=1):
+    screen.tap("Milanesa napolitana")
+    screen.find("Guarnición")
+    screen.tap("Ensalada mixta")
+    for _ in range(quantity - 1):
+        screen.tap("Sumar uno")
+    screen.tap("Agregar")
+    screen.find("Mi pedido")
+
+
+def rejected_order(server_port, problem):
+    base = f"http://localhost:{server_port}"
+    def post(path, body, headers=None):
+        request = urllib.request.Request(base + path, json.dumps(body).encode(), method="POST",
+                                         headers={"Content-Type": "application/json", **(headers or {})})
+        return urllib.request.urlopen(request, timeout=10)
+
+    with post("/auth/dev", {"account": "customer"}) as response:
+        token = json.load(response)["accessToken"]
+    order = {"pickup": True, "phone": "0000000000", "expectedDeliveryFeeCents": 0,
+             "lines": [{"productId": "mila", "quantity": 1, "expectedUnitPriceCents": 990000,
+                        "options": {"guarnicion": "ensalada", "tamano": "individual"}}]}
+    try:
+        post("/orders", order, {"Authorization": "Bearer " + token, "Idempotency-Key": "e2e-" + problem})
+    except urllib.error.HTTPError as error:
+        assert error.code == 409 and json.load(error)["problem"] == problem
+        print("Servidor rechazó:", problem, flush=True)
+    else:
+        raise AssertionError("El servidor aceptó el pedido con " + problem)
+
+
+def advance_from_server(server_port, order_id):
+    base = f"http://localhost:{server_port}"
+    def post(path, payload, headers=None):
+        request = urllib.request.Request(base + path, json.dumps(payload).encode(), method="POST",
+                                         headers={"Content-Type": "application/json", **(headers or {})})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.load(response)
+
+    token = post("/auth/dev", {"account": "staff"})["accessToken"]
+    post(f"/staff/orders/{order_id}/status", {"status": "in_kitchen"}, {"Authorization": "Bearer " + token})
+
+
+def scenario(server_port):
+    s = Screen()
+    s.find("La cantina", 60)
+    s.find("Milanesa napolitana", 60)
+    s.find("Abierta")
+    add_item(s, 2)
+    s.find("Ensalada mixta · Individual")
+    s.find("$ 20.800")
+    sign_in(s, "cliente")
+    s.type("Ej. San Martín 124", "Calle 123")
+    s.type("000 000-0000", "0000000000")
+    s.type("Monto en pesos", "30000")
+    s.tap("Confirmar")
+    s.find("¡Pedido recibido!")
+    s.tap("Volver a la carta")
+    sign_out(s)
+    add_item(s)
+    sign_in(s, "cantina")
+    back_to_menu(s)
+    s.tap("Pedidos")
+    s.find("$ 20.800")
+    s.find("Paga con $ 30.000 · Vuelto $ 9.200")
+    s.tap("Aceptar pedido")
+    s.tap("Enviar a domicilio")
+    s.tap("Cobré y entregué")
+    s.find("No hay pedidos listos.")
+    s.tap("Editar menú")
+    s.tap("Editar")
+    s.tap("9800")
+    adb("shell", "input", "keyevent", "123", "67", "67", "67", "67")
+    adb("shell", "input", "text", "9900")
+    adb("shell", "input", "keyevent", "4")
+    s.tap("Guardar cambios")
+    s.find("$ 9.900")
+    s.tap("Con stock")
+    s.find("Sin stock")
+    rejected_order(server_port, "out_of_stock")
+    s.tap("Abierta")
+    s.find("Cerrada")
+    rejected_order(server_port, "shop_closed")
+    s.tap("Ver carta")
+    s.find("Sin stock")
+    s.find("Cerrada")
+    s.tap("Milanesa napolitana")
+    s.find("La cantina")
+    s.tap("Pedidos")
+    s.tap("Cerrada")
+    s.find("Abierta")
+    s.tap("Editar menú")
+    s.tap("Sin stock")
+    s.find("Con stock")
+    s.tap("Ver carta")
+    sign_out(s)
+    s.tap("Ver mi pedido (1)")
+    sign_in(s, "cliente")
+    back_to_menu(s)
+    s.find("$ 9.900")
+    s.tap("Ver mi pedido (1)")
+    s.tap("Retiro en sede")
+    s.tap("Continuar para confirmar")
+    s.find("Confirmar pedido")
+    s.type("000 000-0000", "0000000000")
+    s.tap("Confirmar")
+    s.find("Cambios en tu pedido")
+    s.tap("Aceptar cambios y seguir")
+    s.tap("Confirmar")
+    s.find("¡Pedido recibido!")
+    s.tap("Volver a la carta")
+    sign_out(s)
+    add_item(s)
+    sign_in(s, "cantina")
+    back_to_menu(s)
+    s.tap("Pedidos")
+    s.tap("Rechazar")
+    s.tap("Sin stock")
+    s.tap("Rechazar pedido 2")
+    s.tap("Ver carta")
+    sign_out(s)
+    s.tap("Ver mi pedido (1)")
+    sign_in(s, "cliente")
+    back_to_menu(s)
+    s.tap("Pedido 2")
+    s.find("Pedido rechazado")
+    s.find("Se agotó un producto de tu pedido.")
+    s.tap("Volver a la carta")
+    s.tap("Ver mi pedido (1)")
+    s.tap("Continuar para confirmar")
+    s.type("000 000-0000", "0000000000")
+    s.tap("Confirmar")
+    s.find("¡Pedido recibido!")
+    started = time.monotonic()
+    advance_from_server(server_port, 3)
+    s.find("Ya está en cocina", timeout=10)
+    assert time.monotonic() - started <= 10, "La actualización tardó más de 10 segundos"
+    print("OK: delivery entregado, retiro rechazado, carta actualizada y seguimiento en menos de 10 s", flush=True)
+
+
+def main():
+    sdk = os.environ.get("ANDROID_HOME")
+    if sdk:
+        os.environ["PATH"] = str(pathlib.Path(sdk) / "platform-tools") + os.pathsep + os.environ["PATH"]
+    adb("get-state")
+    server_port = port()
+    gradle = str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew"))
+    run(gradle, ":server:installDist", ":androidApp:assembleDebug",
+        f"-Pcantina.apiBaseUrl=http://localhost:{server_port}", cwd=ROOT)
+    java = str(pathlib.Path(os.environ["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java"))
+    classpath = str(ROOT / "server" / "build" / "install" / "server" / "lib" / "*")
+    env = os.environ.copy()
+    env.update(CANTINA_PORT=str(server_port), CANTINA_DEV_LOGIN="true", CANTINA_PRODUCTION="false")
+    with tempfile.TemporaryDirectory(prefix="cantina-e2e-") as directory:
+        log_path = pathlib.Path(directory) / "server.log"
+        # Cerrar stdin termina la JVM normalmente y ejecuta el shutdown hook de Postgres también en Windows.
+        source = pathlib.Path(directory) / "E2eServer.java"
+        source.write_text("""public class E2eServer {
+    public static void main(String[] args) throws Exception {
+        new Thread(() -> ar.com.cfbc.cantina.server.ApplicationKt.main()).start();
+        System.in.read();
+        System.exit(0);
+    }
+}
+""", encoding="utf-8")
+        javac = str(pathlib.Path(os.environ["JAVA_HOME"]) / "bin" / ("javac.exe" if os.name == "nt" else "javac"))
+        run(javac, "-cp", classpath, str(source))
+        with log_path.open("w") as log:
+            server = subprocess.Popen([java, "-cp", classpath + os.pathsep + directory, "E2eServer"],
+                                      cwd=directory, env=env, stdin=subprocess.PIPE, stdout=log,
+                                      stderr=subprocess.STDOUT)
+            installed = False
+            reversed_port = False
+            try:
+                deadline = time.monotonic() + 90
+                while True:
+                    try:
+                        urllib.request.urlopen(f"http://localhost:{server_port}/health", timeout=1).read()
+                        break
+                    except OSError:
+                        if server.poll() is not None or time.monotonic() > deadline:
+                            raise RuntimeError("El servidor no arrancó: " + log_path.read_text(errors="replace")[-1500:])
+                        time.sleep(1)
+                adb("reverse", f"tcp:{server_port}", f"tcp:{server_port}")
+                reversed_port = True
+                adb("install", "-r", str(ROOT / "androidApp/build/outputs/apk/debug/androidApp-debug.apk"))
+                installed = True
+                adb("shell", "pm", "clear", PACKAGE)
+                adb("shell", "rm", "-f", "/sdcard/cantina-e2e.xml")
+                subprocess.run(ADB + ["shell", "pm", "grant", PACKAGE, "android.permission.ACCESS_LOCAL_NETWORK"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                adb("shell", "monkey", "-p", PACKAGE, "1")
+                scenario(server_port)
+            finally:
+                if installed:
+                    subprocess.run(ADB + ["shell", "rm", "-f", "/sdcard/cantina-e2e.xml"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(ADB + ["uninstall", PACKAGE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if reversed_port:
+                    subprocess.run(ADB + ["reverse", "--remove", f"tcp:{server_port}"], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
+                if server.poll() is None:
+                    server.stdin.close()
+                    server.wait(timeout=30)
+
+
+if __name__ == "__main__":
+    main()
