@@ -11,6 +11,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -152,6 +153,29 @@ class RefundRoutesTest : PaymentServerTest() {
                 assertThat(simulator.find(order.chargeId)?.status).isEqualTo("refunded")
             }
             assertThat(refundKeys.size).isEqualTo(2)
+        }
+
+    @Test
+    fun aNotificationDuringTheRefundDoesNotKeepItAmongTheLatestForever() =
+        withServer(Polling) {
+            val first = createPaidOrder()
+            val gate = CompletableDeferred<Unit>().also { refundGate = it }
+            changeStatus(first.id, OrderStatusDto.REJECTED, "Sin stock")
+            eventually { refundKeys.size == 1 }
+            notify(first.chargeId)
+            gate.complete(Unit)
+            awaitOrder(first.id) { it.refund == RefundStatusDto.CONFIRMED }
+
+            val later =
+                List(20) {
+                    clock.advance(1.seconds)
+                    val order = createPaidOrder()
+                    changeStatus(order.id, OrderStatusDto.REJECTED, "Sin stock")
+                    awaitOrder(order.id) { it.refund == RefundStatusDto.CONFIRMED }
+                    order.id
+                }
+
+            assertThat(staffRefunds().map { it.id }).isEqualTo(later)
         }
 
     /** Como estaba al pagar: con la dirección, de donde sale el id del cobro. */

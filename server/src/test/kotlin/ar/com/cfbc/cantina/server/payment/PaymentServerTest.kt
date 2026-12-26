@@ -85,6 +85,10 @@ abstract class PaymentServerTest {
     @Volatile
     protected var queryGate: CompletableDeferred<Unit>? = null
 
+    /** Mientras está, las devoluciones quedan esperando. */
+    @Volatile
+    protected var refundGate: CompletableDeferred<Unit>? = null
+
     /** Mercado Pago devuelve la plata, pero la respuesta no llega. */
     @Volatile
     protected var losesRefunds = false
@@ -160,6 +164,7 @@ abstract class PaymentServerTest {
         val path = call.request.path()
         if (!path.endsWith("/refund")) return false
         refundKeys += call.request.header("X-Idempotency-Key")
+        refundGate?.await()
         val error = refundError
         if (losesRefunds) {
             simulator.refund(path.removeSuffix("/refund").substringAfterLast('/'))

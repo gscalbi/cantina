@@ -165,7 +165,7 @@ class PostgresOrderDataSource(
                 clock.now(),
                 "id IN (SELECT order_id FROM payment_charge WHERE state IN ('refund_due', 'refund_failed')) OR " +
                     "id IN (SELECT order_id FROM payment_charge WHERE state = 'refunded' " +
-                    "ORDER BY checked_at DESC, id DESC LIMIT $CONFIRMED_REFUNDS)",
+                    "ORDER BY checked_at DESC NULLS LAST, id DESC LIMIT $CONFIRMED_REFUNDS)",
             )
         }
 

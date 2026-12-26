@@ -43,15 +43,18 @@ internal class PostgresRefundDataSource(
         }
     }
 
-    /** Una devolución confirmada no cambia más. */
+    /** Una devolución confirmada no cambia más. Un aviso pudo vaciar `checked_at`, que ordena las confirmadas. */
     suspend fun saveRefund(
         chargeId: Long,
         state: ChargeState,
     ) {
         dataSource.transaction {
             update(
-                "UPDATE payment_charge SET state = ? WHERE id = ? AND state IN ('refund_due', 'refund_failed')",
+                "UPDATE payment_charge SET state = ?, checked_at = CASE WHEN ? THEN ? ELSE checked_at END " +
+                    "WHERE id = ? AND state IN ('refund_due', 'refund_failed')",
                 state.name.lowercase(),
+                state == ChargeState.REFUNDED,
+                clock.now().timestamp(),
                 chargeId,
             )
         }
