@@ -37,6 +37,17 @@ internal sealed interface ChargeSearch {
     data object Unknown : ChargeSearch
 }
 
+internal enum class RefundAnswer {
+    REFUNDED,
+
+    /** Ya la recibió y todavía no la confirmó. */
+    IN_PROCESS,
+    REFUSED,
+
+    /** No contestó, o el error no dice nada de esta devolución. Pudo haberla hecho igual. */
+    UNKNOWN,
+}
+
 /** Checkout Pro con la API de Orders. */
 internal class MercadoPagoClient(
     private val config: MercadoPagoConfig,
@@ -113,6 +124,37 @@ internal class MercadoPagoClient(
             postJson("cancel-$providerOrderId", "")
         }.toProviderCharge()
 
+    /** Devuelve el total. La clave es siempre la misma: repetirlo no devuelve dos veces. */
+    suspend fun refund(providerOrderId: String): RefundAnswer {
+        val response =
+            send("$ORDERS/$providerOrderId/refund", ShortTimeout) { postJson("refund-$providerOrderId", "") }
+        val status = response?.statusCode()
+        val error =
+            response
+                ?.decode<ProviderErrorsDto>()
+                ?.errors
+                ?.firstOrNull()
+                ?.code
+        return when {
+            status == null || status in TransientErrors || status >= SERVER_ERROR -> {
+                RefundAnswer.UNKNOWN
+            }
+
+            error == "order_already_refunded" || response.toProviderCharge()?.isRefunded == true -> {
+                RefundAnswer.REFUNDED
+            }
+
+            status in Success || error == "idempotency_key_already_used" ||
+                error == "order_refund_already_in_process" -> {
+                RefundAnswer.IN_PROCESS
+            }
+
+            else -> {
+                RefundAnswer.REFUSED
+            }
+        }
+    }
+
     private suspend fun send(
         path: String,
         timeout: Duration,
@@ -142,8 +184,11 @@ internal class MercadoPagoClient(
     private fun HttpResponse<String>?.toProviderCharge() = this?.successBody<ChargeDto>()?.toProviderCharge()
 
     private inline fun <reified T> HttpResponse<String>.successBody(): T? =
+        if (statusCode() in Success) decode<T>() else null
+
+    private inline fun <reified T> HttpResponse<String>.decode(): T? =
         try {
-            if (statusCode() in Success) WireJson.decodeFromString<T>(body()) else null
+            WireJson.decodeFromString<T>(body())
         } catch (_: SerializationException) {
             null
         }
@@ -154,6 +199,10 @@ internal class MercadoPagoClient(
         val ShortTimeout: Duration = Duration.ofSeconds(3)
         val Success = 200..299
         const val CONFLICT = 409
+        const val SERVER_ERROR = 500
+
+        /** Clave de acceso vencida, demora o demasiadas llamadas. */
+        val TransientErrors = setOf(401, 408, 429)
         const val ORDERS = "/v1/orders"
         val WireJson = Json { ignoreUnknownKeys = true }
     }

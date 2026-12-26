@@ -18,6 +18,7 @@ internal class Payments(
     private val charges: PostgresPaymentDataSource,
     private val orders: PostgresOrderDataSource,
     private val mercadoPago: MercadoPagoClient,
+    private val refunds: Refunds,
     private val clock: Clock,
 ) {
     private val wakeUps = Channel<Unit>(Channel.CONFLATED)
@@ -127,7 +128,7 @@ internal class Payments(
         wakeUps.trySend(Unit)
     }
 
-    /** Consulta cobros y cancela vencidos, cada tanto o apenas algo lo pide. No termina. */
+    /** Consulta cobros, cancela vencidos y hace devoluciones, cada tanto o apenas algo lo pide. No termina. */
     @Suppress("TooGenericExceptionCaught") // Una falla de la base no puede dejar al servidor sin consultar pagos.
     suspend fun run(every: Duration) {
         while (true) {
@@ -150,6 +151,7 @@ internal class Payments(
             if (failures == MAX_FAILURES) break
         }
         if (charges.cancelExpired() > 0) wakeUp()
+        refunds.sweep()
     }
 
     /**

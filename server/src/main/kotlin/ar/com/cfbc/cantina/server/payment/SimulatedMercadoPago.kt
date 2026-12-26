@@ -42,7 +42,7 @@ internal class SimulatedMercadoPago(
 
     fun find(id: String): ChargeDto? = charges[id]
 
-    fun all(): Collection<ChargeDto> = charges.values
+    val all: Collection<ChargeDto> get() = charges.values
 
     fun request(id: String): CreateChargeRequest? = requests[id]
 
@@ -85,6 +85,17 @@ internal class SimulatedMercadoPago(
                 if (isCancelled) charge.copy(status = "canceled", lastUpdatedDate = clock.now().toString()) else charge
             }
         return charge.takeIf { isCancelled }
+    }
+
+    /** `null` si ya no tiene plata para devolver. Devuelve una sola vez, como Mercado Pago. */
+    fun refund(id: String): ChargeDto? {
+        var isRefunded = false
+        val charge =
+            charges.computeIfPresent(id) { _, charge ->
+                isRefunded = charge.status == "processed"
+                if (isRefunded) charge.copy(status = "refunded", statusDetail = "refunded") else charge
+            }
+        return charge.takeIf { isRefunded }
     }
 
     fun pay(id: String) = change(id, "processed", "accredited")
@@ -141,6 +152,7 @@ internal fun Route.simulatedMercadoPagoRoutes(
             if (charge == null) call.respond(HttpStatusCode.Conflict) else call.respond(charge.withoutCheckout())
         }
     }
+    refundRoute(simulator)
     get("/v1/payments/search") {
         val payments =
             simulator.search(call.request.queryParameters["external_reference"].orEmpty()).mapNotNull { charge ->
@@ -172,6 +184,16 @@ internal fun Route.simulatedMercadoPagoRoutes(
             // Sin dirección de vuelta, otra vez la página del pago, con el estado nuevo.
             call.respondRedirect(online?.successUrl ?: "../$id")
         }
+    }
+}
+
+private fun Route.refundRoute(simulator: SimulatedMercadoPago) {
+    post("/v1/orders/{id}/refund") {
+        val id = call.parameters["id"].orEmpty()
+        val charge = simulator.refund(id)
+        if (charge != null) return@post call.respond(HttpStatusCode.Created, charge.withoutCheckout())
+        val code = if (simulator.find(id)?.status == "refunded") "order_already_refunded" else "cannot_refund_order"
+        call.respond(HttpStatusCode.Conflict, ProviderErrorsDto(listOf(ProviderErrorDto(code))))
     }
 }
 

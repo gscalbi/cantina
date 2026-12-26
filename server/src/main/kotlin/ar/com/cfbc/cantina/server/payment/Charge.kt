@@ -7,7 +7,22 @@ import kotlin.time.Instant
 
 private const val CURRENCY = "ARS"
 
-internal enum class ChargeState { OPEN, DECLINED, CLOSED, APPROVED, UNSETTLED, REFUND_DUE }
+internal enum class ChargeState {
+    OPEN,
+    DECLINED,
+    CLOSED,
+    APPROVED,
+    UNSETTLED,
+    REFUND_DUE,
+    REFUNDED,
+
+    /** Mercado Pago rechazó la devolución: se resuelve a mano. */
+    REFUND_FAILED,
+    ;
+
+    /** La plata no pagó el pedido y no vuelve a contar como pago, haya terminado o no la devolución. */
+    val isRefund get() = this == REFUND_DUE || this == REFUNDED || this == REFUND_FAILED
+}
 
 /**
  * Un cobro ya guardado que hay que crear en Mercado Pago, o que ya tiene dirección para pagar.
@@ -35,6 +50,14 @@ internal data class ChargeToCheck(
 
 internal fun Charge.toChargeToCheck() = ChargeToCheck(id, providerOrderId, reference, createdAt)
 
+/** @property attempts cuántas veces se intentó, con la que está por empezar. */
+internal data class RefundToCheck(
+    val chargeId: Long,
+    val providerOrderId: String,
+    val state: ChargeState,
+    val attempts: Int,
+)
+
 internal enum class ChargeOutcome {
     PENDING,
     DECLINED,
@@ -59,6 +82,7 @@ internal data class ProviderCharge(
     val accredited: Long,
     val updatedAt: Instant?,
     val accreditedAt: Instant? = null,
+    val isRefunded: Boolean = false,
 ) {
     fun pays(
         reference: String,

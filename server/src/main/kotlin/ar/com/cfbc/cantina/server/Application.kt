@@ -18,6 +18,8 @@ import ar.com.cfbc.cantina.server.payment.MercadoPagoClient
 import ar.com.cfbc.cantina.server.payment.MercadoPagoConfig
 import ar.com.cfbc.cantina.server.payment.Payments
 import ar.com.cfbc.cantina.server.payment.PostgresPaymentDataSource
+import ar.com.cfbc.cantina.server.payment.PostgresRefundDataSource
+import ar.com.cfbc.cantina.server.payment.Refunds
 import ar.com.cfbc.cantina.server.payment.mountSimulatedMercadoPago
 import ar.com.cfbc.cantina.server.payment.paymentRoutes
 import com.nimbusds.jose.jwk.source.JWKSource
@@ -106,7 +108,9 @@ internal fun Application.module(
     val orders = PostgresOrderDataSource(dataSource, clock)
     val payments =
         mercadoPago?.let {
-            Payments(PostgresPaymentDataSource(dataSource, clock), orders, MercadoPagoClient(it), clock)
+            val client = MercadoPagoClient(it)
+            val refunds = Refunds(PostgresRefundDataSource(dataSource, clock), client)
+            Payments(PostgresPaymentDataSource(dataSource, clock), orders, client, refunds, clock)
         }
     if (payments != null) launch { payments.run(paymentCheckEvery) }
     installSessionAuth(sessions, authConfig, limits)

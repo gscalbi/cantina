@@ -55,12 +55,23 @@ internal data class PaymentMethodConfigDto(
 internal data class ChargeDto(
     val id: String,
     val status: String,
+    @SerialName("status_detail") val statusDetail: String? = null,
     @SerialName("external_reference") val externalReference: String? = null,
     @SerialName("total_amount") val totalAmount: String? = null,
     val currency: String? = null,
     @SerialName("checkout_url") val checkoutUrl: String? = null,
     val transactions: TransactionsDto? = null,
     @SerialName("last_updated_date") val lastUpdatedDate: String? = null,
+)
+
+@Serializable
+internal data class ProviderErrorsDto(
+    val errors: List<ProviderErrorDto> = emptyList(),
+)
+
+@Serializable
+internal data class ProviderErrorDto(
+    val code: String? = null,
 )
 
 /** `GET /v1/orders`: no trae `checkout_url`. */
@@ -115,6 +126,8 @@ internal fun ChargeDto.toProviderCharge(): ProviderCharge {
         total = totalAmount?.toCents(),
         accredited = accredited.sumOf { it.amount?.toCents() ?: 0 },
         updatedAt = lastUpdatedDate?.let(Instant::parseOrNull),
+        // Una devolución parcial es `partially_refunded`.
+        isRefunded = status == "refunded" || statusDetail == "refunded",
     )
 }
 

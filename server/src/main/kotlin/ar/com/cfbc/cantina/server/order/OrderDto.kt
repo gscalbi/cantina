@@ -91,6 +91,18 @@ enum class PaymentStatusDto {
     UNPAID,
 }
 
+@Serializable
+enum class RefundStatusDto {
+    @SerialName("in_progress")
+    IN_PROGRESS,
+
+    @SerialName("confirmed")
+    CONFIRMED,
+
+    @SerialName("failed")
+    FAILED,
+}
+
 /**
  * @property expiresAt hora límite para pagar.
  * @property checkoutUrl dirección para pagar. Si falta, se pide con `POST /orders/{id}/checkout`.
@@ -104,7 +116,7 @@ data class OnlinePaymentDto(
 
 /**
  * @property payment el pago con Mercado Pago. `null` si se paga en efectivo.
- * @property refundDue si hay un pago de Mercado Pago para devolver.
+ * @property refund cómo va la devolución del pago de Mercado Pago. `null` si no hay nada que devolver.
  */
 @Serializable
 data class OrderDto(
@@ -120,7 +132,7 @@ data class OrderDto(
     val totalCents: Long,
     val rejectReason: String?,
     val payment: OnlinePaymentDto?,
-    val refundDue: Boolean,
+    val refund: RefundStatusDto?,
 )
 
 /** @property unitPriceCents precio del producto con los extras de sus opciones. */
@@ -245,7 +257,7 @@ fun Order.toOrderDto() =
             payment?.let {
                 OnlinePaymentDto(PaymentStatusDto.valueOf(it.status.name), it.expiresAt, it.checkoutUrl)
             },
-        refundDue = isRefundDue,
+        refund = refund?.let { RefundStatusDto.valueOf(it.name) },
     )
 
 fun OrderProblem.toOrderProblemDto(quote: Quote? = null) =

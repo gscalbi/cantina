@@ -1,18 +1,11 @@
 package ar.com.cfbc.cantina.server.payment
 
-import ar.com.cfbc.cantina.server.TestDatabase
 import ar.com.cfbc.cantina.server.auth.AuthConfig
 import ar.com.cfbc.cantina.server.auth.DevAccount
-import ar.com.cfbc.cantina.server.auth.DevLoginRequest
 import ar.com.cfbc.cantina.server.auth.PostgresSessionDataSource
-import ar.com.cfbc.cantina.server.auth.SessionDto
-import ar.com.cfbc.cantina.server.execute
 import ar.com.cfbc.cantina.server.menu.MenuDto
 import ar.com.cfbc.cantina.server.module
-import ar.com.cfbc.cantina.server.order.ChangeStatusRequest
-import ar.com.cfbc.cantina.server.order.CreateOrderRequest
 import ar.com.cfbc.cantina.server.order.OrderDto
-import ar.com.cfbc.cantina.server.order.OrderLineRequestDto
 import ar.com.cfbc.cantina.server.order.OrderProblemCode
 import ar.com.cfbc.cantina.server.order.OrderProblemDto
 import ar.com.cfbc.cantina.server.order.OrderStatusDto
@@ -27,133 +20,26 @@ import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.request.parameter
 import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
-import io.ktor.http.ContentType
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
-import io.ktor.server.application.ApplicationCallPipeline
-import io.ktor.server.application.call
 import io.ktor.server.application.install
-import io.ktor.server.engine.embeddedServer
-import io.ktor.server.netty.Netty
-import io.ktor.server.request.header
-import io.ktor.server.request.httpMethod
-import io.ktor.server.request.path
-import io.ktor.server.request.receiveText
-import io.ktor.server.response.respond
-import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.serialization.json.Json
 import java.util.UUID
 import kotlin.test.Test
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
-import io.ktor.server.plugins.contentnegotiation.ContentNegotiation as ServerContentNegotiation
 
-private const val SECRET = "webhook-secret"
-
-/** Sin consultas periódicas: lo que cambia es por el aviso o por la llamada. */
-private val OnlyNotifications = 1.hours
-private val Polling = 50.milliseconds
-
-class PaymentRoutesTest {
-    private val dataSource = TestDatabase.create()
-    private val clock = MovableClock()
-    private val simulator = SimulatedMercadoPago("https://pago.invalid", clock)
-
-    @Volatile
-    private var mercadoPagoIsDown = false
-
-    /** Mercado Pago crea el cobro, pero la respuesta no llega. */
-    @Volatile
-    private var losesCreations = false
-
-    /** Mientras está, la creación queda esperando. */
-    @Volatile
-    private var creationGate: CompletableDeferred<Unit>? = null
-
-    /** Mientras está, las consultas quedan esperando. */
-    @Volatile
-    private var queryGate: CompletableDeferred<Unit>? = null
-
-    @Volatile
-    private var advanceOnPaymentSearch = Duration.ZERO
-
-    private fun withServer(
-        checkEvery: Duration = OnlyNotifications,
-        block: suspend Api.() -> Unit,
-    ) {
-        val mercadoPago =
-            embeddedServer(Netty, port = 0) {
-                intercept(ApplicationCallPipeline.Plugins) {
-                    val isCreation = call.request.httpMethod == HttpMethod.Post && call.request.path() == "/v1/orders"
-                    if (isCreation) creationGate?.await()
-                    if (call.request.httpMethod == HttpMethod.Get) queryGate?.await()
-                    if (call.request.path() == "/v1/payments/search") clock.advance(advanceOnPaymentSearch)
-                    if (isCreation && losesCreations) {
-                        simulator.create(
-                            checkNotNull(call.request.header("X-Idempotency-Key")),
-                            Json.decodeFromString(call.receiveText()),
-                        )
-                        call.respond(HttpStatusCode.InternalServerError)
-                        finish()
-                    } else if (mercadoPagoIsDown) {
-                        call.respond(HttpStatusCode.ServiceUnavailable)
-                        finish()
-                    }
-                }
-                install(ServerContentNegotiation) { json() }
-                routing { simulatedMercadoPagoRoutes(simulator) {} }
-            }.start()
-        try {
-            testApplication {
-                val port =
-                    mercadoPago.engine
-                        .resolvedConnectors()
-                        .single()
-                        .port
-                val config = MercadoPagoConfig("http://127.0.0.1:$port", "test-token", SECRET, "cantina://pago")
-                application {
-                    module(
-                        dataSource,
-                        AuthConfig(devLogin = true),
-                        clock = clock,
-                        mercadoPago = config,
-                        paymentCheckEvery = checkEvery,
-                    )
-                }
-                val client = createClient { install(ContentNegotiation) { json() } }
-                val api = Api(client, client.devLogin(DevAccount.CUSTOMER), client.devLogin(DevAccount.STAFF))
-                // Las pruebas adelantan el reloj más de lo que dura un acceso.
-                dataSource.execute("UPDATE access_token SET expires_at = '2100-01-01'")
-                api.block()
-            }
-        } finally {
-            mercadoPago.stop(0, 0)
-        }
-    }
-
+class PaymentRoutesTest : PaymentServerTest() {
     @Test
     fun theOrderIsPaidOnlyWhenMercadoPagoConfirmsItAndThenStaffCanAcceptIt() =
         withServer {
@@ -209,7 +95,7 @@ class PaymentRoutesTest {
             assertThat(notify("ORDAJENO").status).isEqualTo(HttpStatusCode.OK)
             delay(300.milliseconds)
             assertThat(getOrder(order.id)).isEqualTo(paid)
-            assertThat(paid.refundDue).isFalse()
+            assertThat(paid.refund).isNull()
         }
 
     @Test
@@ -239,7 +125,7 @@ class PaymentRoutesTest {
                 simulator.replace(tamper(checkNotNull(simulator.find(order.chargeId))))
                 notify(order.chargeId)
 
-                val seen = awaitOrder(order.id) { it.refundDue }
+                val seen = awaitOrder(order.id) { it.refund != null }
                 assertThat(seen.payment?.status).isEqualTo(PaymentStatusDto.DECLINED)
                 assertThat(changeStatus(order.id, OrderStatusDto.IN_KITCHEN).status).isEqualTo(HttpStatusCode.Conflict)
             }
@@ -267,7 +153,7 @@ class PaymentRoutesTest {
             notify(order.chargeId)
             simulator.pay(retried.chargeId)
             notify(retried.chargeId)
-            assertThat(awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }.refundDue).isFalse()
+            assertThat(awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }.refund).isNull()
         }
 
     @Test
@@ -285,7 +171,7 @@ class PaymentRoutesTest {
 
             val expired = awaitOrder(order.id) { it.status == OrderStatusDto.CANCELLED }
             assertThat(expired.payment?.status).isEqualTo(PaymentStatusDto.UNPAID)
-            assertThat(expired.refundDue).isFalse()
+            assertThat(expired.refund).isNull()
             eventually { simulator.find(order.chargeId)?.status == "canceled" }
             assertThat(staffOrders().map { it.id }).containsExactly(cash.id)
             assertThat(payInCash(order.id).status).isEqualTo(HttpStatusCode.Conflict)
@@ -302,7 +188,7 @@ class PaymentRoutesTest {
             simulator.pay(order.chargeId)
             notify(order.chargeId)
 
-            val late = awaitOrder(order.id) { it.refundDue }
+            val late = awaitOrder(order.id) { it.refund != null }
             assertThat(late.status).isEqualTo(OrderStatusDto.CANCELLED)
             assertThat(late.payment?.status).isEqualTo(PaymentStatusDto.UNPAID)
         }
@@ -322,7 +208,7 @@ class PaymentRoutesTest {
 
             val paid = awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }
             assertThat(paid.status).isEqualTo(OrderStatusDto.RECEIVED)
-            assertThat(paid.refundDue).isFalse()
+            assertThat(paid.refund).isNull()
         }
 
     @Test
@@ -339,7 +225,7 @@ class PaymentRoutesTest {
 
             val paid = awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }
             assertThat(clock.now()).isEqualTo(order.payment?.expiresAt?.plus(1.seconds))
-            assertThat(paid.refundDue).isFalse()
+            assertThat(paid.refund).isNull()
             assertThat(notify(order.chargeId).status).isEqualTo(HttpStatusCode.OK)
             assertThat(staffOrders().single()).isEqualTo(paid)
             val accepted = changeStatus(order.id, OrderStatusDto.IN_KITCHEN)
@@ -361,7 +247,7 @@ class PaymentRoutesTest {
             gate.complete(Unit)
 
             val late = awaitOrder(order.id) { it.status == OrderStatusDto.CANCELLED }
-            assertThat(late.refundDue).isTrue()
+            assertThat(late.refund).isNotNull()
             assertThat(late.payment?.status).isEqualTo(PaymentStatusDto.UNPAID)
             assertThat(staffOrders()).isEmpty()
         }
@@ -383,19 +269,19 @@ class PaymentRoutesTest {
             for (order in orders) {
                 val seen = getOrder(order.id)
                 assertThat(seen.payment?.status).isEqualTo(PaymentStatusDto.VERIFYING)
-                assertThat(seen.refundDue).isFalse()
+                assertThat(seen.refund).isNull()
                 assertThat(changeStatus(order.id, OrderStatusDto.IN_KITCHEN).status).isEqualTo(HttpStatusCode.Conflict)
             }
 
             val rejection = changeStatus(rejected.id, OrderStatusDto.REJECTED, "No sabemos si llegó a tiempo")
-            assertThat(rejection.body<OrderDto>().refundDue).isTrue()
+            assertThat(rejection.body<OrderDto>().refund).isNotNull()
 
             simulator.accreditedAt[onTime.chargeId] = clock.now() - 10.minutes
             simulator.accreditedAt[late.chargeId] = clock.now()
             clock.advance(11.seconds)
 
-            assertThat(awaitOrder(onTime.id) { it.payment?.status == PaymentStatusDto.PAID }.refundDue).isFalse()
-            assertThat(awaitOrder(late.id) { it.status == OrderStatusDto.CANCELLED }.refundDue).isTrue()
+            assertThat(awaitOrder(onTime.id) { it.payment?.status == PaymentStatusDto.PAID }.refund).isNull()
+            assertThat(awaitOrder(late.id) { it.status == OrderStatusDto.CANCELLED }.refund).isNotNull()
         }
 
     @Test
@@ -417,7 +303,7 @@ class PaymentRoutesTest {
             mercadoPagoIsDown = false
             clock.advance(11.seconds)
 
-            assertThat(awaitOrder(onTime.id) { it.payment?.status == PaymentStatusDto.PAID }.refundDue).isFalse()
+            assertThat(awaitOrder(onTime.id) { it.payment?.status == PaymentStatusDto.PAID }.refund).isNull()
             awaitOrder(unpaid.id) { it.status == OrderStatusDto.CANCELLED }
         }
 
@@ -439,7 +325,7 @@ class PaymentRoutesTest {
                 val settled = awaitOrder(order.id) { it.payment?.status !in unresolved }
                 assertThat(settled.payment?.status).isEqualTo(PaymentStatusDto.PAID)
                 assertThat(settled.status).isEqualTo(OrderStatusDto.RECEIVED)
-                assertThat(settled.refundDue).isFalse()
+                assertThat(settled.refund).isNull()
             }
         }
 
@@ -453,7 +339,7 @@ class PaymentRoutesTest {
             assertThat(rejected.status).isEqualTo(HttpStatusCode.OK)
             assertThat(rejected.body<OrderDto>().payment?.status).isEqualTo(PaymentStatusDto.UNPAID)
             eventually { simulator.find(order.chargeId)?.status == "canceled" }
-            assertThat(getOrder(order.id).refundDue).isFalse()
+            assertThat(getOrder(order.id).refund).isNull()
             assertThat(staffOrders()).isEmpty()
         }
 
@@ -469,7 +355,7 @@ class PaymentRoutesTest {
                         { changeStatus(order.id, OrderStatusDto.REJECTED, "Sin stock") },
                     )
                 }
-                val rejected = awaitOrder(order.id) { it.refundDue }
+                val rejected = awaitOrder(order.id) { it.refund != null }
                 assertThat(rejected.status).isEqualTo(OrderStatusDto.REJECTED)
             }
         }
@@ -522,7 +408,7 @@ class PaymentRoutesTest {
             simulator.decline(declined.chargeId)
 
             val paid = awaitOrder(accredited.id) { it.payment?.status == PaymentStatusDto.PAID }
-            assertThat(paid.refundDue).isFalse()
+            assertThat(paid.refund).isNull()
             assertThat(payInCash(declined.id).status).isEqualTo(HttpStatusCode.OK)
         }
 
@@ -543,8 +429,8 @@ class PaymentRoutesTest {
                 assertThat(response.status).isEqualTo(HttpStatusCode.Conflict)
                 assertThat(response.body<OrderDto>().payment).isNull()
             }
-            eventually { simulator.all().single().status == "canceled" }
-            assertThat(getOrder(order.id).refundDue).isFalse()
+            eventually { simulator.all.single().status == "canceled" }
+            assertThat(getOrder(order.id).refund).isNull()
         }
 
     @Test
@@ -554,7 +440,7 @@ class PaymentRoutesTest {
                 losesCreations = true
                 val order = createOrder().body<OrderDto>()
                 assertThat(order.payment?.checkoutUrl).isNull()
-                val lost = simulator.all().single { it.status == "created" }
+                val lost = simulator.all.single { it.status == "created" }
                 losesCreations = false
                 if (isFoundByPollingFirst) {
                     clock.advance(11.seconds)
@@ -581,7 +467,7 @@ class PaymentRoutesTest {
 
             changeStatus(order.id, OrderStatusDto.REJECTED, "Sin stock")
 
-            eventually { simulator.all().single().status == "canceled" }
+            eventually { simulator.all.single().status == "canceled" }
         }
 
     @Test
@@ -646,114 +532,3 @@ class PaymentRoutesTest {
             assertThat(api.createOrder(PaymentMethodDto.CASH).status).isEqualTo(HttpStatusCode.Created)
         }
 }
-
-private class MovableClock : Clock {
-    @Volatile
-    private var instant = Instant.parse("2026-12-26T12:00:00Z")
-
-    override fun now() = instant
-
-    fun advance(duration: Duration) {
-        instant += duration
-    }
-}
-
-private val OrderDto.chargeId get() = checkNotNull(payment?.checkoutUrl).substringAfterLast('/')
-
-private suspend fun launchAll(vararg blocks: suspend () -> Unit) {
-    coroutineScope { blocks.map { async { it() } }.awaitAll() }
-}
-
-private suspend fun eventually(condition: suspend () -> Boolean) {
-    repeat(100) {
-        if (condition()) return
-        delay(50.milliseconds)
-    }
-    error("Condition not met in time")
-}
-
-private fun signature(
-    chargeId: String,
-    requestId: String = "request-1",
-) = "ts=1742505638683,v1=${signNotification(SECRET, chargeId, requestId, "1742505638683")}"
-
-private data class Api(
-    val client: HttpClient,
-    val customer: String?,
-    val staff: String,
-) {
-    suspend fun createOrder(
-        method: PaymentMethodDto = PaymentMethodDto.MERCADO_PAGO,
-        key: String = UUID.randomUUID().toString(),
-    ): HttpResponse =
-        client.post("/orders") {
-            customer?.let(::bearerAuth)
-            header("Idempotency-Key", key)
-            contentType(ContentType.Application.Json)
-            setBody(
-                CreateOrderRequest(
-                    pickup = true,
-                    phone = "000 000-0000",
-                    lines = listOf(OrderLineRequestDto("agua", 1, expectedUnitPriceCents = 160_000)),
-                    expectedDeliveryFeeCents = 0,
-                    paymentMethod = method,
-                ),
-            )
-        }
-
-    suspend fun getOrder(id: Long): OrderDto = client.get("/orders/$id") { customer?.let(::bearerAuth) }.body()
-
-    suspend fun awaitOrder(
-        id: Long,
-        condition: (OrderDto) -> Boolean,
-    ): OrderDto {
-        eventually { condition(getOrder(id)) }
-        return getOrder(id)
-    }
-
-    suspend fun openCheckout(id: Long): HttpResponse =
-        client.post("/orders/$id/checkout") { customer?.let(::bearerAuth) }
-
-    suspend fun payInCash(
-        id: Long,
-        tenderCents: Long? = null,
-    ): HttpResponse =
-        client.post("/orders/$id/cash") {
-            customer?.let(::bearerAuth)
-            contentType(ContentType.Application.Json)
-            setBody(PayInCashRequest(tenderCents))
-        }
-
-    suspend fun notify(
-        chargeId: String,
-        signature: String = signature(chargeId),
-    ): HttpResponse =
-        client.post(MercadoPagoPath.NOTIFICATIONS) {
-            parameter("data.id", chargeId)
-            parameter("type", "order")
-            header("x-request-id", "request-1")
-            header("x-signature", signature)
-            contentType(ContentType.Application.Json)
-            // Nunca se confía en el contenido.
-            setBody("""{"data":{"id":"$chargeId","status":"processed"}}""")
-        }
-
-    suspend fun staffOrders(): List<OrderDto> = client.get("/staff/orders") { bearerAuth(staff) }.body()
-
-    suspend fun changeStatus(
-        id: Long,
-        status: OrderStatusDto,
-        reason: String? = null,
-    ): HttpResponse =
-        client.post("/staff/orders/$id/status") {
-            bearerAuth(staff)
-            contentType(ContentType.Application.Json)
-            setBody(ChangeStatusRequest(status, reason))
-        }
-}
-
-private suspend fun HttpClient.devLogin(account: DevAccount): String =
-    post("/auth/dev") {
-        contentType(ContentType.Application.Json)
-        setBody(DevLoginRequest(account))
-    }.body<SessionDto>().accessToken

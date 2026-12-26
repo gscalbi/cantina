@@ -119,12 +119,18 @@ estado a Mercado Pago. Si un aviso no llega, el servidor consulta los cobros abi
 | `POST /orders` | Con `"paymentMethod":"mercado_pago"` crea el cobro. `payment` trae `status`, `expiresAt` y `checkoutUrl`. |
 | `POST /orders/{id}/checkout` | Devuelve una dirección para pagar. Si el pago fue rechazado, crea otro cobro. |
 | `POST /orders/{id}/cash` | Cancela el cobro y pasa a efectivo, con `tenderCents` opcional. |
+| `GET /staff/orders/refunds` | Para la cantina: pedidos con una devolución en curso o con problema y las últimas confirmadas. |
 
 `409` devuelve el pedido como está, si ya no espera un pago o si, al pasar a efectivo, Mercado Pago todavía lo revisa. `503` es que Mercado Pago no contestó y se puede repetir. El
 pedido sin pagar se cancela (`cancelled`) a los 30 minutos, cuando Mercado Pago confirma que no se pagó a tiempo.
 Hasta entonces `payment.status` es `verifying` y no hay dirección para pagar. Decide la hora de acreditación: a tiempo
 queda pagado y tarde queda para devolver. Si entró plata y Mercado Pago todavía no informa esa hora, el pedido sigue en
-`verifying`, se vuelve a consultar y la cantina lo ve por si prefiere rechazarlo, con devolución. `refundDue` avisa que entró un pago que hay que devolver.
+`verifying`, se vuelve a consultar y la cantina lo ve por si prefiere rechazarlo, con devolución.
+
+Lo que no paga el pedido se devuelve solo y por el total: al rechazar uno pagado, si el pago entra tarde o si es por otro
+monto. Mientras Mercado Pago no contesta se reintenta, cada vez más espaciado hasta una hora. `refund` es `in_progress`,
+`confirmed` o `failed`, y falta si no hay nada que devolver. Con `failed`, Mercado Pago la rechazó (por ejemplo, por falta de saldo) o
+pasó cerca de un día sin confirmarla: devolvela desde el panel de Mercado Pago y el servidor la pasa a `confirmed`.
 
 En desarrollo, el arranque usa PostgreSQL local cuando las tres variables de base externa están ausentes.
 Una configuración parcial detiene el arranque. Si se interrumpe la JVM, el siguiente arranque recupera la base local.

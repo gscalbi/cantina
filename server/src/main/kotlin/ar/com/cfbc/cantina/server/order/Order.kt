@@ -52,6 +52,15 @@ enum class PaymentStatus {
     UNPAID,
 }
 
+/** Devolución del total de un pago de Mercado Pago. */
+enum class RefundStatus {
+    IN_PROGRESS,
+    CONFIRMED,
+
+    /** Mercado Pago la rechazó: la cantina la tiene que resolver a mano. */
+    FAILED,
+}
+
 /** @property checkoutUrl dirección para pagar, si hay un cobro abierto. */
 data class OnlinePayment(
     val status: PaymentStatus,
@@ -84,7 +93,7 @@ data class OrderLineRequest(
 
 /**
  * @property payment `null` si se paga en efectivo.
- * @property isRefundDue si entró plata por Mercado Pago que hay que devolver.
+ * @property refund `null` si no entró plata por Mercado Pago que haya que devolver.
  */
 data class Order(
     val id: Long,
@@ -99,7 +108,7 @@ data class Order(
     val total: Money,
     val rejectReason: String?,
     val payment: OnlinePayment?,
-    val isRefundDue: Boolean,
+    val refund: RefundStatus?,
 )
 
 /** @property unitPrice precio del producto más los extras de sus opciones. */

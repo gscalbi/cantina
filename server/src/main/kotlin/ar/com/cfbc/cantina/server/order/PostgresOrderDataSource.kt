@@ -158,6 +158,17 @@ class PostgresOrderDataSource(
             )
         }
 
+    /** Pedidos con una devolución sin confirmar y los últimos que se confirmaron, para que la cantina los siga. */
+    suspend fun refunds(): List<Order> =
+        dataSource.transaction {
+            loadOrders(
+                clock.now(),
+                "id IN (SELECT order_id FROM payment_charge WHERE state IN ('refund_due', 'refund_failed')) OR " +
+                    "id IN (SELECT order_id FROM payment_charge WHERE state = 'refunded' " +
+                    "ORDER BY checked_at DESC NULLS LAST, id DESC LIMIT $CONFIRMED_REFUNDS)",
+            )
+        }
+
     /**
      * Bloquea el pedido: de dos cambios simultáneos, el segundo ve el estado que dejó el primero. Uno sin pagar solo se
      * puede rechazar. Al rechazar uno pagado, el pago queda para devolver.
@@ -191,6 +202,10 @@ class PostgresOrderDataSource(
             if (isRejection) releaseCharges(orderId)
             StatusChange.Changed(loadOrders(clock.now(), "id = ?", orderId).single())
         }
+
+    private companion object {
+        const val CONFIRMED_REFUNDS = 20
+    }
 }
 
 private val OrderStatus.column get() = name.lowercase()
@@ -246,6 +261,12 @@ private object OrderSql {
     const val CHECKOUT_URL =
         "(SELECT CASE WHEN state = 'open' AND o.status = 'received' AND o.payment_status = 'pending' " +
             "THEN checkout_url END FROM payment_charge WHERE order_id = o.id ORDER BY id DESC LIMIT 1)"
+
+    /** Si hubo más de una, la que más atención necesita. */
+    const val REFUND =
+        "(SELECT CASE WHEN bool_or(state = 'refund_failed') THEN 'failed' " +
+            "WHEN bool_or(state = 'refund_due') THEN 'in_progress' " +
+            "WHEN bool_or(state = 'refunded') THEN 'confirmed' END FROM payment_charge WHERE order_id = o.id)"
 }
 
 /** `where` es SQL fijo del código; los valores van siempre como parámetros. */
@@ -259,7 +280,7 @@ private fun Connection.loadOrders(
             "SELECT id, status, pickup, address, phone, tender_cents, subtotal_cents, delivery_fee_cents, " +
                 "total_cents, reject_reason, payment_status, payment_expires_at, " +
                 "${OrderSql.CHECKOUT_URL} AS checkout_url, " +
-                "EXISTS (SELECT 1 FROM payment_charge WHERE order_id = o.id AND state = 'refund_due') AS refund_due " +
+                "${OrderSql.REFUND} AS refund " +
                 "FROM customer_order o WHERE $where ORDER BY id",
             *params,
         ) { toOrder(now) }
@@ -305,7 +326,7 @@ private fun ResultSet.toOrder(now: Instant) =
         total = Money(getLong("total_cents")),
         rejectReason = getString("reject_reason"),
         payment = toOnlinePayment(now),
-        isRefundDue = getBoolean("refund_due"),
+        refund = getString("refund")?.let { RefundStatus.valueOf(it.uppercase()) },
     )
 
 /** Desde la hora límite no se puede pagar, aunque falte saber cómo terminó. */
