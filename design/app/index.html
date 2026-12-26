@@ -375,6 +375,8 @@ footer .gap .link{width:100%}
 .waiting .status{color:var(--muted)}
 .denied{margin-top:20px}
 .login .denied p{margin-block:0}
+.reminder{padding-block:0}
+@media(max-width:365px){.reminder{font-size:15px}}
 .push{display:flex;align-items:flex-start;gap:12px}
 .push img{width:32px}
 .push p{margin-top:4px}
@@ -416,11 +418,12 @@ const crest='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6A
 const pages={inicio:'Menú',producto:'Producto',pedido:'Pedido',ingreso:'Ingreso',confirmar:'Confirmar',seguimiento:'Seguimiento',cantina:'Pedidos de cantina','cantina-menu':'Editar menú',
  cuenta:'Cuenta',rechazar:'Rechazar pedido',rechazado:'Pedido rechazado',cargando:'Cargando la carta','sin-conexion':'Sin conexión',
  'error-pedido':'Error al enviar','ingreso-error':'Error al ingresar','cambio-precio':'Cambios en el pedido','cantina-vacia':'Sin pedidos nuevos',
- pagando:'Confirmando el pago','pago-pendiente':'Pago pendiente','pago-rechazado':'Pago rechazado','pago-vencido':'Pago vencido','pago-efectivo':'Cambiar a efectivo',
- 'seguimiento-pagado':'Seguimiento pagado','cantina-esperando':'Comanda esperando pago',devolucion:'Devolución en curso','devolucion-confirmada':'Devolución confirmada',
- avisos:'Pedir avisos · cliente','avisos-cantina':'Pedir avisos · cantina','cuenta-avisos':'Cuenta sin avisos',notificaciones:'Avisos de Android','letra-grande':'Letra al 200 %'};
+ pagando:'Confirmando el pago','pago-pendiente':'Pago pendiente','pago-rechazado':'Pago rechazado','pago-vencido':'Pago vencido','pago-tarde':'Pago tarde · vencido','pago-tarde-devuelto':'Pago tarde devuelto','pago-efectivo':'Cambiar a efectivo',
+ 'seguimiento-pagado':'Seguimiento pagado','cantina-esperando':'Comanda esperando pago',devolucion:'Devolución en curso','devolucion-confirmada':'Devolución confirmada','devolucion-tarde':'Pago tarde · rechazado',
+ avisos:'Pedir avisos · cliente','avisos-cantina':'Pedir avisos · cantina','cuenta-avisos':'Cuenta sin avisos','cantina-sin-avisos':'Pedidos sin avisos',notificaciones:'Avisos de Android','letra-grande':'Letra al 200 %'};
 // Un pedido sin acreditar guarda acá su pantalla. Sin `pay`, es efectivo o ya está pagado.
-const payLabels={pagando:'Confirmando el pago','pago-pendiente':'Esperando pago','pago-rechazado':'Pago no aprobado','pago-vencido':'Cancelado'};
+const payLabels={pagando:'Confirmando el pago','pago-pendiente':'Esperando pago','pago-rechazado':'Pago no aprobado','pago-vencido':'Cancelado','pago-tarde':'Cancelado','pago-tarde-devuelto':'Cancelado'};
+const closedPays=['pago-vencido','pago-tarde','pago-tarde-devuelto'];
 const payMinutes=30;
 const categories=['Platos','Pizzas','Para picar','Bebidas'];
 const menu=[
@@ -449,7 +452,9 @@ const freezeLines=lines=>lines.map(l=>({...l,name:product(l.id).name,unit:unit(l
 let pickup=false,category=0,manageCategory=0,opened=true,provider='',staff=false,cart=[],draft=makeLine('mila'),editIndex=-1;
 let address='',cash=false,tender='',queue=0,editor=null,active=null,returnScroll=0;
 const samplePhone='000 000-0000';
+// 'ejemplo' es un «no» del selector: se descarta al saltar a otra pantalla.
 let notices='';
+const muted=()=>['no','ejemplo'].includes(notices);
 let phone='',rejecting=null,reason=-1,other='',lastRejected=null;
 const orders=[
  {number:23,name:'Inés',stage:0,lines:freezeLines(sample()),cash:true,tender:15000,pickup:false,address:'San Martín 124'},
@@ -575,7 +580,7 @@ function account(){
  return top('Mi cuenta','inicio',false)+`<main class="login">${table('blank',true)}<div class="pad">
  <h2>Martín</h2><p class="identity">${provider==='apple'?apple+'Ingresaste con Apple':google+'Ingresaste con Google'}</p>
  <div class="gap">${staff?goBtn('cantina',icon('note')+'Pedidos','primary'):''}${btn('logout','Cerrar sesión','outline')}</div>
- ${notices==='no'||route()==='cuenta-avisos'?`<div class="denied"><p>Los avisos están desactivados.</p>${btn('notices:cuenta','Activar avisos','link')}</div>`:''}</div></main>`;
+ ${muted()||route()==='cuenta-avisos'?`<div class="denied"><p>Los avisos están desactivados.</p>${btn('notices:cuenta','Activar avisos','link')}</div>`:''}</div></main>`;
 }
 const due=()=>route()==='pago-efectivo'?total(active.lines,active.pickup):total(cart,pickup);
 const tenderField=()=>`<label class="field">¿Con cuánto pagás? (opcional)<input id="tender" type="text" inputmode="numeric" maxlength="10" value="${esc(tender)}" placeholder="Monto en pesos" aria-describedby="cashHint"></label><p id="cashHint" aria-live="polite">${changeHint()}</p>`;
@@ -625,17 +630,19 @@ function tracking(){
 const clockTime=ms=>new Date(ms).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
 const orderSummary=o=>`<div class="slim">${mini(o.lines)}</div><div class="spread">${o.pickup?'':priceRow('Envío en Conesa',fee(false))}${priceRow('Total',total(o.lines,o.pickup),'total')}</div>`;
 function payment(){
- const o=active,id=o.pay,[title,text]={
+ const o=active,id=o.pay,late=['Se terminó el tiempo para pagar','Cancelamos el pedido.'],[title,text]={
   pagando:['Estamos confirmando tu pago','Esperamos la respuesta de Mercado Pago. No hace falta que pagues de nuevo.'],
   'pago-pendiente':['Falta acreditar tu pago','Guardamos tu pedido. La cantina lo va a poder aceptar cuando se acredite.'],
   'pago-rechazado':['Mercado Pago no aprobó el pago','Tu pedido sigue guardado. Podés probar de nuevo o pagar en efectivo.'],
-  'pago-vencido':['Se terminó el tiempo para pagar','No se acreditó el pago y cancelamos el pedido.']}[id];
+  'pago-vencido':['Se terminó el tiempo para pagar','No se acreditó el pago y cancelamos el pedido.'],
+  'pago-tarde':late,'pago-tarde-devuelto':late}[id];
  const open=id==='pago-pendiente'||id==='pago-rechazado';
  return top('Pedido '+o.number,'inicio',false)+`<main class="progress">${table('blank')}<div class="stack content">
  <div class="intro"><h2>${title}</h2><p>${text}</p></div>
  ${open?`<div class="note"><b>Tenés tiempo hasta las ${clockTime(o.until)}</b><div>${id==='pago-pendiente'?'Si ya pagaste, esperá: esta pantalla se actualiza sola.':'Después, el pedido se cancela.'}</div></div>`:''}
+ ${id.startsWith('pago-tarde')?refund(o,id):''}
  ${orderSummary(o)}</div></main>`+footer(open?`<div class="gap">${btn('retryPay',id==='pago-pendiente'?'Seguir con Mercado Pago':'Probar de nuevo','primary')}${goBtn('pago-efectivo','Pagar en efectivo','outline')}</div>`
-  :id==='pago-vencido'?`<div class="gap">${btn('again','Volver a pedir lo mismo','primary')}${goBtn('inicio','Ver la carta')}</div>`:goBtn('inicio','Volver a la carta','primary'));
+  :closedPays.includes(id)?`<div class="gap">${btn('again','Volver a pedir lo mismo','primary')}${goBtn('inicio','Ver la carta')}</div>`:goBtn('inicio','Volver a la carta','primary'));
 }
 function toCash(){
  const o=active;
@@ -672,9 +679,9 @@ function rejection(){
  <p class="note">${reason>=0&&reason!==3?'El cliente va a leer “'+reasons[reason][1]+'”':'El cliente va a ver el motivo.'}${o.cash?'':o.pay?' Todavía no pagó, no hay nada para devolver.':' Se le devuelven '+money(total(o.lines,o.pickup))+' por Mercado Pago.'}</p></main>`+
  footer(`<div id="warning" class="bad" role="alert"></div>`+btn('reject','Rechazar pedido '+o.number,'primary danger')+goBtn('cantina','Cancelar'));
 }
-function refund(o){
- const done=o.refund==='devolucion-confirmada';
- return `<div><p class="refund">Te ${done?'devolvimos':'devolvemos'} ${num(total(o.lines,o.pickup))} por Mercado Pago.</p>
+function refund(o,state=o.refund){
+ const done=['devolucion-confirmada','pago-tarde-devuelto'].includes(state),late=['devolucion-tarde','pago-tarde'].includes(state);
+ return `<div><p class="refund">${late?'Tu pago llegó tarde. ':''}Te ${done?'devolvimos':'devolvemos'} ${num(total(o.lines,o.pickup))} por Mercado Pago.</p>
  ${done?'<span class="status">Devolución confirmada</span>':'<p><b>Devolución en curso.</b> Cuando se confirme, lo vas a ver acá.</p>'}</div>`;
 }
 function rejected(){
@@ -702,14 +709,14 @@ function ticket(o){
  <div class="decision">${o.pay?'':btn('advance:'+o.number,[`Aceptar pedido ${icon('arrow')}`,o.pickup?'Listo para retirar':'Enviar a domicilio',o.cash?'Cobré y entregué':'Marcar entregado'][o.stage],'primary')}
  ${o.stage===0?btn('reason:'+o.number,'Rechazar','link'):''}</div></article>`;
 }
-// Las que se pueden aceptar van primero; una vencida deja de verse.
-const groupOrders=i=>orders.filter(o=>o.stage===i&&!o.reason&&o.pay!=='pago-vencido').sort((a,b)=>!!a.pay-!!b.pay);
+// Las que se pueden aceptar van primero y son las que cuenta «Nuevos»; una vencida deja de verse.
+const groupOrders=i=>orders.filter(o=>o.stage===i&&!o.reason&&!closedPays.includes(o.pay)).sort((a,b)=>!!a.pay-!!b.pay);
 function seller(){
  const labels=['Nuevos','En cocina','Listos'];
  const groups=labels.map((_,i)=>i===0&&route()==='cantina-vacia'?[]:groupOrders(i));
  const empty=queue===0?`<div class="ticket idle intro">${dish('blank')}<h2>No hay pedidos nuevos</h2><p>Cuando llegue uno, lo vas a ver acá.</p></div>`:`<p class="ticket">No hay pedidos ${labels[queue].toLowerCase()}.</p>`;
- return sellerHeader(false)+tabs(labels.map((s,i)=>s+' '+groups[i].length),queue,'queue','Estado del pedido')+
- `<main id="board" class="cloth"><div class="tickets">${groups[queue].map(ticket).join('')||empty}</div></main>`;
+ return sellerHeader(false)+tabs(labels.map((s,i)=>s+' '+groups[i].filter(o=>!o.pay).length),queue,'queue','Estado del pedido')+
+ `<main id="board" class="cloth"><div class="tickets">${muted()?`<div class="note between reminder"><span>Avisos desactivados</span>${btn('notices:cantina','Activar avisos','link')}</div>`:''}${groups[queue].map(ticket).join('')||empty}</div></main>`;
 }
 function manage(){
  if(editor)return top('Editar producto','cantina-menu')+`<main class="stack content">
@@ -725,8 +732,8 @@ function manage(){
 const views={inicio:home,producto:detail,pedido:basket,ingreso:signIn,confirmar:checkout,seguimiento:tracking,cantina:seller,'cantina-menu':manage,
  cuenta:account,rechazar:rejection,rechazado:rejected,cargando:loading,'sin-conexion':offline,'error-pedido':checkout,
  'ingreso-error':signIn,'cambio-precio':changes,'cantina-vacia':seller,
- pagando:payment,'pago-pendiente':payment,'pago-rechazado':payment,'pago-vencido':payment,'pago-efectivo':toCash,'seguimiento-pagado':tracking,'cantina-esperando':seller,
- devolucion:rejected,'devolucion-confirmada':rejected,avisos:askNotices,'avisos-cantina':askNotices,'cuenta-avisos':account,notificaciones:pushes,'letra-grande':checkout};
+ pagando:payment,'pago-pendiente':payment,'pago-rechazado':payment,'pago-vencido':payment,'pago-tarde':payment,'pago-tarde-devuelto':payment,'pago-efectivo':toCash,'seguimiento-pagado':tracking,'cantina-esperando':seller,
+ devolucion:rejected,'devolucion-confirmada':rejected,'devolucion-tarde':rejected,avisos:askNotices,'avisos-cantina':askNotices,'cuenta-avisos':account,'cantina-sin-avisos':seller,notificaciones:pushes,'letra-grande':checkout};
 const route=()=>Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'inicio';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function animate(el,from,ms=220){
@@ -744,8 +751,12 @@ const outcomes={
  pagando:[['','Pago acreditado'],['pago-pendiente','Todavía sin acreditar'],['pago-rechazado','Pago no aprobado']],
  'pago-pendiente':[['','Pago acreditado'],['pago-vencido','Se termina el tiempo']],
  'pago-rechazado':[['pago-vencido','Se termina el tiempo']],
+ 'pago-vencido':[['pago-tarde','El pago se acredita tarde']],
+ 'pago-tarde':[['pago-tarde-devuelto','Devolución confirmada']],
  'cantina-esperando':[['','Pago acreditado']],
- devolucion:[['devolucion-confirmada','Devolución confirmada']]
+ rechazado:[['devolucion-tarde','El pago se acredita tarde']],
+ devolucion:[['devolucion-confirmada','Devolución confirmada']],
+ 'devolucion-tarde':[['devolucion-confirmada','Devolución confirmada']]
 };
 function draw(keep=false,effect=''){
  const pos=keep?$('main')?.scrollTop||0:0,focus=keep?document.activeElement?.dataset?.act:null;
@@ -756,7 +767,9 @@ function draw(keep=false,effect=''){
  const sim=$('#simulate');
  sim.hidden=id!=='cargando'&&(id!=='seguimiento'||preview.stage===3);
  if(!sim.hidden)sim.textContent=id==='cargando'?'Simular llegada de la carta':'Simular avance · '+stages(preview)[preview.stage+1];
- $('#outcomes').innerHTML=(outcomes[id]||[]).map(([to,label])=>`<button type="button" data-to="${to}">Simular · ${label}</button>`).join('');
+ // Rechazado sin pagar es el único rechazo que puede recibir un pago tarde.
+ const results=id==='rechazado'&&!(active?.reason?active:lastRejected).unpaid?[]:outcomes[id]||[];
+ $('#outcomes').innerHTML=results.map(([to,label])=>`<button type="button" data-to="${to}">Simular · ${label}</button>`).join('');
  app.classList.toggle('bigText',id==='letra-grande');
  if(id==='letra-grande')enlarge();
  const main=$('main');
@@ -780,6 +793,7 @@ function dropSamples(){
  for(let i=orders.length;i--;)if(orders[i].sample)orders.splice(i,1);
  if(active?.sample)active=null;
  if(lastRejected?.sample)lastRejected=null;
+ if(notices==='ejemplo')notices='';
 }
 function clientOrder(pay=''){
  if(!active||active.reason||active.cash||active.stage){
@@ -804,11 +818,12 @@ function previewPage(id){
    if(!active||active.reason)active=lastRejected;
    lastRejected.refund=id;
  }
+ if(id==='cantina-sin-avisos'&&notices!=='no')notices='ejemplo';
  if(id==='producto')draft=makeLine('mila');
- if(['cantina','cantina-menu','cantina-vacia','cantina-esperando','avisos-cantina','rechazar'].includes(id)){
+ if(['cantina','cantina-menu','cantina-vacia','cantina-esperando','cantina-sin-avisos','avisos-cantina','rechazar'].includes(id)){
    queue=0;staff=true;provider||='google';
  }
- if(['seguimiento','seguimiento-pagado','rechazado','devolucion','devolucion-confirmada','avisos','ingreso','ingreso-error'].includes(id)||Object.hasOwn(payLabels,id))staff=false;
+ if(['seguimiento','seguimiento-pagado','rechazado','devolucion','devolucion-confirmada','devolucion-tarde','avisos','ingreso','ingreso-error'].includes(id)||Object.hasOwn(payLabels,id))staff=false;
  if(id==='rechazar'){
    let o=groupOrders(0)[0];
    if(!o){
@@ -846,6 +861,7 @@ function openPage(id,external=false,effect=''){
  if(id==='pago-efectivo'&&!['pago-pendiente','pago-rechazado'].includes(active?.pay))id=active?.pay||(active?'seguimiento':'inicio');
  if(id==='avisos'&&!active)id='inicio';
  if(id==='cantina-esperando'&&!groupOrders(0).some(o=>o.pay))id='cantina';
+ if(id==='cantina-sin-avisos'&&!muted())id='cantina';
  if(id==='seguimiento'&&active?.reason)id='rechazado';
  if(id==='rechazado')id=(active?.reason?active:lastRejected)?.refund||id;
  if(id==='confirmar'&&hasChanges())id='cambio-precio';
@@ -879,10 +895,10 @@ const afterConfirm=()=>notices?'seguimiento':'avisos';
 $('#outcomes').onclick=event=>{
  const to=event.target.closest('button')?.dataset.to;
  if(to==null)return;
- if(route()==='devolucion'){
+ if(['rechazado','devolucion','devolucion-tarde'].includes(route())){
    const o=active?.reason?active:lastRejected;
-   o.refund=to;o.sample=false;
-   navigate(to);return announce('Devolución confirmada');
+   o.refund=to;o.unpaid=o.sample=false;
+   navigate(to);return announce(to==='devolucion-tarde'?'Tu pago llegó tarde':'Devolución confirmada');
  }
  active.pay=to;active.sample=false;
  if(route()==='cantina-esperando'){navigate('cantina','ticket');return announce('Se acreditó el pago del pedido '+active.number)}
@@ -901,8 +917,8 @@ window.addEventListener('hashchange',()=>{
  if(!history.state?.screen)return openPage(route(),true);
  let id=route();
  if(id==='rechazar'&&(!rejecting||rejecting.reason||rejecting.stage!==0))id='cantina';
- if(['cantina','cantina-menu','cantina-vacia','cantina-esperando','avisos-cantina','rechazar'].includes(id)&&!staff)id='inicio';
- if((id.startsWith('cuenta')&&!provider)||(['rechazado','devolucion','devolucion-confirmada'].includes(id)&&!lastRejected))id='inicio';
+ if(['cantina','cantina-menu','cantina-vacia','cantina-esperando','cantina-sin-avisos','avisos-cantina','rechazar'].includes(id)&&!staff)id='inicio';
+ if((id.startsWith('cuenta')&&!provider)||(['rechazado','devolucion','devolucion-confirmada','devolucion-tarde'].includes(id)&&!lastRejected))id='inicio';
  if(id==='cambio-precio'&&!hasChanges())id='confirmar';
  if(['ingreso','ingreso-error','confirmar','letra-grande','error-pedido'].includes(id)&&!cart.length)id=active?'seguimiento':'inicio';
  openPage(id);
@@ -1063,6 +1079,11 @@ app.addEventListener('click',event=>{
    const from=route();
    notices=arg==='no'?'no':'si';
    if(active)active.sample=false;
+   if(arg==='cantina'){
+     // Se queda en la misma pestaña de Pedidos.
+     if(from!=='cantina')history.pushState(null,'','#cantina');
+     openPage('cantina');return announce('Avisos activados');
+   }
    navigate(arg==='cuenta'?'cuenta':from==='avisos-cantina'?'cantina':'seguimiento');
    return announce(notices==='si'?'Avisos activados':'Avisos desactivados');
  }
