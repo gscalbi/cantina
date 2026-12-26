@@ -21,10 +21,11 @@ import java.net.http.HttpResponse
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
- * Mercado Pago de mentira para desarrollo y pruebas: la parte de la API de Orders que usa [MercadoPagoClient] y una
- * página para elegir cómo sale el pago. Vive en memoria.
+ * Mercado Pago de mentira para desarrollo y pruebas: la parte de las API de Orders y de pagos que usa
+ * [MercadoPagoClient] y una página para elegir cómo sale el pago. Vive en memoria.
  *
  * @param checkoutUrl dirección con la que el teléfono ve al simulador.
  */
@@ -35,6 +36,9 @@ internal class SimulatedMercadoPago(
     private val charges = ConcurrentHashMap<String, ChargeDto>()
     private val usedKeys = ConcurrentHashMap.newKeySet<String>()
     private val requests = ConcurrentHashMap<String, CreateChargeRequest>()
+
+    /** Hora de acreditación de cada cobro. Solo la informa la API de pagos. */
+    val accreditedAt = ConcurrentHashMap<String, Instant>()
 
     fun find(id: String): ChargeDto? = charges[id]
 
@@ -100,6 +104,7 @@ internal class SimulatedMercadoPago(
     ) {
         charges.computeIfPresent(id) { _, charge ->
             if (charge.status !in setOf("created", "processing")) return@computeIfPresent charge
+            if (detail == "accredited") accreditedAt[id] = clock.now()
             val payment = PaymentDto(status, detail, charge.totalAmount)
             charge.copy(
                 status = status,
@@ -135,6 +140,15 @@ internal fun Route.simulatedMercadoPagoRoutes(
             val charge = simulator.cancel(call.parameters["id"].orEmpty())
             if (charge == null) call.respond(HttpStatusCode.Conflict) else call.respond(charge.withoutCheckout())
         }
+    }
+    get("/v1/payments/search") {
+        val payments =
+            simulator.search(call.request.queryParameters["external_reference"].orEmpty()).mapNotNull { charge ->
+                simulator.accreditedAt[charge.id]?.let {
+                    PaymentRecordDto("approved", charge.externalReference, it.toString())
+                }
+            }
+        call.respond(PaymentSearchDto(payments))
     }
     route("/checkout/{id}") {
         get {

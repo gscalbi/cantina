@@ -310,6 +310,9 @@ class PaymentRoutesTest {
             clock.advance(29.minutes)
             simulator.pay(order.chargeId)
             clock.advance(2.minutes)
+            // Un cambio posterior del cobro no lo vuelve tardío.
+            val charge = checkNotNull(simulator.find(order.chargeId))
+            simulator.replace(charge.copy(lastUpdatedDate = clock.now().toString()))
 
             notify(order.chargeId)
 
@@ -319,35 +322,7 @@ class PaymentRoutesTest {
         }
 
     @Test
-    fun aPaymentThatCannotBeDatedStaysUnderReviewUntilStaffRejectsIt() =
-        withServer {
-            val datings =
-                listOf<(ChargeDto) -> ChargeDto>(
-                    // Acreditado a tiempo y modificado después, o acreditado tarde: la respuesta es la misma.
-                    { it.copy(lastUpdatedDate = (clock.now() + 31.minutes).toString()) },
-                    { it.copy(lastUpdatedDate = null) },
-                )
-            for (date in datings) {
-                val order = createOrder().body<OrderDto>()
-                simulator.pay(order.chargeId)
-                simulator.replace(date(checkNotNull(simulator.find(order.chargeId))))
-                clock.advance(32.minutes)
-                notify(order.chargeId)
-
-                eventually { staffOrders().any { it.id == order.id } }
-                val seen = getOrder(order.id)
-                assertThat(seen.payment?.status).isEqualTo(PaymentStatusDto.VERIFYING)
-                assertThat(seen.status).isEqualTo(OrderStatusDto.RECEIVED)
-                assertThat(seen.refundDue).isFalse()
-                assertThat(changeStatus(order.id, OrderStatusDto.IN_KITCHEN).status).isEqualTo(HttpStatusCode.Conflict)
-
-                val rejected = changeStatus(order.id, OrderStatusDto.REJECTED, "No sabemos si llegó a tiempo")
-                assertThat(rejected.body<OrderDto>().refundDue).isTrue()
-            }
-        }
-
-    @Test
-    fun anAnswerThatCrossesTheDeadlineIsNotTakenAsPaidOnTime() =
+    fun aLatePaymentSeenByAnAnswerThatCrossesTheDeadlineIsKeptForRefund() =
         withServer {
             val order = createOrder().body<OrderDto>()
             clock.advance(29.minutes + 59.seconds)
@@ -359,8 +334,42 @@ class PaymentRoutesTest {
             simulator.replace(checkNotNull(simulator.find(order.chargeId)).copy(lastUpdatedDate = null))
             gate.complete(Unit)
 
-            eventually { staffOrders().any { it.id == order.id } }
-            assertThat(getOrder(order.id).payment?.status).isEqualTo(PaymentStatusDto.VERIFYING)
+            val late = awaitOrder(order.id) { it.status == OrderStatusDto.CANCELLED }
+            assertThat(late.refundDue).isTrue()
+            assertThat(late.payment?.status).isEqualTo(PaymentStatusDto.UNPAID)
+            assertThat(staffOrders()).isEmpty()
+        }
+
+    @Test
+    fun aPaymentWithoutADateIsResolvedWhenMercadoPagoReportsItOrStaffRejectsIt() =
+        withServer(Polling) {
+            val orders = List(3) { createOrder().body<OrderDto>() }
+            val (onTime, late, rejected) = orders
+            mercadoPagoIsDown = true
+            clock.advance(31.minutes)
+            for (order in orders) {
+                simulator.pay(order.chargeId)
+                simulator.accreditedAt.remove(order.chargeId)
+            }
+            mercadoPagoIsDown = false
+            clock.advance(11.seconds)
+            eventually { staffOrders().size == orders.size }
+            for (order in orders) {
+                val seen = getOrder(order.id)
+                assertThat(seen.payment?.status).isEqualTo(PaymentStatusDto.VERIFYING)
+                assertThat(seen.refundDue).isFalse()
+                assertThat(changeStatus(order.id, OrderStatusDto.IN_KITCHEN).status).isEqualTo(HttpStatusCode.Conflict)
+            }
+
+            val rejection = changeStatus(rejected.id, OrderStatusDto.REJECTED, "No sabemos si llegó a tiempo")
+            assertThat(rejection.body<OrderDto>().refundDue).isTrue()
+
+            simulator.accreditedAt[onTime.chargeId] = clock.now() - 10.minutes
+            simulator.accreditedAt[late.chargeId] = clock.now()
+            clock.advance(11.seconds)
+
+            assertThat(awaitOrder(onTime.id) { it.payment?.status == PaymentStatusDto.PAID }.refundDue).isFalse()
+            assertThat(awaitOrder(late.id) { it.status == OrderStatusDto.CANCELLED }.refundDue).isTrue()
         }
 
     @Test

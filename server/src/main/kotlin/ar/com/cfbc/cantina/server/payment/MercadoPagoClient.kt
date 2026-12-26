@@ -64,7 +64,7 @@ internal class MercadoPagoClient(
                         paymentMethod = PaymentMethodConfigDto(notAllowedTypes = listOf("ticket")),
                     ),
             )
-        val response = send("", CreateTimeout) { postJson(charge.reference, WireJson.encodeToString(body)) }
+        val response = send(ORDERS, CreateTimeout) { postJson(charge.reference, WireJson.encodeToString(body)) }
         val dto = response?.successBody<ChargeDto>()
         return when {
             dto?.checkoutUrl != null -> ChargeCreation.Created(dto.id, dto.checkoutUrl)
@@ -80,7 +80,7 @@ internal class MercadoPagoClient(
     ): ChargeSearch {
         val from = Instant.fromEpochSeconds((createdAt - 1.hours).epochSeconds)
         val query = "?external_reference=$reference&begin_date=$from&end_date=${from + 1.days}"
-        val found = send(query, ShortTimeout) { GET() }?.successBody<ChargeSearchDto>()
+        val found = send("$ORDERS$query", ShortTimeout) { GET() }?.successBody<ChargeSearchDto>()
         val match = found?.data?.find { it.externalReference == reference }
         return when {
             match != null -> ChargeSearch.Found(match.id)
@@ -91,11 +91,27 @@ internal class MercadoPagoClient(
 
     /** `null` si no se pudo consultar. */
     suspend fun find(providerOrderId: String): ProviderCharge? =
-        send("/$providerOrderId", ShortTimeout) { GET() }.toProviderCharge()
+        send("$ORDERS/$providerOrderId", ShortTimeout) { GET() }.toProviderCharge()
+
+    /**
+     * Cuándo se acreditó el pago con esa referencia. La API de Orders no lo informa y la de pagos sí, en
+     * `date_approved`. `null` si no contestó o no lo tiene.
+     */
+    suspend fun accreditedAt(reference: String): Instant? =
+        send("/v1/payments/search?external_reference=$reference&sort=date_approved&criteria=desc", ShortTimeout) {
+            GET()
+        }?.successBody<PaymentSearchDto>()
+            ?.results
+            .orEmpty()
+            .filter { it.status == "approved" && it.externalReference == reference }
+            .mapNotNull { it.dateApproved?.let(Instant::parseOrNull) }
+            .maxOrNull()
 
     /** El cobro cancelado, o `null` si no se pudo: puede que ya esté pagado. */
     suspend fun cancel(providerOrderId: String): ProviderCharge? =
-        send("/$providerOrderId/cancel", ShortTimeout) { postJson("cancel-$providerOrderId", "") }.toProviderCharge()
+        send("$ORDERS/$providerOrderId/cancel", ShortTimeout) {
+            postJson("cancel-$providerOrderId", "")
+        }.toProviderCharge()
 
     private suspend fun send(
         path: String,
@@ -104,7 +120,7 @@ internal class MercadoPagoClient(
     ): HttpResponse<String>? {
         val request =
             HttpRequest
-                .newBuilder(URI("${config.apiUrl}/v1/orders$path"))
+                .newBuilder(URI("${config.apiUrl}$path"))
                 .timeout(timeout)
                 .header("Authorization", "Bearer ${config.accessToken}")
                 .configure()
@@ -138,6 +154,7 @@ internal class MercadoPagoClient(
         val ShortTimeout: Duration = Duration.ofSeconds(3)
         val Success = 200..299
         const val CONFLICT = 409
+        const val ORDERS = "/v1/orders"
         val WireJson = Json { ignoreUnknownKeys = true }
     }
 }

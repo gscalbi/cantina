@@ -122,8 +122,9 @@ estado a Mercado Pago. Si un aviso no llega, el servidor consulta los cobros abi
 
 `409` devuelve el pedido como está, si ya no espera un pago o si, al pasar a efectivo, Mercado Pago todavía lo revisa. `503` es que Mercado Pago no contestó y se puede repetir. El
 pedido sin pagar se cancela (`cancelled`) a los 30 minutos, cuando Mercado Pago confirma que no se pagó a tiempo.
-Hasta entonces `payment.status` es `verifying` y no hay dirección para pagar. Si entró plata y no se puede probar que fue a
-tiempo, el pedido sigue en `verifying` y la cantina lo ve para rechazarlo, con devolución. `refundDue` avisa que entró un pago que hay que devolver.
+Hasta entonces `payment.status` es `verifying` y no hay dirección para pagar. Decide la hora de acreditación: a tiempo
+queda pagado y tarde queda para devolver. Si entró plata y Mercado Pago todavía no informa esa hora, el pedido sigue en
+`verifying`, se vuelve a consultar y la cantina lo ve por si prefiere rechazarlo, con devolución. `refundDue` avisa que entró un pago que hay que devolver.
 
 En desarrollo, el arranque usa PostgreSQL local cuando las tres variables de base externa están ausentes.
 Una configuración parcial detiene el arranque. Si se interrumpe la JVM, el siguiente arranque recupera la base local.

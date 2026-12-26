@@ -285,8 +285,9 @@ private fun nextState(
     }
 
 /**
- * Mercado Pago no informa cuándo se acreditó. Fue a tiempo si ya estaba acreditado antes de la hora límite, y tarde si
- * después de esa hora todavía no lo estaba. Lo que no se puede probar no se cobra ni se devuelve solo.
+ * Decide la hora de acreditación. Si Mercado Pago no la informó, fue a tiempo lo que ya estaba acreditado antes de la
+ * hora límite, y tarde lo que después de esa hora todavía no lo estaba. Lo que no se puede probar se vuelve a
+ * consultar.
  */
 private fun accreditedState(
     order: LockedOrder,
@@ -298,8 +299,8 @@ private fun accreditedState(
     val wasLate = known.state != ChargeState.UNSETTLED && known.answeredAt?.let { !order.isPayable(it) } == true
     return when {
         !order.awaitsPayment || !provider.pays(known.reference, order.total) -> ChargeState.REFUND_DUE
-        order.isPayable(accreditedBy) -> ChargeState.APPROVED
-        wasLate -> ChargeState.REFUND_DUE
+        order.isPayable(provider.accreditedAt ?: accreditedBy) -> ChargeState.APPROVED
+        provider.accreditedAt != null || wasLate -> ChargeState.REFUND_DUE
         else -> ChargeState.UNSETTLED
     }
 }

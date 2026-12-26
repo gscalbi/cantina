@@ -162,9 +162,15 @@ internal class Payments(
         val askedAt = charges.markChecked(charge.id)
         val search = if (charge.providerOrderId == null) adopt(charge.id, charge.reference, charge.createdAt) else null
         val providerOrderId = charge.providerOrderId ?: (search as? ChargeSearch.Found)?.providerOrderId
-        val current = providerOrderId?.let { mercadoPago.find(it) }
+        val found = providerOrderId?.let { mercadoPago.find(it) }
+        val current =
+            if (found?.outcome == ChargeOutcome.ACCREDITED) {
+                found.copy(accreditedAt = mercadoPago.accreditedAt(charge.reference))
+            } else {
+                found
+            }
         return when {
-            current == null -> {
+            providerOrderId == null || current == null -> {
                 search == ChargeSearch.Missing
             }
 

@@ -47,8 +47,8 @@ internal enum class ChargeOutcome {
 /**
  * Lo que Mercado Pago contesta cuando se le consulta un cobro.
  *
- * @property updatedAt último cambio del cobro. La API de Orders no informa la hora de acreditación: esta alcanza para
- *   saber que fue antes, nunca que fue después.
+ * @property updatedAt último cambio del cobro: alcanza para saber que se acreditó antes, nunca que fue después.
+ * @property accreditedAt la hora de acreditación, que se consulta aparte. `null` si Mercado Pago no la informó.
  */
 internal data class ProviderCharge(
     val outcome: ChargeOutcome,
@@ -58,6 +58,7 @@ internal data class ProviderCharge(
     val total: Long?,
     val accredited: Long,
     val updatedAt: Instant?,
+    val accreditedAt: Instant? = null,
 ) {
     fun pays(
         reference: String,

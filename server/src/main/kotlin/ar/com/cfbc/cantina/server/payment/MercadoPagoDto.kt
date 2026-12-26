@@ -69,6 +69,19 @@ internal data class ChargeSearchDto(
     val data: List<ChargeDto>,
 )
 
+/** `GET /v1/payments/search`. */
+@Serializable
+internal data class PaymentSearchDto(
+    val results: List<PaymentRecordDto>,
+)
+
+@Serializable
+internal data class PaymentRecordDto(
+    val status: String,
+    @SerialName("external_reference") val externalReference: String? = null,
+    @SerialName("date_approved") val dateApproved: String? = null,
+)
+
 @Serializable
 internal data class TransactionsDto(
     val payments: List<PaymentDto> = emptyList(),
