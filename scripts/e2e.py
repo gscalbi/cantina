@@ -41,12 +41,10 @@ def port():
 class Screen:
     def dump(self):
         result = adb("shell", "uiautomator", "dump", "/sdcard/cantina-e2e.xml")
-        if b"dumped to" not in result and not getattr(self, "has_snapshot", False):
+        if b"dumped to" not in result:
             return ET.Element("hierarchy")
         try:
-            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/cantina-e2e.xml"))
-            self.has_snapshot = True
-            return root
+            return ET.fromstring(adb("exec-out", "cat", "/sdcard/cantina-e2e.xml"))
         except ET.ParseError:
             return ET.Element("hierarchy")
 
@@ -64,11 +62,26 @@ class Screen:
             time.sleep(0.5)
         raise AssertionError(f"No apareció {text!r} en pantalla. Visibles: {visible}")
 
+    def center(self, text, timeout=15):
+        bounds = [int(x) for x in re.findall(r"\d+", self.find(text, timeout).attrib["bounds"])]
+        return (bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2
+
     def tap(self, text, timeout=15):
-        node = self.find(text, timeout)
-        bounds = [int(x) for x in re.findall(r"\d+", node.attrib["bounds"])]
-        adb("shell", "input", "tap", str((bounds[0] + bounds[2]) // 2), str((bounds[1] + bounds[3]) // 2))
+        self.touch(self.center(text, timeout), text)
+
+    def touch(self, point, text):
+        adb("shell", "input", "tap", *map(str, point))
         print("Toque:", text, flush=True)
+
+    def wait_gone(self, text, timeout=15):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            # Un volcado fallido llega vacío y no prueba que el texto se haya ido.
+            values = [n.get(key) for n in self.dump().iter("node") for key in ("text", "content-desc")]
+            if values and text not in values:
+                return
+            time.sleep(0.5)
+        raise AssertionError(f"Sigue {text!r} en pantalla")
 
     def swipe_up(self):
         size = adb("shell", "wm", "size").decode()
@@ -76,12 +89,22 @@ class Screen:
         adb("shell", "input", "swipe", str(width // 2), str(height * 8 // 10),
             str(width // 2), str(height * 4 // 10), "400")
 
-    def type(self, label, value):
-        self.tap(label)
-        adb("shell", "input", "text", value.replace(" ", "%s"))
+    def fill(self, fields, button):
+        # Con un campo enfocado, uiautomator no vuelca la pantalla: se ubica todo antes de escribir.
+        points = [self.center(label) for label, _ in fields]
+        submit = self.center(button)
+        for point, (label, value) in zip(points, fields):
+            self.touch(point, label)
+            adb("shell", "input", "text", value.replace(" ", "%s"))
+            self.hide_keyboard()
+        self.touch(submit, button)
+
+    def hide_keyboard(self):
+        # Back sin teclado a la vista cerraría la pantalla.
         for _ in range(20):
             if b"mInputShown=true" in adb("shell", "dumpsys", "input_method"):
                 adb("shell", "input", "keyevent", "4")
+                time.sleep(1)  # El teclado tarda en irse y taparía el toque siguiente.
                 break
             time.sleep(0.1)
 
@@ -158,10 +181,8 @@ def scenario(server_port):
     s.find("Ensalada mixta · Individual")
     s.find("$ 20.800")
     sign_in(s, "cliente")
-    s.type("Ej. San Martín 124", "Calle 123")
-    s.type("000 000-0000", "0000000000")
-    s.type("Monto en pesos", "30000")
-    s.tap("Confirmar")
+    s.fill([("Ej. San Martín 124", "Calle 123"), ("000 000-0000", "0000000000"), ("Monto en pesos", "30000")],
+           "Confirmar")
     s.find("¡Pedido recibido!")
     s.tap("Volver a la carta")
     sign_out(s)
@@ -177,11 +198,12 @@ def scenario(server_port):
     s.find("No hay pedidos listos.")
     s.tap("Editar menú")
     s.tap("Editar")
+    save = s.center("Guardar cambios")
     s.tap("9800")
     adb("shell", "input", "keyevent", "123", "67", "67", "67", "67")
     adb("shell", "input", "text", "9900")
-    adb("shell", "input", "keyevent", "4")
-    s.tap("Guardar cambios")
+    s.hide_keyboard()
+    s.touch(save, "Guardar cambios")
     s.find("$ 9.900")
     s.tap("Con stock")
     s.find("Sin stock")
@@ -190,6 +212,7 @@ def scenario(server_port):
     s.find("Cerrada")
     rejected_order(server_port, "shop_closed")
     s.tap("Ver carta")
+    s.find("La cantina")
     s.find("Sin stock")
     s.find("Cerrada")
     s.tap("Milanesa napolitana")
@@ -199,7 +222,7 @@ def scenario(server_port):
     s.find("Abierta")
     s.tap("Editar menú")
     s.tap("Sin stock")
-    s.find("Con stock")
+    s.wait_gone("Sin stock")
     s.tap("Ver carta")
     sign_out(s)
     s.tap("Ver mi pedido (1)")
@@ -210,8 +233,7 @@ def scenario(server_port):
     s.tap("Retiro en sede")
     s.tap("Continuar para confirmar")
     s.find("Confirmar pedido")
-    s.type("000 000-0000", "0000000000")
-    s.tap("Confirmar")
+    s.fill([("000 000-0000", "0000000000")], "Confirmar")
     s.find("Cambios en tu pedido")
     s.tap("Aceptar cambios y seguir")
     s.tap("Confirmar")
@@ -236,8 +258,7 @@ def scenario(server_port):
     s.tap("Volver a la carta")
     s.tap("Ver mi pedido (1)")
     s.tap("Continuar para confirmar")
-    s.type("000 000-0000", "0000000000")
-    s.tap("Confirmar")
+    s.fill([("000 000-0000", "0000000000")], "Confirmar")
     s.find("¡Pedido recibido!")
     started = time.monotonic()
     advance_from_server(server_port, 3)
