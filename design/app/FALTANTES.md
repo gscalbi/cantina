@@ -19,3 +19,29 @@ El cliente eligió [La mesa de la sede](../propuesta-gpt/) tal cual está. Esto 
 - La comanda muestra el teléfono, con acción para llamar.
 - El rol lo define el servidor según la cuenta: quien es de la cantina ve un acceso a "Pedidos" en `#cuenta` y en la carta; el resto no.
 - Teléfonos de ejemplo siempre ficticios: `000 000-0000`.
+
+## Etapa 2: Mercado Pago y avisos
+
+Aprobada por el usuario, con los ajustes de esta tabla. Mismo lenguaje visual y nada de lo anterior cambia.
+
+| Hash | Estado | Qué resuelve |
+|---|---|---|
+| `#pagando` | Volvió de Mercado Pago | Se espera al servidor. Volver a la app no prueba el pago |
+| `#pago-pendiente` | Falta acreditar | Hora límite, retomar el pago o pasar a efectivo |
+| `#pago-efectivo` | Cambio a efectivo | Pregunta con cuánto paga, para el vuelto, antes de cambiar |
+| `#pago-rechazado` | Mercado Pago no lo aprobó | El pedido sigue guardado: probar de nuevo o efectivo |
+| `#pago-vencido` | Se terminó el tiempo | Pedido cancelado. Volver a pedir lo mismo, con los precios actuales |
+| `#pago-tarde`, `#pago-tarde-devuelto` | El pago llegó con el pedido vencido | «Tu pago llegó tarde. Te devolvemos $ X por Mercado Pago». En curso y confirmada, sin prometer plazos |
+| `#devolucion-tarde` | El pago llegó con el pedido rechazado | El mismo texto, debajo del motivo. Al confirmarse pasa a `#devolucion-confirmada` |
+| `#seguimiento-pagado` | Pago acreditado | «Pagado · Mercado Pago» desde Recibido |
+| `#cantina-esperando` | Comanda «Esperando pago» | Debajo de las que se pueden aceptar, sin Aceptar. Se puede rechazar. No suma en «Nuevos» |
+| `#devolucion`, `#devolucion-confirmada` | Rechazado con devolución | En curso y confirmada, sin prometer plazos |
+| `#avisos`, `#avisos-cantina` | Pedir permiso | Después del primer pedido confirmado y al abrir Pedidos |
+| `#cuenta-avisos` | Dijo que no | Acceso discreto en Mi cuenta |
+| `#cantina-sin-avisos` | La cantina no activó los avisos | Recordatorio en Pedidos, en un renglón que se desplaza con las comandas |
+| `#notificaciones` | Lámina, no es una pantalla | Texto de los tres avisos. Sin dirección, teléfono ni nombre |
+| `#letra-grande` | Letra al 200 % | «Delivery / Retiro en sede» pasa a dos renglones |
+
+- Las decisiones del usuario sobre pagos y avisos están en [NOTAS.md](NOTAS.md#decisiones-del-usuario).
+- Falta definir dónde ve el cliente una devolución por pago tarde si ya hizo otro pedido: la carta muestra solo el último.
+- La hora límite del prototipo sale del reloj de quien lo mira.

@@ -39,3 +39,28 @@ Desde el selector, **Pedidos de cantina** simula el rol que habilita Pedidos en 
 Los dos roles comparten el pedido en esta pestaña. Debajo del teléfono se simula el avance. Recargar reinicia la demostración. Ingreso, roles, pagos y devoluciones son simulados. Productos, importes, envío, nombres, domicilios, teléfonos y comandas son ejemplos.
 
 Dirección *Framed sheet* (semilla 756491435). El mantel enmarca el contenido. Se conservan el título grande, el espacio exterior del teléfono centrado y los signos de suma sobre celeste para facilitar el reconocimiento.
+
+## Pago y avisos
+
+El estado del pago lo define el servidor y decide qué pantalla se ve, sin importar por dónde se entre. Si el pago se acredita mientras el cliente pasa a efectivo, vale el pago. En esos estados el plato está vacío; con el pago acreditado aparece la comida. La espera no tiene animación en bucle.
+
+La comanda sin acreditar usa el fondo `#EEF6F8` de los avisos y el punto de estado en `#485E6B`. No muestra Aceptar. Al acreditarse pasa a ser una comanda común, con la entrada de 260 ms que ya existe.
+
+«Activar avisos» abre el permiso de Android. Si Android ya no lo muestra, el acceso de Mi cuenta abre los ajustes del sistema. En iOS estas pantallas no aparecen por ahora. El ícono chico de la notificación tiene que ser de un solo color, como pide Android.
+
+Con letra grande, si una opción de entrega no entra en un renglón, las dos se apilan a lo ancho, de 56 dp o más. El fondo se desplaza en Y con los mismos 220 ms. Con letra normal el selector no cambia. El ejemplo usa la escala de Android 14.
+
+«Nuevos» cuenta solo los pedidos que se pueden aceptar. Los que esperan el pago se ven debajo, pero no suman.
+
+Si la cantina no activó los avisos, Pedidos lo recuerda en un renglón de 48 dp arriba de las comandas, con el fondo de los avisos. Se desplaza con ellas y no queda fijo. «Activar avisos» hace lo mismo que en Mi cuenta y deja abierta la misma pestaña. Con los avisos activados no aparece.
+
+Si un pago llega tarde, el pedido sigue cancelado o rechazado y la pantalla agrega la devolución, con el mismo bloque que un rechazo pagado. En el vencido, «No se acreditó el pago» deja de mostrarse porque ya no es cierto.
+
+Debajo del teléfono, «Simular» reemplaza las respuestas de Mercado Pago.
+
+### Decisiones del usuario
+
+- Hay 30 minutos para pagar con Mercado Pago.
+- El aviso sonoro a la cantina suena cuando se acredita el pago. En efectivo, apenas entra el pedido.
+- Un pago que se acredita tarde, con el pedido vencido o rechazado, se devuelve solo.
+- Las devoluciones son siempre por el total.
