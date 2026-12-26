@@ -5,19 +5,47 @@
 App para pedir comida a la cantina del [Conesa Foot Ball Club](https://www.cfbc.com.ar), con delivery y retiro en la sede.
 Android e iOS desde un mismo código, con Kotlin Multiplatform y Compose Multiplatform.
 
-**Estado:** el vecino arma el pedido, ingresa, lo confirma en efectivo (delivery o retiro, con vuelto) y lo sigue hasta que se entrega o se rechaza. La pantalla de la cantina para recibirlo viene aparte.
+**Estado:** el vecino arma y sigue su pedido en efectivo; la cantina lo recibe, avanza o rechaza desde la misma app.
 
-## Correrlo en esta PC
+## Preparar una PC desde cero
 
-Hace falta JDK 21 y el SDK de Android (`ANDROID_HOME`).
+Instalá Git, JDK 21, Python 3 y Android Studio con el SDK de Android, Platform Tools y un emulador x86_64 con API 28 o
+superior. Para la prueba automática creá un dispositivo virtual API 28 con tamaño y letra predeterminados desde Device
+Manager. Definí `JAVA_HOME` y `ANDROID_HOME` y agregá
+`$ANDROID_HOME/platform-tools` al `PATH`. En Windows, el SDK suele estar en `%LOCALAPPDATA%\Android\Sdk`. El wrapper de
+Gradle descarga la versión necesaria; no hace falta instalar Gradle ni PostgreSQL.
+
+Cloná el repositorio, abrí una terminal en la carpeta y arrancá el emulador desde Android Studio. Elegí un emulador
+dedicado a la prueba: se borran los datos y se desinstala la app de Cantina en ese dispositivo. `adb devices` muestra
+su serie. En PowerShell, por ejemplo:
+
+```powershell
+git clone https://github.com/gscalbi/cantina.git
+cd cantina
+$env:JAVA_HOME = 'C:\ruta\al\jdk-21'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:PATH = "$env:ANDROID_HOME\platform-tools;$env:PATH"
+adb devices
+$env:ANDROID_SERIAL = 'emulator-5554'  # reemplazar por la serie del emulador dedicado
+python scripts/e2e.py
+```
+
+El comando compila e instala la APK debug, levanta un servidor real con ingreso de desarrollo y una base de ejemplo
+aislada, conecta el emulador y recorre pedido, cantina y carta. Termina con `OK` o un error y cierra sus recursos.
+En macOS o Linux usá `export JAVA_HOME=... ANDROID_HOME=... ANDROID_SERIAL=...` y `python3 scripts/e2e.py`.
+La primera ejecución descarga dependencias y puede tardar varios minutos.
+
+## Correrlo manualmente
+
+Con el emulador iniciado, en dos terminales:
 
 ```sh
-./gradlew :server:run                 # servidor en http://localhost:8080, con Postgres embebido y carta de ejemplo
+CANTINA_DEV_LOGIN=true ./gradlew :server:run # servidor en http://localhost:8080, con carta de ejemplo
 ./gradlew :androidApp:installDebug    # app en el emulador, que ve la PC en 10.0.2.2
 ```
 
-En un emulador con Android 17, la primera vez hay que permitirle a la app el acceso a la red local (si no, la carta nunca carga):
-`adb shell pm grant ar.com.cfbc.cantina android.permission.ACCESS_LOCAL_NETWORK`.
+En PowerShell, definí `$env:CANTINA_DEV_LOGIN='true'` antes de `./gradlew :server:run`. En Android 17, concedé acceso
+a la red local: `adb -s <serie> shell pm grant ar.com.cfbc.cantina android.permission.ACCESS_LOCAL_NETWORK`.
 
 ```sh
 ./gradlew verifyAll                   # ktlint, detekt, lint, pruebas, código de iOS y APK debug: lo mismo que el CI de cada PR
