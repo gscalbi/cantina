@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.server.auth
 
+import ar.com.cfbc.cantina.server.RequestLimits
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.createRouteScopedPlugin
@@ -22,14 +23,20 @@ data class AuthenticatedUser(
     val role: Role,
 )
 
-fun Application.installSessionAuth(
+internal fun Application.installSessionAuth(
     sessions: PostgresSessionDataSource,
     config: AuthConfig,
+    limits: RequestLimits?,
 ) {
     install(Authentication) {
         bearer {
             authenticate { credential ->
-                sessions.findUser(credential.token)?.let { user ->
+                val allowedUser =
+                    sessions.findUser(credential.token)?.takeIf {
+                        config.allows(it.email, it.emailIsAuthoritative)
+                    }
+                allowedUser?.let { user ->
+                    limits?.checkAccount(user.id)
                     AuthenticatedUser(user.id, user.email, config.roleFor(user.email, user.emailIsAuthoritative))
                 }
             }

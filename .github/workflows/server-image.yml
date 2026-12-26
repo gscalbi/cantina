@@ -1,0 +1,126 @@
+name: Imagen del servidor
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :server:containerLibs
+      - run: docker build -f server/Dockerfile -t cantina-server:ci .
+      - name: Probar la imagen con Postgres aparte y configuración de producción
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create cantina-test
+          trap 'docker rm -f cantina-web cantina-db 2>/dev/null || true; docker network rm cantina-test' EXIT
+
+          if docker run --rm --read-only cantina-server:ci; then
+            echo "La imagen arrancó sin configuración"
+            exit 1
+          fi
+          if docker run --rm --read-only -e CANTINA_DEV_LOGIN=true -e CANTINA_GOOGLE_CLIENT_ID=test \
+            cantina-server:ci; then
+            echo "La imagen arrancó con ingreso de desarrollo"
+            exit 1
+          fi
+
+          docker run -d --name cantina-db --network cantina-test \
+            -e POSTGRES_USER=cantina -e POSTGRES_PASSWORD=ci-password -e POSTGRES_DB=cantina postgres:17
+          for i in {1..30}; do
+            docker exec cantina-db pg_isready -h 127.0.0.1 -U cantina && break
+            sleep 1
+          done
+
+          printf '%s\n' ci-password > "$RUNNER_TEMP/cantina-db-password"
+          chmod 444 "$RUNNER_TEMP/cantina-db-password"
+          docker run -d --name cantina-web --network cantina-test -p 127.0.0.1::8080 \
+            --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+            -e CANTINA_GOOGLE_CLIENT_ID=test \
+            -e CANTINA_DATABASE_URL=jdbc:postgresql://cantina-db:5432/cantina \
+            -e CANTINA_DATABASE_USER=cantina -e CANTINA_DATABASE_PASSWORD_FILE=/run/secrets/db-password \
+            --mount "type=bind,src=$RUNNER_TEMP/cantina-db-password,dst=/run/secrets/db-password,readonly" \
+            cantina-server:ci
+          test "$(docker inspect -f '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}}' cantina-web)" = '65532:65532 true'
+          url="http://$(docker port cantina-web 8080)"
+          for i in {1..30}; do
+            curl -fsS --max-time 2 "$url/health" && break
+            sleep 1
+          done
+          test "$(curl -fsS --max-time 5 "$url/health")" = ok
+          curl -fsS "$url/menu" | jq -e '.categories == []'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/auth/dev")" = 404
+          test "$(head -c 65537 /dev/zero | curl -s -o /dev/null -w '%{http_code}' --data-binary @- "$url/auth/nonce")" = 413
+          for i in {1..20}; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' -H "X-Real-IP: 192.0.2.$i" -X POST "$url/auth/nonce")" = 200
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Real-IP: 192.0.2.21' -X POST "$url/auth/nonce")" = 429
+          docker stop cantina-db
+          test "$(curl -s --max-time 12 -o /dev/null -w '%{http_code}' "$url/health")" = 503
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save cantina-server:ci -o "$RUNNER_TEMP/cantina-image.tar"
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: cantina-server-image
+          path: ${{ runner.temp }}/cantina-image.tar
+          retention-days: 1
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: cantina-server-image
+          path: ${{ runner.temp }}
+      - name: Publicar en GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker load -i "$RUNNER_TEMP/cantina-image.tar"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag cantina-server:ci "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+
+  publish-latest:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: cantina-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Etiquetar el commit vigente de main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          latest_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$latest_sha" = "$GITHUB_SHA" ]; then
+            image="ghcr.io/${GITHUB_REPOSITORY,,}"
+            printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            docker buildx imagetools create --prefer-index=false --tag "$image:latest" "$image:$GITHUB_SHA"
+          fi

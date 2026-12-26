@@ -1,14 +1,19 @@
 package ar.com.cfbc.cantina.server.auth
 
+import ar.com.cfbc.cantina.server.flag
+import ar.com.cfbc.cantina.server.setting
+
 /**
  * @property googleClientId audiencia que deben traer los ID tokens de Google. Sin ella no se ingresa con Google.
  * @property staffEmails correos con rol cantina, en minúsculas.
- * @property devLogin habilita `POST /auth/dev`, con una cuenta cliente y una cantina, sin Google.
+ * @property devLogin habilita dos cuentas de desarrollo sin Google.
+ * @property allowedEmails si se define, solo esas cuentas pueden usar el servidor.
  */
 data class AuthConfig(
     val googleClientId: String? = null,
     val staffEmails: Set<String> = emptySet(),
     val devLogin: Boolean = false,
+    val allowedEmails: Set<String>? = null,
 ) {
     /**
      * Un correo de la lista da el rol cantina solo si Google es autoridad de ese correo. Si no, el buzón pudo
@@ -24,42 +29,39 @@ data class AuthConfig(
         return if (isStaff) Role.STAFF else Role.CUSTOMER
     }
 
+    fun allows(
+        email: String,
+        emailIsAuthoritative: Boolean,
+    ): Boolean = allowedEmails?.let { emailIsAuthoritative && email.lowercase() in it } ?: true
+
     companion object {
-        /** Cuentas del ingreso de desarrollo. `.invalid` no existe (RFC 2606): Google nunca verifica esos correos. */
         const val DEV_CUSTOMER_EMAIL = "cliente@cantina.invalid"
         const val DEV_STAFF_EMAIL = "cantina@cantina.invalid"
 
-        /**
-         * - `CANTINA_PRODUCTION=true`: modo producción. Exige `CANTINA_GOOGLE_CLIENT_ID` y no admite el ingreso de
-         *   desarrollo.
-         * - `CANTINA_DEV_LOGIN=true`: ingreso de desarrollo.
-         * - `CANTINA_GOOGLE_CLIENT_ID`: ID de cliente web de Google.
-         * - `CANTINA_STAFF_EMAILS`: correos con rol cantina, separados por comas.
-         *
-         * Una combinación peligrosa o un valor mal escrito frena el arranque.
-         */
         fun fromEnvironment(env: Map<String, String>): AuthConfig {
             val production = env.flag("CANTINA_PRODUCTION")
             val devLogin = env.flag("CANTINA_DEV_LOGIN")
-            val googleClientId = env["CANTINA_GOOGLE_CLIENT_ID"]?.trim()?.ifEmpty { null }
+            val googleClientId = env.setting("CANTINA_GOOGLE_CLIENT_ID")?.trim()
             require(!(production && devLogin)) { "CANTINA_DEV_LOGIN cannot be enabled with CANTINA_PRODUCTION" }
             require(!production || googleClientId != null) { "CANTINA_PRODUCTION requires CANTINA_GOOGLE_CLIENT_ID" }
-            val staffEmails =
-                env["CANTINA_STAFF_EMAILS"]
-                    .orEmpty()
-                    .split(',')
-                    .map { it.trim().lowercase() }
-                    .filter { it.isNotEmpty() }
-                    .toSet()
-            return AuthConfig(googleClientId = googleClientId, staffEmails = staffEmails, devLogin = devLogin)
+            val allowedEmails = env.setting("CANTINA_ALLOWED_EMAILS")?.emails()
+            val allowlistConfigured = "CANTINA_ALLOWED_EMAILS" in env || "CANTINA_ALLOWED_EMAILS_FILE" in env
+            require(!allowlistConfigured || !allowedEmails.isNullOrEmpty()) {
+                "CANTINA_ALLOWED_EMAILS must contain an email"
+            }
+            return AuthConfig(
+                googleClientId = googleClientId,
+                staffEmails = env.setting("CANTINA_STAFF_EMAILS")?.emails().orEmpty(),
+                devLogin = devLogin,
+                allowedEmails =
+                    env.setting("CANTINA_ALLOWED_EMAILS")?.emails()?.also {
+                        require(it.isNotEmpty()) { "CANTINA_ALLOWED_EMAILS must contain an email" }
+                    },
+            )
         }
 
-        private fun Map<String, String>.flag(name: String): Boolean =
-            when (val value = this[name]?.trim()) {
-                null, "", "false" -> false
-                "true" -> true
-                else -> throw IllegalArgumentException("$name must be true or false, was '$value'")
-            }
+        private fun String.emails(): Set<String> =
+            split(',').map { it.trim().lowercase() }.filter(String::isNotEmpty).toSet()
     }
 }
 

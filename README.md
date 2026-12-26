@@ -40,11 +40,12 @@ La primera ejecución descarga dependencias y puede tardar varios minutos.
 Con el emulador iniciado, en dos terminales:
 
 ```sh
-CANTINA_DEV_LOGIN=true ./gradlew :server:run # servidor en http://localhost:8080, con carta de ejemplo
+CANTINA_SAMPLE_MENU=true CANTINA_DEV_LOGIN=true ./gradlew :server:run # http://localhost:8080
 ./gradlew :androidApp:installDebug    # app en el emulador, que ve la PC en 10.0.2.2
 ```
 
-En PowerShell, definí `$env:CANTINA_DEV_LOGIN='true'` antes de `./gradlew :server:run`. En Android 17, concedé acceso
+En PowerShell, definí `$env:CANTINA_DEV_LOGIN='true'` y `$env:CANTINA_SAMPLE_MENU='true'` antes de
+`./gradlew :server:run`. En Android 17, concedé acceso
 a la red local: `adb -s <serie> shell pm grant ar.com.cfbc.cantina android.permission.ACCESS_LOCAL_NETWORK`.
 
 ```sh
@@ -56,17 +57,57 @@ vive en `server/build/postgres`: borrarla vuelve a empezar desde cero. La URL de
 cambiar con `-P` o en `~/.gradle/gradle.properties`. iOS: abrir `iosApp/iosApp.xcodeproj` en Xcode.
 El framework de iOS y sus pruebas en simulador corren en una Mac al integrar a `main` ([`ios.yml`](.github/workflows/ios.yml)).
 
-Ingreso en el servidor, con variables de entorno:
+## Configurar el servidor
+
+El flujo [Imagen del servidor](.github/workflows/server-image.yml) construye y prueba la imagen con PostgreSQL aparte.
+En `main` publica `ghcr.io/gscalbi/cantina` con el SHA completo del commit y la etiqueta `latest`.
+
+Prepará una base PostgreSQL y un usuario con permisos para migrar su esquema. Pasá la configuración en un archivo de
+entorno fuera del repo. Por ejemplo, en una red Docker compartida con PostgreSQL y el proxy HTTPS de confianza:
+
+```sh
+docker run --name cantina --network cantina --read-only --cap-drop=ALL \
+  --security-opt=no-new-privileges --env-file /ruta/cantina.env \
+  --mount type=bind,src=/ruta/password,dst=/run/secrets/db-password,readonly \
+  ghcr.io/gscalbi/cantina:latest
+```
+
+El usuario `65532` de la imagen debe poder leer el archivo montado. Si usás el montaje del ejemplo, definí
+`CANTINA_DATABASE_PASSWORD_FILE=/run/secrets/db-password` en el archivo de entorno. La imagen activa producción por
+defecto. El servidor comprueba la base al arrancar y `GET /health` responde `200 ok` o `503 unavailable`.
 
 | Variable | Qué hace |
 |---|---|
-| `CANTINA_STAFF_EMAILS` | Correos con rol cantina, separados por comas. Valen solo cuentas de Gmail o de Google Workspace del mismo dominio. |
-| `CANTINA_DEV_LOGIN=true` | Habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`, sin Google. Sin la bandera, esas sesiones dejan de valer. |
-| `CANTINA_PRODUCTION=true` | Modo producción: exige `CANTINA_GOOGLE_CLIENT_ID` y no arranca con `CANTINA_DEV_LOGIN`. |
-| `CANTINA_GOOGLE_CLIENT_ID` | Audiencia de los ID tokens. `:server:run` usa `cantina.googleWebClientId` si no está. |
+| `CANTINA_PORT` | Puerto HTTP. Por defecto, `8080`. |
+| `CANTINA_PRODUCTION` | `true` exige PostgreSQL externo y el ID de Google. Rechaza el ingreso de desarrollo. |
+| `CANTINA_DATABASE_URL` | URL JDBC de la base, por ejemplo `jdbc:postgresql://postgres:5432/cantina`. |
+| `CANTINA_DATABASE_USER` | Usuario de la base. |
+| `CANTINA_DATABASE_PASSWORD` | Contraseña de la base. |
+| `CANTINA_EMBEDDED_POSTGRES_PORT` | Puerto de PostgreSQL local. Por defecto se elige un puerto libre. |
+| `CANTINA_SAMPLE_MENU` | `true` carga la carta de ejemplo si la base no tiene categorías. Por defecto está desactivada. |
+| `CANTINA_GOOGLE_CLIENT_ID` | Audiencia de los ID tokens. En desarrollo, `:server:run` usa `cantina.googleWebClientId` por defecto. |
+| `CANTINA_STAFF_EMAILS` | Correos con rol cantina, separados por comas. Solo Gmail o Google Workspace del mismo dominio. |
+| `CANTINA_ALLOWED_EMAILS` | Lista opcional de correos habilitados, separados por comas. Si se define, incluí también los de cantina. Google debe ser la autoridad de esos correos (Gmail o Workspace). |
+| `CANTINA_DEV_LOGIN` | `true` habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`. |
+| `CANTINA_TRUSTED_PROXY` | IP exacta del proxy inmediato. Solo se toma `X-Real-IP` de ese proxy. |
 
-La app debug ofrece además ingresar con las dos cuentas de desarrollo; para que funcionen, el servidor tiene que correr con
-`CANTINA_DEV_LOGIN=true ./gradlew :server:run`. La sesión queda cifrada en el teléfono (Android Keystore, Keychain en iOS).
+La URL, el usuario y la contraseña de la base, el ID de Google, ambas listas de correo y la IP del proxy admiten
+el sufijo `_FILE`. Definí la variable directa o la que apunta al archivo.
+
+En producción, configurá el proxy para **reemplazar** `X-Real-IP` con la IP del cliente y limitá el acceso al puerto HTTP
+al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 240 solicitudes por IP y 120 por cuenta.
+En IPv6 cada red /64 cuenta como una sola IP. Se admiten 1024 conexiones a la vez y 64 por IP, salvo las del proxy. Una
+conexión se cierra si pasa 15 segundos sin completar las cabeceras o la respuesta, o sin uso.
+Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta. El cuerpo admite hasta 64 KiB y el
+procesamiento HTTP dispone de 10 segundos. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso verifican los
+tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen rol cantina.
+
+En desarrollo, el arranque usa PostgreSQL local cuando las tres variables de base externa están ausentes.
+Una configuración parcial detiene el arranque. Si se interrumpe la JVM, el siguiente arranque recupera la base local.
+`/auth/dev` y sus sesiones requieren la bandera de desarrollo.
+
+La app debug ofrece además ingresar con las dos cuentas de desarrollo. Habilitalas con `CANTINA_DEV_LOGIN=true` al
+ejecutar `./gradlew :server:run`. La sesión queda cifrada en el teléfono (Android Keystore, Keychain en iOS).
 
 La app pide un nonce (`POST /auth/nonce`), lo pasa a Google y manda el ID token a `POST /auth/google`. Recibe un acceso de
 15 minutos y una renovación de un solo uso para `POST /auth/refresh`: reutilizar una vieja cierra la sesión.

@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.server.auth
 
+import ar.com.cfbc.cantina.server.RequestLimits
 import ar.com.cfbc.cantina.server.TestDatabase
 import ar.com.cfbc.cantina.server.module
 import assertk.assertThat
@@ -48,10 +49,11 @@ class AuthRoutesTest {
     private fun withServer(
         config: AuthConfig = AuthConfig(googleClientId = CLIENT_ID, staffEmails = setOf(STAFF_EMAIL, GMAIL_STAFF)),
         dataSource: DataSource = TestDatabase.create(),
+        limits: RequestLimits? = null,
         block: suspend Api.() -> Unit,
     ) = testApplication {
         application {
-            module(dataSource, config, ImmutableJWKSet(JWKSet(googleKey.toPublicJWK())), clock)
+            module(dataSource, config, ImmutableJWKSet(JWKSet(googleKey.toPublicJWK())), clock, limits)
             routing { authenticate { staffOnly { get("/staff-test") { call.respondText("staff") } } } }
         }
         Api(jsonClient()).block()
@@ -232,6 +234,34 @@ class AuthRoutesTest {
                 assertThat(me(session.accessToken).status).isEqualTo(HttpStatusCode.Unauthorized)
                 assertThat(refresh(session.refreshToken).status).isEqualTo(HttpStatusCode.Unauthorized)
             }
+        }
+    }
+
+    @Test
+    fun allowlistAppliesToNewAndExistingSessions() {
+        val dataSource = TestDatabase.create()
+        lateinit var oldSession: SessionDto
+        withServer(dataSource = dataSource) {
+            oldSession = googleLogin(idToken(nonce())).body()
+        }
+        withServer(AuthConfig(googleClientId = CLIENT_ID, allowedEmails = setOf(GMAIL_STAFF)), dataSource) {
+            assertThat(googleLogin(idToken(nonce())).status).isEqualTo(HttpStatusCode.Unauthorized)
+            assertThat(googleLogin(idToken(nonce(), email = GMAIL_STAFF)).status).isEqualTo(HttpStatusCode.OK)
+            assertThat(me(oldSession.accessToken).status).isEqualTo(HttpStatusCode.Unauthorized)
+            assertThat(refresh(oldSession.refreshToken).status).isEqualTo(HttpStatusCode.Unauthorized)
+        }
+    }
+
+    @Test
+    fun throttledRefreshLeavesTheTokenUsableAfterTheLimitResets() {
+        var minute = 0L
+        withServer(limits = RequestLimits(trustedProxy = null) { minute }) {
+            var session = googleLogin(idToken(nonce())).body<SessionDto>()
+            repeat(9) { session = refresh(session.refreshToken).body() }
+
+            assertThat(refresh(session.refreshToken).status).isEqualTo(HttpStatusCode.TooManyRequests)
+            minute++
+            assertThat(refresh(session.refreshToken).status).isEqualTo(HttpStatusCode.OK)
         }
     }
 
