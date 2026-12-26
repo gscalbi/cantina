@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +26,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_delivery
@@ -65,25 +68,69 @@ fun SegmentedSelector(
         color = Color.White,
         border = BorderStroke(1.dp, SegmentBorder),
     ) {
-        BoxWithConstraints(modifier = Modifier.padding(SegmentPadding).height(48.dp)) {
+        BoxWithConstraints(modifier = Modifier.padding(SegmentPadding)) {
+            val density = LocalDensity.current
+            val measurer = rememberTextMeasurer()
+            val style = MaterialTheme.typography.labelMedium
+            val firstText = measurer.measure(first.label, style = style).size
+            val secondText = measurer.measure(second.label, style = style).size
             val firstWidth = maxWidth / (1f + SegmentSpec.SECOND_WEIGHT)
             val secondWidth = firstWidth * SegmentSpec.SECOND_WEIGHT
-            val firstPx = with(LocalDensity.current) { firstWidth.toPx() }
-            Box(
-                modifier =
-                    Modifier
-                        .width(firstWidth)
-                        .height(48.dp)
-                        .graphicsLayer {
-                            transformOrigin = TransformOrigin(0f, SegmentSpec.CENTER_Y)
-                            translationX = firstPx * progress
-                            scaleX = 1f + (SegmentSpec.SECOND_WEIGHT - 1f) * progress
-                        }.background(Ink, IndicatorShape),
-            )
-            Row {
-                Segment(first, selected = !secondSelected, onClick = { onSelect(false) }, Modifier.width(firstWidth))
-                Segment(second, selected = secondSelected, onClick = { onSelect(true) }, Modifier.width(secondWidth))
+            val iconAndPadding = with(density) { 46.dp.toPx() }
+            val stacked =
+                firstText.width + iconAndPadding > with(density) { firstWidth.toPx() } ||
+                    secondText.width + iconAndPadding > with(density) { secondWidth.toPx() }
+            if (stacked) {
+                val textHeight = maxOf(firstText.height, secondText.height)
+                val segmentHeight = with(density) { maxOf(56.dp, textHeight.toDp() + 24.dp) }
+                StackedSegments(first, second, secondSelected, onSelect, segmentHeight) { progress }
+            } else {
+                val firstPx = with(density) { firstWidth.toPx() }
+                Box(modifier = Modifier.height(48.dp)) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(firstWidth)
+                                .height(48.dp)
+                                .graphicsLayer {
+                                    transformOrigin = TransformOrigin(0f, SegmentSpec.CENTER_Y)
+                                    translationX = firstPx * progress
+                                    scaleX = 1f + (SegmentSpec.SECOND_WEIGHT - 1f) * progress
+                                }.background(Ink, IndicatorShape),
+                    )
+                    Row {
+                        Segment(first, !secondSelected, { onSelect(false) }, Modifier.width(firstWidth))
+                        Segment(second, secondSelected, { onSelect(true) }, Modifier.width(secondWidth))
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun StackedSegments(
+    first: SegmentOption,
+    second: SegmentOption,
+    secondSelected: Boolean,
+    onSelect: (Boolean) -> Unit,
+    segmentHeight: Dp,
+    progress: () -> Float,
+) {
+    val segmentPx = with(LocalDensity.current) { segmentHeight.toPx() }
+    Box(modifier = Modifier.fillMaxWidth().height(segmentHeight * 2)) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(segmentHeight)
+                    .graphicsLayer {
+                        translationY = segmentPx * progress()
+                    }.background(Ink, IndicatorShape),
+        )
+        Column {
+            Segment(first, !secondSelected, { onSelect(false) }, Modifier.fillMaxWidth(), segmentHeight)
+            Segment(second, secondSelected, { onSelect(true) }, Modifier.fillMaxWidth(), segmentHeight)
         }
     }
 }
@@ -94,12 +141,13 @@ private fun Segment(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    height: Dp = 48.dp,
 ) {
     val content = if (selected) Color.White else Ink
     Row(
         modifier =
             modifier
-                .height(48.dp)
+                .height(height)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

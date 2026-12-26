@@ -13,12 +13,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.ClothRibbon
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_line_quantity
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_note
@@ -54,6 +56,7 @@ internal fun OrderMiniLine(
     line: OrderLineUi,
     modifier: Modifier = Modifier,
 ) {
+    val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     val bold = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(text = stringResource(Res.string.confirm_line_quantity, line.quantity), style = bold)
@@ -73,7 +76,8 @@ internal fun OrderMiniLine(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            if (largeText) Text(text = line.formattedPrice, style = MaterialTheme.typography.bodyLarge)
         }
-        Text(text = line.formattedPrice, style = MaterialTheme.typography.bodyLarge)
+        if (!largeText) Text(text = line.formattedPrice, style = MaterialTheme.typography.bodyLarge)
     }
 }

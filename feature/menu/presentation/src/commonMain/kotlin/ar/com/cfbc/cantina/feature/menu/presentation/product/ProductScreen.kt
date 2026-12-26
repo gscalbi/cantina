@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,6 +41,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
@@ -266,42 +268,57 @@ private fun ProductBar(
     onAction: (ProductAction) -> Unit,
 ) {
     val available = !state.isLoading && state.availability == ProductAvailability.Available
+    val buttonText =
+        stringResource(
+            when (state.availability) {
+                ProductAvailability.Available -> {
+                    if (state.isEditing) Res.string.product_save else Res.string.product_add
+                }
+
+                ProductAvailability.Closed -> {
+                    Res.string.product_closed
+                }
+
+                ProductAvailability.OutOfStock -> {
+                    Res.string.product_out_of_stock
+                }
+            },
+        )
+    val quantity: @Composable () -> Unit = {
+        QuantityStepper(
+            quantity = state.quantity,
+            onDecrease = { onAction(ProductAction.OnDecreaseClick) },
+            onIncrease = { onAction(ProductAction.OnIncreaseClick) },
+            decreaseDescription = stringResource(Res.string.product_decrease),
+            increaseDescription = stringResource(Res.string.product_increase),
+        )
+    }
+    val button: @Composable (Modifier) -> Unit = { modifier ->
+        PrimaryButton(
+            text = buttonText,
+            onClick = { onAction(ProductAction.OnAddClick) },
+            modifier = modifier,
+            enabled = available,
+            value = state.formattedTotal.takeIf { available },
+        )
+    }
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 12.dp, bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            QuantityStepper(
-                quantity = state.quantity,
-                onDecrease = { onAction(ProductAction.OnDecreaseClick) },
-                onIncrease = { onAction(ProductAction.OnIncreaseClick) },
-                decreaseDescription = stringResource(Res.string.product_decrease),
-                increaseDescription = stringResource(Res.string.product_increase),
-            )
-            PrimaryButton(
-                text =
-                    stringResource(
-                        when (state.availability) {
-                            ProductAvailability.Available -> {
-                                if (state.isEditing) Res.string.product_save else Res.string.product_add
-                            }
-
-                            ProductAvailability.Closed -> {
-                                Res.string.product_closed
-                            }
-
-                            ProductAvailability.OutOfStock -> {
-                                Res.string.product_out_of_stock
-                            }
-                        },
-                    ),
-                onClick = { onAction(ProductAction.OnAddClick) },
-                modifier = Modifier.weight(1f),
-                enabled = available,
-                value = state.formattedTotal.takeIf { available },
-            )
+        val padding = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 12.dp, bottom = 16.dp)
+        if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+            Column(modifier = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                quantity()
+                button(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                modifier = padding,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                quantity()
+                button(Modifier.weight(1f))
+            }
         }
     }
 }

@@ -25,12 +25,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_button_primary
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_button_secondary
 import org.jetbrains.compose.resources.stringResource
+
+@Suppress("TopLevelPropertyNaming") // ktlint exige mayúsculas en constantes.
+const val LARGE_FONT_SCALE = 1.3f
 
 private object ButtonsSpec {
     const val DISABLED_ICON_ALPHA = 0.38f
@@ -51,6 +55,7 @@ fun PrimaryButton(
     enabled: Boolean = true,
     trailingGlyph: Glyph? = null,
     value: String? = null,
+    leadingGlyph: Glyph? = null,
 ) {
     val container = if (enabled) Ink else Disabled
     val content = if (enabled) Color.White else OnDisabled
@@ -62,6 +67,7 @@ fun PrimaryButton(
         modifier = modifier,
         enabled = enabled,
         trailingGlyph = trailingGlyph,
+        leadingGlyph = leadingGlyph,
         glyphTint = if (enabled) OnPrimaryIcon else content,
         value = value,
     )
@@ -180,35 +186,75 @@ private fun ActionButton(
         border = border,
         interactionSource = interactionSource,
     ) {
-        Row(
-            modifier = Modifier.padding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = glyphTint)
-            if (leadingIcon != null) {
-                Image(
-                    painter = leadingIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    alpha = if (enabled) 1f else ButtonsSpec.DISABLED_ICON_ALPHA,
-                )
-            }
-            Text(text = text, style = MaterialTheme.typography.labelLarge)
-            if (value != null) {
-                // Recalcular el precio: entra desde 4 dp abajo en 180 ms.
+        if (value != null && LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+            StackedActionContent(text, value, leadingGlyph, trailingGlyph, glyphTint, contentPadding)
+        } else {
+            Row(
+                modifier = Modifier.padding(contentPadding),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = glyphTint)
+                if (leadingIcon != null) {
+                    Image(
+                        painter = leadingIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        alpha = if (enabled) 1f else ButtonsSpec.DISABLED_ICON_ALPHA,
+                    )
+                }
+                val alignValue = leadingGlyph != null && value != null
+                val fitTrailing = trailingGlyph != null && LocalDensity.current.fontScale > LARGE_FONT_SCALE
                 Text(
-                    text = value,
+                    text = text,
                     modifier =
-                        Modifier.enterOnChange(
-                            value,
-                            ValueEnterOffset,
-                            ButtonsSpec.VALUE_ENTER_ALPHA,
-                            ButtonsSpec.VALUE_ENTER_MILLIS,
-                        ),
+                        if (alignValue || fitTrailing) {
+                            Modifier.weight(1f)
+                        } else {
+                            Modifier
+                        },
                     style = MaterialTheme.typography.labelLarge,
                 )
+                if (value != null) {
+                    // Recalcular el precio: entra desde 4 dp abajo en 180 ms.
+                    Text(
+                        text = value,
+                        modifier =
+                            Modifier.enterOnChange(
+                                value,
+                                ValueEnterOffset,
+                                ButtonsSpec.VALUE_ENTER_ALPHA,
+                                ButtonsSpec.VALUE_ENTER_MILLIS,
+                            ),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                if (trailingGlyph != null) GlyphIcon(trailingGlyph, contentDescription = null, tint = glyphTint)
             }
+        }
+    }
+}
+
+@Composable
+private fun StackedActionContent(
+    text: String,
+    value: String,
+    leadingGlyph: Glyph?,
+    trailingGlyph: Glyph?,
+    glyphTint: Color,
+    contentPadding: PaddingValues,
+) {
+    Column(modifier = Modifier.padding(contentPadding)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = glyphTint)
+            Text(text = text, style = MaterialTheme.typography.labelLarge)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = value, style = MaterialTheme.typography.labelLarge)
             if (trailingGlyph != null) GlyphIcon(trailingGlyph, contentDescription = null, tint = glyphTint)
         }
     }
