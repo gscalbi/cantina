@@ -29,6 +29,8 @@ internal fun Route.deviceRoutes(dataSource: DataSource) {
             dataSource.transaction {
                 // Un teléfono por sesión: si Firebase le cambia el token, el anterior deja de recibir.
                 update("DELETE FROM notification_device WHERE session_id = ? AND token <> ?", user.sessionId, token)
+                // Si el teléfono era de otra sesión, con él se borra lo que tenía pendiente de enviar.
+                update("DELETE FROM notification_device WHERE token = ? AND session_id <> ?", token, user.sessionId)
                 update(
                     "INSERT INTO notification_device (token, session_id) VALUES (?, ?) " +
                         "ON CONFLICT (token) DO UPDATE SET session_id = excluded.session_id",

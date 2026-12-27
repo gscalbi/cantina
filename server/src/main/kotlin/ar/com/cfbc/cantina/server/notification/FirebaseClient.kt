@@ -130,10 +130,14 @@ internal class FirebaseClient(
         }
     }
 
-    private fun HttpResponse<String>.saysUnknownDevice(): Boolean =
-        decode<FirebaseErrorDto>()?.error?.details.orEmpty().any { detail ->
-            detail.errorCode == "UNREGISTERED" || detail.fieldViolations.any { it.field == "message.token" }
+    /** `INVALID_ARGUMENT` también es un contenido mal armado: solo borra el teléfono si habla del token. */
+    private fun HttpResponse<String>.saysUnknownDevice(): Boolean {
+        val error = decode<FirebaseErrorDto>()?.error ?: return false
+        val isAboutToken = error.message?.contains("registration token") == true
+        return error.details.any {
+            it.errorCode in GoneDevice || (it.errorCode == "INVALID_ARGUMENT" && isAboutToken)
         }
+    }
 
     private inline fun <reified T> HttpResponse<String>.decode(): T? =
         try {
@@ -143,6 +147,8 @@ internal class FirebaseClient(
         }
 
     private companion object {
+        /** El teléfono ya no está o su token es de otro proyecto. */
+        val GoneDevice = setOf("UNREGISTERED", "SENDER_ID_MISMATCH")
         const val SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
         const val JWT_GRANT = "urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer"
         val Timeout: Duration = Duration.ofSeconds(5)

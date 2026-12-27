@@ -29,6 +29,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.request.header
@@ -38,6 +39,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -77,6 +79,14 @@ private class FakeFirebase {
     val attempts = CopyOnWriteArrayList<String>()
     val unregistered: MutableSet<String> = ConcurrentHashMap.newKeySet()
     val malformed: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    val otherProject: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Teléfonos a los que Firebase les rechaza el contenido, no el token. */
+    val badPayload: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Mientras está, los envíos quedan esperando. */
+    @Volatile
+    var gate: CompletableDeferred<Unit>? = null
 
     @Volatile
     var isDown = false
@@ -101,6 +111,7 @@ private class FakeFirebase {
                             .jsonObject
                     val phone = message.text("token")
                     attempts += phone
+                    gate?.await()
                     when {
                         call.request.header("Authorization") != "Bearer acceso" -> {
                             call.respond(HttpStatusCode.Unauthorized)
@@ -119,11 +130,22 @@ private class FakeFirebase {
                         }
 
                         phone in malformed -> {
-                            call.respondText(
-                                """{"error":{"code":400,"details":[""" +
-                                    """{"fieldViolations":[{"field":"message.token"}]}]}}""",
-                                ContentType.Application.Json,
+                            call.respondError(
                                 HttpStatusCode.BadRequest,
+                                "INVALID_ARGUMENT",
+                                "The registration token is not a valid FCM registration token",
+                            )
+                        }
+
+                        phone in otherProject -> {
+                            call.respondError(HttpStatusCode.Forbidden, "SENDER_ID_MISMATCH", "SenderId mismatch")
+                        }
+
+                        phone in badPayload -> {
+                            call.respondError(
+                                HttpStatusCode.BadRequest,
+                                "INVALID_ARGUMENT",
+                                "Invalid value at 'message.android.ttl'",
                             )
                         }
 
@@ -170,6 +192,18 @@ private class FakeFirebase {
 
     fun stop() = server.stop(0, 0)
 }
+
+/** Como contesta la API HTTP v1. */
+private suspend fun ApplicationCall.respondError(
+    status: HttpStatusCode,
+    errorCode: String,
+    message: String,
+) = respondText(
+    """{"error":{"code":${status.value},"message":"$message","details":[""" +
+        """{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"$errorCode"}]}}""",
+    ContentType.Application.Json,
+    status,
+)
 
 private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 
@@ -332,15 +366,24 @@ class NotificationTest : PaymentServerTest() {
     @Test
     fun phonesThatFirebaseNoLongerKnowsAreDeleted() =
         withPhones {
-            for ((phone, broken) in listOf("viejo" to fake.unregistered, "roto" to fake.malformed)) {
+            val broken =
+                mapOf(
+                    "viejo" to fake.unregistered,
+                    "roto" to fake.malformed,
+                    "ajeno" to fake.otherProject,
+                    // Un rechazo que no habla del token no borra el teléfono.
+                    "sano" to fake.badPayload,
+                )
+            for ((phone, failure) in broken) {
                 register(client.devLogin(DevAccount.STAFF), phone)
-                broken += phone
+                failure += phone
             }
 
             createOrder(PaymentMethodDto.CASH)
 
-            eventually { fake.pushes.size == 1 && registeredPhones().size == 2 }
-            assertThat(registeredPhones()).containsExactlyInAnyOrder(Phone.CUSTOMER, Phone.STAFF)
+            eventually { fake.attempts.size == 5 && registeredPhones().size == 3 }
+            delay(300.milliseconds)
+            assertThat(registeredPhones()).containsExactlyInAnyOrder(Phone.CUSTOMER, Phone.STAFF, "sano")
             assertThat(fake.pushes.single().phone).isEqualTo(Phone.STAFF)
         }
 
@@ -370,6 +413,47 @@ class NotificationTest : PaymentServerTest() {
             delay(300.milliseconds)
             assertThat(fake.pushes.size).isEqualTo(1)
             assertThat(registeredPhones()).isEmpty()
+        }
+
+    @Test
+    fun aPhoneThatChangesAccountDoesNotReceiveWhatWasPendingForThePreviousOne() =
+        withServer(Polling) {
+            val shared = "compartido"
+            register(checkNotNull(customer), shared)
+            val order = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            fake.isDown = true
+            changeStatus(order.id, OrderStatusDto.IN_KITCHEN)
+            eventually { fake.attempts.size == 1 }
+
+            register(client.devLogin(DevAccount.STAFF), shared)
+            fake.isDown = false
+            clock.advance(5.seconds)
+            delay(300.milliseconds)
+
+            assertThat(fake.pushes).isEmpty()
+        }
+
+    @Test
+    fun aPhoneThatChangesAccountDuringASendReceivesNothingElse() =
+        withServer(Polling) {
+            val shared = "compartido"
+            register(checkNotNull(customer), shared)
+            val order = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            fake.isDown = true
+            changeStatus(order.id, OrderStatusDto.IN_KITCHEN)
+            changeStatus(order.id, OrderStatusDto.READY_FOR_PICKUP)
+            eventually { fake.attempts.size == 2 }
+
+            val gate = CompletableDeferred<Unit>().also { fake.gate = it }
+            fake.isDown = false
+            clock.advance(5.seconds)
+            eventually { fake.attempts.size == 3 }
+            register(client.devLogin(DevAccount.STAFF), shared)
+            gate.complete(Unit)
+            delay(300.milliseconds)
+
+            // El que ya estaba saliendo no se puede frenar.
+            assertThat(fake.pushes.map { it.title }).containsExactly("Ya está en cocina")
         }
 
     @Test

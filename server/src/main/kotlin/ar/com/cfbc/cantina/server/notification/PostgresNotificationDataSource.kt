@@ -83,6 +83,16 @@ internal class PostgresNotificationDataSource(
             }
         }
 
+    /** `false` si el teléfono cambió de cuenta o se dio de baja después de leer la tanda. */
+    suspend fun isPending(delivery: Delivery): Boolean =
+        dataSource.transaction {
+            query(
+                "SELECT 1 FROM notification_delivery WHERE notification_id = ? AND token = ?",
+                delivery.notificationId,
+                delivery.token,
+            ) { }.isNotEmpty()
+        }
+
     suspend fun remove(delivery: Delivery) {
         dataSource.transaction {
             update(
@@ -113,6 +123,8 @@ internal class PostgresNotificationDataSource(
     }
 
     /**
+     * Bloquea los teléfonos hasta anotar los envíos: un cambio de cuenta espera y después los borra.
+     *
      * El cliente recibe en sus teléfonos y la cantina en los de sus cuentas. Solo con una sesión que todavía sirve: sin
      * revocar, sin vencer y de una cuenta que puede usar el servidor.
      */
@@ -125,7 +137,7 @@ internal class PostgresNotificationDataSource(
                 "SELECT d.token, u.id, u.email, u.email_authoritative, u.subject LIKE 'dev:%' AS is_dev " +
                     "FROM notification_device d JOIN session s ON s.id = d.session_id " +
                     "JOIN app_user u ON u.id = s.user_id WHERE s.revoked_at IS NULL AND EXISTS (" +
-                    "SELECT 1 FROM refresh_token r WHERE r.session_id = s.id AND r.expires_at > ?)",
+                    "SELECT 1 FROM refresh_token r WHERE r.session_id = s.id AND r.expires_at > ?) FOR SHARE OF d",
                 now.timestamp(),
             ) {
                 val email = getString("email")

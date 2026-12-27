@@ -57,18 +57,13 @@ internal data class FirebaseErrorDto(
 
 @Serializable
 internal data class FirebaseErrorBodyDto(
+    val message: String? = null,
     val details: List<FirebaseErrorDetailDto> = emptyList(),
 )
 
 @Serializable
 internal data class FirebaseErrorDetailDto(
     val errorCode: String? = null,
-    val fieldViolations: List<FieldViolationDto> = emptyList(),
-)
-
-@Serializable
-internal data class FieldViolationDto(
-    val field: String? = null,
 )
 
 internal fun Delivery.toRequest() =
