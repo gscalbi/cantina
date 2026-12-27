@@ -3,6 +3,8 @@ package ar.com.cfbc.cantina.feature.menu.presentation.tracking
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.NotificationStatus
+import ar.com.cfbc.cantina.core.domain.PushNotifications
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
@@ -57,8 +59,10 @@ class TrackingViewModel(
     private val activeOrder: ActiveOrder,
     private val menu: MenuRemoteDataSource,
     private val draft: OrderDraft,
+    private val push: PushNotifications,
 ) : ViewModel() {
     private var latestOrder: PlacedOrder? = null
+    private var hasAskedNotifications = false
     private val paymentLock = Mutex()
     private val _state = MutableStateFlow(TrackingState())
     val state: StateFlow<TrackingState> = _state.asStateFlow()
@@ -156,6 +160,12 @@ class TrackingViewModel(
             activeOrder.restore(orderId)
         } else if (tracked.isClosed) {
             activeOrder.clear(orderId)
+        }
+        // Después del primer pedido confirmado: en efectivo, al entrar; con Mercado Pago, al acreditarse.
+        val isUnderWay = order.confirmedStatus != null && !tracked.isClosed
+        if (isUnderWay && !hasAskedNotifications && push.status.value == NotificationStatus.NOT_ASKED) {
+            hasAskedNotifications = true
+            viewModelScope.launch { eventChannel.send(TrackingEvent.AskNotifications) }
         }
     }
 

@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 private object Channel {
     const val STAFF = "new_orders"
     const val CUSTOMER = "order_updates"
+    const val REFUNDS = "refunds"
 }
 
 @Serializable
@@ -79,9 +80,31 @@ internal fun Delivery.toRequest() =
                     notification =
                         AndroidNotificationDto(
                             tag = "order-$orderId-${kind.name.lowercase()}",
-                            channelId = if (kind.isForStaff) Channel.STAFF else Channel.CUSTOMER,
+                            channelId = kind.channel,
                             sound = "default".takeIf { kind.isForStaff },
                         ),
                 ),
         ),
     )
+
+private val NotificationKind.channel: String
+    get() =
+        when (this) {
+            NotificationKind.NEW_ORDER -> {
+                Channel.STAFF
+            }
+
+            NotificationKind.LATE_PAYMENT, NotificationKind.REFUND_CONFIRMED -> {
+                Channel.REFUNDS
+            }
+
+            NotificationKind.IN_KITCHEN,
+            NotificationKind.ON_THE_WAY,
+            NotificationKind.READY_FOR_PICKUP,
+            NotificationKind.DELIVERED,
+            NotificationKind.REJECTED,
+            NotificationKind.EXPIRED,
+            -> {
+                Channel.CUSTOMER
+            }
+        }

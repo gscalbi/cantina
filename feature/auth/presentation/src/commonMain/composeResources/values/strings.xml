@@ -21,4 +21,6 @@
     <string name="account_edit_menu">Editar menú</string>
     <string name="account_kitchen">Pedidos</string>
     <string name="account_sign_out">Cerrar sesión</string>
+    <string name="account_notifications_off">Los avisos están desactivados.</string>
+    <string name="account_notifications_activate">Activar avisos</string>
 </resources>

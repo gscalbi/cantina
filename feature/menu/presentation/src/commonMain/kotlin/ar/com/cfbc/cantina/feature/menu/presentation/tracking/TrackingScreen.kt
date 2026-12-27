@@ -120,6 +120,7 @@ fun TrackingRoot(
     openCheckout: (String) -> Boolean,
     onDraftRestored: () -> Unit,
     onBackToMenuClick: () -> Unit,
+    onAskNotifications: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TrackingViewModel = koinViewModel { parametersOf(orderId) },
 ) {
@@ -132,6 +133,10 @@ fun TrackingRoot(
 
             TrackingEvent.DraftRestored -> {
                 onDraftRestored()
+            }
+
+            TrackingEvent.AskNotifications -> {
+                onAskNotifications(orderId)
             }
         }
     }

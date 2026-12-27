@@ -12,9 +12,14 @@ fun NavGraphBuilder.kitchenGraph(
     navController: NavController,
     onMenuClick: () -> Unit,
     onEditMenuClick: () -> Unit,
+    onAskNotifications: () -> Unit,
+    onActivateNotificationsClick: () -> Unit,
 ) {
-    composable<KitchenRoute> {
+    composable<KitchenRoute> { entry ->
         KitchenRoot(
+            focusOrderId = entry.toRoute<KitchenRoute>().focusOrderId,
+            onAskNotifications = onAskNotifications,
+            onActivateNotificationsClick = onActivateNotificationsClick,
             onMenuClick = onMenuClick,
             onEditMenuClick = onEditMenuClick,
             onAccessLost = onMenuClick,

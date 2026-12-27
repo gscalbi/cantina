@@ -6,7 +6,10 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.FailedRefundUi
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenTab
 import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketUi
 
-/** [isShopKnown]: ya se leyó si la cantina está abierta. Hasta entonces el interruptor no se toca. */
+/**
+ * [isShopKnown]: ya se leyó si la cantina está abierta. Hasta entonces el interruptor no se toca.
+ * [focusOrderId] es el pedido del aviso que se tocó. [areNotificationsMuted] muestra el recordatorio.
+ */
 @Stable
 data class KitchenState(
     val isLoading: Boolean = true,
@@ -19,6 +22,8 @@ data class KitchenState(
     val error: UiText? = null,
     val isOffline: Boolean = false,
     val failedRefunds: List<FailedRefundUi> = emptyList(),
+    val focusOrderId: Long? = null,
+    val areNotificationsMuted: Boolean = false,
 ) {
     fun ordersIn(tab: KitchenTab) = orders.filter { it.tab == tab }
 }

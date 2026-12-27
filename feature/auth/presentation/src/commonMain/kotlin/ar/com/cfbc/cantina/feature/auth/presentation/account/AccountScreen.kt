@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
@@ -34,6 +35,8 @@ import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_edit_menu
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_google
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_kitchen
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_notifications_activate
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_notifications_off
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_sign_out
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.ic_google
@@ -47,6 +50,7 @@ internal fun AccountRoot(
     onSignedOut: () -> Unit,
     onEditMenuClick: () -> Unit,
     onKitchenClick: () -> Unit,
+    onActivateNotificationsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AccountViewModel = koinViewModel(),
 ) {
@@ -62,6 +66,7 @@ internal fun AccountRoot(
         onBackClick = onBackClick,
         onEditMenuClick = onEditMenuClick,
         onKitchenClick = onKitchenClick,
+        onActivateNotificationsClick = onActivateNotificationsClick,
         modifier = modifier,
     )
 }
@@ -74,6 +79,7 @@ internal fun AccountScreen(
     onBackClick: () -> Unit,
     onEditMenuClick: () -> Unit,
     onKitchenClick: () -> Unit,
+    onActivateNotificationsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -120,8 +126,27 @@ internal fun AccountScreen(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isSigningOut,
                 )
+                if (state.areNotificationsMuted) {
+                    NotificationsOff(onActivateNotificationsClick, Modifier.padding(top = 20.dp))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun NotificationsOff(
+    onActivateClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = stringResource(Res.string.account_notifications_off),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        LinkButton(text = stringResource(Res.string.account_notifications_activate), onClick = onActivateClick)
     }
 }
 
@@ -153,13 +178,25 @@ private fun Identity(
 @Composable
 private fun AccountPreview(state: AccountState) {
     CantinaTheme {
-        AccountScreen(state = state, onAction = {}, onBackClick = {}, onEditMenuClick = {}, onKitchenClick = {})
+        AccountScreen(
+            state = state,
+            onAction = {},
+            onBackClick = {},
+            onEditMenuClick = {},
+            onKitchenClick = {},
+            onActivateNotificationsClick = {},
+        )
     }
 }
 
 @Preview
 @Composable
 private fun AccountGooglePreview() = AccountPreview(AccountState(email = "vecino@example.com"))
+
+@Preview
+@Composable
+private fun AccountNotificationsOffPreview() =
+    AccountPreview(AccountState(email = "vecino@example.com", areNotificationsMuted = true))
 
 @Preview
 @Composable

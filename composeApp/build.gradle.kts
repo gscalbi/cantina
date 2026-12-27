@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.cantina.cmp.application)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -17,6 +18,15 @@ kotlin {
             implementation(projects.feature.menuedit.presentation)
             implementation(libs.navigation.compose)
             implementation(libs.koin.core)
+            implementation(libs.koin.compose.viewmodel)
+            implementation(libs.kotlinx.serialization.json)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "ar.com.cfbc.cantina.composeapp.generated.resources"
 }

@@ -281,6 +281,12 @@ class NotificationTest : PaymentServerTest() {
                     "Te devolvimos $ 1.600 por Mercado Pago. Pedido ${paid.id}.",
                 ),
             )
+            val channels =
+                fake.messages.map { message ->
+                    val android = message.getValue("android").jsonObject
+                    android.getValue("notification").jsonObject.text("channel_id")
+                }
+            assertThat(channels).containsExactlyInAnyOrder("order_updates", "refunds")
             assertThat(fake.messages.toString()).doesNotContain("Calle Falsa", "000 000-0000", "Sin stock", "@")
         }
 

@@ -3,6 +3,8 @@ package ar.com.cfbc.cantina.feature.auth.presentation.account
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
+import ar.com.cfbc.cantina.core.domain.NotificationStatus
+import ar.com.cfbc.cantina.core.domain.PushNotifications
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
@@ -30,16 +32,22 @@ private object AccountViewModelSpec {
 class AccountViewModel(
     private val sessionStorage: SessionStorage,
     private val authRemoteDataSource: AuthRemoteDataSource,
+    push: PushNotifications,
 ) : ViewModel() {
     private val isSigningOut = MutableStateFlow(false)
 
     val state: StateFlow<AccountState> =
-        combine(sessionStorage.session, isSigningOut) { session, signingOut ->
-            session.toAccountState().copy(isSigningOut = signingOut)
+        combine(sessionStorage.session, isSigningOut, push.status) { session, signingOut, notifications ->
+            session.toAccountState().copy(
+                isSigningOut = signingOut,
+                areNotificationsMuted = notifications == NotificationStatus.MUTED,
+            )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(AccountViewModelSpec.STOP_TIMEOUT_MILLIS),
-            sessionStorage.session.value.toAccountState(),
+            sessionStorage.session.value
+                .toAccountState()
+                .copy(areNotificationsMuted = push.status.value == NotificationStatus.MUTED),
         )
 
     private val eventChannel = Channel<AccountEvent>()

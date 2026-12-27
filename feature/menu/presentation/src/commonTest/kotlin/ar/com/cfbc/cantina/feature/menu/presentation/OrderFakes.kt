@@ -3,6 +3,8 @@ package ar.com.cfbc.cantina.feature.menu.presentation
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.domain.NotificationStatus
+import ar.com.cfbc.cantina.core.domain.PushNotifications
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
@@ -182,4 +184,20 @@ internal object Accounts {
 
     /** El mismo correo lo pueden tener dos usuarios del servidor, uno después de otro. */
     const val EMAIL = "cliente@example.com"
+}
+
+internal class FakePushNotifications(
+    initial: NotificationStatus = NotificationStatus.ENABLED,
+) : PushNotifications {
+    override val status = MutableStateFlow(initial)
+    override val newToken = MutableStateFlow<String?>(null)
+    override var isRegistered = false
+
+    override fun refresh() = Unit
+
+    override fun markAsked() = Unit
+
+    override suspend fun token(): String? = null
+
+    override suspend fun deleteToken() = true
 }

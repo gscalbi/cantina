@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Cantina CFBC</string>
+    <string name="channel_new_orders">Pedidos nuevos</string>
+    <string name="channel_order_updates">Estado del pedido</string>
+    <string name="channel_refunds">Devoluciones</string>
 </resources>

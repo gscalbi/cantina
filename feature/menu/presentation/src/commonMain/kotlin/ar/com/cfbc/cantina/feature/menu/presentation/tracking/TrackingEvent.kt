@@ -6,4 +6,7 @@ sealed interface TrackingEvent {
     ) : TrackingEvent
 
     data object DraftRestored : TrackingEvent
+
+    /** El pedido quedó confirmado y todavía no ofrecimos los avisos. */
+    data object AskNotifications : TrackingEvent
 }

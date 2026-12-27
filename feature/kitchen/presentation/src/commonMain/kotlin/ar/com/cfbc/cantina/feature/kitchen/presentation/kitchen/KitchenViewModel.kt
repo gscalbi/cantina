@@ -3,6 +3,8 @@ package ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.NotificationStatus
+import ar.com.cfbc.cantina.core.domain.PushNotifications
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrder
@@ -18,7 +20,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -37,6 +41,8 @@ private object KitchenViewModelSpec {
  */
 class KitchenViewModel(
     private val kitchenRemoteDataSource: KitchenRemoteDataSource,
+    push: PushNotifications,
+    private var pendingFocus: Long? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(KitchenState())
     val state: StateFlow<KitchenState> = _state.asStateFlow()
@@ -52,6 +58,10 @@ class KitchenViewModel(
     private val mutex = Mutex()
 
     init {
+        if (push.status.value == NotificationStatus.NOT_ASKED) eventChannel.trySend(KitchenEvent.AskNotifications)
+        push.status
+            .onEach { status -> _state.update { it.copy(areNotificationsMuted = status == NotificationStatus.MUTED) } }
+            .launchIn(viewModelScope)
         viewModelScope.launch {
             _state.subscriptionCount
                 .map { it > 0 }
@@ -83,6 +93,7 @@ class KitchenViewModel(
                 orders = loaded
                 _state.update { it.copy(isLoading = false, error = null, isOffline = false) }
                 publishOrders()
+                focusPendingOrder()
             }.onFailure { error -> showError(error) }
         if (isAccessLost) return
         // Si falla queda lo último que se leyó, sin molestar a los pedidos.
@@ -96,6 +107,14 @@ class KitchenViewModel(
             .getShop()
             .onSuccess { showShop(it) }
             .onFailure { error -> if (!loseAccessIfRevoked(error)) _state.update { it.copy(isShopFailed = true) } }
+    }
+
+    /** Abre la pestaña del pedido del aviso, una sola vez. Si ya se cerró, quedan las comandas como están. */
+    private fun focusPendingOrder() {
+        val id = pendingFocus ?: return
+        pendingFocus = null
+        val ticket = _state.value.orders.firstOrNull { it.id == id } ?: return
+        _state.update { it.copy(selectedTab = ticket.tab, focusOrderId = id) }
     }
 
     private fun advance(orderId: Long) {

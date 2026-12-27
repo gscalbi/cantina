@@ -7,6 +7,7 @@ import org.koin.android.ext.koin.androidContext
 class CantinaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        createNotificationChannels()
         initKoin {
             androidContext(this@CantinaApplication)
         }
