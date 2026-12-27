@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +40,8 @@ import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.OrderScene
+import ar.com.cfbc.cantina.core.designsystem.OrderSceneIllustration
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
@@ -97,6 +101,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.trackin
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_delivered
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_kitchen
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_on_the_way
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_picked_up
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_ready
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_received
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_text_delivered
@@ -456,7 +461,28 @@ private fun ActiveOrder(
     order: TrackedOrderUi,
     isStale: Boolean,
 ) {
-    DishTable(dish = order.lines.firstOrNull()?.dish, modifier = Modifier.height(210.dp))
+    val scene = order.scene()
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ScreenPadding)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    if (scene == OrderScene.OnTheWay) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.background
+                    },
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        OrderSceneIllustration(
+            scene = scene,
+            dish = order.lines.firstOrNull()?.dish,
+            modifier = Modifier.widthIn(max = 350.dp).fillMaxWidth(),
+        )
+    }
     Column(
         modifier = Modifier.padding(horizontal = ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -485,7 +511,9 @@ private fun ActiveOrder(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            order.steps().forEachIndexed { index, label -> Step(stringResource(label), index, order.stage) }
+            order.steps().forEachIndexed { index, label ->
+                Step(stringResource(label), index, order.stage, order.stepTimes.getOrNull(index))
+            }
         }
         OrderSummary(order)
     }
@@ -496,11 +524,12 @@ private fun Step(
     label: String,
     index: Int,
     stage: Int,
+    time: String?,
 ) {
-    val isDone = index < stage
+    val isDone = index < stage || stage == TrackingStage.LAST
     val isCurrent = index == stage
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -511,8 +540,8 @@ private fun Step(
                     .background(
                         color =
                             when {
-                                isDone -> MaterialTheme.colorScheme.onSurface
-                                isCurrent -> MaterialTheme.colorScheme.primary
+                                isDone -> MaterialTheme.colorScheme.tertiary
+                                isCurrent -> MaterialTheme.colorScheme.primaryContainer
                                 else -> MaterialTheme.colorScheme.surfaceVariant
                             },
                         shape = CircleShape,
@@ -524,12 +553,13 @@ private fun Step(
                     Glyph.Check,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = if (isDone) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
+                    tint = if (isDone) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.primary,
                 )
             }
         }
         Text(
             text = label,
+            modifier = Modifier.weight(1f),
             color =
                 if (isDone ||
                     isCurrent
@@ -540,6 +570,9 @@ private fun Step(
                 },
             style = if (isCurrent) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
         )
+        if (time != null && (isDone || isCurrent)) {
+            Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -672,6 +705,14 @@ private fun RefundNote(
     }
 }
 
+private fun TrackedOrderUi.scene(): OrderScene =
+    when (stage) {
+        0 -> OrderScene.Received
+        1 -> OrderScene.Cooking
+        2 -> if (isPickup) OrderScene.ReadyForPickup else OrderScene.OnTheWay
+        else -> OrderScene.Delivered
+    }
+
 private fun TrackedOrderUi.headline(): StringResource =
     when (stage) {
         0 -> Res.string.tracking_headline_received
@@ -693,7 +734,7 @@ private fun TrackedOrderUi.steps(): List<StringResource> =
         Res.string.tracking_step_received,
         Res.string.tracking_step_kitchen,
         if (isPickup) Res.string.tracking_step_ready else Res.string.tracking_step_on_the_way,
-        Res.string.tracking_step_delivered,
+        if (isPickup) Res.string.tracking_step_picked_up else Res.string.tracking_step_delivered,
     )
 
 private val PreviewOrder =
@@ -718,6 +759,7 @@ private val PreviewOrder =
                 ),
             ),
         formattedTotal = "$ 21.800",
+        stepTimes = listOf("12:00", "12:04", "12:21", "12:36"),
     )
 
 @Composable
@@ -729,7 +771,17 @@ private fun TrackingPreview(state: TrackingState) {
 
 @Preview
 @Composable
+private fun TrackingReceivedPreview() =
+    TrackingPreview(TrackingState(isLoading = false, order = PreviewOrder.copy(stage = 0)))
+
+@Preview
+@Composable
 private fun TrackingKitchenPreview() = TrackingPreview(TrackingState(isLoading = false, order = PreviewOrder))
+
+@Preview
+@Composable
+private fun TrackingOnTheWayPreview() =
+    TrackingPreview(TrackingState(isLoading = false, order = PreviewOrder.copy(stage = 2)))
 
 @Preview
 @Composable

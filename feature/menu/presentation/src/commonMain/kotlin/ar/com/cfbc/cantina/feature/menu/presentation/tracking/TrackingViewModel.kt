@@ -45,6 +45,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 private object TrackingViewModelSpec {
     const val POLL_MILLIS = 5_000L
@@ -282,12 +283,25 @@ private val TrackedOrderUi.isClosed: Boolean get() = isExpired || isRejected || 
 
 private fun Int.twoDigits() = toString().padStart(2, '0')
 
+private fun Instant.clockTime(timeZone: TimeZone): String {
+    val time = toLocalDateTime(timeZone)
+    return time.hour.twoDigits() + ":" + time.minute.twoDigits()
+}
+
 internal object TrackingStage {
     const val LAST = 3
 }
 
-internal fun PlacedOrder.toTrackedOrderUi() =
-    TrackedOrderUi(
+internal fun PlacedOrder.toTrackedOrderUi(): TrackedOrderUi {
+    val timeZone = TimeZone.currentSystemDefault()
+    val steps =
+        listOf(
+            OrderStatus.RECEIVED,
+            OrderStatus.IN_KITCHEN,
+            if (isPickup) OrderStatus.READY_FOR_PICKUP else OrderStatus.ON_THE_WAY,
+            OrderStatus.DELIVERED,
+        )
+    return TrackedOrderUi(
         id = id,
         stage =
             when (status) {
@@ -304,13 +318,12 @@ internal fun PlacedOrder.toTrackedOrderUi() =
         formattedTotal = total.format(),
         formattedFee = deliveryFee.format(),
         payment =
-            payment?.let {
-                val time = it.expiresAt.toLocalDateTime(TimeZone.currentSystemDefault())
-                PaymentUi(it.status, time.hour.twoDigits() + ":" + time.minute.twoDigits())
-            },
+            payment?.let { PaymentUi(it.status, it.expiresAt.clockTime(timeZone)) },
         isExpired = status == OrderStatus.CANCELLED,
         refund = refund,
+        stepTimes = steps.map { statusTimes[it]?.clockTime(timeZone) },
     )
+}
 
 private fun PlacedLine.toOrderLineUi() =
     OrderLineUi(
