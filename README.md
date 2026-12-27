@@ -36,6 +36,9 @@ no necesita credenciales ni mueve dinero. Termina con `OK` o un error y cierra s
 En macOS o Linux usá `export JAVA_HOME=... ANDROID_HOME=... ANDROID_SERIAL=...` y `python3 scripts/e2e.py`.
 La primera ejecución descarga dependencias y puede tardar varios minutos.
 
+Si Chrome muestra una página blanca en un emulador sin ventana, iniciá el emulador en frío con renderizado por software,
+por ejemplo `emulator -avd Pixel_10a -read-only -no-window -memory 2048 -no-snapshot-load -gpu swiftshader`.
+
 ## Correrlo manualmente
 
 Con el emulador iniciado, en dos terminales:

@@ -140,6 +140,18 @@ def select_cash(screen):
     screen.tap("Efectivo")
 
 
+def pay_in_simulator(screen):
+    button = screen.find("Pagar", 60, dismiss_chrome=True)
+    screen.touch(screen.node_center(button), "Pagar")
+    screen.wait_gone("Pagar", 60)
+    # Chrome no siempre expone el enlace de regreso de la página al servicio de accesibilidad.
+    for node in screen.dump().iter("node"):
+        if node.get("resource-id") == "com.android.chrome:id/close_button":
+            screen.touch(screen.node_center(node), "Cerrar pestaña")
+            return
+    screen.tap("Volver a la app", 60)
+
+
 def back_to_menu(screen):
     screen.tap("Volver a Mi pedido")
     screen.tap("Volver a La carta")
@@ -300,9 +312,7 @@ def paid_order(screen):
     screen.find("Confirmar pedido")
     screen.tap("Mercado Pago")
     screen.fill([("000 000-0000", "0000000000")], "Confirmar")
-    screen.find("Pago simulado", 60, dismiss_chrome=True)
-    screen.tap("Pagar")
-    screen.tap("Volver a la app")
+    pay_in_simulator(screen)
     screen.find("¡Pedido recibido!", 60)
     screen.scroll_tracking()
     screen.scroll_tracking()
@@ -338,9 +348,7 @@ def paid_scenarios(server_port):
     s.tap("Continuar para confirmar")
     s.tap("Mercado Pago")
     s.fill([("000 000-0000", "0000000000")], "Confirmar")
-    s.find("Pago simulado", 60, dismiss_chrome=True)
-    s.tap("Pagar")
-    s.tap("Volver a la app")
+    pay_in_simulator(s)
     s.find("¡Pedido recibido!", 60)
     s.scroll_tracking()
     s.scroll_tracking()
