@@ -59,7 +59,13 @@ class PostgresSessionDataSource(
         }
 
     suspend fun startGoogleSession(identity: GoogleIdentity): SessionTokens =
-        startSession("$GOOGLE_SUBJECT_PREFIX${identity.subject}", identity.email, identity.emailIsAuthoritative)
+        startSession(
+            "$GOOGLE_SUBJECT_PREFIX${identity.subject}",
+            identity.email,
+            identity.emailIsAuthoritative,
+            identity.firstName,
+            identity.lastName,
+        )
 
     suspend fun startDevSession(
         account: String,
@@ -73,17 +79,23 @@ class PostgresSessionDataSource(
         subject: String,
         email: String,
         emailIsAuthoritative: Boolean,
+        firstName: String? = null,
+        lastName: String? = null,
     ): SessionTokens =
         dataSource.transaction {
             val userId =
                 checkNotNull(
                     queryLong(
-                        "INSERT INTO app_user (subject, email, email_authoritative) VALUES (?, ?, ?) " +
+                        "INSERT INTO app_user (subject, email, email_authoritative, first_name, last_name) " +
+                            "VALUES (?, ?, ?, ?, ?) " +
                             "ON CONFLICT (subject) DO UPDATE SET email = excluded.email, " +
-                            "email_authoritative = excluded.email_authoritative RETURNING id",
+                            "email_authoritative = excluded.email_authoritative, " +
+                            "first_name = excluded.first_name, last_name = excluded.last_name RETURNING id",
                         subject,
                         email,
                         emailIsAuthoritative,
+                        firstName,
+                        lastName,
                     ),
                 )
             val sessionId = queryLong("INSERT INTO session (user_id) VALUES (?) RETURNING id", userId)

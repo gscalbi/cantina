@@ -99,37 +99,15 @@ class PostgresOrderDataSource(
                         pricing.quote
                     }
                 }
-            val isOnline = request.paymentMethod == PaymentMethod.MERCADO_PAGO
             val orderId =
-                queryLong(
-                    "INSERT INTO customer_order (user_id, idempotency_key, request_hash, status, pickup, address, " +
-                        "phone, tender_cents, subtotal_cents, delivery_fee_cents, total_cents, created_at, " +
-                        "payment_method, payment_status, payment_expires_at) " +
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-                        "ON CONFLICT (user_id, idempotency_key) DO NOTHING RETURNING id",
-                    userId,
-                    idempotencyKey,
-                    requestHash,
-                    OrderStatus.RECEIVED.column,
-                    request.pickup,
-                    request.address.takeUnless { request.pickup },
-                    request.phone,
-                    request.tender?.cents,
-                    quote.subtotal.cents,
-                    quote.deliveryFee.cents,
-                    quote.total.cents,
-                    now.timestamp(),
-                    request.paymentMethod.name.lowercase(),
-                    if (isOnline) "pending" else null,
-                    if (isOnline) (now + PaymentWindow).timestamp() else null,
-                )
+                insertOrder(userId, idempotencyKey, requestHash, request, quote, now)
                     ?: return@transaction OrderCreation.Saved(
                         checkNotNull(findStored(userId, idempotencyKey, now)),
                         false,
                     )
             quote.lines.forEachIndexed { position, quoted -> insertLine(orderId, position, quoted.line) }
             // Con Mercado Pago la cantina se entera recién cuando se acredita.
-            if (!isOnline) addNotification(orderId, NotificationKind.NEW_ORDER, now)
+            if (request.paymentMethod == PaymentMethod.CASH) addNotification(orderId, NotificationKind.NEW_ORDER, now)
             OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey, now)), created = true)
         }
 
@@ -195,17 +173,19 @@ class PostgresOrderDataSource(
             if (target.previous(pickup) != status || (awaitsPayment && !isRejection)) {
                 return@transaction StatusChange.Conflict(loadOrders(clock.now(), "id = ?", orderId).single())
             }
+            val now = clock.now()
             update(
-                "UPDATE customer_order SET status = ?, reject_reason = ?, " +
+                "UPDATE customer_order SET status = ?, reject_reason = ?, ${target.timeColumn} = ?, " +
                     "payment_status = CASE WHEN ? THEN 'unpaid' ELSE payment_status END WHERE id = ?",
                 target.column,
                 rejectReason,
+                now.timestamp(),
                 awaitsPayment,
                 orderId,
             )
             if (isRejection) releaseCharges(orderId)
-            target.notification?.let { addNotification(orderId, it, clock.now()) }
-            StatusChange.Changed(loadOrders(clock.now(), "id = ?", orderId).single())
+            target.notification?.let { addNotification(orderId, it, now) }
+            StatusChange.Changed(loadOrders(now, "id = ?", orderId).single())
         }
 
     private companion object {
@@ -214,6 +194,8 @@ class PostgresOrderDataSource(
 }
 
 private val OrderStatus.column get() = name.lowercase()
+
+private val OrderStatus.timeColumn get() = "${column}_at"
 
 /** Lo que se le avisa al cliente cuando la cantina deja el pedido en este estado. */
 private val OrderStatus.notification
@@ -228,6 +210,43 @@ private val OrderStatus.notification
         }
 
 private fun String.toOrderStatus() = OrderStatus.valueOf(uppercase())
+
+private fun Connection.insertOrder(
+    userId: Long,
+    idempotencyKey: String,
+    requestHash: String,
+    request: OrderRequest,
+    quote: Quote,
+    now: Instant,
+): Long? {
+    val isOnline = request.paymentMethod == PaymentMethod.MERCADO_PAGO
+    val receivedAt = now.timestamp()
+    return queryLong(
+        "INSERT INTO customer_order (user_id, idempotency_key, request_hash, status, pickup, address, " +
+            "phone, tender_cents, subtotal_cents, delivery_fee_cents, total_cents, created_at, " +
+            "payment_method, payment_status, payment_expires_at, " +
+            "customer_first_name, customer_last_name, delivery_instructions, received_at) " +
+            "SELECT id, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, first_name, last_name, ?, ? " +
+            "FROM app_user WHERE id = ? " +
+            "ON CONFLICT (user_id, idempotency_key) DO NOTHING RETURNING id",
+        idempotencyKey,
+        requestHash,
+        request.pickup,
+        request.address.takeUnless { request.pickup },
+        request.phone,
+        request.tender?.cents,
+        quote.subtotal.cents,
+        quote.deliveryFee.cents,
+        quote.total.cents,
+        receivedAt,
+        request.paymentMethod.name.lowercase(),
+        if (isOnline) "pending" else null,
+        if (isOnline) (now + PaymentWindow).timestamp() else null,
+        request.deliveryInstructions,
+        receivedAt,
+        userId,
+    )
+}
 
 private fun Connection.findStored(
     userId: Long,
@@ -296,6 +315,8 @@ private fun Connection.loadOrders(
         query(
             "SELECT id, status, pickup, address, phone, tender_cents, subtotal_cents, delivery_fee_cents, " +
                 "total_cents, reject_reason, payment_status, payment_expires_at, " +
+                "customer_first_name, customer_last_name, delivery_instructions, created_at, " +
+                OrderStatus.entries.joinToString { it.timeColumn } + ", " +
                 "${OrderSql.CHECKOUT_URL} AS checkout_url, " +
                 "${OrderSql.REFUND} AS refund " +
                 "FROM customer_order o WHERE $where ORDER BY id",
@@ -344,6 +365,16 @@ private fun ResultSet.toOrder(now: Instant) =
         rejectReason = getString("reject_reason"),
         payment = toOnlinePayment(now),
         refund = getString("refund")?.let { RefundStatus.valueOf(it.uppercase()) },
+        customerFirstName = getString("customer_first_name"),
+        customerLastName = getString("customer_last_name"),
+        deliveryInstructions = getString("delivery_instructions"),
+        createdAt = getTimestamp("created_at").toInstant().toKotlinInstant(),
+        statusTimes =
+            buildMap {
+                OrderStatus.entries.forEach { status ->
+                    getTimestamp(status.timeColumn)?.let { put(status, it.toInstant().toKotlinInstant()) }
+                }
+            },
     )
 
 /** Desde la hora límite no se puede pagar, aunque falte saber cómo terminó. */

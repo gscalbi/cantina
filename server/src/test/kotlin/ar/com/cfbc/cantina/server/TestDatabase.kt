@@ -13,11 +13,11 @@ object TestDatabase {
     }
     private val counter = AtomicInteger()
 
-    fun create(): DataSource {
+    fun create(migrateSchema: (DataSource) -> Unit = { it.migrate() }): DataSource {
         val name = "test_${counter.incrementAndGet()}"
         postgres.postgresDatabase.connection.use { it.createStatement().execute("CREATE DATABASE $name") }
         return postgres.getDatabase("postgres", name).also {
-            it.migrate()
+            migrateSchema(it)
             it.loadSampleMenu()
         }
     }
