@@ -2,12 +2,18 @@ package ar.com.cfbc.cantina.feature.auth.presentation.account
 
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
+import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.EmptyResult
+import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
+import ar.com.cfbc.cantina.feature.auth.domain.AuthRemoteDataSource
+import ar.com.cfbc.cantina.feature.auth.domain.DevAccount
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +52,26 @@ class AccountViewModelTest {
         ): Boolean = error("no se usa")
     }
 
+    /** Sin conexión, anotando con qué sesión guardada se avisó la salida. */
+    private class OfflineAuth(
+        private val storage: SessionStorage,
+    ) : AuthRemoteDataSource {
+        val signedOutSessions = mutableListOf<AuthSession?>()
+
+        override suspend fun createNonce(): Result<String, DataError.Network> = error("no se usa")
+
+        override suspend fun signInWithGoogle(idToken: String): Result<AuthSession, DataError.Network> =
+            error("no se usa")
+
+        override suspend fun signInForDevelopment(account: DevAccount): Result<AuthSession, DataError.Network> =
+            error("no se usa")
+
+        override suspend fun signOut(): EmptyResult<DataError.Network> {
+            signedOutSessions += storage.session.value
+            return Result.Failure(DataError.Network.NO_INTERNET)
+        }
+    }
+
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -56,7 +82,7 @@ class AccountViewModelTest {
     fun leavingTheScreenWhileStorageIsBusyStillSignsOut() =
         runTest {
             val storage = BusyStorage(signedIn)
-            val viewModel = AccountViewModel(storage)
+            val viewModel = AccountViewModel(storage, OfflineAuth(storage))
 
             viewModel.onAction(AccountAction.OnSignOutClick)
             viewModel.viewModelScope.cancel()
@@ -69,7 +95,8 @@ class AccountViewModelTest {
     fun signedOutIsAnnouncedOnlyAfterTheSessionIsGone() =
         runTest(UnconfinedTestDispatcher()) {
             val storage = BusyStorage(signedIn)
-            val viewModel = AccountViewModel(storage)
+            val auth = OfflineAuth(storage)
+            val viewModel = AccountViewModel(storage, auth)
             val events = mutableListOf<AccountEvent>()
             val collecting = launch { viewModel.events.collect { events += it } }
 
@@ -79,6 +106,8 @@ class AccountViewModelTest {
             storage.released.complete(Unit)
             assertThat(events).containsExactly(AccountEvent.SignedOut)
             assertThat(storage.session.value).isNull()
+            // El servidor se entera mientras la sesión todavía sirve, y sin conexión se sale igual.
+            assertThat(auth.signedOutSessions).isEqualTo(listOf<AuthSession?>(signedIn))
             collecting.cancel()
         }
 }

@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.server
 
 import ar.com.cfbc.cantina.server.auth.AuthConfig
+import ar.com.cfbc.cantina.server.notification.FirebaseConfig
 import ar.com.cfbc.cantina.server.payment.MercadoPagoConfig
 import io.netty.util.NetUtil
 import org.postgresql.ds.PGSimpleDataSource
@@ -23,6 +24,7 @@ internal class ServerConfig(
         }
     val database = env.externalDatabase(production)
     val mercadoPago = MercadoPagoConfig.fromEnvironment(env, production, port)
+    val firebase = FirebaseConfig.fromEnvironment(env)
 
     companion object {
         private const val DEFAULT_PORT = 8080

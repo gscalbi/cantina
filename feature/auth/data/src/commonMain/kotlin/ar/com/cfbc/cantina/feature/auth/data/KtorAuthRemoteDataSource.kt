@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.core.data.session.SessionDto
 import ar.com.cfbc.cantina.core.data.session.toAuthSession
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SignInProvider
 import ar.com.cfbc.cantina.core.domain.map
@@ -27,4 +28,6 @@ class KtorAuthRemoteDataSource(
         httpClient
             .post<DevLoginRequest, SessionDto>("/auth/dev", DevLoginRequest(account.toDevAccountDto()))
             .map { it.toAuthSession(SignInProvider.DEVELOPMENT) }
+
+    override suspend fun signOut(): EmptyResult<DataError.Network> = httpClient.post("/auth/logout", Unit)
 }

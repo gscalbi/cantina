@@ -94,10 +94,11 @@ defecto. El servidor comprueba la base al arrancar y `GET /health` responde `200
 | `CANTINA_MERCADOPAGO_RETURN_URL` | Opcional. Dirección a la que vuelve la persona al salir del pago. |
 | `CANTINA_MERCADOPAGO_TEST_PAYER_EMAIL` | Solo para la compra de prueba. Correo `@testuser.com` que se informa como comprador: con credenciales de prueba Mercado Pago rechaza los demás. Sin definir, se informa el de la cuenta. |
 | `CANTINA_MERCADOPAGO_SIMULATED_URL` | Solo desarrollo: usa un Mercado Pago simulado. Es la dirección con la que el teléfono ve al servidor, por ejemplo `http://10.0.2.2:8080`. |
+| `CANTINA_FIREBASE_SERVICE_ACCOUNT` | JSON de la cuenta de servicio de Firebase. Sin él no se envían avisos. |
 | `CANTINA_TRUSTED_PROXY` | IP exacta del proxy inmediato. Solo se toma `X-Real-IP` de ese proxy. |
 
 La URL, el usuario y la contraseña de la base, el ID de Google, ambas listas de correo, la IP del proxy y los datos de
-Mercado Pago admiten el sufijo `_FILE`. Definí la variable directa o la que apunta al archivo.
+Mercado Pago y Firebase admiten el sufijo `_FILE`. Definí la variable directa o la que apunta al archivo.
 
 En producción, configurá el proxy para **reemplazar** `X-Real-IP` con la IP del cliente y limitá el acceso al puerto HTTP
 al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 240 solicitudes por IP y 120 por cuenta.
@@ -131,6 +132,23 @@ Lo que no paga el pedido se devuelve solo y por el total: al rechazar uno pagado
 monto. Mientras Mercado Pago no contesta se reintenta, cada vez más espaciado hasta una hora. `refund` es `in_progress`,
 `confirmed` o `failed`, y falta si no hay nada que devolver. Con `failed`, Mercado Pago la rechazó (por ejemplo, por falta de saldo) o
 pasó cerca de un día sin confirmarla: devolvela desde el panel de Mercado Pago y el servidor la pasa a `confirmed`.
+
+### Avisos
+
+Se envían con Firebase Cloud Messaging (HTTP v1). Creá una cuenta de servicio con permiso para enviar mensajes y pasá su
+archivo JSON en `CANTINA_FIREBASE_SERVICE_ACCOUNT_FILE`, fuera del repo y legible para el usuario `65532`. Sin ella no
+se envían avisos y todo lo demás funciona igual.
+
+| Ruta | Qué hace |
+|---|---|
+| `PUT /notifications/device` | Con `{"token":"…"}`, ese teléfono recibe los avisos de la sesión y deja de recibir los de otra. |
+| `DELETE /notifications/device` | Con el mismo cuerpo, deja de recibirlos. |
+| `POST /auth/logout` | Cierra la sesión y da de baja su teléfono. |
+
+Cada mensaje trae en `data` el `orderId` y `audience` (`staff` o `customer`). La app tiene que crear los canales
+`new_orders`, con sonido, para la cantina y `order_updates` para el cliente. Los avisos se guardan con el cambio del
+pedido y se envían aparte: si Firebase falla se reintentan durante una hora. Los textos están en
+[las notas del diseño](design/app/NOTAS.md#textos-de-los-avisos).
 
 En desarrollo, el arranque usa PostgreSQL local cuando las tres variables de base externa están ausentes.
 Una configuración parcial detiene el arranque. Si se interrumpe la JVM, el siguiente arranque recupera la base local.

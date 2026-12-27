@@ -73,6 +73,11 @@ internal fun Route.authRoutes(
         }
     }
     authenticate {
+        post("/auth/logout") {
+            val user = checkNotNull(call.principal<AuthenticatedUser>())
+            sessions.endSession(user.sessionId)
+            call.respond(HttpStatusCode.NoContent)
+        }
         get("/me") {
             val user = checkNotNull(call.principal<AuthenticatedUser>())
             call.respond(MeDto(email = user.email, role = user.role.toRoleDto()))

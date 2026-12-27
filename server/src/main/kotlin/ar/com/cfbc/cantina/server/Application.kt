@@ -12,6 +12,11 @@ import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.database.startEmbeddedPostgres
 import ar.com.cfbc.cantina.server.menu.PostgresMenuDataSource
 import ar.com.cfbc.cantina.server.menu.menuRoutes
+import ar.com.cfbc.cantina.server.notification.FirebaseClient
+import ar.com.cfbc.cantina.server.notification.FirebaseConfig
+import ar.com.cfbc.cantina.server.notification.Notifier
+import ar.com.cfbc.cantina.server.notification.PostgresNotificationDataSource
+import ar.com.cfbc.cantina.server.notification.deviceRoutes
 import ar.com.cfbc.cantina.server.order.PostgresOrderDataSource
 import ar.com.cfbc.cantina.server.order.orderRoutes
 import ar.com.cfbc.cantina.server.payment.MercadoPagoClient
@@ -86,7 +91,13 @@ internal fun httpServer(
             channelPipelineConfig = connections::install
         },
     ) {
-        module(dataSource, config.auth, limits = limits, mercadoPago = config.mercadoPago)
+        module(
+            dataSource,
+            config.auth,
+            limits = limits,
+            mercadoPago = config.mercadoPago,
+            firebase = config.firebase,
+        )
         config.mercadoPago?.let { mountSimulatedMercadoPago(it, config.port) }
     }
 }
@@ -99,6 +110,8 @@ internal fun Application.module(
     limits: RequestLimits? = null,
     mercadoPago: MercadoPagoConfig? = null,
     paymentCheckEvery: Duration = 5.seconds,
+    firebase: FirebaseConfig? = null,
+    notificationCheckEvery: Duration = 2.seconds,
 ) {
     installRequestProtection(limits)
     install(ContentNegotiation) { json() }
@@ -113,6 +126,11 @@ internal fun Application.module(
             Payments(PostgresPaymentDataSource(dataSource, clock), orders, client, refunds, clock)
         }
     if (payments != null) launch { payments.run(paymentCheckEvery) }
+    if (firebase != null) {
+        val notifications = PostgresNotificationDataSource(dataSource, authConfig, clock)
+        val notifier = Notifier(notifications, FirebaseClient(firebase, clock))
+        launch { notifier.run(notificationCheckEvery) }
+    }
     installSessionAuth(sessions, authConfig, limits)
     routing {
         get("/health") {
@@ -124,6 +142,7 @@ internal fun Application.module(
         }
         menuRoutes(menuDataSource, acceptsMercadoPago = mercadoPago != null)
         authRoutes(sessions, authConfig, googleVerifier, limits)
+        deviceRoutes(dataSource)
         orderRoutes(orders, payments)
         if (payments != null) paymentRoutes(payments, mercadoPago.webhookSecret)
     }
