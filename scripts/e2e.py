@@ -91,6 +91,12 @@ class Screen:
         adb("shell", "input", "swipe", str(width // 2), str(height * 8 // 10),
             str(width // 2), str(height * 4 // 10), "400")
 
+    def scroll_tracking(self):
+        size = adb("shell", "wm", "size").decode()
+        width, height = map(int, re.findall(r"(\d+)x(\d+)", size)[-1])
+        adb("shell", "input", "swipe", str(width // 2), str(height * 6 // 10),
+            str(width // 2), str(height * 3 // 10), "400")
+
     def fill(self, fields, button):
         # Con un campo enfocado, uiautomator no vuelca la pantalla: se ubica todo antes de escribir.
         points = [self.center(label) for label, _ in fields]
@@ -162,7 +168,7 @@ def rejected_order(server_port, problem):
         raise AssertionError("El servidor aceptó el pedido con " + problem)
 
 
-def advance_from_server(server_port, order_id):
+def advance_from_server(server_port, order_id, status="in_kitchen"):
     base = f"http://localhost:{server_port}"
     def post(path, payload, headers=None):
         request = urllib.request.Request(base + path, json.dumps(payload).encode(), method="POST",
@@ -171,7 +177,7 @@ def advance_from_server(server_port, order_id):
             return json.load(response)
 
     token = post("/auth/dev", {"account": "staff"})["accessToken"]
-    post(f"/staff/orders/{order_id}/status", {"status": "in_kitchen"}, {"Authorization": "Bearer " + token})
+    post(f"/staff/orders/{order_id}/status", {"status": status}, {"Authorization": "Bearer " + token})
 
 
 def scenario(server_port):
@@ -183,6 +189,7 @@ def scenario(server_port):
     s.find("Ensalada mixta · Individual")
     s.find("$ 20.800")
     sign_in(s, "cliente")
+    s.tap("Efectivo")
     s.fill([("Ej. San Martín 124", "Calle 123"), ("000 000-0000", "0000000000"), ("Monto en pesos", "30000")],
            "Confirmar")
     s.find("¡Pedido recibido!")
@@ -235,6 +242,7 @@ def scenario(server_port):
     s.tap("Retiro en sede")
     s.tap("Continuar para confirmar")
     s.find("Confirmar pedido")
+    s.tap("Efectivo")
     s.fill([("000 000-0000", "0000000000")], "Confirmar")
     s.find("Cambios en tu pedido")
     s.tap("Aceptar cambios y seguir")
@@ -260,6 +268,7 @@ def scenario(server_port):
     s.tap("Volver a la carta")
     s.tap("Ver mi pedido (1)")
     s.tap("Continuar para confirmar")
+    s.tap("Efectivo")
     s.fill([("000 000-0000", "0000000000")], "Confirmar")
     s.find("¡Pedido recibido!")
     started = time.monotonic()
@@ -267,6 +276,81 @@ def scenario(server_port):
     s.find("Ya está en cocina", timeout=10)
     assert time.monotonic() - started <= 10, "La actualización tardó más de 10 segundos"
     print("OK: delivery entregado, retiro rechazado, carta actualizada y seguimiento en menos de 10 s", flush=True)
+
+
+def paid_order(screen):
+    add_item(screen)
+    screen.tap("Retiro en sede")
+    screen.tap("Continuar para confirmar")
+    screen.find("Confirmar pedido")
+    screen.tap("Mercado Pago")
+    screen.fill([("000 000-0000", "0000000000")], "Confirmar")
+    screen.find("Pago simulado", 60)
+    screen.tap("Pagar")
+    screen.tap("Volver a la app")
+    screen.find("¡Pedido recibido!", 60)
+    screen.scroll_tracking()
+    screen.scroll_tracking()
+    screen.find("Pagado · Mercado Pago", 60)
+
+
+def paid_scenarios(server_port):
+    s = Screen()
+    advance_from_server(server_port, 3, "ready_for_pickup")
+    advance_from_server(server_port, 3, "delivered")
+    s.tap("Volver a la carta")
+    paid_order(s)
+    s.tap("Volver a la carta")
+    sign_out(s)
+    add_item(s)
+    sign_in(s, "cantina")
+    back_to_menu(s)
+    s.tap("Pedidos")
+    s.find("Pagado · Mercado Pago")
+    s.tap("Aceptar pedido")
+    s.tap("Listo para retirar")
+    s.tap("Ver carta")
+    sign_out(s)
+    s.tap("Ver mi pedido (1)")
+    sign_in(s, "cliente")
+    back_to_menu(s)
+    s.tap("Pedido 4")
+    advance_from_server(server_port, 4, "delivered")
+    s.find("¡Que lo disfrutes!")
+    s.tap("Volver a la carta")
+    s.tap("Ver mi pedido (1)")
+    s.tap("Retiro en sede")
+    s.tap("Continuar para confirmar")
+    s.tap("Mercado Pago")
+    s.fill([("000 000-0000", "0000000000")], "Confirmar")
+    s.find("Pago simulado", 60)
+    s.tap("Pagar")
+    s.tap("Volver a la app")
+    s.find("¡Pedido recibido!", 60)
+    s.scroll_tracking()
+    s.scroll_tracking()
+    s.find("Pagado · Mercado Pago", 60)
+    s.tap("Volver a la carta")
+    sign_out(s)
+    add_item(s)
+    sign_in(s, "cantina")
+    back_to_menu(s)
+    s.tap("Pedidos")
+    s.find("Pagado · Mercado Pago")
+    s.tap("Rechazar")
+    s.tap("Sin stock")
+    s.tap("Rechazar pedido 5")
+    s.tap("Ver carta")
+    sign_out(s)
+    s.tap("Ver mi pedido (1)")
+    sign_in(s, "cliente")
+    back_to_menu(s)
+    s.tap("Pedido 5")
+    s.find("Pedido rechazado")
+    s.scroll_tracking()
+    s.scroll_tracking()
+    s.find("Devolución confirmada", 60)
+    print("OK: pago entregado y pago rechazado con devolución confirmada", flush=True)
 
 
 def main():
@@ -282,7 +366,8 @@ def main():
     classpath = str(ROOT / "server" / "build" / "install" / "server" / "lib" / "*")
     env = {key: value for key, value in os.environ.items() if not key.startswith("CANTINA_")}
     env.update(CANTINA_PORT=str(server_port), CANTINA_DEV_LOGIN="true", CANTINA_PRODUCTION="false",
-               CANTINA_SAMPLE_MENU="true", CANTINA_EMBEDDED_POSTGRES_PORT=str(port()))
+               CANTINA_SAMPLE_MENU="true", CANTINA_EMBEDDED_POSTGRES_PORT=str(port()),
+               CANTINA_MERCADOPAGO_SIMULATED_URL=f"http://localhost:{server_port}")
     with tempfile.TemporaryDirectory(prefix="cantina-e2e-") as directory:
         log_path = pathlib.Path(directory) / "server.log"
         # Cerrar stdin termina la JVM normalmente y ejecuta el shutdown hook de Postgres también en Windows.
@@ -323,6 +408,7 @@ def main():
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 adb("shell", "monkey", "-p", PACKAGE, "1")
                 scenario(server_port)
+                paid_scenarios(server_port)
             finally:
                 if installed:
                     subprocess.run(ADB + ["shell", "rm", "-f", "/sdcard/cantina-e2e.xml"],

@@ -30,8 +30,9 @@ $env:ANDROID_SERIAL = 'emulator-5554'  # reemplazar por la serie del emulador de
 python scripts/e2e.py
 ```
 
-El comando compila e instala la APK debug, levanta un servidor real con ingreso de desarrollo y una base de ejemplo
-aislada, conecta el emulador y recorre pedido, cantina y carta. Termina con `OK` o un error y cierra sus recursos.
+El comando compila e instala la APK debug, levanta un servidor real con ingreso de desarrollo, Mercado Pago simulado y
+una base de ejemplo aislada. Recorre pedidos en efectivo, uno pagado y entregado, y otro pagado, rechazado y devuelto;
+no necesita credenciales ni mueve dinero. Termina con `OK` o un error y cierra sus recursos.
 En macOS o Linux usá `export JAVA_HOME=... ANDROID_HOME=... ANDROID_SERIAL=...` y `python3 scripts/e2e.py`.
 La primera ejecución descarga dependencias y puede tardar varios minutos.
 
