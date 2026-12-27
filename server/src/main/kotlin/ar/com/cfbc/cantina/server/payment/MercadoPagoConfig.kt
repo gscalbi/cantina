@@ -52,7 +52,7 @@ internal class MercadoPagoConfig(
                         apiUrl = "http://127.0.0.1:$port${MercadoPagoPath.SIMULATOR}",
                         accessToken = "simulated",
                         webhookSecret = UUID.randomUUID().toString(),
-                        returnUrl = returnUrl,
+                        returnUrl = returnUrl ?: simulatedUrl + MercadoPagoPath.RETURN,
                         simulatedCheckoutUrl = simulatedUrl,
                     )
                 }

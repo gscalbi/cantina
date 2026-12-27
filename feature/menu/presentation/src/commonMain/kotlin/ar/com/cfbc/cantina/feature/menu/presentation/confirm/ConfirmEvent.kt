@@ -4,5 +4,6 @@ package ar.com.cfbc.cantina.feature.menu.presentation.confirm
 sealed interface ConfirmEvent {
     data class OrderPlaced(
         val orderId: Long,
+        val checkoutUrl: String? = null,
     ) : ConfirmEvent
 }

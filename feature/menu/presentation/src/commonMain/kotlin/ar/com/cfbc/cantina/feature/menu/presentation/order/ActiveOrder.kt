@@ -76,7 +76,7 @@ class ActiveOrder(
 
     fun report(
         orderId: Long,
-        status: OrderStatus,
+        status: OrderStatus?,
     ) {
         val owner = currentOwner() ?: return
         if (store.read(owner) == orderId) reported.value = Reported(owner, orderId, status)
@@ -90,6 +90,6 @@ class ActiveOrder(
     private class Reported(
         val owner: String,
         val id: Long,
-        val status: OrderStatus,
+        val status: OrderStatus?,
     )
 }

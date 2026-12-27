@@ -16,6 +16,7 @@ data class OrderSubmission(
     val tender: Money?,
     val lines: List<OrderLine>,
     val expectedDeliveryFee: Money,
+    val payOnline: Boolean = false,
 )
 
 enum class OrderProblem {
@@ -27,6 +28,7 @@ enum class OrderProblem {
     OUT_OF_STOCK,
     PRICE_CHANGED,
     IDEMPOTENCY_KEY_REUSED,
+    MERCADO_PAGO_UNAVAILABLE,
 }
 
 /** El precio que calcula el servidor con la carta de ahora. Sus líneas van en el orden del pedido enviado. */

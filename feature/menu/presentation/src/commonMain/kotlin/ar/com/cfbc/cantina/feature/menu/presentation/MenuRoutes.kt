@@ -27,4 +27,5 @@ data object ConfirmRoute
 @Serializable
 data class TrackingRoute(
     val orderId: Long,
+    val checkingPayment: Boolean = false,
 )

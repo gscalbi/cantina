@@ -108,7 +108,7 @@ class MenuViewModel(
                 ) {
                     activeOrder.clear(id)
                 } else {
-                    activeOrder.report(id, order.status)
+                    activeOrder.report(id, order.confirmedStatus)
                 }
             }.onFailure { error -> if (error == DataError.Network.NOT_FOUND) activeOrder.clear(id) }
     }
@@ -162,6 +162,7 @@ private fun followLabel(
             OrderStatus.IN_KITCHEN -> Res.string.menu_follow_order_kitchen
             OrderStatus.ON_THE_WAY -> Res.string.menu_follow_order_on_the_way
             OrderStatus.READY_FOR_PICKUP -> Res.string.menu_follow_order_ready
+            OrderStatus.CANCELLED -> Res.string.menu_follow_order
             OrderStatus.REJECTED, OrderStatus.DELIVERED -> Res.string.menu_follow_order_rejected
         },
         listOf(id),

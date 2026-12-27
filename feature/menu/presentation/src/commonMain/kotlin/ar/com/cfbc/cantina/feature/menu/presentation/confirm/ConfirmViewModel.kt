@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderProblem
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
 import ar.com.cfbc.cantina.feature.menu.domain.OrderRemoteDataSource
@@ -47,10 +48,11 @@ private data class ConfirmForm(
     val address: String = "",
     val phone: String = "",
     val tender: String = "",
+    val payOnline: Boolean? = null,
 )
 
 /**
- * Arma y envía el pedido en efectivo. Los precios y el total finales son del servidor (PAY-2). El envío queda en
+ * Arma y envía el pedido. Los precios y el total finales son del servidor (PAY-2). El envío queda en
  * [pendingOrder] mientras no se sepa si el servidor lo guardó: reintentar lo resuelve con la misma clave (PAY-5).
  */
 class ConfirmViewModel(
@@ -59,6 +61,7 @@ class ConfirmViewModel(
     private val activeOrder: ActiveOrder,
     private val pendingOrder: PendingOrder,
     savedStateHandle: SavedStateHandle,
+    private val menu: MenuRemoteDataSource,
 ) : ViewModel() {
     private var form by savedStateHandle.saved { ConfirmForm() }
 
@@ -84,6 +87,16 @@ class ConfirmViewModel(
         orderDraft.state
             .onEach { draft -> _state.update { it.withDraft(draft) } }
             .launchIn(viewModelScope)
+        viewModelScope.launch {
+            menu.getMenu().onSuccess { catalog ->
+                _state.update {
+                    it.copy(
+                        acceptsMercadoPago = catalog.acceptsMercadoPago,
+                        payOnline = catalog.acceptsMercadoPago && (form.payOnline ?: true),
+                    )
+                }
+            }
+        }
     }
 
     fun onAction(action: ConfirmAction) {
@@ -108,6 +121,12 @@ class ConfirmViewModel(
                 val tender = action.tender.filter { it.isDigit() }.take(ConfirmSpec.MAX_TENDER_DIGITS)
                 form = form.copy(tender = tender)
                 _state.update { it.copy(tender = tender, tenderError = null, sendError = null).withDraft(draft()) }
+            }
+
+            is ConfirmAction.OnPaymentSelect -> {
+                val payOnline = action.payOnline && _state.value.acceptsMercadoPago
+                form = form.copy(payOnline = payOnline)
+                _state.update { it.copy(payOnline = payOnline, tenderError = null, sendError = null) }
             }
 
             ConfirmAction.OnConfirmClick -> {
@@ -174,7 +193,8 @@ class ConfirmViewModel(
                 isPickup = draft.isPickup,
                 address = current.address.trim(),
                 phone = current.phone.trim(),
-                tender = current.tender.toTender(),
+                tender = current.tender.toTender().takeUnless { current.payOnline },
+                payOnline = current.payOnline,
                 lines = draft.lines,
                 expectedDeliveryFee = draft.fee,
             )
@@ -187,13 +207,14 @@ class ConfirmViewModel(
         }
         orders
             .create(submission)
-            .onSuccess { order -> placed(order, clearDraft = true) }
+            .onSuccess { order -> placed(order, clearDraft = true, openCheckout = true) }
             .onFailure { error -> handleFailure(error, draft) }
     }
 
     private suspend fun placed(
         order: PlacedOrder,
         clearDraft: Boolean,
+        openCheckout: Boolean = false,
     ) {
         // Ya existe en el servidor: seguirlo y soltar el envío pendiente no se puede quedar a medias.
         withContext(NonCancellable) {
@@ -202,7 +223,7 @@ class ConfirmViewModel(
             pendingOrder.clear()
         }
         _state.update { it.copy(isSubmitting = false) }
-        eventChannel.send(ConfirmEvent.OrderPlaced(order.id))
+        eventChannel.send(ConfirmEvent.OrderPlaced(order.id, order.payment?.checkoutUrl.takeIf { openCheckout }))
     }
 
     private fun handleFailure(

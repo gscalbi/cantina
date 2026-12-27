@@ -17,6 +17,10 @@ sealed interface ConfirmAction {
         val tender: String,
     ) : ConfirmAction
 
+    data class OnPaymentSelect(
+        val payOnline: Boolean,
+    ) : ConfirmAction
+
     data object OnConfirmClick : ConfirmAction
 
     data object OnAcceptChangesClick : ConfirmAction

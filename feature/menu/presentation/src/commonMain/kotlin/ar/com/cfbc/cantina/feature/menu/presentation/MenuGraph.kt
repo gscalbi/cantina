@@ -24,6 +24,7 @@ fun NavGraphBuilder.menuGraph(
     onSignInRequired: (itemCount: Int, formattedTotal: String) -> Unit,
     onAccountClick: () -> Unit,
     onKitchenClick: () -> Unit,
+    openCheckout: (String) -> Boolean,
 ) {
     composable<MenuRoute> {
         MenuRoot(
@@ -57,12 +58,21 @@ fun NavGraphBuilder.menuGraph(
             onBackClick = { navController.popBackStack() },
             onBackToMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
             // Volver desde el seguimiento lleva a la carta, no a un formulario ya enviado.
-            onOrderPlaced = { orderId -> navController.navigate(TrackingRoute(orderId)) { popUpTo<MenuRoute>() } },
+            onOrderPlaced = { orderId, checkoutUrl ->
+                navController.navigate(TrackingRoute(orderId, checkingPayment = checkoutUrl != null)) {
+                    popUpTo<MenuRoute>()
+                }
+                checkoutUrl?.let(openCheckout)
+            },
         )
     }
     composable<TrackingRoute> { entry ->
+        val route = entry.toRoute<TrackingRoute>()
         TrackingRoot(
-            orderId = entry.toRoute<TrackingRoute>().orderId,
+            orderId = route.orderId,
+            checkingPayment = route.checkingPayment,
+            openCheckout = openCheckout,
+            onDraftRestored = { navController.navigate(OrderRoute()) { popUpTo<MenuRoute>() } },
             onBackToMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
         )
     }

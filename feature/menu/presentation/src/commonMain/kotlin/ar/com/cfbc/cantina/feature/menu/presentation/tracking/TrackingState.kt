@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.tracking
 
 import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
 
 /**
@@ -14,6 +15,9 @@ data class TrackingState(
     val order: TrackedOrderUi? = null,
     val error: UiText? = null,
     val isStale: Boolean = false,
+    val cash: CashPaymentUi? = null,
+    val isChangingPayment: Boolean = false,
+    val paymentError: UiText? = null,
 )
 
 /**
@@ -30,4 +34,23 @@ data class TrackedOrderUi(
     val address: String,
     val lines: List<OrderLineUi>,
     val formattedTotal: String,
+    val formattedFee: String = "",
+    val payment: PaymentUi? = null,
+    val isExpired: Boolean = false,
+) {
+    val needsPaymentScreen: Boolean get() = isExpired || (payment != null && payment.status != PaymentStatus.PAID)
+    val canChoosePayment: Boolean get() = !isRejected && !isExpired && payment?.canPay == true
+}
+
+data class PaymentUi(
+    val status: PaymentStatus,
+    val deadline: String,
+) {
+    val canPay: Boolean get() = status == PaymentStatus.PENDING || status == PaymentStatus.DECLINED
+}
+
+data class CashPaymentUi(
+    val tender: String,
+    val hint: UiText?,
+    val error: UiText? = null,
 )

@@ -10,6 +10,7 @@ kotlin {
             implementation(projects.core.designsystem)
             api(projects.feature.menu.domain)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.datetime)
             implementation(libs.navigation.compose)
             implementation(libs.lifecycle.runtime.compose)
             implementation(libs.lifecycle.viewmodel.compose)

@@ -1,13 +1,18 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.tracking
 
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.feature.menu.domain.Menu
+import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.Accounts
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeOrderRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeSessionStorage
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryActiveOrderStore
+import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryOrderDraftStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
+import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -36,7 +41,11 @@ class TrackingViewModelTest {
 
     private fun TestScope.viewModel(): TrackingViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        return TrackingViewModel(7, server, activeOrder)
+        val menu =
+            object : MenuRemoteDataSource {
+                override suspend fun getMenu() = Result.Success(Menu(true, Money.Zero, emptyList()))
+            }
+        return TrackingViewModel(7, server, activeOrder, menu, OrderDraft(InMemoryOrderDraftStore()))
     }
 
     @Test

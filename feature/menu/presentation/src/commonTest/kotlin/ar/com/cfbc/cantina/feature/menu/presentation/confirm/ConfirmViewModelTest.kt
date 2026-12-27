@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.feature.menu.domain.Menu
+import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderProblem
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
 import ar.com.cfbc.cantina.feature.menu.domain.QuotedLine
@@ -41,6 +43,10 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConfirmViewModelTest {
     private val server = FakeOrderRemoteDataSource()
+    private val menu =
+        object : MenuRemoteDataSource {
+            override suspend fun getMenu() = Result.Success(Menu(true, Money.Zero, emptyList()))
+        }
     private val draft = OrderDraft(InMemoryOrderDraftStore())
     private val activeOrderStore = InMemoryActiveOrderStore()
     private val sessions = FakeSessionStorage()
@@ -56,7 +62,7 @@ class ConfirmViewModelTest {
 
     private fun viewModel(): ConfirmViewModel {
         draft.add(MilanesaLine, Money(120_000))
-        return ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle())
+        return ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu)
     }
 
     private fun ConfirmViewModel.fill(
@@ -130,7 +136,7 @@ class ConfirmViewModelTest {
             first.onAction(ConfirmAction.OnConfirmClick)
 
             // Sale de Confirmar, vuelve, y cambia el pedido: pantalla nueva con otro teléfono y otro plato.
-            val second = ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle())
+            val second = ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu)
             assertThat(second.state.value.sendError).isNotNull()
             second.fill(phone = "111 111-1111")
             draft.add(AguaLine, Money(120_000))

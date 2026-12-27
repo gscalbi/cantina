@@ -13,6 +13,7 @@ data class MenuDto(
     val isOpen: Boolean,
     val deliveryFeeCents: Long,
     val categories: List<CategoryDto>,
+    val acceptsMercadoPago: Boolean = false,
 )
 
 @Serializable
@@ -46,7 +47,7 @@ data class ProductOptionDto(
     val extraCents: Long,
 )
 
-fun MenuDto.toMenu() = Menu(isOpen, Money(deliveryFeeCents), categories.map { it.toCategory() })
+fun MenuDto.toMenu() = Menu(isOpen, Money(deliveryFeeCents), categories.map { it.toCategory() }, acceptsMercadoPago)
 
 fun CategoryDto.toCategory() = Category(id, name, products.map { it.toProduct() })
 
