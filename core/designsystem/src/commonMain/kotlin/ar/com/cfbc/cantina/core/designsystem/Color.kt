@@ -31,3 +31,14 @@ internal val OnPrimaryIcon = Color(0xFF72E1FF)
 // Mantel: base celeste muy claro con franjas de 18 dp.
 internal val ClothBase = Color(0xFFF4FCFF)
 internal val ClothStripe = Color(0xFF00BDEA).copy(alpha = 0.18f)
+
+// Escenas del pedido (design/app/esc.js). El resto de sus colores está en los vectores `scene_*`.
+internal val SceneInk = Color(0xFF192F3B)
+internal val SceneSky = Color(0xFF35C8F0)
+internal val ScenePale = Color(0xFFD7F4FD)
+internal val SceneGold = Color(0xFFFFBD49)
+internal val SceneText = Color(0xFF8AA7B5)
+internal val SceneLight = Color(0xFF7FF0A8)
+internal val SceneSteam = Color(0xFF9CC3D2)
+internal val SceneWind = Color(0xFF7CCBE3)
+internal val SceneExhaust = Color(0xFF9CB6C2)

@@ -38,6 +38,8 @@ import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.OrderScene
+import ar.com.cfbc.cantina.core.designsystem.OrderSceneIllustration
 import ar.com.cfbc.cantina.core.designsystem.OrderTicket
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
@@ -61,6 +63,7 @@ fun DesignSampleScreen() {
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         Text(stringResource(R.string.design_sample_title), style = MaterialTheme.typography.headlineLarge)
+        ScenesSection()
         ColorsSection()
         TypographySection()
         IconsSection()
@@ -81,6 +84,37 @@ private fun Section(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, style = MaterialTheme.typography.headlineSmall)
         content()
+    }
+}
+
+@Composable
+private fun ScenesSection() {
+    val dishes =
+        listOf(
+            R.string.design_sample_dish_mila to DishArt.Milanesa,
+            R.string.design_sample_dish_ravioli to DishArt.Ravioles,
+            R.string.design_sample_dish_cola to DishArt.GaseosaCola,
+        )
+    val scenes =
+        listOf(
+            R.string.design_sample_scene_received to OrderScene.Received,
+            R.string.design_sample_scene_cooking to OrderScene.Cooking,
+            R.string.design_sample_scene_on_the_way to OrderScene.OnTheWay,
+            R.string.design_sample_scene_ready to OrderScene.ReadyForPickup,
+            R.string.design_sample_scene_delivered to OrderScene.Delivered,
+        )
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    Section(stringResource(R.string.design_sample_scenes)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            dishes.forEachIndexed { index, (name, _) ->
+                SoftButton(text = stringResource(name), onClick = { selected = index }, modifier = Modifier.weight(1f))
+            }
+        }
+        scenes.forEach { (name, scene) ->
+            Labeled(stringResource(name)) {
+                OrderSceneIllustration(scene, dishes[selected].second, Modifier.fillMaxWidth())
+            }
+        }
     }
 }
 
