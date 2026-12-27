@@ -50,7 +50,7 @@ class Screen:
         except ET.ParseError:
             return ET.Element("hierarchy")
 
-    def find(self, text, timeout=15):
+    def find(self, text, timeout=15, dismiss_chrome=False):
         deadline = time.monotonic() + timeout
         visible = []
         while time.monotonic() < deadline:
@@ -61,11 +61,21 @@ class Screen:
                 if any(value == text or value.startswith(text + " ·")
                        for value in (node.get("text", ""), node.get("content-desc", ""))):
                     return node
+            if dismiss_chrome:
+                first_run_ids = {"com.android.chrome:id/terms_accept", "com.android.chrome:id/negative_button",
+                                 "com.android.chrome:id/signin_fre_dismiss_button"}
+                for node in root.iter("node"):
+                    if node.get("resource-id") in first_run_ids:
+                        self.touch(self.node_center(node), node.get("resource-id"))
+                        break
             time.sleep(0.5)
         raise AssertionError(f"No apareció {text!r} en pantalla. Visibles: {visible}")
 
     def center(self, text, timeout=15):
-        bounds = [int(x) for x in re.findall(r"\d+", self.find(text, timeout).attrib["bounds"])]
+        return self.node_center(self.find(text, timeout))
+
+    def node_center(self, node):
+        bounds = [int(x) for x in re.findall(r"\d+", node.attrib["bounds"])]
         return (bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2
 
     def tap(self, text, timeout=15):
@@ -123,6 +133,11 @@ def sign_in(screen, role):
     screen.swipe_up()
     screen.tap("Ingresar como " + role + " de prueba")
     screen.find("Confirmar pedido")
+
+
+def select_cash(screen):
+    screen.find("Mercado Pago")
+    screen.tap("Efectivo")
 
 
 def back_to_menu(screen):
@@ -189,7 +204,7 @@ def scenario(server_port):
     s.find("Ensalada mixta · Individual")
     s.find("$ 20.800")
     sign_in(s, "cliente")
-    s.tap("Efectivo")
+    select_cash(s)
     s.fill([("Ej. San Martín 124", "Calle 123"), ("000 000-0000", "0000000000"), ("Monto en pesos", "30000")],
            "Confirmar")
     s.find("¡Pedido recibido!")
@@ -242,7 +257,7 @@ def scenario(server_port):
     s.tap("Retiro en sede")
     s.tap("Continuar para confirmar")
     s.find("Confirmar pedido")
-    s.tap("Efectivo")
+    select_cash(s)
     s.fill([("000 000-0000", "0000000000")], "Confirmar")
     s.find("Cambios en tu pedido")
     s.tap("Aceptar cambios y seguir")
@@ -268,7 +283,7 @@ def scenario(server_port):
     s.tap("Volver a la carta")
     s.tap("Ver mi pedido (1)")
     s.tap("Continuar para confirmar")
-    s.tap("Efectivo")
+    select_cash(s)
     s.fill([("000 000-0000", "0000000000")], "Confirmar")
     s.find("¡Pedido recibido!")
     started = time.monotonic()
@@ -285,7 +300,7 @@ def paid_order(screen):
     screen.find("Confirmar pedido")
     screen.tap("Mercado Pago")
     screen.fill([("000 000-0000", "0000000000")], "Confirmar")
-    screen.find("Pago simulado", 60)
+    screen.find("Pago simulado", 60, dismiss_chrome=True)
     screen.tap("Pagar")
     screen.tap("Volver a la app")
     screen.find("¡Pedido recibido!", 60)
@@ -323,7 +338,7 @@ def paid_scenarios(server_port):
     s.tap("Continuar para confirmar")
     s.tap("Mercado Pago")
     s.fill([("000 000-0000", "0000000000")], "Confirmar")
-    s.find("Pago simulado", 60)
+    s.find("Pago simulado", 60, dismiss_chrome=True)
     s.tap("Pagar")
     s.tap("Volver a la app")
     s.find("¡Pedido recibido!", 60)
