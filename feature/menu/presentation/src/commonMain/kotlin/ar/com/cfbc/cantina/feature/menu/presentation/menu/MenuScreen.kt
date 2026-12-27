@@ -93,6 +93,9 @@ private object MenuScreenSpec {
 private val ScreenPadding = 20.dp
 private val RowMinHeight = 129.dp
 private val CompactMenuRowWidth = 320.dp
+
+// Más angosto que esto, con la cuenta a la vista, «cantina» no entra al lado del escudo y el estado.
+private val CompactHeaderWidth = 360.dp
 private val SkeletonWidths = listOf(0.85f, 1f, 0.38f)
 
 @Composable
@@ -134,9 +137,9 @@ fun MenuScreen(
     sharedDish: SharedDish? = null,
 ) {
     val menuUnavailable = state.categories.isEmpty() && (state.isLoading || state.error != null)
-    // Con letra grande solo quedan fijos las solapas y «Ver mi pedido»: lo demás taparía los platos en una pantalla
-    // chica.
-    val scrollAll = LocalDensity.current.fontScale > LARGE_FONT_SCALE && !menuUnavailable
+    // Con letra agrandada solo quedan fijos las solapas y «Ver mi pedido»: lo demás taparía los platos y el botón en
+    // una pantalla chica.
+    val scrollAll = LocalDensity.current.fontScale > 1f && !menuUnavailable
     Column(modifier = modifier.fillMaxSize()) {
         if (scrollAll) {
             MenuCategories(state, onAction, onProductClick, sharedDish) {
@@ -261,11 +264,46 @@ private fun MenuHeader(
     onAccountClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
-        Column(modifier = modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CantinaCrest(modifier = Modifier.size(48.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+    BoxWithConstraints(modifier = modifier) {
+        val stacked =
+            LocalDensity.current.fontScale > 1f || (onAccountClick != null && maxWidth < CompactHeaderWidth)
+        if (stacked) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CantinaCrest(modifier = Modifier.size(48.dp))
+                    Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(
+                            text = stringResource(Res.string.menu_title),
+                            style = MaterialTheme.typography.headlineLarge,
+                        )
+                        Text(
+                            text = stringResource(Res.string.menu_club),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (onAccountClick != null) {
+                        IconButton(onClick = onAccountClick) {
+                            GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
+                        }
+                    }
+                }
+                if (showStatus) ShopStatus(isOpen)
+            }
+        } else {
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth().padding(
+                        start = ScreenPadding,
+                        end = ScreenPadding,
+                        top = 18.dp,
+                        bottom = 16.dp,
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CantinaCrest(modifier = Modifier.size(58.dp).offset(x = (-6).dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(text = stringResource(Res.string.menu_title), style = MaterialTheme.typography.headlineLarge)
                     Text(
                         text = stringResource(Res.string.menu_club),
@@ -273,39 +311,11 @@ private fun MenuHeader(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                if (showStatus) ShopStatus(isOpen)
                 if (onAccountClick != null) {
-                    IconButton(onClick = onAccountClick) {
+                    IconButton(onClick = onAccountClick, modifier = Modifier.offset(x = 12.dp)) {
                         GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
                     }
-                }
-            }
-            if (showStatus) ShopStatus(isOpen)
-        }
-    } else {
-        Row(
-            modifier =
-                modifier.fillMaxWidth().padding(
-                    start = ScreenPadding,
-                    end = ScreenPadding,
-                    top = 18.dp,
-                    bottom = 16.dp,
-                ),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CantinaCrest(modifier = Modifier.size(58.dp).offset(x = (-6).dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(Res.string.menu_title), style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    text = stringResource(Res.string.menu_club),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            if (showStatus) ShopStatus(isOpen)
-            if (onAccountClick != null) {
-                IconButton(onClick = onAccountClick, modifier = Modifier.offset(x = 12.dp)) {
-                    GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
                 }
             }
         }
