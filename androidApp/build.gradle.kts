@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation(libs.androidx.browser)
     implementation(projects.composeApp)
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)

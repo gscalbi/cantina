@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,18 +30,46 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderMiniLine
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderScreenHeader
+import ar.com.cfbc.cantina.feature.menu.presentation.confirm.CashTenderField
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_delivery_fee
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_total
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_back_to_order
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_cash
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_cash_delivery
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_cash_pickup
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_checking_body
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_checking_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_confirm_cash
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_continue
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_deadline
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_declined_body
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_declined_note
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_declined_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_expired_body
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_expired_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_paid
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_pending_body
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_pending_note
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_pending_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_reorder
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_retry
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_view_menu
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_back_to_menu
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_collected
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_pending
@@ -78,12 +107,32 @@ private val ScreenPadding = 20.dp
 @Composable
 fun TrackingRoot(
     orderId: Long,
+    checkingPayment: Boolean,
+    openCheckout: (String) -> Boolean,
+    onDraftRestored: () -> Unit,
     onBackToMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TrackingViewModel = koinViewModel { parametersOf(orderId) },
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    TrackingScreen(state = state, onBackToMenuClick = onBackToMenuClick, modifier = modifier)
+    val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is TrackingEvent.CheckoutReady -> {
+                if (!openCheckout(event.url)) viewModel.onAction(TrackingAction.OnCheckoutUnavailable)
+            }
+
+            TrackingEvent.DraftRestored -> {
+                onDraftRestored()
+            }
+        }
+    }
+    TrackingScreen(
+        state = state,
+        onBackToMenuClick = onBackToMenuClick,
+        onAction = viewModel::onAction,
+        checkingOrderId = orderId.takeIf { checkingPayment },
+        modifier = modifier,
+    )
 }
 
 /** Volver y «Volver a la carta» llevan a la carta: el pedido ya está en manos de la cantina. */
@@ -92,31 +141,281 @@ fun TrackingScreen(
     state: TrackingState,
     onBackToMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onAction: (TrackingAction) -> Unit = {},
+    checkingOrderId: Long? = null,
 ) {
     val order = state.order
+    val cash = state.cash
     Column(modifier = modifier.fillMaxSize()) {
-        OrderScreenHeader(
-            title = order?.let { stringResource(Res.string.tracking_title, it.id) } ?: "",
-            backDescription = stringResource(Res.string.tracking_back_to_menu),
-            onBackClick = onBackToMenuClick,
+        TrackingHeader(
+            orderId = order?.id ?: checkingOrderId,
+            isCashForm = cash != null,
+            onBackClick = {
+                if (cash == null) onBackToMenuClick() else onAction(TrackingAction.OnCashBackClick)
+            },
         )
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             when {
-                order == null -> WaitingOrder(state.error)
-                order.isRejected -> RejectedOrder(order)
-                else -> ActiveOrder(order, state.isStale)
+                order == null && checkingOrderId != null && state.isLoading -> {
+                    CheckingPayment()
+                }
+
+                order == null -> {
+                    WaitingOrder(state.error)
+                }
+
+                cash != null -> {
+                    CashPayment(
+                        order,
+                        cash,
+                        onTenderChange = { onAction(TrackingAction.OnTenderChange(it)) },
+                    )
+                }
+
+                order.isRejected -> {
+                    RejectedOrder(order)
+                }
+
+                order.needsPaymentScreen -> {
+                    PaymentOrder(order)
+                }
+
+                else -> {
+                    ActiveOrder(order, state.isStale)
+                }
+            }
+            if (state.isStale && order?.needsPaymentScreen == true) {
+                PaymentError(stringResource(Res.string.tracking_stale))
+            }
+            state.paymentError?.let { PaymentError(it.asString()) }
+        }
+        TrackingFooter(state, onBackToMenuClick, onAction)
+    }
+}
+
+@Composable
+private fun TrackingHeader(
+    orderId: Long?,
+    isCashForm: Boolean,
+    onBackClick: () -> Unit,
+) {
+    OrderScreenHeader(
+        title =
+            when {
+                isCashForm -> stringResource(Res.string.payment_cash)
+                orderId != null -> stringResource(Res.string.tracking_title, orderId)
+                else -> ""
+            },
+        backDescription =
+            stringResource(
+                if (isCashForm) Res.string.payment_back_to_order else Res.string.tracking_back_to_menu,
+            ),
+        onBackClick = onBackClick,
+    )
+}
+
+@Composable
+private fun TrackingFooter(
+    state: TrackingState,
+    onBackToMenuClick: () -> Unit,
+    onAction: (TrackingAction) -> Unit,
+) {
+    val order = state.order
+    val declined = order?.payment?.status == PaymentStatus.DECLINED
+    val cash = state.cash
+    when {
+        cash != null && order != null -> {
+            PaymentFooter(
+                label = stringResource(Res.string.payment_confirm_cash),
+                value = order.formattedTotal,
+                enabled = !state.isChangingPayment,
+                onClick = { onAction(TrackingAction.OnConfirmCashClick) },
+            )
+        }
+
+        order?.isExpired == true -> {
+            PaymentFooter(
+                label = stringResource(Res.string.payment_reorder),
+                enabled = !state.isChangingPayment,
+                onClick = { onAction(TrackingAction.OnOrderAgainClick) },
+                secondary = {
+                    LinkButton(
+                        text = stringResource(Res.string.payment_view_menu),
+                        onClick = onBackToMenuClick,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                },
+            )
+        }
+
+        order?.canChoosePayment == true -> {
+            PaymentFooter(
+                label = stringResource(if (declined) Res.string.payment_retry else Res.string.payment_continue),
+                enabled = !state.isChangingPayment,
+                onClick = { onAction(TrackingAction.OnCheckoutClick) },
+                secondary = {
+                    OutlineButton(
+                        text = stringResource(Res.string.payment_cash),
+                        onClick = { onAction(TrackingAction.OnCashClick) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isChangingPayment,
+                    )
+                },
+            )
+        }
+
+        else -> {
+            PaymentFooter(
+                label = stringResource(Res.string.tracking_back_to_menu),
+                onClick = onBackToMenuClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CheckingPayment() {
+    DishTable(dish = null, modifier = Modifier.height(210.dp))
+    PaymentIntro(Res.string.payment_checking_title, Res.string.payment_checking_body)
+}
+
+@Composable
+private fun PaymentOrder(order: TrackedOrderUi) {
+    DishTable(dish = null, modifier = Modifier.height(210.dp))
+    val payment = order.payment
+    val declined = payment?.status == PaymentStatus.DECLINED
+    when {
+        order.isExpired -> {
+            PaymentIntro(Res.string.payment_expired_title, Res.string.payment_expired_body)
+        }
+
+        declined -> {
+            PaymentIntro(Res.string.payment_declined_title, Res.string.payment_declined_body)
+        }
+
+        payment?.status == PaymentStatus.PENDING -> {
+            PaymentIntro(
+                Res.string.payment_pending_title,
+                Res.string.payment_pending_body,
+            )
+        }
+
+        else -> {
+            PaymentIntro(Res.string.payment_checking_title, Res.string.payment_checking_body)
+        }
+    }
+    if (!order.isExpired && payment?.canPay == true) {
+        Column(
+            modifier =
+                Modifier
+                    .padding(horizontal = ScreenPadding)
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                    .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.payment_deadline, payment.deadline),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text =
+                    stringResource(
+                        if (declined) Res.string.payment_declined_note else Res.string.payment_pending_note,
+                    ),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+    PaymentSummary(order)
+}
+
+@Composable
+private fun CashPayment(
+    order: TrackedOrderUi,
+    cash: CashPaymentUi,
+    onTenderChange: (String) -> Unit,
+) {
+    PaymentIntro(
+        title = Res.string.tracking_title,
+        body = if (order.isPickup) Res.string.payment_cash_pickup else Res.string.payment_cash_delivery,
+        orderId = order.id,
+        modifier = Modifier.padding(top = 20.dp),
+    )
+    Column(Modifier.padding(horizontal = ScreenPadding)) {
+        CashTenderField(cash.tender, cash.hint, cash.error, onTenderChange)
+    }
+    PaymentSummary(order)
+}
+
+@Composable
+private fun PaymentIntro(
+    title: StringResource,
+    body: StringResource,
+    modifier: Modifier = Modifier,
+    orderId: Long? = null,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = ScreenPadding).semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = if (orderId == null) stringResource(title) else stringResource(title, orderId),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(text = stringResource(body), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun PaymentSummary(order: TrackedOrderUi) {
+    Column(
+        modifier = Modifier.padding(horizontal = ScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        order.lines.forEach { OrderMiniLine(it) }
+        if (!order.isPickup) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(Res.string.order_delivery_fee), style = MaterialTheme.typography.bodyLarge)
+                Text(order.formattedFee, style = MaterialTheme.typography.bodyLarge)
             }
         }
-        Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            PrimaryButton(
-                text = stringResource(Res.string.tracking_back_to_menu),
-                onClick = onBackToMenuClick,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
-            )
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stringResource(Res.string.order_total), style = MaterialTheme.typography.titleMedium)
+            Text(order.formattedTotal, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun PaymentError(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(horizontal = ScreenPadding).semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+@Composable
+private fun PaymentFooter(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    value: String? = null,
+    secondary: @Composable (() -> Unit)? = null,
+) {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PrimaryButton(label, onClick, Modifier.fillMaxWidth(), enabled = enabled, value = value)
+            secondary?.invoke()
         }
     }
 }
@@ -246,7 +545,9 @@ private fun OrderSummary(order: TrackedOrderUi) {
             Text(
                 text =
                     stringResource(
-                        if (order.stage == TrackingStage.LAST) {
+                        if (order.payment?.status == PaymentStatus.PAID) {
+                            Res.string.payment_paid
+                        } else if (order.stage == TrackingStage.LAST) {
                             Res.string.tracking_cash_collected
                         } else {
                             Res.string.tracking_cash_pending
@@ -395,3 +696,39 @@ private fun TrackingRejectedPreview() =
 @Preview
 @Composable
 private fun TrackingLoadingPreview() = TrackingPreview(TrackingState())
+
+@Preview
+@Composable
+private fun CheckingPaymentPreview() =
+    CantinaTheme {
+        TrackingScreen(state = TrackingState(), onBackToMenuClick = {}, checkingOrderId = PreviewOrder.id)
+    }
+
+@Preview
+@Composable
+private fun PaymentPendingPreview() = TrackingPreview(paymentPreview(PaymentStatus.PENDING))
+
+@Preview
+@Composable
+private fun PaymentDeclinedPreview() = TrackingPreview(paymentPreview(PaymentStatus.DECLINED))
+
+@Preview
+@Composable
+private fun PaymentExpiredPreview() = TrackingPreview(paymentPreview(PaymentStatus.UNPAID, isExpired = true))
+
+@Preview
+@Composable
+private fun PaymentPaidPreview() = TrackingPreview(paymentPreview(PaymentStatus.PAID))
+
+@Preview
+@Composable
+private fun PaymentCashPreview() =
+    TrackingPreview(paymentPreview(PaymentStatus.PENDING).copy(cash = CashPaymentUi("", null)))
+
+private fun paymentPreview(
+    status: PaymentStatus,
+    isExpired: Boolean = false,
+) = TrackingState(
+    isLoading = false,
+    order = PreviewOrder.copy(stage = 0, payment = PaymentUi(status, "12:45"), isExpired = isExpired),
+)

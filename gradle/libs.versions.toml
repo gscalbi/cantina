@@ -1,4 +1,6 @@
 [versions]
+androidx-browser = "1.9.0"
+kotlinx-datetime = "0.7.1"
 projectApplicationId = "ar.com.cfbc.cantina"
 projectVersionName = "0.1.0"
 projectVersionCode = "1"
@@ -32,6 +34,8 @@ material3 = "1.13.0"
 navigation = "2.10.0"
 
 [libraries]
+androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }

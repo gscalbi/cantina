@@ -66,6 +66,8 @@ class OrderDraft(
     /** El pedido ya se envió: se vacía, pero queda elegido si es delivery o retiro. */
     fun clear() = change { it.copy(lines = emptyList()) }
 
+    internal fun reorder(draft: OrderDraftState) = change { draft }
+
     /**
      * Acepta lo que cambió en la carta: quita lo agotado y toma los precios y el envío del servidor ([quote] trae una
      * línea por cada línea del pedido, en su orden). `false` si no se pudo guardar.

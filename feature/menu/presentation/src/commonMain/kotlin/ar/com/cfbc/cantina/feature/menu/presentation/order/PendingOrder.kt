@@ -50,6 +50,7 @@ private data class StoredSubmission(
     val tenderCents: Long?,
     /** Las líneas, el envío esperado y si es retiro, con el mismo formato del pedido guardado. */
     val order: String,
+    val payOnline: Boolean = false,
 )
 
 private val PendingJson = Json { ignoreUnknownKeys = true }
@@ -61,6 +62,7 @@ private fun OrderSubmission.encode(): String =
             address = address,
             phone = phone,
             tenderCents = tender?.cents,
+            payOnline = payOnline,
             order = OrderDraftState(lines, isPickup, expectedDeliveryFee).encode(),
         ),
     )
@@ -78,6 +80,7 @@ private fun String.decodeSubmission(): OrderSubmission? =
                 tender = stored.tenderCents?.let { Money(it) },
                 lines = order.lines,
                 expectedDeliveryFee = order.deliveryFee,
+                payOnline = stored.payOnline,
             )
         }
     } catch (_: SerializationException) {

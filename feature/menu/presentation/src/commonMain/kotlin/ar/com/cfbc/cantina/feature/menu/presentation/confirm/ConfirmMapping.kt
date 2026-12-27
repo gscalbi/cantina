@@ -15,6 +15,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_hint_exact
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_hint_missing
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_hint_tender_empty
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_unavailable
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftState
 import ar.com.cfbc.cantina.feature.menu.presentation.order.toOrderLineUi
 
@@ -59,7 +60,7 @@ internal fun ConfirmState.validated(draft: OrderDraftState): ConfirmState? {
                 tenderHint(
                     tenderMoney,
                     total,
-                ).takeIf { tenderMoney != null && tenderMoney.cents < total.cents },
+                ).takeIf { !payOnline && tenderMoney != null && tenderMoney.cents < total.cents },
         )
     return withErrors.takeIf { it.addressError != null || it.phoneError != null || it.tenderError != null }
 }
@@ -103,6 +104,14 @@ internal fun ConfirmState.refusedBy(
 
         OrderProblem.INSUFFICIENT_TENDER -> {
             copy(tenderError = tenderHint(tender.toTender(), draft.subtotal + draft.fee))
+        }
+
+        OrderProblem.MERCADO_PAGO_UNAVAILABLE -> {
+            copy(
+                acceptsMercadoPago = false,
+                payOnline = false,
+                sendError = UiText.Resource(Res.string.payment_unavailable),
+            )
         }
 
         OrderProblem.SHOP_CLOSED -> {

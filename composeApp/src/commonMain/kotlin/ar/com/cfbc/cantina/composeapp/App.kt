@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
@@ -23,9 +25,25 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenRoute
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenGraph
 import ar.com.cfbc.cantina.feature.menu.presentation.ConfirmRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.MenuRoute
+import ar.com.cfbc.cantina.feature.menu.presentation.TrackingRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
 import ar.com.cfbc.cantina.feature.menuedit.presentation.MenuEditRoute
 import ar.com.cfbc.cantina.feature.menuedit.presentation.menuEditGraph
+import kotlinx.coroutines.flow.MutableStateFlow
+
+private val paymentReturns = MutableStateFlow<Long?>(null)
+private val PaymentReturnLink = Regex("cantina-cfbc://payment/return/([1-9][0-9]*)")
+
+fun receivePaymentReturn(url: String): Boolean {
+    val orderId =
+        PaymentReturnLink
+            .matchEntire(url)
+            ?.groupValues
+            ?.get(1)
+            ?.toLongOrNull() ?: return false
+    paymentReturns.value = orderId
+    return true
+}
 
 private object AppSpec {
     const val SCREEN_MILLIS = 350
@@ -34,7 +52,7 @@ private object AppSpec {
 /** La app compartida: cada feature suma su grafo acá (NAV-2). Con movimiento reducido no hay transiciones. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun App() {
+fun App(openCheckout: (String) -> Boolean) {
     CantinaTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             val navController = rememberNavController()
@@ -58,6 +76,7 @@ fun App() {
                         },
                         onAccountClick = { navController.navigate(AccountRoute) },
                         onKitchenClick = { navController.navigate(KitchenRoute) },
+                        openCheckout = openCheckout,
                     )
                     authGraph(
                         navController = navController,
@@ -86,6 +105,21 @@ fun App() {
                         },
                     )
                 }
+            }
+            ObservePaymentReturn(navController)
+        }
+    }
+}
+
+@Composable
+private fun ObservePaymentReturn(navController: NavHostController) {
+    LaunchedEffect(navController) {
+        paymentReturns.collect { orderId ->
+            if (orderId != null) {
+                navController.navigate(TrackingRoute(orderId, checkingPayment = true)) {
+                    popUpTo<MenuRoute>()
+                }
+                paymentReturns.compareAndSet(orderId, null)
             }
         }
     }

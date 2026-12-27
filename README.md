@@ -91,7 +91,7 @@ defecto. El servidor comprueba la base al arrancar y `GET /health` responde `200
 | `CANTINA_DEV_LOGIN` | `true` habilita `POST /auth/dev` con `{"account":"customer"}` o `{"account":"staff"}`. |
 | `CANTINA_MERCADOPAGO_ACCESS_TOKEN` | Access Token de Mercado Pago. Sin él y la clave de avisos, solo se ofrece efectivo. |
 | `CANTINA_MERCADOPAGO_WEBHOOK_SECRET` | Clave secreta de los avisos, del panel de Mercado Pago. Va siempre junto con el Access Token. |
-| `CANTINA_MERCADOPAGO_RETURN_URL` | Opcional. Dirección a la que vuelve la persona al salir del pago. |
+| `CANTINA_MERCADOPAGO_RETURN_URL` | Opcional. URL HTTPS del servidor con la ruta `/payments/mercado-pago/return`. Muestra el enlace para volver al pedido en la app. El simulador usa esa ruta automáticamente. |
 | `CANTINA_MERCADOPAGO_TEST_PAYER_EMAIL` | Solo para la compra de prueba. Correo `@testuser.com` que se informa como comprador: con credenciales de prueba Mercado Pago rechaza los demás. Sin definir, se informa el de la cuenta. |
 | `CANTINA_MERCADOPAGO_SIMULATED_URL` | Solo desarrollo: usa un Mercado Pago simulado. Es la dirección con la que el teléfono ve al servidor, por ejemplo `http://10.0.2.2:8080`. |
 | `CANTINA_FIREBASE_SERVICE_ACCOUNT` | JSON de la cuenta de servicio de Firebase. Sin él no se envían avisos. |

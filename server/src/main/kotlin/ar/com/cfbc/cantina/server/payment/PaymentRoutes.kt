@@ -6,17 +6,21 @@ import ar.com.cfbc.cantina.server.order.OrderProblem
 import ar.com.cfbc.cantina.server.order.toOrderDto
 import ar.com.cfbc.cantina.server.order.toOrderProblemDto
 import ar.com.cfbc.cantina.server.receiveOrNull
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingCall
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.serialization.Serializable
 
 internal object MercadoPagoPath {
     const val NOTIFICATIONS = "/payments/mercado-pago/notifications"
+    const val RETURN = "/payments/mercado-pago/return"
     const val SIMULATOR = "/simulated-mercado-pago"
 }
 
@@ -40,6 +44,25 @@ internal fun Route.paymentRoutes(
         if (!isSigned) return@post call.respond(HttpStatusCode.Unauthorized)
         payments.onNotification(dataId)
         call.respond(HttpStatusCode.OK)
+    }
+    get(MercadoPagoPath.RETURN) {
+        val orderId =
+            call.request.queryParameters["order_id"]
+                ?.toLongOrNull()
+                ?.takeIf { it > 0 }
+                ?: return@get call.respond(HttpStatusCode.BadRequest)
+        call.respondText(
+            """
+            <!doctype html>
+            <html lang="es">
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Volver a la cantina</title>
+            <a href="cantina-cfbc://payment/return/$orderId">Volver a la app</a>
+            </html>
+            """.trimIndent(),
+            ContentType.Text.Html,
+        )
     }
     authenticate {
         post("/orders/{id}/checkout") {

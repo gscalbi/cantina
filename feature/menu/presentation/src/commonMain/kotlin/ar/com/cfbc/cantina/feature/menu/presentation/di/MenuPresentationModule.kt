@@ -23,5 +23,5 @@ val menuPresentationModule =
         viewModel { (productId: String) -> ProductViewModel(productId, get(), get(), get()) }
         viewModelOf(::OrderViewModel)
         viewModelOf(::ConfirmViewModel)
-        viewModel { (orderId: Long) -> TrackingViewModel(orderId, get(), get()) }
+        viewModel { (orderId: Long) -> TrackingViewModel(orderId, get(), get(), get(), get()) }
     }

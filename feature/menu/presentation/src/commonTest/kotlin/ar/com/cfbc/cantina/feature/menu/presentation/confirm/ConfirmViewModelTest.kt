@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.feature.menu.domain.Menu
+import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderProblem
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
 import ar.com.cfbc.cantina.feature.menu.domain.QuotedLine
@@ -41,6 +43,11 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConfirmViewModelTest {
     private val server = FakeOrderRemoteDataSource()
+    private var menuResult: Result<Menu, DataError.Network> = Result.Success(Menu(true, Money.Zero, emptyList()))
+    private val menu =
+        object : MenuRemoteDataSource {
+            override suspend fun getMenu() = menuResult
+        }
     private val draft = OrderDraft(InMemoryOrderDraftStore())
     private val activeOrderStore = InMemoryActiveOrderStore()
     private val sessions = FakeSessionStorage()
@@ -56,7 +63,7 @@ class ConfirmViewModelTest {
 
     private fun viewModel(): ConfirmViewModel {
         draft.add(MilanesaLine, Money(120_000))
-        return ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle())
+        return ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu)
     }
 
     private fun ConfirmViewModel.fill(
@@ -130,7 +137,7 @@ class ConfirmViewModelTest {
             first.onAction(ConfirmAction.OnConfirmClick)
 
             // Sale de Confirmar, vuelve, y cambia el pedido: pantalla nueva con otro teléfono y otro plato.
-            val second = ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle())
+            val second = ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu)
             assertThat(second.state.value.sendError).isNotNull()
             second.fill(phone = "111 111-1111")
             draft.add(AguaLine, Money(120_000))
@@ -300,5 +307,30 @@ class ConfirmViewModelTest {
 
             assertThat(viewModel.state.value.phoneError).isNotNull()
             assertThat(viewModel.state.value.isSubmitting).isEqualTo(false)
+        }
+
+    @Test
+    fun confirmingBeforeKnowingThePaymentMethodsNeverSendsACashOrderNobodyChose() =
+        runTest {
+            menuResult = Result.Failure(DataError.Network.NO_INTERNET)
+            val viewModel = viewModel()
+            viewModel.fill()
+
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            assertThat(viewModel.state.value.sendError).isNotNull()
+            assertThat(server.submissions).isEmpty()
+
+            menuResult = Result.Success(Menu(true, Money.Zero, emptyList(), acceptsMercadoPago = true))
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            assertThat(viewModel.state.value.payOnline).isEqualTo(true)
+            assertThat(viewModel.state.value.isSubmitting).isEqualTo(false)
+            assertThat(server.submissions).isEmpty()
+
+            server.createResults += Result.Success(placedOrder())
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            assertThat(server.submissions.single().payOnline).isEqualTo(true)
         }
 }

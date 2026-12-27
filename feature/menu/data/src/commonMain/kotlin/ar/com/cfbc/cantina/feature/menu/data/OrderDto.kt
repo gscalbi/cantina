@@ -1,16 +1,19 @@
 package ar.com.cfbc.cantina.feature.menu.data
 
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.feature.menu.domain.OnlinePayment
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.OrderProblem
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
 import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.menu.domain.OrderSubmission
+import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.menu.domain.PlacedLine
 import ar.com.cfbc.cantina.feature.menu.domain.PlacedOrder
 import ar.com.cfbc.cantina.feature.menu.domain.QuotedLine
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 @Serializable
 data class CreateOrderRequestDto(
@@ -20,6 +23,7 @@ data class CreateOrderRequestDto(
     val tenderCents: Long? = null,
     val lines: List<OrderLineRequestDto>,
     val expectedDeliveryFeeCents: Long,
+    val paymentMethod: PaymentMethodDto = PaymentMethodDto.CASH,
 )
 
 @Serializable
@@ -50,7 +54,49 @@ enum class OrderStatusDto {
 
     @SerialName("rejected")
     REJECTED,
+
+    @SerialName("cancelled")
+    CANCELLED,
 }
+
+@Serializable
+enum class PaymentMethodDto {
+    @SerialName("cash")
+    CASH,
+
+    @SerialName("mercado_pago")
+    MERCADO_PAGO,
+}
+
+@Serializable
+enum class PaymentStatusDto {
+    @SerialName("pending")
+    PENDING,
+
+    @SerialName("declined")
+    DECLINED,
+
+    @SerialName("verifying")
+    VERIFYING,
+
+    @SerialName("paid")
+    PAID,
+
+    @SerialName("unpaid")
+    UNPAID,
+}
+
+@Serializable
+data class OnlinePaymentDto(
+    val status: PaymentStatusDto,
+    val expiresAt: Instant,
+    val checkoutUrl: String? = null,
+)
+
+@Serializable
+internal data class PayInCashRequestDto(
+    val tenderCents: Long?,
+)
 
 @Serializable
 data class OrderDto(
@@ -65,6 +111,7 @@ data class OrderDto(
     val deliveryFeeCents: Long,
     val totalCents: Long,
     val rejectReason: String?,
+    val payment: OnlinePaymentDto? = null,
 )
 
 @Serializable
@@ -115,6 +162,9 @@ enum class OrderProblemCode {
 
     @SerialName("idempotency_key_reused")
     IDEMPOTENCY_KEY_REUSED,
+
+    @SerialName("mercado_pago_unavailable")
+    MERCADO_PAGO_UNAVAILABLE,
 }
 
 @Serializable
@@ -137,6 +187,7 @@ fun OrderSubmission.toRequestDto() =
         tenderCents = tender?.cents,
         lines = lines.map { it.toRequestDto() },
         expectedDeliveryFeeCents = expectedDeliveryFee.cents,
+        paymentMethod = if (payOnline) PaymentMethodDto.MERCADO_PAGO else PaymentMethodDto.CASH,
     )
 
 private fun OrderLine.toRequestDto() =
@@ -165,12 +216,14 @@ fun OrderDto.toPlacedOrder() =
                     unitPrice = Money(line.unitPriceCents),
                     options = line.options.map { it.optionName },
                     note = line.note,
+                    chosenOptions = line.options.associate { it.groupName to it.optionName },
                 )
             },
         subtotal = Money(subtotalCents),
         deliveryFee = Money(deliveryFeeCents),
         total = Money(totalCents),
         rejectReason = rejectReason,
+        payment = payment?.let { OnlinePayment(PaymentStatus.valueOf(it.status.name), it.expiresAt, it.checkoutUrl) },
     )
 
 fun QuoteDto.toOrderQuote() =

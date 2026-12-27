@@ -3,7 +3,9 @@ package ar.com.cfbc.cantina.feature.menu.data
 import ar.com.cfbc.cantina.core.data.networking.get
 import ar.com.cfbc.cantina.core.data.networking.platformSafeCall
 import ar.com.cfbc.cantina.core.data.networking.responseToResult
+import ar.com.cfbc.cantina.core.data.networking.safeCall
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.map
 import ar.com.cfbc.cantina.feature.menu.domain.OrderRemoteDataSource
@@ -66,6 +68,26 @@ class KtorOrderRemoteDataSource(
             is Result.Failure -> {
                 if (result.error == DataError.Network.NOT_FOUND) Result.Success(null) else Result.Failure(result.error)
             }
+        }
+
+    override suspend fun openCheckout(orderId: Long): Result<PlacedOrder, DataError.Network> =
+        changePayment(orderId) { httpClient.post("/orders/$orderId/checkout") }
+
+    override suspend fun payInCash(
+        orderId: Long,
+        tender: Money?,
+    ): Result<PlacedOrder, DataError.Network> =
+        changePayment(orderId) {
+            httpClient.post("/orders/$orderId/cash") { setBody(PayInCashRequestDto(tender?.cents)) }
+        }
+
+    private suspend fun changePayment(
+        orderId: Long,
+        request: suspend () -> HttpResponse,
+    ): Result<PlacedOrder, DataError.Network> =
+        when (val result = safeCall<OrderDto>(request)) {
+            is Result.Success -> Result.Success(result.data.toPlacedOrder())
+            is Result.Failure -> if (result.error == DataError.Network.CONFLICT) get(orderId) else result
         }
 
     private suspend fun post(submission: OrderSubmission): HttpResponse =

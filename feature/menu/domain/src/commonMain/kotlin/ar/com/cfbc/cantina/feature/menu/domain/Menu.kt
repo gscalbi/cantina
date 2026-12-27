@@ -6,6 +6,7 @@ data class Menu(
     val isOpen: Boolean,
     val deliveryFee: Money,
     val categories: List<Category>,
+    val acceptsMercadoPago: Boolean = false,
 )
 
 data class Category(

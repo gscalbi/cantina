@@ -110,6 +110,13 @@ internal class FakeOrderRemoteDataSource : OrderRemoteDataSource {
         return createResults.removeFirst()
     }
 
+    override suspend fun openCheckout(orderId: Long): Result<PlacedOrder, DataError.Network> = get(orderId)
+
+    override suspend fun payInCash(
+        orderId: Long,
+        tender: Money?,
+    ): Result<PlacedOrder, DataError.Network> = get(orderId)
+
     override suspend fun findByKey(idempotencyKey: String): Result<PlacedOrder?, DataError.Network> {
         lookups += idempotencyKey
         return findResults.removeFirst()

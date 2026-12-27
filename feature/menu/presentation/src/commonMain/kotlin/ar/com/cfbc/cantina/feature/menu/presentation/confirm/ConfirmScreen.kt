@@ -65,6 +65,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_changes_was
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_delivery_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_payment_cash
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_payment_online
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_payment_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_phone_hint
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_phone_label
@@ -88,7 +89,7 @@ private val ScreenPadding = 20.dp
 fun ConfirmRoot(
     onBackClick: () -> Unit,
     onBackToMenuClick: () -> Unit,
-    onOrderPlaced: (orderId: Long) -> Unit,
+    onOrderPlaced: (orderId: Long, checkoutUrl: String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ConfirmViewModel = koinViewModel(),
 ) {
@@ -96,7 +97,7 @@ fun ConfirmRoot(
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
-            is ConfirmEvent.OrderPlaced -> onOrderPlaced(event.orderId)
+            is ConfirmEvent.OrderPlaced -> onOrderPlaced(event.orderId, event.checkoutUrl)
         }
     }
 
@@ -138,11 +139,7 @@ fun ConfirmScreen(
                 onBackClick = onBackClick,
             )
             Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = ScreenPadding, vertical = 16.dp),
+                modifier = Modifier.weight(1f).confirmationScroll(),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 DeliverySection(
@@ -156,6 +153,9 @@ fun ConfirmScreen(
                     onPhoneChange = { onAction(ConfirmAction.OnPhoneChange(it)) },
                 )
                 PaymentSection(
+                    acceptsMercadoPago = state.acceptsMercadoPago,
+                    payOnline = state.payOnline,
+                    onPaymentSelect = { onAction(ConfirmAction.OnPaymentSelect(it)) },
                     tender = state.tender,
                     tenderHint = state.tenderHint,
                     tenderError = state.tenderError,
@@ -180,6 +180,10 @@ fun ConfirmScreen(
         }
     }
 }
+
+@Composable
+private fun Modifier.confirmationScroll() =
+    verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 16.dp)
 
 @Composable
 private fun YourOrderSection(
@@ -257,9 +261,11 @@ private fun DeliverySection(
     }
 }
 
-/** Por ahora solo se paga en efectivo: la elección ya viene hecha. */
 @Composable
 private fun PaymentSection(
+    acceptsMercadoPago: Boolean,
+    payOnline: Boolean,
+    onPaymentSelect: (Boolean) -> Unit,
     tender: String,
     tenderHint: UiText?,
     tenderError: UiText?,
@@ -267,42 +273,65 @@ private fun PaymentSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(text = stringResource(Res.string.confirm_payment_title), style = MaterialTheme.typography.titleMedium)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
-        ) {
-            Row(
-                modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GlyphIcon(Glyph.Check, contentDescription = null)
-                Text(
-                    text = stringResource(Res.string.confirm_payment_cash),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        }
-        Column {
-            CantinaTextField(
-                value = tender,
-                onValueChange = onTenderChange,
-                label = stringResource(Res.string.confirm_tender_label),
-                placeholder = stringResource(Res.string.confirm_tender_placeholder),
-                errorText = tenderError?.asString(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        if (acceptsMercadoPago) {
+            SegmentedSelector(
+                first = SegmentOption(stringResource(Res.string.confirm_payment_online)),
+                second = SegmentOption(stringResource(Res.string.confirm_payment_cash)),
+                secondSelected = !payOnline,
+                onSelect = { onPaymentSelect(!it) },
             )
-            val hint = tenderHint
-            if (hint != null && tenderError == null) {
-                Text(
-                    text = hint.asString(),
-                    modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+        } else {
+            CashPaymentLabel()
+        }
+        if (!payOnline) CashTenderField(tender, tenderHint, tenderError, onTenderChange)
+    }
+}
+
+@Composable
+private fun CashPaymentLabel() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(Glyph.Check, contentDescription = null)
+            Text(
+                text = stringResource(Res.string.confirm_payment_cash),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun CashTenderField(
+    tender: String,
+    hint: UiText?,
+    error: UiText?,
+    onTenderChange: (String) -> Unit,
+) {
+    Column {
+        CantinaTextField(
+            value = tender,
+            onValueChange = onTenderChange,
+            label = stringResource(Res.string.confirm_tender_label),
+            placeholder = stringResource(Res.string.confirm_tender_placeholder),
+            errorText = error?.asString(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        if (hint != null && error == null) {
+            Text(
+                text = hint.asString(),
+                modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -361,11 +390,7 @@ private fun ChangesContent(
             onBackClick = onBackClick,
         )
         Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = ScreenPadding, vertical = 16.dp),
+            modifier = Modifier.weight(1f).confirmationScroll(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(text = stringResource(Res.string.confirm_changes_intro), style = MaterialTheme.typography.bodyLarge)

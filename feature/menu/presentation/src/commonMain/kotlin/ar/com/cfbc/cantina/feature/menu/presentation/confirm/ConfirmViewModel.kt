@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderProblem
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
 import ar.com.cfbc.cantina.feature.menu.domain.OrderRemoteDataSource
@@ -27,6 +28,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.toOrderLineUi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,10 +49,11 @@ private data class ConfirmForm(
     val address: String = "",
     val phone: String = "",
     val tender: String = "",
+    val payOnline: Boolean? = null,
 )
 
 /**
- * Arma y envía el pedido en efectivo. Los precios y el total finales son del servidor (PAY-2). El envío queda en
+ * Arma y envía el pedido. Los precios y el total finales son del servidor (PAY-2). El envío queda en
  * [pendingOrder] mientras no se sepa si el servidor lo guardó: reintentar lo resuelve con la misma clave (PAY-5).
  */
 class ConfirmViewModel(
@@ -59,6 +62,7 @@ class ConfirmViewModel(
     private val activeOrder: ActiveOrder,
     private val pendingOrder: PendingOrder,
     savedStateHandle: SavedStateHandle,
+    private val menu: MenuRemoteDataSource,
 ) : ViewModel() {
     private var form by savedStateHandle.saved { ConfirmForm() }
 
@@ -80,10 +84,34 @@ class ConfirmViewModel(
     /** El precio nuevo que mostró el servidor, hasta que la persona lo acepte. */
     private var pendingQuote: OrderQuote? = null
 
+    /** `false` hasta que la carta diga si se puede pagar con Mercado Pago. */
+    private var knowsPaymentMethods = false
+
     init {
         orderDraft.state
             .onEach { draft -> _state.update { it.withDraft(draft) } }
             .launchIn(viewModelScope)
+        viewModelScope.launch {
+            loadPaymentMethods()
+            while (!knowsPaymentMethods) {
+                delay(ConfirmSpec.RETRY_MILLIS)
+                loadPaymentMethods()
+            }
+        }
+    }
+
+    private suspend fun loadPaymentMethods() {
+        menu.getMenu().onSuccess { catalog ->
+            // La consulta periódica y la de «Confirmar» se pueden cruzar: vale la primera respuesta.
+            if (knowsPaymentMethods) return@onSuccess
+            knowsPaymentMethods = true
+            _state.update {
+                it.copy(
+                    acceptsMercadoPago = catalog.acceptsMercadoPago,
+                    payOnline = catalog.acceptsMercadoPago && (form.payOnline ?: true),
+                )
+            }
+        }
     }
 
     fun onAction(action: ConfirmAction) {
@@ -110,6 +138,12 @@ class ConfirmViewModel(
                 _state.update { it.copy(tender = tender, tenderError = null, sendError = null).withDraft(draft()) }
             }
 
+            is ConfirmAction.OnPaymentSelect -> {
+                val payOnline = action.payOnline && _state.value.acceptsMercadoPago
+                form = form.copy(payOnline = payOnline)
+                _state.update { it.copy(payOnline = payOnline, tenderError = null, sendError = null) }
+            }
+
             ConfirmAction.OnConfirmClick -> {
                 confirm()
             }
@@ -126,12 +160,33 @@ class ConfirmViewModel(
         if (_state.value.isSubmitting) return
         val pending = pendingOrder.current()
         if (pending == null && draft().lines.isEmpty()) return
+        val sawPaymentMethods = knowsPaymentMethods
         _state.update { it.copy(isSubmitting = true, sendError = null) }
         viewModelScope.launch {
             // Antes de crear algo nuevo se averigua, sin crear nada, qué pasó con el envío que quedó sin respuesta.
             if (pending != null && !settle(pending)) return@launch
-            sendCurrentForm()
+            // Con un dato mal cargado no se envía nada: se marca el campo, también sin conexión.
+            val hasErrors = _state.value.validated(draft()) != null
+            if (sawPaymentMethods || hasErrors || onlyCashIsAccepted()) sendCurrentForm()
         }
+    }
+
+    /**
+     * Se confirmó sin saber todavía si se puede pagar con Mercado Pago. Si se puede, no se envía: la persona no llegó a
+     * elegir y tiene que verlo antes de confirmar.
+     */
+    private suspend fun onlyCashIsAccepted(): Boolean {
+        if (!knowsPaymentMethods) loadPaymentMethods()
+        val onlyCash = knowsPaymentMethods && !_state.value.acceptsMercadoPago
+        if (!onlyCash) {
+            _state.update {
+                it.copy(
+                    isSubmitting = false,
+                    sendError = UiText.Resource(Res.string.confirm_send_failed).takeIf { !knowsPaymentMethods },
+                )
+            }
+        }
+        return onlyCash
     }
 
     /**
@@ -174,7 +229,8 @@ class ConfirmViewModel(
                 isPickup = draft.isPickup,
                 address = current.address.trim(),
                 phone = current.phone.trim(),
-                tender = current.tender.toTender(),
+                tender = current.tender.toTender().takeUnless { current.payOnline },
+                payOnline = current.payOnline,
                 lines = draft.lines,
                 expectedDeliveryFee = draft.fee,
             )
@@ -187,13 +243,14 @@ class ConfirmViewModel(
         }
         orders
             .create(submission)
-            .onSuccess { order -> placed(order, clearDraft = true) }
+            .onSuccess { order -> placed(order, clearDraft = true, openCheckout = true) }
             .onFailure { error -> handleFailure(error, draft) }
     }
 
     private suspend fun placed(
         order: PlacedOrder,
         clearDraft: Boolean,
+        openCheckout: Boolean = false,
     ) {
         // Ya existe en el servidor: seguirlo y soltar el envío pendiente no se puede quedar a medias.
         withContext(NonCancellable) {
@@ -202,7 +259,7 @@ class ConfirmViewModel(
             pendingOrder.clear()
         }
         _state.update { it.copy(isSubmitting = false) }
-        eventChannel.send(ConfirmEvent.OrderPlaced(order.id))
+        eventChannel.send(ConfirmEvent.OrderPlaced(order.id, order.payment?.checkoutUrl.takeIf { openCheckout }))
     }
 
     private fun handleFailure(
@@ -246,6 +303,7 @@ private object ConfirmSpec {
     const val MAX_ADDRESS_LENGTH = 100
     const val MAX_PHONE_LENGTH = 28
     const val MAX_TENDER_DIGITS = 9
+    const val RETRY_MILLIS = 5_000L
     const val CENTS_PER_PESO = 100L
 }
 

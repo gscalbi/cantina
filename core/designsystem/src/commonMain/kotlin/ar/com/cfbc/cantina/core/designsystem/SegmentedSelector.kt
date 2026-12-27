@@ -152,7 +152,7 @@ private fun Segment(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphIcon(option.glyph, contentDescription = null, tint = content)
+        option.glyph?.let { GlyphIcon(it, contentDescription = null, tint = content) }
         Text(text = option.label, color = content, style = MaterialTheme.typography.labelMedium)
     }
 }

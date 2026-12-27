@@ -17,6 +17,8 @@ data class ConfirmState(
     val address: String = "",
     val phone: String = "",
     val tender: String = "",
+    val acceptsMercadoPago: Boolean = false,
+    val payOnline: Boolean = false,
     val addressError: UiText? = null,
     val phoneError: UiText? = null,
     val tenderHint: UiText? = null,
