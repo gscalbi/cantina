@@ -27,6 +27,8 @@ data class GoogleIdentity(
     val email: String,
     val nonce: String,
     val emailIsAuthoritative: Boolean,
+    val firstName: String?,
+    val lastName: String?,
 )
 
 /** Valida firma, emisor, audiencia, vencimiento y correo verificado. El nonce lo consume quien lo emitió. */
@@ -73,6 +75,15 @@ class GoogleIdTokenVerifier(
         val domain = email.substringAfterLast('@').lowercase()
         // Guía de Google: el correo es confiable si es de Gmail o si `hd` dice que es de un dominio de Workspace.
         val emailIsAuthoritative = domain == "gmail.com" || (getClaim("hd") as? String)?.lowercase() == domain
-        return GoogleIdentity(subject, email.lowercase(), nonce, emailIsAuthoritative)
+        val lastName = optionalName("family_name")
+        val fullName = optionalName("name")
+        val firstName =
+            optionalName("given_name") ?: fullName?.let {
+                if (lastName == null) it else it.takeUnless { it == lastName }?.removeSuffix(" $lastName")?.trimEnd()
+            }
+        return GoogleIdentity(subject, email.lowercase(), nonce, emailIsAuthoritative, firstName, lastName)
     }
+
+    private fun JWTClaimsSet.optionalName(claim: String): String? =
+        (getClaim(claim) as? String)?.trim()?.takeIf { it.isNotEmpty() && '\u0000' !in it }
 }

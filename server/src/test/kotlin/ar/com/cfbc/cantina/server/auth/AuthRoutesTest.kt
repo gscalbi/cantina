@@ -3,9 +3,13 @@ package ar.com.cfbc.cantina.server.auth
 import ar.com.cfbc.cantina.server.RequestLimits
 import ar.com.cfbc.cantina.server.TestDatabase
 import ar.com.cfbc.cantina.server.module
+import ar.com.cfbc.cantina.server.order.CreateOrderRequest
+import ar.com.cfbc.cantina.server.order.OrderDto
+import ar.com.cfbc.cantina.server.order.OrderLineRequestDto
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
+import assertk.assertions.isNull
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
 import com.nimbusds.jose.crypto.RSASSASigner
@@ -20,6 +24,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -34,6 +39,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.util.Date
+import java.util.UUID
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.time.Clock
@@ -70,6 +76,27 @@ class AuthRoutesTest {
             assertThat(tokens.email).isEqualTo("vecino@example.com")
             assertThat(tokens.accessTokenExpiresInSeconds).isEqualTo(15 * 60L)
             assertThat(me(tokens.accessToken).body<MeDto>()).isEqualTo(MeDto("vecino@example.com", RoleDto.CUSTOMER))
+        }
+
+    @Test
+    fun ordersKeepTheNamesFromVerifiedClaimsAtCreation() =
+        withServer {
+            val claims = mapOf("given_name" to "Ana María", "family_name" to "Pérez Castro", "name" to "Otro nombre")
+            val session = googleLogin(idToken(nonce(), names = claims)).body<SessionDto>()
+            val first = createPickup(session)
+            assertThat(first.customerFirstName).isEqualTo("Ana María")
+            assertThat(first.customerLastName).isEqualTo("Pérez Castro")
+
+            val changed = googleLogin(idToken(nonce(), names = mapOf("name" to "Ana"))).body<SessionDto>()
+            val second = createPickup(changed)
+            assertThat(second.customerFirstName).isEqualTo("Ana")
+            assertThat(second.customerLastName).isNull()
+            assertThat(client.get("/orders/${first.id}") { bearerAuth(changed.accessToken) }.body<OrderDto>())
+                .isEqualTo(first)
+
+            val withoutNames = createPickup(googleLogin(idToken(nonce())).body<SessionDto>())
+            assertThat(withoutNames.customerFirstName).isNull()
+            assertThat(withoutNames.customerLastName).isNull()
         }
 
     @Test
@@ -274,6 +301,7 @@ class AuthRoutesTest {
         issuer: String = "https://accounts.google.com",
         expiresIn: Duration = 1.hours,
         signingKey: RSAKey = googleKey,
+        names: Map<String, String> = emptyMap(),
     ): String {
         val now = clock.now()
         val claims =
@@ -288,6 +316,7 @@ class AuthRoutesTest {
                 .claim("email_verified", emailVerified)
                 .claim("nonce", nonce)
                 .apply { if (hostedDomain != null) claim("hd", hostedDomain) }
+                .apply { names.forEach { (name, value) -> claim(name, value) } }
                 .build()
         val header = JWSHeader.Builder(JWSAlgorithm.RS256).keyID(signingKey.keyID).build()
         return SignedJWT(header, claims).apply { sign(RSASSASigner(signingKey)) }.serialize()
@@ -312,6 +341,22 @@ private class Api(
     suspend fun devLogin(account: DevAccount): HttpResponse = postJson("/auth/dev", DevLoginRequest(account))
 
     suspend fun me(accessToken: String): HttpResponse = client.get("/me") { bearerAuth(accessToken) }
+
+    suspend fun createPickup(session: SessionDto): OrderDto =
+        client
+            .post("/orders") {
+                bearerAuth(session.accessToken)
+                header("Idempotency-Key", UUID.randomUUID().toString())
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateOrderRequest(
+                        pickup = true,
+                        phone = "0000000000",
+                        lines = listOf(OrderLineRequestDto("agua", 1, 160_000)),
+                        expectedDeliveryFeeCents = 0,
+                    ),
+                )
+            }.body()
 
     private suspend inline fun <reified T> postJson(
         path: String,

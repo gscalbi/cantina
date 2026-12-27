@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.server.auth.DevAccount
 import ar.com.cfbc.cantina.server.auth.DevLoginRequest
 import ar.com.cfbc.cantina.server.auth.PostgresSessionDataSource
 import ar.com.cfbc.cantina.server.auth.SessionDto
+import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.execute
 import ar.com.cfbc.cantina.server.module
 import assertk.assertThat
@@ -23,6 +24,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -32,23 +34,29 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.flywaydb.core.Flyway
 import java.util.UUID
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class OrderRoutesTest {
     private val dataSource = TestDatabase.create()
 
-    private fun withServer(block: suspend Api.() -> Unit) =
-        testApplication {
-            application { module(dataSource, AuthConfig(devLogin = true)) }
-            val client = createClient { install(ContentNegotiation) { json() } }
-            val customer = client.devLogin(DevAccount.CUSTOMER)
-            val staff = client.devLogin(DevAccount.STAFF)
-            Api(client, customer, staff, dataSource).block()
-        }
+    private fun withServer(
+        dataSource: DataSource = this.dataSource,
+        block: suspend Api.() -> Unit,
+    ) = testApplication {
+        application { module(dataSource, AuthConfig(devLogin = true)) }
+        val client = createClient { install(ContentNegotiation) { json() } }
+        val customer = client.devLogin(DevAccount.CUSTOMER)
+        val staff = client.devLogin(DevAccount.STAFF)
+        Api(client, customer, staff, dataSource).block()
+    }
 
     @Test
     fun cashDeliveryOrderIsPricedByTheServerAndTheCustomerCanReadIt() =
@@ -70,6 +78,68 @@ class OrderRoutesTest {
             assertThat(order.tenderCents).isEqualTo(3_500_000L)
             assertThat(getOrder(order.id).body<OrderDto>()).isEqualTo(order)
         }
+
+    @Test
+    fun deliveryInstructionsAreOptionalBoundedAndVisibleToStaff() =
+        withServer {
+            val legacy = createRawOrder(LEGACY_PICKUP)
+            assertThat(legacy.status).isEqualTo(HttpStatusCode.Created)
+            assertThat(legacy.body<OrderDto>().deliveryInstructions).isNull()
+            val pickup = createOrder(pickup().copy(deliveryInstructions = "Tocar timbre")).body<OrderDto>()
+            assertThat(pickup.deliveryInstructions).isNull()
+
+            val invalid = createOrder(delivery().copy(deliveryInstructions = "x".repeat(201)))
+            assertThat(invalid.status).isEqualTo(HttpStatusCode.BadRequest)
+            assertThat(
+                invalid.body<OrderProblemDto>().problem,
+            ).isEqualTo(OrderProblemCode.INVALID_DELIVERY_INSTRUCTIONS)
+            val invalidText = createOrder(delivery().copy(deliveryInstructions = "Tocar\u0000 timbre"))
+            assertThat(invalidText.status).isEqualTo(HttpStatusCode.BadRequest)
+
+            val instructions = "x".repeat(200)
+            val order = createOrder(delivery().copy(deliveryInstructions = " $instructions ")).body<OrderDto>()
+            assertThat(order.deliveryInstructions).isEqualTo(instructions)
+            assertThat(staffOrders().single { it.id == order.id }).isEqualTo(order)
+        }
+
+    @Test
+    fun migratingAnExistingOrderPreservesTheDateWithoutInventingStatusTimes() {
+        val legacyDatabase =
+            TestDatabase.create { database ->
+                Flyway
+                    .configure()
+                    .dataSource(database)
+                    .target("7")
+                    .load()
+                    .migrate()
+                database.execute(
+                    """
+                    INSERT INTO app_user (subject, email, email_authoritative)
+                    VALUES ('dev:customer', 'cliente@cantina.invalid', true);
+                    INSERT INTO customer_order (user_id, idempotency_key, request_hash, status, pickup, phone,
+                        subtotal_cents, delivery_fee_cents, total_cents, created_at, payment_method)
+                    VALUES (1, 'anterior', '$LEGACY_PICKUP_HASH', 'in_kitchen', true, '0000000000',
+                        160000, 0, 160000, '2026-12-25T12:00:00Z', 'cash');
+                    """.trimIndent(),
+                )
+                database.migrate()
+            }
+        withServer(legacyDatabase) {
+            val response = getOrderByKey("anterior")
+            assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+            val order = response.body<OrderDto>()
+            assertThat(order.createdAt).isEqualTo(Instant.parse("2026-12-25T12:00:00Z"))
+            assertThat(order.totalCents).isEqualTo(160_000L)
+            assertThat(order.status).isEqualTo(OrderStatusDto.IN_KITCHEN)
+            assertThat(Json.parseToJsonElement(response.bodyAsText()).jsonObject["statusTimes"]).isNull()
+            val retry = createRawOrder(LEGACY_PICKUP, "anterior")
+            assertThat(retry.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(retry.body<OrderDto>()).isEqualTo(order)
+
+            val changed = changeStatus(order.id, OrderStatusDto.READY_FOR_PICKUP).body<OrderDto>()
+            assertThat(changed.statusTimes.keys).isEqualTo(setOf(OrderStatusDto.READY_FOR_PICKUP))
+        }
+    }
 
     @Test
     fun pickupOrderHasNoDeliveryFeeNorAddress() =
@@ -312,12 +382,16 @@ class OrderRoutesTest {
         withServer {
             val order = createOrder(delivery()).body<OrderDto>()
             assertThat(staffOrders().map { it.id }).containsExactly(order.id)
+            val times = order.statusTimes.toMutableMap()
 
             for (status in listOf(OrderStatusDto.IN_KITCHEN, OrderStatusDto.ON_THE_WAY, OrderStatusDto.DELIVERED)) {
                 val response = changeStatus(order.id, status)
                 assertThat(response.status).isEqualTo(HttpStatusCode.OK)
-                assertThat(response.body<OrderDto>().status).isEqualTo(status)
-                assertThat(getOrder(order.id).body<OrderDto>().status).isEqualTo(status)
+                val changed = response.body<OrderDto>()
+                times[status] = changed.statusTimes.getValue(status)
+                assertThat(changed.status).isEqualTo(status)
+                assertThat(changed.statusTimes).isEqualTo(times)
+                assertThat(getOrder(order.id).body<OrderDto>()).isEqualTo(changed)
             }
             assertThat(staffOrders()).isEmpty()
         }
@@ -388,6 +462,12 @@ class OrderRoutesTest {
                 assertThat(responses.map { it.status })
                     .containsExactlyInAnyOrder(HttpStatusCode.OK, HttpStatusCode.Conflict)
                 val winner = responses.single { it.status == HttpStatusCode.OK }.body<OrderDto>()
+                val conflict = responses.single { it.status == HttpStatusCode.Conflict }.body<OrderDto>()
+                assertThat(order.createdAt).isEqualTo(order.statusTimes.getValue(OrderStatusDto.RECEIVED))
+                assertThat(winner.statusTimes.keys).containsExactlyInAnyOrder(OrderStatusDto.RECEIVED, winner.status)
+                assertThat(winner.statusTimes[OrderStatusDto.RECEIVED])
+                    .isEqualTo(order.statusTimes.getValue(OrderStatusDto.RECEIVED))
+                assertThat(conflict).isEqualTo(winner)
                 assertThat(getOrder(order.id).body<OrderDto>()).isEqualTo(winner)
             }
         }
@@ -419,16 +499,25 @@ class OrderRoutesTest {
     @Test
     fun anotherPersonsOrderIsNotFound() =
         withServer {
-            val order = createOrder(delivery()).body<OrderDto>()
+            val order = createOrder(delivery().copy(deliveryInstructions = "Tocar timbre"), "vecino").body<OrderDto>()
             val neighbour =
                 PostgresSessionDataSource(dataSource, Clock.System, allowDevSessions = true)
                     .startDevSession("vecina", "vecina@cantina.invalid")
             val other = copy(customer = neighbour.accessToken)
 
             assertThat(other.getOrder(order.id).status).isEqualTo(HttpStatusCode.NotFound)
+            assertThat(other.getOrderByKey("vecino").status).isEqualTo(HttpStatusCode.NotFound)
             assertThat(other.getOrder(Long.MAX_VALUE).status).isEqualTo(HttpStatusCode.NotFound)
             assertThat(copy(customer = staff).getOrder(order.id).status).isEqualTo(HttpStatusCode.NotFound)
         }
+
+    private companion object {
+        const val LEGACY_PICKUP =
+            """{"pickup":true,"phone":"0000000000","lines":[""" +
+                """{"productId":"agua","quantity":1,"expectedUnitPriceCents":160000}],"expectedDeliveryFeeCents":0}"""
+
+        const val LEGACY_PICKUP_HASH = "6cb46277a268ffeb000d27ec87c83decd9ac09a5ffe22a527e8a93463085de58"
+    }
 }
 
 private fun delivery(tenderCents: Long? = null) =
@@ -473,10 +562,13 @@ private data class Api(
             setBody(request)
         }
 
-    suspend fun createRawOrder(json: String): HttpResponse =
+    suspend fun createRawOrder(
+        json: String,
+        key: String = UUID.randomUUID().toString(),
+    ): HttpResponse =
         client.post("/orders") {
             bearerAuth(customer)
-            header("Idempotency-Key", UUID.randomUUID().toString())
+            header("Idempotency-Key", key)
             contentType(ContentType.Application.Json)
             setBody(json)
         }

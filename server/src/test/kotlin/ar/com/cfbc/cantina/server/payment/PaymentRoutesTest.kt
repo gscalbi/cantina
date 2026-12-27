@@ -171,6 +171,7 @@ class PaymentRoutesTest : PaymentServerTest() {
 
             val expired = awaitOrder(order.id) { it.status == OrderStatusDto.CANCELLED }
             assertThat(expired.payment?.status).isEqualTo(PaymentStatusDto.UNPAID)
+            assertThat(expired.statusTimes[OrderStatusDto.CANCELLED]).isEqualTo(clock.now())
             assertThat(expired.refund).isNull()
             eventually { simulator.find(order.chargeId)?.status == "canceled" }
             assertThat(staffOrders().map { it.id }).containsExactly(cash.id)

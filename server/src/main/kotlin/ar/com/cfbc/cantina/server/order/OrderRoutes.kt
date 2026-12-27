@@ -113,6 +113,7 @@ private val OrderProblem.status
         when (this) {
             OrderProblem.INVALID_PHONE,
             OrderProblem.MISSING_ADDRESS,
+            OrderProblem.INVALID_DELIVERY_INSTRUCTIONS,
             OrderProblem.INVALID_ITEMS,
             OrderProblem.INSUFFICIENT_TENDER,
             -> HttpStatusCode.BadRequest

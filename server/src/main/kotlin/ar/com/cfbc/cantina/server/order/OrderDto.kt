@@ -1,6 +1,8 @@
 package ar.com.cfbc.cantina.server.order
 
 import ar.com.cfbc.cantina.server.Money
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -19,6 +21,7 @@ data class CreateOrderRequest(
     val lines: List<OrderLineRequestDto>,
     val expectedDeliveryFeeCents: Long,
     val paymentMethod: PaymentMethodDto = PaymentMethodDto.CASH,
+    val deliveryInstructions: String? = null,
 )
 
 /**
@@ -117,8 +120,10 @@ data class OnlinePaymentDto(
 /**
  * @property payment el pago con Mercado Pago. `null` si se paga en efectivo.
  * @property refund cómo va la devolución del pago de Mercado Pago. `null` si no hay nada que devolver.
+ * @property statusTimes solo incluye los pasos registrados a partir de la migración.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class OrderDto(
     val id: Long,
     val status: OrderStatusDto,
@@ -133,6 +138,12 @@ data class OrderDto(
     val rejectReason: String?,
     val payment: OnlinePaymentDto?,
     val refund: RefundStatusDto?,
+    val customerFirstName: String? = null,
+    val customerLastName: String? = null,
+    val deliveryInstructions: String? = null,
+    val createdAt: Instant? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val statusTimes: Map<OrderStatusDto, Instant> = emptyMap(),
 )
 
 /** @property unitPriceCents precio del producto con los extras de sus opciones. */
@@ -167,6 +178,9 @@ enum class OrderProblemCode {
 
     @SerialName("missing_address")
     MISSING_ADDRESS,
+
+    @SerialName("invalid_delivery_instructions")
+    INVALID_DELIVERY_INSTRUCTIONS,
 
     @SerialName("invalid_items")
     INVALID_ITEMS,
@@ -226,6 +240,7 @@ fun CreateOrderRequest.toOrderRequest() =
                 )
             },
         expectedDeliveryFee = Money(expectedDeliveryFeeCents.coerceAtLeast(0)),
+        deliveryInstructions = deliveryInstructions?.trim()?.ifEmpty { null }.takeUnless { pickup },
     )
 
 fun OrderStatusDto.toOrderStatus() = OrderStatus.valueOf(name)
@@ -258,6 +273,11 @@ fun Order.toOrderDto() =
                 OnlinePaymentDto(PaymentStatusDto.valueOf(it.status.name), it.expiresAt, it.checkoutUrl)
             },
         refund = refund?.let { RefundStatusDto.valueOf(it.name) },
+        customerFirstName = customerFirstName,
+        customerLastName = customerLastName,
+        deliveryInstructions = deliveryInstructions,
+        createdAt = createdAt,
+        statusTimes = statusTimes.mapKeys { OrderStatusDto.valueOf(it.key.name) },
     )
 
 fun OrderProblem.toOrderProblemDto(quote: Quote? = null) =
