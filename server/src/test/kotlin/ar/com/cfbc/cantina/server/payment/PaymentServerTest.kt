@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.server.auth.DevLoginRequest
 import ar.com.cfbc.cantina.server.auth.SessionDto
 import ar.com.cfbc.cantina.server.execute
 import ar.com.cfbc.cantina.server.module
+import ar.com.cfbc.cantina.server.notification.FirebaseConfig
 import ar.com.cfbc.cantina.server.order.ChangeStatusRequest
 import ar.com.cfbc.cantina.server.order.CreateOrderRequest
 import ar.com.cfbc.cantina.server.order.OrderDto
@@ -69,6 +70,9 @@ abstract class PaymentServerTest {
     protected val dataSource = TestDatabase.create()
     internal val clock = MovableClock()
     internal val simulator = SimulatedMercadoPago("https://pago.invalid", clock)
+
+    /** Sin esto el servidor no envía avisos. */
+    internal var firebase: FirebaseConfig? = null
 
     @Volatile
     protected var mercadoPagoIsDown = false
@@ -146,6 +150,8 @@ abstract class PaymentServerTest {
                         clock = clock,
                         mercadoPago = config,
                         paymentCheckEvery = checkEvery,
+                        firebase = firebase,
+                        notificationCheckEvery = Polling,
                     )
                 }
                 val client = createClient { install(ContentNegotiation) { json() } }

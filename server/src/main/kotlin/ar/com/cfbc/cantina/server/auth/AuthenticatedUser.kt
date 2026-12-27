@@ -21,6 +21,7 @@ data class AuthenticatedUser(
     val id: Long,
     val email: String,
     val role: Role,
+    val sessionId: Long,
 )
 
 internal fun Application.installSessionAuth(
@@ -37,7 +38,12 @@ internal fun Application.installSessionAuth(
                     }
                 allowedUser?.let { user ->
                     limits?.checkAccount(user.id)
-                    AuthenticatedUser(user.id, user.email, config.roleFor(user.email, user.emailIsAuthoritative))
+                    AuthenticatedUser(
+                        user.id,
+                        user.email,
+                        config.roleFor(user.email, user.emailIsAuthoritative),
+                        user.sessionId,
+                    )
                 }
             }
         }

@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.auth.domain
 
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.Result
 
 interface AuthRemoteDataSource {
@@ -12,6 +13,9 @@ interface AuthRemoteDataSource {
 
     /** Solo funciona si el servidor corre con `CANTINA_DEV_LOGIN=true`. */
     suspend fun signInForDevelopment(account: DevAccount): Result<AuthSession, DataError.Network>
+
+    /** Cierra la sesión en el servidor: ese teléfono deja de recibir avisos. */
+    suspend fun signOut(): EmptyResult<DataError.Network>
 }
 
 /** Las dos cuentas del ingreso de desarrollo. */

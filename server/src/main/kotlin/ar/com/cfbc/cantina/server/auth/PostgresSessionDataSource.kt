@@ -30,6 +30,7 @@ data class SessionUser(
     val id: Long,
     val email: String,
     val emailIsAuthoritative: Boolean,
+    val sessionId: Long,
 )
 
 /**
@@ -86,7 +87,10 @@ class PostgresSessionDataSource(
                     ),
                 )
             val sessionId = queryLong("INSERT INTO session (user_id) VALUES (?) RETURNING id", userId)
-            issueTokens(checkNotNull(sessionId), SessionUser(userId, email, emailIsAuthoritative))
+            issueTokens(
+                checkNotNull(sessionId),
+                SessionUser(userId, email, emailIsAuthoritative, checkNotNull(sessionId)),
+            )
         }
 
     /**
@@ -115,11 +119,17 @@ class PostgresSessionDataSource(
                     now,
                     hash,
                 )
+                update(
+                    "DELETE FROM notification_device WHERE session_id = " +
+                        "(SELECT session_id FROM refresh_token WHERE token_hash = ? AND used_at IS NOT NULL)",
+                    hash,
+                )
                 return@transaction null
             }
             val user =
                 queryUser(
-                    "SELECT u.id, u.email, u.email_authoritative FROM session s JOIN app_user u ON u.id = s.user_id " +
+                    "SELECT u.id, u.email, u.email_authoritative, s.id AS session_id " +
+                        "FROM session s JOIN app_user u ON u.id = s.user_id " +
                         "WHERE s.id = ? AND s.revoked_at IS NULL AND $ALLOWED_SUBJECT",
                     sessionId,
                     allowDevSessions,
@@ -127,10 +137,17 @@ class PostgresSessionDataSource(
             if (allows(user)) issueTokens(sessionId, user) else null
         }
 
+    suspend fun endSession(sessionId: Long) {
+        dataSource.transaction {
+            update("DELETE FROM notification_device WHERE session_id = ?", sessionId)
+            update("UPDATE session SET revoked_at = ? WHERE id = ?", clock.now().timestamp(), sessionId)
+        }
+    }
+
     suspend fun findUser(accessToken: String): SessionUser? =
         dataSource.transaction {
             queryUser(
-                "SELECT u.id, u.email, u.email_authoritative FROM access_token a " +
+                "SELECT u.id, u.email, u.email_authoritative, s.id AS session_id FROM access_token a " +
                     "JOIN session s ON s.id = a.session_id JOIN app_user u ON u.id = s.user_id " +
                     "WHERE a.token_hash = ? AND a.expires_at > ? AND s.revoked_at IS NULL AND $ALLOWED_SUBJECT",
                 accessToken.sha256(),
@@ -189,7 +206,12 @@ private fun Connection.queryUser(
     prepare(sql, *params).use { statement ->
         statement.executeQuery().use {
             if (it.next()) {
-                SessionUser(it.getLong("id"), it.getString("email"), it.getBoolean("email_authoritative"))
+                SessionUser(
+                    it.getLong("id"),
+                    it.getString("email"),
+                    it.getBoolean("email_authoritative"),
+                    it.getLong("session_id"),
+                )
             } else {
                 null
             }
