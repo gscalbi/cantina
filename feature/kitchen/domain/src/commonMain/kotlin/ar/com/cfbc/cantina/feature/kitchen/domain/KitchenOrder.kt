@@ -11,6 +11,8 @@ enum class OrderStatus {
     REJECTED,
 }
 
+enum class PaymentStatus { PENDING, DECLINED, VERIFYING, PAID, UNPAID }
+
 /** Un pedido como lo ve la cantina. El total lo calculó el servidor (PAY-2). */
 data class KitchenOrder(
     val id: Long,
@@ -22,15 +24,31 @@ data class KitchenOrder(
     val lines: List<KitchenOrderLine>,
     val deliveryFee: Money,
     val total: Money,
+    val paymentStatus: PaymentStatus? = null,
 ) {
     /** El estado al que sigue avanzando, o `null` si no queda nada por hacer. */
     val nextStatus: OrderStatus?
         get() =
             when (status) {
-                OrderStatus.RECEIVED -> OrderStatus.IN_KITCHEN
-                OrderStatus.IN_KITCHEN -> if (isPickup) OrderStatus.READY_FOR_PICKUP else OrderStatus.ON_THE_WAY
-                OrderStatus.ON_THE_WAY, OrderStatus.READY_FOR_PICKUP -> OrderStatus.DELIVERED
-                OrderStatus.DELIVERED, OrderStatus.REJECTED -> null
+                OrderStatus.RECEIVED -> {
+                    if (paymentStatus == null || paymentStatus == PaymentStatus.PAID) {
+                        OrderStatus.IN_KITCHEN
+                    } else {
+                        null
+                    }
+                }
+
+                OrderStatus.IN_KITCHEN -> {
+                    if (isPickup) OrderStatus.READY_FOR_PICKUP else OrderStatus.ON_THE_WAY
+                }
+
+                OrderStatus.ON_THE_WAY, OrderStatus.READY_FOR_PICKUP -> {
+                    OrderStatus.DELIVERED
+                }
+
+                OrderStatus.DELIVERED, OrderStatus.REJECTED -> {
+                    null
+                }
             }
 }
 

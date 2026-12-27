@@ -134,7 +134,15 @@ class KitchenViewModel(
     }
 
     private fun publishOrders() {
-        _state.update { it.copy(orders = orders.mapNotNull { order -> order.toTicketUi() }) }
+        _state.update {
+            it.copy(
+                orders =
+                    orders
+                        .mapNotNull { order ->
+                            order.toTicketUi()
+                        }.sortedBy { it.waitingPayment },
+            )
+        }
     }
 
     /**

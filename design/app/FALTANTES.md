@@ -44,4 +44,6 @@ Aprobada por el usuario, con los ajustes de esta tabla. Mismo lenguaje visual y 
 
 - Las decisiones del usuario sobre pagos y avisos están en [NOTAS.md](NOTAS.md#decisiones-del-usuario).
 - Falta definir dónde ve el cliente una devolución por pago tarde si ya hizo otro pedido: la carta muestra solo el último.
+- Falta definir dónde ve la cantina una devolución con problema (la ruta `GET /staff/orders/refunds` ya existe). Al
+  rechazar solo se le avisa que se devuelve.
 - La hora límite del prototipo sale del reloj de quien lo mira.

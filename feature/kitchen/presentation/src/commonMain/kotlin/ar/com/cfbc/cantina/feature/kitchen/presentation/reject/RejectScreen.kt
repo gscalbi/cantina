@@ -39,6 +39,7 @@ import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.kitchen.presentation.SampleTicket
 import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketLines
+import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketUi
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_loading
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reject_back
@@ -47,6 +48,8 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reje
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reject_note_selected
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reject_note_unselected
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reject_other_label
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reject_payment_paid
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reject_payment_waiting
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reject_question
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reject_title
 import org.jetbrains.compose.resources.stringResource
@@ -112,7 +115,7 @@ internal fun RejectScreen(
                 }
                 TicketLines(ticket.lines)
                 ReasonChoices(state, onAction)
-                ReasonNote(state.selectedReason)
+                ReasonNote(state.selectedReason, ticket)
             }
             RejectFooter(state, ticket.id, onAction, onBackClick)
         }
@@ -179,15 +182,25 @@ private fun ReasonChoices(
 
 /** Antes de rechazar, la cantina lee lo mismo que va a leer el cliente. */
 @Composable
-private fun ReasonNote(selected: RejectReason?) {
+private fun ReasonNote(
+    selected: RejectReason?,
+    ticket: TicketUi,
+) {
     val customerText = selected?.toCustomerText()
+    val reasonNote =
+        if (customerText != null) {
+            stringResource(Res.string.reject_note_selected, customerText.asString())
+        } else {
+            stringResource(Res.string.reject_note_unselected)
+        }
+    val refundNote =
+        when {
+            !ticket.onlinePayment -> null
+            ticket.waitingPayment -> stringResource(Res.string.reject_payment_waiting)
+            else -> stringResource(Res.string.reject_payment_paid, ticket.formattedTotal)
+        }
     Text(
-        text =
-            if (customerText != null) {
-                stringResource(Res.string.reject_note_selected, customerText.asString())
-            } else {
-                stringResource(Res.string.reject_note_unselected)
-            },
+        text = listOfNotNull(reasonNote, refundNote).joinToString(" "),
         modifier =
             Modifier
                 .fillMaxWidth()
