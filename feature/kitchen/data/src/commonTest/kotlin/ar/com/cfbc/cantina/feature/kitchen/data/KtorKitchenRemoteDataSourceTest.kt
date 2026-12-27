@@ -87,12 +87,24 @@ class KtorKitchenRemoteDataSourceTest {
             fun order(
                 id: Long,
                 refund: String,
-            ) = orderJson.dropLast(1).replace("\"id\":23", "\"id\":$id") + ""","refund":"$refund"}"""
-            val json = listOf(order(1, "in_progress"), order(2, "failed"), order(3, "confirmed")).joinToString()
+                status: String = "rejected",
+            ) = orderJson.dropLast(1).replace("\"id\":23", "\"id\":$id").replace("in_kitchen", status) +
+                ""","refund":"$refund"}"""
+            // Un pago que llega tarde deja el pedido cancelado, y también se devuelve.
+            val json =
+                listOf(
+                    order(1, "in_progress"),
+                    order(2, "failed"),
+                    order(3, "confirmed"),
+                    order(4, "failed", status = "cancelled"),
+                    order(5, "confirmed", status = "cancelled"),
+                ).joinToString()
 
             val result = dataSource(HttpStatusCode.OK, "[$json]").getFailedRefunds()
 
-            assertThat(result).isEqualTo(Result.Success(listOf(FailedRefund(2, Money(2080000)))))
+            assertThat(result).isEqualTo(
+                Result.Success(listOf(FailedRefund(2, Money(2080000)), FailedRefund(4, Money(2080000)))),
+            )
             assertThat(requests.single().url.encodedPath).isEqualTo("/staff/orders/refunds")
         }
 

@@ -66,6 +66,13 @@ data class KitchenOrderDto(
     val deliveryFeeCents: Long,
     val totalCents: Long,
     val payment: OnlinePaymentDto? = null,
+)
+
+/** Solo lo que se lee de las devoluciones: ahí también vienen pedidos cancelados, que la comanda no conoce. */
+@Serializable
+data class RefundOrderDto(
+    val id: Long,
+    val totalCents: Long,
     val refund: String? = null,
 )
 
@@ -116,7 +123,7 @@ fun KitchenOrderDto.toKitchenOrder() =
         paymentStatus = payment?.status?.let { PaymentStatus.valueOf(it.name) },
     )
 
-fun List<KitchenOrderDto>.toFailedRefunds() =
+fun List<RefundOrderDto>.toFailedRefunds() =
     filter { it.refund == "failed" }.map { FailedRefund(orderId = it.id, total = Money(it.totalCents)) }
 
 private fun KitchenOrderLineDto.toKitchenOrderLine() =

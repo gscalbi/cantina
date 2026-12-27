@@ -20,7 +20,7 @@ class KtorKitchenRemoteDataSource(
         httpClient.get<List<KitchenOrderDto>>("/staff/orders").map { orders -> orders.map { it.toKitchenOrder() } }
 
     override suspend fun getFailedRefunds(): Result<List<FailedRefund>, DataError.Network> =
-        httpClient.get<List<KitchenOrderDto>>("/staff/orders/refunds").map { it.toFailedRefunds() }
+        httpClient.get<List<RefundOrderDto>>("/staff/orders/refunds").map { it.toFailedRefunds() }
 
     override suspend fun changeStatus(
         orderId: Long,
