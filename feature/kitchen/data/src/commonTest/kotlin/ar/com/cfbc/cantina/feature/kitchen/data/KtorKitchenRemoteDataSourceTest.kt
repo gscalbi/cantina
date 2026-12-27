@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
+import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import io.ktor.client.engine.mock.MockEngine
@@ -67,6 +68,16 @@ class KtorKitchenRemoteDataSourceTest {
             assertThat(order.tender).isEqualTo(Money(1500000))
             assertThat(order.lines.single().options).isEqualTo(listOf("Puré"))
             assertThat(requests.single().url.encodedPath).isEqualTo("/staff/orders")
+        }
+
+    @Test
+    fun onlinePaymentStatusIsReadFromTheStaffOrderResponse() =
+        runTest {
+            val json =
+                orderJson.dropLast(1) +
+                    ""","payment":{"status":"pending","expiresAt":"2026-12-26T12:00:00Z","checkoutUrl":null}}"""
+            val result = dataSource(HttpStatusCode.OK, "[$json]").getOrders()
+            assertThat((result as Result.Success).data.single().paymentStatus).isEqualTo(PaymentStatus.PENDING)
         }
 
     @Test

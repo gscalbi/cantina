@@ -9,16 +9,20 @@ import ar.com.cfbc.cantina.core.presentation.toUiText
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrder
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrderLine
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
+import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_accept
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_collect_and_deliver
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_line_quantity
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_mark_delivered
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_offline_text
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_order_title
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_paid_online
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_ready_pickup
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_send_delivery
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_tender
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_tender_exact
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_waiting_payment
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_where_delivery
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_where_pickup
 
@@ -47,6 +51,8 @@ data class TicketUi(
     val tender: UiText,
     val tab: KitchenTab,
     val advanceLabel: UiText,
+    val waitingPayment: Boolean = false,
+    val onlinePayment: Boolean = false,
 )
 
 /** `null` si el pedido ya no está a cargo de la cantina: entregado o rechazado. */
@@ -58,6 +64,7 @@ internal fun KitchenOrder.toTicketUi(): TicketUi? {
             OrderStatus.ON_THE_WAY, OrderStatus.READY_FOR_PICKUP -> KitchenTab.READY
             OrderStatus.DELIVERED, OrderStatus.REJECTED -> return null
         }
+    val waitingPayment = paymentStatus != null && paymentStatus != PaymentStatus.PAID
     return TicketUi(
         id = id,
         title = UiText.Resource(Res.string.kitchen_order_title, listOf(id)),
@@ -73,10 +80,18 @@ internal fun KitchenOrder.toTicketUi(): TicketUi? {
         formattedDeliveryFee = deliveryFee.format().takeUnless { isPickup },
         formattedTotal = total.format(),
         tender =
-            tender?.let { UiText.Resource(Res.string.kitchen_tender, listOf(it.format(), change(it).format())) }
-                ?: UiText.Resource(Res.string.kitchen_tender_exact),
+            if (paymentStatus != null) {
+                UiText.Resource(
+                    if (waitingPayment) Res.string.kitchen_waiting_payment else Res.string.kitchen_paid_online,
+                )
+            } else {
+                tender?.let { UiText.Resource(Res.string.kitchen_tender, listOf(it.format(), change(it).format())) }
+                    ?: UiText.Resource(Res.string.kitchen_tender_exact)
+            },
         tab = tab,
         advanceLabel = UiText.Resource(advanceLabelRes()),
+        waitingPayment = waitingPayment,
+        onlinePayment = paymentStatus != null,
     )
 }
 
@@ -87,7 +102,7 @@ private fun KitchenOrder.advanceLabelRes() =
     when (status) {
         OrderStatus.RECEIVED -> Res.string.kitchen_accept
         OrderStatus.IN_KITCHEN -> if (isPickup) Res.string.kitchen_ready_pickup else Res.string.kitchen_send_delivery
-        else -> Res.string.kitchen_collect_and_deliver
+        else -> if (paymentStatus == null) Res.string.kitchen_collect_and_deliver else Res.string.kitchen_mark_delivered
     }
 
 private fun KitchenOrderLine.toTicketLineUi() =

@@ -11,7 +11,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
@@ -22,16 +21,17 @@ import org.jetbrains.compose.resources.stringResource
 
 private val TicketShape = RoundedCornerShape(16.dp)
 
-/** Comanda: la hoja blanca con borde fino y 16 dp de radio donde la cantina lee un pedido. */
+/** Comanda: la hoja con borde fino y 16 dp de radio donde la cantina lee un pedido. Blanca, salvo si espera el pago. */
 @Composable
 fun OrderTicket(
     modifier: Modifier = Modifier,
+    isWaiting: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = TicketShape,
-        color = Color.White,
+        color = if (isWaiting) Notice else Dish,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(

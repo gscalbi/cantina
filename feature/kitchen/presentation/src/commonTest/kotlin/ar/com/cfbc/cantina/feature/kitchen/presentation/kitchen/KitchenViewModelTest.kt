@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen
 
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
+import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.kitchen.presentation.FakeKitchenRemoteDataSource
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenTab
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenOrder
@@ -61,6 +62,37 @@ class KitchenViewModelTest {
                 assertThat(state.ordersIn(KitchenTab.IN_KITCHEN).map { it.id }).containsExactly(2L)
                 assertThat(state.ordersIn(KitchenTab.READY).map { it.id }).containsExactly(3L, 4L)
             }
+        }
+
+    @Test
+    fun pendingOrderFollowsAcceptableOrdersAndBecomesAcceptableAfterRefresh() =
+        runTest(UnconfinedTestDispatcher()) {
+            val server =
+                FakeKitchenRemoteDataSource(
+                    orders = listOf(kitchenOrder(1).copy(paymentStatus = PaymentStatus.PENDING), kitchenOrder(2)),
+                )
+            val viewModel = KitchenViewModel(server)
+            watch(viewModel)
+            assertThat(
+                viewModel.state.value.orders
+                    .map { it.id },
+            ).containsExactly(2L, 1L)
+            assertThat(
+                viewModel.state.value.orders
+                    .last()
+                    .waitingPayment,
+            ).isTrue()
+            viewModel.onAction(KitchenAction.OnAdvanceClick(1))
+            assertThat(server.changes.isEmpty()).isTrue()
+            server.orders = server.orders.map { if (it.id == 1L) it.copy(paymentStatus = PaymentStatus.PAID) else it }
+            viewModel.onAction(KitchenAction.OnRetryClick)
+            assertThat(
+                viewModel.state.value.orders
+                    .first()
+                    .waitingPayment,
+            ).isFalse()
+            viewModel.onAction(KitchenAction.OnAdvanceClick(1))
+            assertThat(server.changes.single().second).isEqualTo(OrderStatus.IN_KITCHEN)
         }
 
     @Test

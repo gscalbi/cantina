@@ -2,7 +2,9 @@
 
 package ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -69,6 +73,7 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_loading
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_offline_title
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_open
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_paid_online
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_reject
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_retry
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_shop_retry
@@ -79,6 +84,8 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_tab_ready
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_title
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_total
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_waiting_hint
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_waiting_payment
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -248,7 +255,10 @@ private fun Board(
         CantinaTabs(
             titles =
                 listOf(
-                    stringResource(Res.string.kitchen_tab_new, state.ordersIn(KitchenTab.NEW).size),
+                    stringResource(
+                        Res.string.kitchen_tab_new,
+                        state.ordersIn(KitchenTab.NEW).count { !it.waitingPayment },
+                    ),
                     stringResource(Res.string.kitchen_tab_in_kitchen, state.ordersIn(KitchenTab.IN_KITCHEN).size),
                     stringResource(Res.string.kitchen_tab_ready, state.ordersIn(KitchenTab.READY).size),
                 ),
@@ -291,6 +301,7 @@ private fun Ticket(
     onCallClick: () -> Unit,
 ) {
     OrderTicket(
+        isWaiting = ticket.waitingPayment,
         modifier =
             Modifier.enterOnChange(
                 key = ticket.tab,
@@ -301,6 +312,9 @@ private fun Ticket(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(text = ticket.title.asString(), style = MaterialTheme.typography.headlineSmall)
+            if (ticket.waitingPayment) {
+                PaymentStatusLabel(ticket.tender.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(
                 text = ticket.where.asString(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -313,29 +327,65 @@ private fun Ticket(
             )
         }
         TicketLines(ticket.lines)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (ticket.formattedDeliveryFee != null) {
-                PriceRow(stringResource(Res.string.kitchen_delivery_fee), ticket.formattedDeliveryFee)
-            }
-            PriceRow(stringResource(Res.string.kitchen_total), ticket.formattedTotal, isTotal = true)
-            Text(
-                text = stringResource(Res.string.kitchen_cash_due),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-            )
-            Text(text = ticket.tender.asString(), style = MaterialTheme.typography.bodyLarge)
-        }
+        TicketPayment(ticket)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            PrimaryButton(
-                text = ticket.advanceLabel.asString(),
-                onClick = onAdvanceClick,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isBusy,
-                trailingGlyph = Glyph.Arrow,
-            )
+            if (!ticket.waitingPayment) {
+                PrimaryButton(
+                    text = ticket.advanceLabel.asString(),
+                    onClick = onAdvanceClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isBusy,
+                    trailingGlyph = Glyph.Arrow,
+                )
+            }
             if (ticket.tab == KitchenTab.NEW) {
                 LinkButton(text = stringResource(Res.string.kitchen_reject), onClick = onRejectClick, enabled = !isBusy)
             }
         }
+    }
+}
+
+@Composable
+private fun TicketPayment(ticket: TicketUi) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (ticket.formattedDeliveryFee != null) {
+            PriceRow(stringResource(Res.string.kitchen_delivery_fee), ticket.formattedDeliveryFee)
+        }
+        PriceRow(stringResource(Res.string.kitchen_total), ticket.formattedTotal, isTotal = true)
+        if (!ticket.onlinePayment) {
+            Text(
+                text = stringResource(Res.string.kitchen_cash_due),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            )
+        }
+        when {
+            ticket.waitingPayment -> {
+                Text(
+                    text = stringResource(Res.string.kitchen_waiting_hint),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+
+            ticket.onlinePayment -> {
+                PaymentStatusLabel(ticket.tender.asString(), color = MaterialTheme.colorScheme.tertiary)
+            }
+
+            else -> {
+                Text(text = ticket.tender.asString(), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+/** El estado del pago: un punto y las palabras, para que no dependa solo del color. */
+@Composable
+private fun PaymentStatusLabel(
+    text: String,
+    color: Color,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(9.dp).background(color, CircleShape))
+        Text(text = text, color = color, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
     }
 }
 
@@ -453,6 +503,36 @@ private fun KitchenPreview(state: KitchenState) {
 @Preview
 @Composable
 private fun KitchenNewPreview() = KitchenPreview(KitchenState(isLoading = false, orders = listOf(SampleTicket)))
+
+@Preview
+@Composable
+private fun KitchenWaitingPaymentPreview() =
+    KitchenPreview(
+        KitchenState(
+            isLoading = false,
+            orders =
+                listOf(
+                    SampleTicket.copy(
+                        tender = UiText.Resource(Res.string.kitchen_waiting_payment),
+                        waitingPayment = true,
+                        onlinePayment = true,
+                    ),
+                ),
+        ),
+    )
+
+@Preview
+@Composable
+private fun KitchenPaidOnlinePreview() =
+    KitchenPreview(
+        KitchenState(
+            isLoading = false,
+            orders =
+                listOf(
+                    SampleTicket.copy(tender = UiText.Resource(Res.string.kitchen_paid_online), onlinePayment = true),
+                ),
+        ),
+    )
 
 @Preview
 @Composable
