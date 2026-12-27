@@ -151,19 +151,40 @@ private fun Account.items(kind: SavedKind): List<SavedItem> =
 
 private fun Connection.loadAccount(userId: Long): Account? =
     query("SELECT first_name, last_name, email FROM app_user WHERE id = ?", userId) {
-        Account(getString(1), getString(2), getString(3), addresses = emptyList(), phones = emptyList())
+        Account(
+            firstName = getString("first_name"),
+            lastName = getString("last_name"),
+            email = getString("email"),
+            addresses = emptyList(),
+            phones = emptyList(),
+        )
     }.singleOrNull()?.copy(
         addresses =
             query(
                 "SELECT id, label, street, instructions, is_default FROM saved_address WHERE user_id = ? " +
                     "ORDER BY is_default DESC, id",
                 userId,
-            ) { SavedAddress(getLong(1), getString(2), getString(3), getString(4), getBoolean(5)) },
+            ) {
+                SavedAddress(
+                    id = getLong("id"),
+                    label = getString("label"),
+                    street = getString("street"),
+                    instructions = getString("instructions"),
+                    isDefault = getBoolean("is_default"),
+                )
+            },
         phones =
             query(
                 "SELECT id, label, number, is_default FROM saved_phone WHERE user_id = ? ORDER BY is_default DESC, id",
                 userId,
-            ) { SavedPhone(getLong(1), getString(2), getString(3), getBoolean(4)) },
+            ) {
+                SavedPhone(
+                    id = getLong("id"),
+                    label = getString("label"),
+                    number = getString("number"),
+                    isDefault = getBoolean("is_default"),
+                )
+            },
     )
 
 private fun Connection.write(
