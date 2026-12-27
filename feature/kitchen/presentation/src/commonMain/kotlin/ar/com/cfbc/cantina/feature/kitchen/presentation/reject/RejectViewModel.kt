@@ -16,10 +16,14 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.reje
 import ar.com.cfbc.cantina.feature.kitchen.presentation.toKitchenErrorText
 import ar.com.cfbc.cantina.feature.kitchen.presentation.toTicketUi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,6 +31,9 @@ import kotlinx.coroutines.launch
 private object RejectViewModelSpec {
     /** El servidor acepta hasta 200; el diseño pide 180. */
     const val MAX_REASON_LENGTH = 180
+
+    /** Cada cuánto se vuelve a leer el pedido mientras la pantalla se ve. */
+    const val POLL_MILLIS = 5_000L
 }
 
 /** Rechazar solo se puede mientras el pedido siga nuevo: el servidor lo vuelve a comprobar. */
@@ -40,24 +47,50 @@ class RejectViewModel(
     private val eventChannel = Channel<RejectEvent>(Channel.BUFFERED)
     val events: Flow<RejectEvent> = eventChannel.receiveAsFlow()
 
+    /** El pedido ya no se puede rechazar desde esta pantalla: se deja de preguntar por él. */
+    private var isDone = false
+
     init {
         viewModelScope.launch {
-            when (val result = kitchenRemoteDataSource.getOrders()) {
-                is Result.Success -> {
-                    val order = result.data.firstOrNull { it.id == orderId && it.status == OrderStatus.RECEIVED }
-                    _state.update {
-                        it.copy(
-                            isLoading = false,
-                            ticket = order?.toTicketUi(),
-                            error = if (order == null) DataError.Network.CONFLICT.toUiText() else null,
-                        )
+            load()
+            // El pago se puede acreditar con la pantalla abierta y cambia lo que se avisa sobre la devolución.
+            _state.subscriptionCount
+                .map { it > 0 }
+                .distinctUntilChanged()
+                .collectLatest { isVisible ->
+                    while (isVisible && !isDone) {
+                        delay(RejectViewModelSpec.POLL_MILLIS)
+                        load()
                     }
                 }
+        }
+    }
 
-                is Result.Failure -> {
-                    if (!loseAccessIfRevoked(result.error)) {
-                        _state.update { it.copy(isLoading = false, error = result.error.toKitchenErrorText()) }
-                    }
+    private suspend fun load() {
+        val result = kitchenRemoteDataSource.getOrders()
+        // Mientras se rechaza, manda la respuesta del rechazo.
+        if (isDone || _state.value.isSubmitting) return
+        when (result) {
+            is Result.Success -> {
+                val order = result.data.firstOrNull { it.id == orderId && it.status == OrderStatus.RECEIVED }
+                isDone = order == null
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        ticket = order?.toTicketUi(),
+                        error =
+                            when {
+                                order == null -> DataError.Network.CONFLICT.toUiText()
+                                it.ticket == null -> null
+                                else -> it.error
+                            },
+                    )
+                }
+            }
+
+            is Result.Failure -> {
+                if (!loseAccessIfRevoked(result.error) && _state.value.ticket == null) {
+                    _state.update { it.copy(isLoading = false, error = result.error.toKitchenErrorText()) }
                 }
             }
         }
@@ -94,8 +127,10 @@ class RejectViewModel(
             val reason = current.customerReason()
             kitchenRemoteDataSource
                 .changeStatus(orderId, OrderStatus.REJECTED, reason)
-                .onSuccess { eventChannel.send(RejectEvent.Rejected) }
-                .onFailure { error ->
+                .onSuccess {
+                    isDone = true
+                    eventChannel.send(RejectEvent.Rejected)
+                }.onFailure { error ->
                     if (!loseAccessIfRevoked(error)) _state.update { it.copy(error = error.toKitchenErrorText()) }
                 }
             _state.update { it.copy(isSubmitting = false) }
@@ -106,6 +141,7 @@ class RejectViewModel(
     private fun loseAccessIfRevoked(error: DataError.Network): Boolean {
         val revoked = error == DataError.Network.UNAUTHORIZED || error == DataError.Network.FORBIDDEN
         if (revoked) {
+            isDone = true
             _state.value = RejectState(isLoading = false)
             eventChannel.trySend(RejectEvent.AccessLost)
         }

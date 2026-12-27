@@ -20,6 +20,20 @@ class KitchenOrderTest {
     }
 
     @Test
+    fun onlineOrdersCannotAdvanceUntilPaymentIsConfirmed() {
+        val received = order(OrderStatus.RECEIVED, false)
+        for (status in listOf(
+            PaymentStatus.PENDING,
+            PaymentStatus.DECLINED,
+            PaymentStatus.VERIFYING,
+            PaymentStatus.UNPAID,
+        )) {
+            assertThat(received.copy(paymentStatus = status).nextStatus).isNull()
+        }
+        assertThat(received.copy(paymentStatus = PaymentStatus.PAID).nextStatus).isEqualTo(OrderStatus.IN_KITCHEN)
+    }
+
+    @Test
     fun pickupWaitsReadyAtTheCounter() {
         assertThat(order(OrderStatus.IN_KITCHEN, true).nextStatus).isEqualTo(OrderStatus.READY_FOR_PICKUP)
         assertThat(order(OrderStatus.READY_FOR_PICKUP, true).nextStatus).isEqualTo(OrderStatus.DELIVERED)

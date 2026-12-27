@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.kitchen.presentation.reject
 
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
+import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.kitchen.presentation.FakeKitchenRemoteDataSource
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenOrder
 import assertk.assertThat
@@ -15,6 +16,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -91,6 +93,25 @@ class RejectViewModelTest {
 
             assertThat(viewModel.state.value.ticket).isNull()
             assertThat(events).containsExactly(RejectEvent.AccessLost)
+        }
+
+    @Test
+    fun aPaymentConfirmedWhileTheScreenIsOpenUpdatesTheTicketAndKeepsTheReason() =
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            server.orders = listOf(kitchenOrder(7).copy(paymentStatus = PaymentStatus.PENDING))
+            val viewModel = RejectViewModel(7, server)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect() }
+            viewModel.onAction(RejectAction.OnReasonSelect(RejectReason.OTHER))
+
+            server.orders = listOf(kitchenOrder(7).copy(paymentStatus = PaymentStatus.PAID))
+            advanceTimeBy(6_000)
+
+            assertThat(
+                viewModel.state.value.ticket
+                    ?.waitingPayment,
+            ).isEqualTo(false)
+            assertThat(viewModel.state.value.selectedReason).isEqualTo(RejectReason.OTHER)
         }
 
     @Test

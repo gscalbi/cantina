@@ -13,6 +13,9 @@ internal val Good = Color(0xFF146442)
 internal val Bad = Color(0xFF9B2C21)
 internal val Dish = Color(0xFFFFFFFF)
 
+// Fondo de los avisos y de la comanda que espera el pago.
+internal val Notice = Color(0xFFEEF6F8)
+
 // Detalles de los componentes.
 internal val Control = Color(0xFFEDF4F7)
 internal val Disabled = Color(0xFFE6EDF0)

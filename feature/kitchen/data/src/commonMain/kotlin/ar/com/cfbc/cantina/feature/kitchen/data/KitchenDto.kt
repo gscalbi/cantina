@@ -4,6 +4,7 @@ import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrder
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrderLine
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
+import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.kitchen.domain.Shop
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -30,6 +31,29 @@ enum class OrderStatusDto {
 }
 
 @Serializable
+enum class PaymentStatusDto {
+    @SerialName("pending")
+    PENDING,
+
+    @SerialName("declined")
+    DECLINED,
+
+    @SerialName("verifying")
+    VERIFYING,
+
+    @SerialName("paid")
+    PAID,
+
+    @SerialName("unpaid")
+    UNPAID,
+}
+
+@Serializable
+data class OnlinePaymentDto(
+    val status: PaymentStatusDto,
+)
+
+@Serializable
 data class KitchenOrderDto(
     val id: Long,
     val status: OrderStatusDto,
@@ -40,6 +64,7 @@ data class KitchenOrderDto(
     val lines: List<KitchenOrderLineDto>,
     val deliveryFeeCents: Long,
     val totalCents: Long,
+    val payment: OnlinePaymentDto? = null,
 )
 
 @Serializable
@@ -86,6 +111,7 @@ fun KitchenOrderDto.toKitchenOrder() =
         lines = lines.map { it.toKitchenOrderLine() },
         deliveryFee = Money(deliveryFeeCents),
         total = Money(totalCents),
+        paymentStatus = payment?.status?.let { PaymentStatus.valueOf(it.name) },
     )
 
 private fun KitchenOrderLineDto.toKitchenOrderLine() =
