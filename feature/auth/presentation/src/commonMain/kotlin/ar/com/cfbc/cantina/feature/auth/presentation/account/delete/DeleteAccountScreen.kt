@@ -12,9 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +25,7 @@ import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountErrorText
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountHeading
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountPage
 import ar.com.cfbc.cantina.feature.auth.presentation.account.MutedText
+import ar.com.cfbc.cantina.feature.auth.presentation.account.announced
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_back
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_back_to_account
@@ -114,9 +112,9 @@ private fun Blocked() {
         modifier =
             Modifier
                 .fillMaxWidth()
+                .announced()
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                .padding(14.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .padding(14.dp),
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodyLarge,
     )

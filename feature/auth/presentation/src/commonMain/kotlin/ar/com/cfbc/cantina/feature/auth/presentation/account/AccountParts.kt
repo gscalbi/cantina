@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -116,13 +120,21 @@ internal fun MutedText(
     )
 }
 
+/** El mensaje que aparece tras una acción: TalkBack lo lee y, con letra grande, se trae a la vista. */
+@Composable
+internal fun Modifier.announced(): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { requester.bringIntoView() }
+    return bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite }
+}
+
 /** No ocupa lugar si no hay [error]. */
 @Composable
 internal fun AccountErrorText(error: UiText?) {
     if (error == null) return
     Text(
         text = error.asString(),
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.announced(),
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodyLarge,
     )
