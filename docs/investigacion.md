@@ -53,3 +53,5 @@ Fuentes: [preguntas frecuentes](https://www.bancoprovincia.com.ar/cuentadni/cont
 1. **Pedido en efectivo completo**, con app y servidor corriendo en la PC.
 2. **Mercado Pago**, devoluciones, avisos y servidor en la nube.
 3. **Google Play**, con el menú real.
+
+La comanda todavía no muestra el nombre del cliente: `OrderDto` no lo entrega.

@@ -28,6 +28,8 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_trash
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
+internal val GlyphSize = 22.dp
+
 /** Íconos de contorno del diseño (trazo de 1,9 sobre 24). */
 enum class Glyph(
     internal val resource: DrawableResource,
@@ -59,7 +61,7 @@ fun GlyphIcon(
     Icon(
         painter = painterResource(glyph.resource),
         contentDescription = contentDescription,
-        modifier = modifier.size(22.dp),
+        modifier = modifier.size(GlyphSize),
         tint = tint,
     )
 }

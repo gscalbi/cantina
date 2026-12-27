@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -48,7 +48,7 @@ fun QuantityStepper(
         StepButton(Glyph.Minus, decreaseDescription, onDecrease, enabled = quantity > 1)
         Text(
             text = quantity.toString(),
-            modifier = Modifier.width(28.dp),
+            modifier = Modifier.widthIn(min = 28.dp),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleMedium,
         )

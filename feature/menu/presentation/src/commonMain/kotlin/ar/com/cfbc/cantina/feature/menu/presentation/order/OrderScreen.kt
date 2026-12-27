@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -26,18 +25,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.ClothRibbon
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
@@ -112,6 +114,7 @@ fun OrderScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         OrderHeader(onBackClick)
+        if (state.lines.isNotEmpty()) ClothRibbon()
         if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
         if (state.lines.isEmpty()) {
             EmptyOrder(onBackClick, Modifier.weight(1f))
@@ -218,6 +221,7 @@ private fun OrderLineRow(
     onEditClick: () -> Unit,
     onRemoveClick: () -> Unit,
 ) {
+    val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     Column(
         modifier =
             Modifier.enterOnChange(
@@ -250,8 +254,9 @@ private fun OrderLineRow(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                if (largeText) Text(text = line.formattedPrice, style = MaterialTheme.typography.titleMedium)
             }
-            Text(text = line.formattedPrice, style = MaterialTheme.typography.titleMedium)
+            if (!largeText) Text(text = line.formattedPrice, style = MaterialTheme.typography.titleMedium)
         }
         // Con letra grande o pantalla angosta, las acciones pasan a una segunda fila en vez de apretarse.
         FlowRow(
@@ -325,8 +330,7 @@ internal fun OrderTotals(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                .padding(14.dp),
+                .padding(top = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         PriceRow(stringResource(Res.string.order_subtotal), formattedSubtotal)
@@ -346,7 +350,7 @@ private fun PriceRow(
 ) {
     val style = if (isTotal) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(text = label, style = style)
+        Text(text = label, modifier = Modifier.weight(1f).padding(end = 8.dp), style = style)
         Text(text = value, style = style)
     }
 }

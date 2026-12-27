@@ -4,6 +4,8 @@ package ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -168,6 +170,7 @@ fun KitchenScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KitchenHeader(
     isOpen: Boolean,
@@ -180,10 +183,10 @@ private fun KitchenHeader(
 ) {
     val switchDescription = stringResource(Res.string.kitchen_shop_switch)
     Column(modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 8.dp)) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 CantinaCrest(modifier = Modifier.size(38.dp))
@@ -205,7 +208,7 @@ private fun KitchenHeader(
                 modifier = Modifier.semantics { contentDescription = switchDescription },
             )
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             LinkButton(
                 text = stringResource(Res.string.kitchen_back_to_menu),
                 onClick = onMenuClick,

@@ -6,9 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -50,6 +51,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
@@ -90,6 +92,10 @@ private object MenuScreenSpec {
 
 private val ScreenPadding = 20.dp
 private val RowMinHeight = 129.dp
+private val CompactMenuRowWidth = 320.dp
+
+// Más angosto que esto, con la cuenta a la vista, «cantina» no entra al lado del escudo y el estado.
+private val CompactHeaderWidth = 360.dp
 private val SkeletonWidths = listOf(0.85f, 1f, 0.38f)
 
 @Composable
@@ -130,36 +136,32 @@ fun MenuScreen(
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
 ) {
+    val menuUnavailable = state.categories.isEmpty() && (state.isLoading || state.error != null)
+    // Con letra agrandada solo quedan fijos las solapas y «Ver mi pedido»: lo demás taparía los platos y el botón en
+    // una pantalla chica.
+    val scrollAll = LocalDensity.current.fontScale > 1f && !menuUnavailable
     Column(modifier = modifier.fillMaxSize()) {
-        MenuHeader(
-            isOpen = state.isOpen,
-            showStatus = !state.isLoading && state.error == null,
-            onAccountClick = onAccountClick.takeIf { state.isSignedIn },
-        )
-        val menuUnavailable = state.categories.isEmpty() && (state.isLoading || state.error != null)
-        if (state.error != null && state.categories.isEmpty()) {
-            LoadFailed(
-                isOffline = state.isOffline,
-                message = state.error,
-                onRetryClick = { onAction(MenuAction.OnRetryClick) },
-                modifier = Modifier.weight(1f),
-            )
+        if (scrollAll) {
+            MenuCategories(state, onAction, onProductClick, sharedDish) {
+                MenuTop(state, onAction, onAccountClick)
+                if (state.isStaff) KitchenAccess(onClick = onKitchenClick)
+                if (state.activeOrder != null) TrackingAccess(state.activeOrder, onTrackingClick)
+            }
         } else {
-            DeliveryMode(isPickup = state.isPickup, onSelect = { onAction(MenuAction.OnDeliveryModeSelect(it)) })
-            if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
+            MenuTop(state, onAction, onAccountClick)
             if (menuUnavailable) {
-                MenuLoading(modifier = Modifier.weight(1f))
+                MenuUnavailable(state, onRetryClick = { onAction(MenuAction.OnRetryClick) }, Modifier.weight(1f))
             } else {
                 MenuCategories(state, onAction, onProductClick, sharedDish)
             }
+            if (state.isStaff) KitchenAccess(onClick = onKitchenClick)
         }
-        if (state.isStaff) KitchenAccess(onClick = onKitchenClick)
         // El pedido guardado en el teléfono se puede abrir aunque la carta no haya cargado.
         if (!menuUnavailable || state.orderItemCount > 0) {
             OrderAccess(
                 itemCount = state.orderItemCount,
                 formattedSubtotal = state.formattedOrderSubtotal,
-                activeOrder = state.activeOrder,
+                activeOrder = state.activeOrder.takeUnless { scrollAll },
                 onClick = onOrderClick,
                 onTrackingClick = onTrackingClick,
             )
@@ -168,32 +170,75 @@ fun MenuScreen(
 }
 
 @Composable
+private fun MenuTop(
+    state: MenuState,
+    onAction: (MenuAction) -> Unit,
+    onAccountClick: () -> Unit,
+) {
+    MenuHeader(
+        isOpen = state.isOpen,
+        showStatus = !state.isLoading && state.error == null,
+        onAccountClick = onAccountClick.takeIf { state.isSignedIn },
+    )
+    if (state.error == null || state.categories.isNotEmpty()) {
+        DeliveryMode(isPickup = state.isPickup, onSelect = { onAction(MenuAction.OnDeliveryModeSelect(it)) })
+        if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
+    }
+}
+
+@Composable
+private fun MenuUnavailable(
+    state: MenuState,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (state.error != null) {
+        LoadFailed(
+            isOffline = state.isOffline,
+            message = state.error,
+            onRetryClick = onRetryClick,
+            modifier = modifier,
+        )
+    } else {
+        MenuLoading(modifier = modifier)
+    }
+}
+
+/** Con [top], lo de arriba se desplaza con los platos y las solapas quedan a mano. */
+@Composable
 private fun ColumnScope.MenuCategories(
     state: MenuState,
     onAction: (MenuAction) -> Unit,
     onProductClick: (productId: String) -> Unit,
     sharedDish: SharedDish?,
+    top: (@Composable () -> Unit)? = null,
 ) {
-    CantinaTabs(
-        titles = state.categories.map { it.name },
-        selectedIndex = state.selectedCategoryIndex,
-        onSelect = { onAction(MenuAction.OnCategorySelect(it)) },
-        modifier = Modifier.padding(horizontal = ScreenPadding),
-    )
-    LazyColumn(
-        modifier =
-            Modifier
-                .weight(1f)
-                .enterOnChange(
-                    state.selectedCategoryIndex,
-                    fromY = 6.dp,
-                    fromAlpha = 0.25f,
-                    millis = MenuScreenSpec.CATEGORY_MILLIS,
-                ),
-        contentPadding = PaddingValues(horizontal = ScreenPadding),
-    ) {
+    val tabs: @Composable () -> Unit = {
+        CantinaTabs(
+            titles = state.categories.map { it.name },
+            selectedIndex = state.selectedCategoryIndex,
+            onSelect = { onAction(MenuAction.OnCategorySelect(it)) },
+            modifier = Modifier.padding(horizontal = ScreenPadding),
+        )
+    }
+    if (top == null) tabs()
+    val rowModifier =
+        Modifier
+            .enterOnChange(
+                state.selectedCategoryIndex,
+                fromY = 6.dp,
+                fromAlpha = 0.25f,
+                millis = MenuScreenSpec.CATEGORY_MILLIS,
+            ).padding(horizontal = ScreenPadding)
+    LazyColumn(modifier = Modifier.weight(1f)) {
+        if (top != null) {
+            item(key = "top") { Column { top() } }
+            stickyHeader(key = "tabs") {
+                Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) { tabs() }
+            }
+        }
         if (!state.isOpen) {
-            item(key = "closed-note") { ClosedNote() }
+            item(key = "closed-note") { ClosedNote(rowModifier) }
         }
         val products =
             state.categories
@@ -205,6 +250,7 @@ private fun ColumnScope.MenuCategories(
                 product = product,
                 onClick = { onProductClick(product.id) },
                 sharedDish = sharedDish,
+                modifier = rowModifier,
             )
         }
     }
@@ -218,30 +264,59 @@ private fun MenuHeader(
     onAccountClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier.fillMaxWidth().padding(
-                start = ScreenPadding,
-                end = ScreenPadding,
-                top = 18.dp,
-                bottom = 16.dp,
-            ),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CantinaCrest(modifier = Modifier.size(58.dp).offset(x = (-6).dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(Res.string.menu_title), style = MaterialTheme.typography.headlineLarge)
-            Text(
-                text = stringResource(Res.string.menu_club),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (showStatus) ShopStatus(isOpen)
-        if (onAccountClick != null) {
-            IconButton(onClick = onAccountClick, modifier = Modifier.offset(x = 12.dp)) {
-                GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
+    BoxWithConstraints(modifier = modifier) {
+        val stacked =
+            LocalDensity.current.fontScale > 1f || (onAccountClick != null && maxWidth < CompactHeaderWidth)
+        if (stacked) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CantinaCrest(modifier = Modifier.size(48.dp))
+                    Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(
+                            text = stringResource(Res.string.menu_title),
+                            style = MaterialTheme.typography.headlineLarge,
+                        )
+                        Text(
+                            text = stringResource(Res.string.menu_club),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (onAccountClick != null) {
+                        IconButton(onClick = onAccountClick) {
+                            GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
+                        }
+                    }
+                }
+                if (showStatus) ShopStatus(isOpen)
+            }
+        } else {
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth().padding(
+                        start = ScreenPadding,
+                        end = ScreenPadding,
+                        top = 18.dp,
+                        bottom = 16.dp,
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CantinaCrest(modifier = Modifier.size(58.dp).offset(x = (-6).dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = stringResource(Res.string.menu_title), style = MaterialTheme.typography.headlineLarge)
+                    Text(
+                        text = stringResource(Res.string.menu_club),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (showStatus) ShopStatus(isOpen)
+                if (onAccountClick != null) {
+                    IconButton(onClick = onAccountClick, modifier = Modifier.offset(x = 12.dp)) {
+                        GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
+                    }
+                }
             }
         }
     }
@@ -277,11 +352,11 @@ private fun DeliveryMode(
 }
 
 @Composable
-private fun ClosedNote() {
+private fun ClosedNote(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(Res.string.menu_closed_note),
         modifier =
-            Modifier
+            modifier
                 .padding(top = 16.dp, bottom = 4.dp)
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
@@ -296,9 +371,12 @@ private fun MenuItemRow(
     product: ProductUi,
     onClick: () -> Unit,
     sharedDish: SharedDish?,
+    modifier: Modifier = Modifier,
 ) {
-    Column {
-        Box(
+    val fontScale = LocalDensity.current.fontScale
+    val largeText = fontScale > LARGE_FONT_SCALE
+    Column(modifier = modifier) {
+        BoxWithConstraints(
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -306,15 +384,17 @@ private fun MenuItemRow(
                     .clickable(enabled = product.inStock, role = Role.Button, onClick = onClick)
                     .padding(vertical = 12.dp),
         ) {
+            // El botón de sumar no puede tapar el final de la descripción.
+            val tight = product.inStock && !largeText && (fontScale > 1f || maxWidth < CompactMenuRowWidth)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.width(108.dp)) {
+                Box(modifier = Modifier.width(if (largeText) 72.dp else 108.dp)) {
                     DishIllustration(
                         dish = product.dish,
                         garnish = product.garnish,
                         modifier =
                             Modifier
                                 .sharedDish(product.id, sharedDish)
-                                .width(114.dp)
+                                .width(if (largeText) 76.dp else 114.dp)
                                 .offset(x = (-5).dp)
                                 .alpha(if (product.inStock) 1f else MenuScreenSpec.DISABLED_ALPHA),
                     )
@@ -323,7 +403,7 @@ private fun MenuItemRow(
                     Text(text = product.name, style = MaterialTheme.typography.titleLarge)
                     Text(
                         text = product.description,
-                        modifier = Modifier.padding(vertical = 5.dp),
+                        modifier = Modifier.padding(top = 5.dp, bottom = 5.dp, end = if (tight) 36.dp else 0.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyLarge,
                     )
@@ -365,6 +445,19 @@ private fun KitchenAccess(onClick: () -> Unit) {
     )
 }
 
+/** El pedido en curso: lleva al seguimiento. */
+@Composable
+private fun TrackingAccess(
+    order: ActiveOrderUi,
+    onClick: (orderId: Long) -> Unit,
+) {
+    SoftButton(
+        text = order.label.asString(),
+        onClick = { onClick(order.id) },
+        modifier = Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding, top = 12.dp),
+    )
+}
+
 /** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. Si hay un pedido en curso, también se puede seguir. */
 @Composable
 private fun OrderAccess(
@@ -376,13 +469,7 @@ private fun OrderAccess(
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        if (activeOrder != null) {
-            SoftButton(
-                text = activeOrder.label.asString(),
-                onClick = { onTrackingClick(activeOrder.id) },
-                modifier = Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding, top = 12.dp),
-            )
-        }
+        if (activeOrder != null) TrackingAccess(activeOrder, onTrackingClick)
         PrimaryButton(
             text =
                 if (itemCount > 0) {
@@ -393,6 +480,7 @@ private fun OrderAccess(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
             trailingGlyph = Glyph.Next,
+            leadingGlyph = Glyph.Bag,
             value = if (itemCount > 0) formattedSubtotal else stringResource(Res.string.menu_order_empty),
         )
     }

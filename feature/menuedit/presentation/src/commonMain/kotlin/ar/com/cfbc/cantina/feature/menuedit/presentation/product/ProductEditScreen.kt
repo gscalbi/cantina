@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +33,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -131,9 +133,17 @@ private fun Form(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DishIllustration(dish = state.dish, modifier = Modifier.width(96.dp))
-            Text(text = state.heading, style = MaterialTheme.typography.headlineSmall)
+        if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+            // Al lado del plato, una palabra larga del nombre no entra entera.
+            Column {
+                DishIllustration(dish = state.dish, modifier = Modifier.width(96.dp))
+                Text(text = state.heading, style = MaterialTheme.typography.headlineSmall)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DishIllustration(dish = state.dish, modifier = Modifier.width(96.dp))
+                Text(text = state.heading, style = MaterialTheme.typography.headlineSmall)
+            }
         }
         CantinaTextField(
             value = state.name,

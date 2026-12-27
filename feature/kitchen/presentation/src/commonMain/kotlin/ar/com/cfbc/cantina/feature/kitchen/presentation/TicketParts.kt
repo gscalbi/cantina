@@ -10,8 +10,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.presentation.UiText
 
 /** Qué pidió el cliente: cantidad, plato, lo que eligió y cuánto suma. */
@@ -20,6 +22,7 @@ internal fun TicketLines(
     lines: List<TicketLineUi>,
     modifier: Modifier = Modifier,
 ) {
+    val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         lines.forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -39,8 +42,9 @@ internal fun TicketLines(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+                    if (largeText) Text(text = line.formattedPrice, style = MaterialTheme.typography.bodyLarge)
                 }
-                Text(text = line.formattedPrice, style = MaterialTheme.typography.bodyLarge)
+                if (!largeText) Text(text = line.formattedPrice, style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
@@ -60,7 +64,7 @@ internal fun PriceRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label, style = style)
+        Text(text = label, modifier = Modifier.weight(1f), style = style)
         Text(text = formattedPrice, modifier = Modifier.padding(start = 12.dp), style = style)
     }
 }

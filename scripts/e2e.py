@@ -44,7 +44,9 @@ class Screen:
         if b"dumped to" not in result:
             return ET.Element("hierarchy")
         try:
-            return ET.fromstring(adb("exec-out", "cat", "/sdcard/cantina-e2e.xml"))
+            xml = adb("exec-out", "cat", "/sdcard/cantina-e2e.xml").decode()
+            # Los importes llevan espacio duro.
+            return ET.fromstring(xml.replace("\u00a0", " ").replace("&#160;", " "))
         except ET.ParseError:
             return ET.Element("hierarchy")
 
