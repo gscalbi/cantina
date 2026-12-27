@@ -65,6 +65,12 @@ class ActiveOrder(
         version.update { it + 1 }
     }
 
+    /** Vuelve a ofrecer [orderId] si no hay otro: un pago tardío llega cuando ya se había soltado. */
+    fun restore(orderId: Long) {
+        val owner = currentOwner() ?: return
+        if (store.read(owner) == null) set(orderId)
+    }
+
     /** Suelta [orderId] solo si sigue siendo el de la cuenta: no pisa uno más nuevo. */
     fun clear(orderId: Long) {
         val owner = currentOwner() ?: return

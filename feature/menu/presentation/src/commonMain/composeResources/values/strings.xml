@@ -109,6 +109,7 @@
     <string name="tracking_rejected_title">Pedido rechazado</string>
     <string name="tracking_rejected_text">La cantina no pudo aceptar tu pedido.</string>
     <string name="tracking_rejected_reason">Motivo</string>
+    <string name="tracking_rejected_unpaid">No se acreditó ningún pago.</string>
     <string name="menu_follow_order">Pedido %1$d</string>
     <string name="menu_follow_order_received">Pedido %1$d · Recibido</string>
     <string name="menu_follow_order_kitchen">Pedido %1$d · En cocina</string>
@@ -140,4 +141,11 @@
     <string name="payment_cash_delivery">Pagás cuando te llega el pedido.</string>
     <string name="payment_reorder">Volver a pedir lo mismo</string>
     <string name="payment_view_menu">Ver la carta</string>
+    <string name="payment_expired_late_body">Cancelamos el pedido.</string>
+    <string name="refund_amount">Te devolvemos %1$s por Mercado Pago.</string>
+    <string name="refund_late_amount">Tu pago llegó tarde. Te devolvemos %1$s por Mercado Pago.</string>
+    <string name="refund_confirmed_amount">Te devolvimos %1$s por Mercado Pago.</string>
+    <string name="refund_pending">Devolución en curso.</string>
+    <string name="refund_pending_note">Cuando se confirme, lo vas a ver acá.</string>
+    <string name="refund_confirmed">Devolución confirmada</string>
 </resources>

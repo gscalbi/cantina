@@ -11,6 +11,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.menu.domain.PlacedLine
 import ar.com.cfbc.cantina.feature.menu.domain.PlacedOrder
 import ar.com.cfbc.cantina.feature.menu.domain.QuotedLine
+import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -87,6 +88,18 @@ enum class PaymentStatusDto {
 }
 
 @Serializable
+enum class RefundStatusDto {
+    @SerialName("in_progress")
+    IN_PROGRESS,
+
+    @SerialName("confirmed")
+    CONFIRMED,
+
+    @SerialName("failed")
+    FAILED,
+}
+
+@Serializable
 data class OnlinePaymentDto(
     val status: PaymentStatusDto,
     val expiresAt: Instant,
@@ -112,6 +125,7 @@ data class OrderDto(
     val totalCents: Long,
     val rejectReason: String?,
     val payment: OnlinePaymentDto? = null,
+    val refund: RefundStatusDto? = null,
 )
 
 @Serializable
@@ -224,6 +238,7 @@ fun OrderDto.toPlacedOrder() =
         total = Money(totalCents),
         rejectReason = rejectReason,
         payment = payment?.let { OnlinePayment(PaymentStatus.valueOf(it.status.name), it.expiresAt, it.checkoutUrl) },
+        refund = refund?.let { RefundStatus.valueOf(it.name) },
     )
 
 fun QuoteDto.toOrderQuote() =

@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.tracking
 import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
+import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
 
 /**
@@ -37,9 +38,25 @@ data class TrackedOrderUi(
     val formattedFee: String = "",
     val payment: PaymentUi? = null,
     val isExpired: Boolean = false,
+    val refund: RefundStatus? = null,
 ) {
     val needsPaymentScreen: Boolean get() = isExpired || (payment != null && payment.status != PaymentStatus.PAID)
+
+    /** El pedido en curso dibuja su propio aviso sin conexión; el rechazado y la pantalla de pago usan este. */
+    val needsStaleNote: Boolean get() = isRejected || needsPaymentScreen
+
     val canChoosePayment: Boolean get() = !isRejected && !isExpired && payment?.canPay == true
+
+    private val isCalledOff: Boolean get() = isRejected || isExpired
+
+    /** Una devolución con problema todavía se muestra en curso: la cantina la resuelve a mano. */
+    val isRefundPending: Boolean get() = isCalledOff && refund != null && refund != RefundStatus.CONFIRMED
+
+    /** El pago entró con el pedido ya vencido o rechazado: si estaba pagado, se rechazó después de acreditarse. */
+    val isLateRefund: Boolean get() = isRefundPending && payment?.status != PaymentStatus.PAID
+
+    /** Con Mercado Pago, uno vencido o rechazado puede recibir el pago tarde o esperar su devolución. */
+    val mayStillChange: Boolean get() = isCalledOff && (isRefundPending || (refund == null && payment != null))
 }
 
 data class PaymentUi(

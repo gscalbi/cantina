@@ -13,6 +13,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.menu.domain.OrderSubmission
 import ar.com.cfbc.cantina.feature.menu.domain.Product
 import ar.com.cfbc.cantina.feature.menu.domain.ProductOption
+import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import ar.com.cfbc.cantina.feature.menu.domain.SubmitOrderError
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -148,6 +149,24 @@ class KtorOrderRemoteDataSourceTest {
 
             assertThat((result as Result.Failure).error)
                 .isEqualTo(SubmitOrderError.Network(DataError.Network.SERVER_ERROR))
+        }
+
+    @Test
+    fun everyRefundStateOfTheServerIsRead() =
+        runTest {
+            val states =
+                mapOf(
+                    "in_progress" to RefundStatus.IN_PROGRESS,
+                    "confirmed" to RefundStatus.CONFIRMED,
+                    "failed" to RefundStatus.FAILED,
+                )
+            for ((wire, expected) in states) {
+                val body = orderJson.replace(""""rejectReason":null""", """"rejectReason":null,"refund":"$wire"""")
+
+                val result = dataSource(HttpStatusCode.OK, body).get(7)
+
+                assertThat((result as Result.Success).data.refund).isEqualTo(expected)
+            }
         }
 
     @Test

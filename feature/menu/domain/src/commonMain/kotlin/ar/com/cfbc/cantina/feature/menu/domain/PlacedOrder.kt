@@ -27,6 +27,7 @@ data class PlacedOrder(
     val total: Money,
     val rejectReason: String?,
     val payment: OnlinePayment? = null,
+    val refund: RefundStatus? = null,
 ) {
     val confirmedStatus: OrderStatus?
         get() =
@@ -58,6 +59,13 @@ enum class PaymentStatus {
     VERIFYING,
     PAID,
     UNPAID,
+}
+
+/** Devolución del total de un pago de Mercado Pago. Con [FAILED] la resuelve la cantina a mano. */
+enum class RefundStatus {
+    IN_PROGRESS,
+    CONFIRMED,
+    FAILED,
 }
 
 data class OnlinePayment(
