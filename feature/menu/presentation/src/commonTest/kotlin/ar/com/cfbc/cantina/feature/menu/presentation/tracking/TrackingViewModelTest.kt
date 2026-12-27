@@ -112,6 +112,22 @@ class TrackingViewModelTest {
         }
 
     @Test
+    fun expiredOrderIsNoLongerOfferedInTheMenu() =
+        runTest {
+            server.getResults += Result.Success(placedOrder(status = OrderStatus.CANCELLED))
+            val viewModel = viewModel()
+            viewModel.state.launchIn(backgroundScope)
+
+            runCurrent()
+
+            assertThat(
+                viewModel.state.value.order
+                    ?.isExpired,
+            ).isEqualTo(true)
+            assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isNull()
+        }
+
+    @Test
     fun lostConnectionKeepsTheLastKnownOrderAndMarksItStale() =
         runTest {
             server.getResults += Result.Success(placedOrder(status = OrderStatus.IN_KITCHEN))

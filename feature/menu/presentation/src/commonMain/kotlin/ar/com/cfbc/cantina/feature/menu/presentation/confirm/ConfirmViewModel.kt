@@ -28,6 +28,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.toOrderLineUi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -83,18 +84,32 @@ class ConfirmViewModel(
     /** El precio nuevo que mostró el servidor, hasta que la persona lo acepte. */
     private var pendingQuote: OrderQuote? = null
 
+    /** `false` hasta que la carta diga si se puede pagar con Mercado Pago. */
+    private var knowsPaymentMethods = false
+
     init {
         orderDraft.state
             .onEach { draft -> _state.update { it.withDraft(draft) } }
             .launchIn(viewModelScope)
         viewModelScope.launch {
-            menu.getMenu().onSuccess { catalog ->
-                _state.update {
-                    it.copy(
-                        acceptsMercadoPago = catalog.acceptsMercadoPago,
-                        payOnline = catalog.acceptsMercadoPago && (form.payOnline ?: true),
-                    )
-                }
+            loadPaymentMethods()
+            while (!knowsPaymentMethods) {
+                delay(ConfirmSpec.RETRY_MILLIS)
+                loadPaymentMethods()
+            }
+        }
+    }
+
+    private suspend fun loadPaymentMethods() {
+        menu.getMenu().onSuccess { catalog ->
+            // La consulta periódica y la de «Confirmar» se pueden cruzar: vale la primera respuesta.
+            if (knowsPaymentMethods) return@onSuccess
+            knowsPaymentMethods = true
+            _state.update {
+                it.copy(
+                    acceptsMercadoPago = catalog.acceptsMercadoPago,
+                    payOnline = catalog.acceptsMercadoPago && (form.payOnline ?: true),
+                )
             }
         }
     }
@@ -145,12 +160,33 @@ class ConfirmViewModel(
         if (_state.value.isSubmitting) return
         val pending = pendingOrder.current()
         if (pending == null && draft().lines.isEmpty()) return
+        val sawPaymentMethods = knowsPaymentMethods
         _state.update { it.copy(isSubmitting = true, sendError = null) }
         viewModelScope.launch {
             // Antes de crear algo nuevo se averigua, sin crear nada, qué pasó con el envío que quedó sin respuesta.
             if (pending != null && !settle(pending)) return@launch
-            sendCurrentForm()
+            // Con un dato mal cargado no se envía nada: se marca el campo, también sin conexión.
+            val hasErrors = _state.value.validated(draft()) != null
+            if (sawPaymentMethods || hasErrors || onlyCashIsAccepted()) sendCurrentForm()
         }
+    }
+
+    /**
+     * Se confirmó sin saber todavía si se puede pagar con Mercado Pago. Si se puede, no se envía: la persona no llegó a
+     * elegir y tiene que verlo antes de confirmar.
+     */
+    private suspend fun onlyCashIsAccepted(): Boolean {
+        if (!knowsPaymentMethods) loadPaymentMethods()
+        val onlyCash = knowsPaymentMethods && !_state.value.acceptsMercadoPago
+        if (!onlyCash) {
+            _state.update {
+                it.copy(
+                    isSubmitting = false,
+                    sendError = UiText.Resource(Res.string.confirm_send_failed).takeIf { !knowsPaymentMethods },
+                )
+            }
+        }
+        return onlyCash
     }
 
     /**
@@ -267,6 +303,7 @@ private object ConfirmSpec {
     const val MAX_ADDRESS_LENGTH = 100
     const val MAX_PHONE_LENGTH = 28
     const val MAX_TENDER_DIGITS = 9
+    const val RETRY_MILLIS = 5_000L
     const val CENTS_PER_PESO = 100L
 }
 

@@ -43,9 +43,10 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConfirmViewModelTest {
     private val server = FakeOrderRemoteDataSource()
+    private var menuResult: Result<Menu, DataError.Network> = Result.Success(Menu(true, Money.Zero, emptyList()))
     private val menu =
         object : MenuRemoteDataSource {
-            override suspend fun getMenu() = Result.Success(Menu(true, Money.Zero, emptyList()))
+            override suspend fun getMenu() = menuResult
         }
     private val draft = OrderDraft(InMemoryOrderDraftStore())
     private val activeOrderStore = InMemoryActiveOrderStore()
@@ -306,5 +307,30 @@ class ConfirmViewModelTest {
 
             assertThat(viewModel.state.value.phoneError).isNotNull()
             assertThat(viewModel.state.value.isSubmitting).isEqualTo(false)
+        }
+
+    @Test
+    fun confirmingBeforeKnowingThePaymentMethodsNeverSendsACashOrderNobodyChose() =
+        runTest {
+            menuResult = Result.Failure(DataError.Network.NO_INTERNET)
+            val viewModel = viewModel()
+            viewModel.fill()
+
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            assertThat(viewModel.state.value.sendError).isNotNull()
+            assertThat(server.submissions).isEmpty()
+
+            menuResult = Result.Success(Menu(true, Money.Zero, emptyList(), acceptsMercadoPago = true))
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            assertThat(viewModel.state.value.payOnline).isEqualTo(true)
+            assertThat(viewModel.state.value.isSubmitting).isEqualTo(false)
+            assertThat(server.submissions).isEmpty()
+
+            server.createResults += Result.Success(placedOrder())
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            assertThat(server.submissions.single().payOnline).isEqualTo(true)
         }
 }

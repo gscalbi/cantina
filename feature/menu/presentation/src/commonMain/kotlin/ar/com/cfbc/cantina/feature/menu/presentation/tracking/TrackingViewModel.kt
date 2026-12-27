@@ -151,7 +151,7 @@ class TrackingViewModel(
                 paymentError = it.paymentError.takeIf { _ -> tracked.payment?.canPay == true || tracked.isExpired },
             )
         }
-        if (tracked.isRejected || tracked.stage == TrackingStage.LAST) activeOrder.clear(orderId)
+        if (_state.value.isFinished()) activeOrder.clear(orderId)
     }
 
     private fun updateTender(value: String) {

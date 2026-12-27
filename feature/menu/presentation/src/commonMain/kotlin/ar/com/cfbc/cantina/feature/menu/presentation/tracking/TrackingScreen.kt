@@ -242,7 +242,11 @@ private fun TrackingFooter(
                 enabled = !state.isChangingPayment,
                 onClick = { onAction(TrackingAction.OnOrderAgainClick) },
                 secondary = {
-                    LinkButton(text = stringResource(Res.string.payment_view_menu), onClick = onBackToMenuClick)
+                    LinkButton(
+                        text = stringResource(Res.string.payment_view_menu),
+                        onClick = onBackToMenuClick,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 },
             )
         }
@@ -339,6 +343,7 @@ private fun CashPayment(
         title = Res.string.tracking_title,
         body = if (order.isPickup) Res.string.payment_cash_pickup else Res.string.payment_cash_delivery,
         orderId = order.id,
+        modifier = Modifier.padding(top = 20.dp),
     )
     Column(Modifier.padding(horizontal = ScreenPadding)) {
         CashTenderField(cash.tender, cash.hint, cash.error, onTenderChange)
@@ -350,10 +355,11 @@ private fun CashPayment(
 private fun PaymentIntro(
     title: StringResource,
     body: StringResource,
+    modifier: Modifier = Modifier,
     orderId: Long? = null,
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = ScreenPadding).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier.padding(horizontal = ScreenPadding).semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
