@@ -92,6 +92,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.trackin
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_rejected_reason
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_rejected_text
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_rejected_title
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_rejected_unpaid
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_stale
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_delivered
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_kitchen
@@ -195,7 +196,7 @@ fun TrackingScreen(
                     ActiveOrder(order, state.isStale)
                 }
             }
-            if (state.isStale && order?.needsPaymentScreen == true) {
+            if (state.isStale && order?.needsStaleNote == true) {
                 PaymentError(stringResource(Res.string.tracking_stale))
             }
             state.paymentError?.let { PaymentError(it.asString()) }
@@ -614,6 +615,9 @@ private fun RejectedOrder(order: TrackedOrderUi) {
             )
             Text(text = order.rejectReason, style = MaterialTheme.typography.bodyLarge)
         }
+        if (order.payment != null && order.refund == null) {
+            Text(stringResource(Res.string.tracking_rejected_unpaid), style = MaterialTheme.typography.bodyLarge)
+        }
         RefundNote(order)
         order.lines.forEach { OrderMiniLine(it) }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -756,6 +760,15 @@ private fun TrackingRefundPendingPreview() = TrackingPreview(refundPreview(Refun
 @Preview
 @Composable
 private fun TrackingRefundConfirmedPreview() = TrackingPreview(refundPreview(RefundStatus.CONFIRMED))
+
+@Preview
+@Composable
+private fun TrackingRejectedUnpaidPreview() =
+    TrackingPreview(
+        refundPreview(RefundStatus.IN_PROGRESS).let {
+            it.copy(order = it.order?.copy(payment = PaymentUi(PaymentStatus.UNPAID, "12:45"), refund = null))
+        },
+    )
 
 @Preview
 @Composable

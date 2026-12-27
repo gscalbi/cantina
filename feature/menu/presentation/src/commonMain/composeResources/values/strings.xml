@@ -109,6 +109,7 @@
     <string name="tracking_rejected_title">Pedido rechazado</string>
     <string name="tracking_rejected_text">La cantina no pudo aceptar tu pedido.</string>
     <string name="tracking_rejected_reason">Motivo</string>
+    <string name="tracking_rejected_unpaid">No se acreditó ningún pago.</string>
     <string name="menu_follow_order">Pedido %1$d</string>
     <string name="menu_follow_order_received">Pedido %1$d · Recibido</string>
     <string name="menu_follow_order_kitchen">Pedido %1$d · En cocina</string>

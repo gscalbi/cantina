@@ -41,6 +41,10 @@ data class TrackedOrderUi(
     val refund: RefundStatus? = null,
 ) {
     val needsPaymentScreen: Boolean get() = isExpired || (payment != null && payment.status != PaymentStatus.PAID)
+
+    /** El pedido en curso dibuja su propio aviso sin conexión; el rechazado y la pantalla de pago usan este. */
+    val needsStaleNote: Boolean get() = isRejected || needsPaymentScreen
+
     val canChoosePayment: Boolean get() = !isRejected && !isExpired && payment?.canPay == true
 
     private val isCalledOff: Boolean get() = isRejected || isExpired
