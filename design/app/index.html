@@ -244,7 +244,7 @@ main:focus{outline:none}
 .segment.right:before{transform:translateX(100%) scaleX(1.16)}
 .segment button[aria-pressed=true]{color:white}
 .segment [aria-pressed=true]:focus-visible{outline-color:var(--sky)}
-.tabs{display:flex;align-items:stretch;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);margin:0 var(--pad)}
+.tabs{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);margin:0 var(--pad)}
 .tabs button{font-size:16px;position:relative;min-height:56px;color:var(--muted);font-weight:600}
 .tabs button[aria-pressed=true]{color:var(--ink);font-weight:800}
 .tabs button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;background:#0085aa;height:3px;border-radius:3px}
@@ -256,6 +256,7 @@ footer{padding:12px var(--pad) 16px;background:white;border-top:1px solid var(--
 .outline{border:1px solid #829ba7;background:white}
 .soft{background:var(--pale);color:var(--ink)}
 .link{color:var(--teal);font-weight:700}
+.link.bad{color:var(--bad)}
 .header{padding:8px var(--pad);min-height:68px}
 .header .back{margin-left:-12px}
 .header img{width:40px;margin-right:-4px}
@@ -294,7 +295,7 @@ footer{padding:12px var(--pad) 16px;background:white;border-top:1px solid var(--
 .choice:has(:checked){font-weight:700}
 .choices .choice+.choice{border-top:1px solid #e4ebee}
 label.field{display:grid;gap:8px;font-weight:700}
-input:not([type=radio]),textarea,select{background:white;width:100%;border:1px solid #8198a4;border-radius:10px;padding:12px;font-weight:450}
+input:not([type=radio],[type=checkbox]),textarea,select{background:white;width:100%;border:1px solid #8198a4;border-radius:10px;padding:12px;font-weight:450}
 input::placeholder,textarea::placeholder{color:#526874}
 textarea{resize:vertical;min-height:72px}
 .counter{display:flex;align-items:center;border-radius:12px;background:#edf4f7;justify-content:space-between;flex:none}
@@ -330,14 +331,20 @@ textarea{resize:vertical;min-height:72px}
 .progress .stack{gap:16px;padding-top:16px}
 .progress{padding-bottom:12px}
 .tracker{margin:0;padding:0;list-style:none}
-.tracker li{display:flex;align-items:center;gap:14px;min-height:51px;position:relative;color:var(--muted)}
-.tracker li:not(:last-child):before{content:'';position:absolute;left:15px;top:50%;height:100%;background:var(--line);width:2px}
-.tracker .done:not(:last-child):before{background:var(--teal)}
-.tracker li>span:first-child{display:grid;place-items:center;border:2px solid #849aa6;border-radius:50%;width:32px;height:32px;background:white;z-index:1}
-.tracker .done>span:first-child{border-color:var(--teal);background:var(--teal);color:white}
-.tracker .current>span:first-child{border-color:var(--ink);background:var(--sky);color:var(--ink)}
-.tracker .current{font-size:19px;font-weight:800;color:var(--ink)}
+.tracker li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:62px;position:relative;color:var(--muted)}
+.tracker li:not(:last-child):before{content:'';position:absolute;left:22px;top:50%;height:100%;background:var(--line);width:3px}
+.tracker .done:not(:last-child):before{background:var(--good)}
+.tracker li>span:first-child{display:grid;place-items:center;border:2px dashed #c3d2d9;border-radius:50%;width:46px;height:46px;background:white;color:#8aa0ac;z-index:1}
+.tracker .done{color:var(--ink)}
+.tracker .done>span:first-child{border:2px solid var(--good);background:var(--good);color:white}
+.tracker .current{font-size:18px;font-weight:800;color:var(--ink);background:var(--pale);border-radius:16px;margin:0 -10px;padding:0 10px}
+.tracker .current:not(:last-child):before{left:32px;top:54px;height:24px}
+.tracker .current>span:first-child{border:2px solid var(--sky);color:var(--teal);animation:pulse 1.8s ease-out infinite}
+.tracker time{font-size:14px;font-weight:450}
+.tracker .current time{font-weight:600}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #00c8ff99}80%,100%{box-shadow:0 0 0 11px #00c8ff00}}
 .seller{padding:8px var(--pad) 0}
+.seller .between{flex-wrap:wrap}
 .seller .title{font-size:24px}
 .seller img{width:38px}
 .seller .link{font-size:15px}
@@ -408,16 +415,34 @@ footer .gap .link{width:100%}
 
 
 /* Seguimiento, datos de la cuenta y piezas de las láminas aprobadas. */
-.order-time{display:block;font:500 14px DM Sans,sans-serif;color:#485e6b}.scene{height:226px;margin:0 20px;border-radius:20px;background:#f4fcff;display:grid;place-items:center;overflow:hidden;flex:none}.scene.cam{background:#e1f6fd}.scene .esc{width:min(350px,100%)}
-.tracker li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;min-height:62px}.tracker li:not(:last-child):before{left:22px;width:3px}.tracker li>span:first-child{width:46px;height:46px}.tracker li .stage-label{display:block;width:auto;height:auto;border:0;border-radius:0;background:none;z-index:auto}.tracker .done>span:first-child{background:#146442;border-color:#146442;color:white}.tracker .done:not(:last-child):before{background:#146442}.tracker .current{border-radius:16px;background:#e1f6fd;padding:0 10px;margin:0 -10px}.tracker .current:before{left:32px!important}.tracker .current>span:first-child{background:white;border-color:#00c8ff}.tracker time{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.order-time{display:block;font:450 15px 'DM Sans',sans-serif;letter-spacing:0;margin-top:2px;color:var(--muted)}.scene{height:226px;margin:0 20px;border-radius:20px;background:#f4fcff;display:grid;place-items:center;overflow:hidden;flex:none}.scene.cam{background:#e1f6fd}.scene .esc{width:min(350px,100%)}.scene+.stack .intro h2{font-size:28px}.scene+.stack .intro p{margin-top:4px}
 .franja{margin:0 20px 12px;padding:8px;border-radius:16px;background:#e1f6fd;display:grid;grid-template-columns:88px minmax(0,1fr) 24px;gap:10px;align-items:center;text-align:left}.franja .esc{width:88px;background:white;border-radius:10px}.franja b,.franja small{display:block}.franja b{font:680 18px/1.15 Fraunces,serif}.franja small{margin-top:4px;color:#485e6b}
-.account-list{border:1px solid #d7e2e7;border-radius:16px;overflow:hidden}.account-row{display:flex;width:100%;text-align:left;align-items:center;justify-content:space-between;padding:14px;min-height:68px}.account-row+ .account-row{border-top:1px solid #d7e2e7}.account-row small,.saved-row small{display:block;color:#485e6b}.saved-row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #d7e2e7;padding:8px 0}.saved-row>span{flex:1;min-width:0;overflow-wrap:anywhere}.saved-row>button:first-child{font-size:24px;min-width:48px;min-height:48px;color:#006780}.content input,.content textarea{min-width:0;max-width:100%;box-sizing:border-box}.content textarea{width:100%}.field{min-width:0}.expand-ticket[hidden]{display:none}.picker{display:grid;gap:8px;background:#f4fcff;padding:16px;border-radius:14px}
-.ticket-heading{display:flex;gap:8px;align-items:baseline}.ticket-heading h2{flex:1;min-width:0}.ticket-heading time{font-size:14px;color:#485e6b;white-space:nowrap}.clipped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}.expanded .clipped{-webkit-line-clamp:3}.expand-ticket{min-height:44px}.ticket .mini{overflow-wrap:anywhere}
-.menu-wrap{position:relative}.menu-wrap .menuItem{width:100%;padding-right:60px}.quick-add{position:absolute;right:0;top:50%;transform:translateY(-50%);min-width:48px;min-height:48px;padding:0 10px;border-radius:24px;background:#e1f6fd;display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800}.quick-add:active{scale:.92}
+.content input,.content textarea{min-width:0;max-width:100%;box-sizing:border-box}.content textarea{width:100%}.field{min-width:0}
+.ticket.stack{gap:0}.ticket-heading{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}.ticket .ticket-heading h2{flex:1 1 150px;min-width:0;font-size:22px;line-height:1.15}.ticket-heading time{font-size:14px;color:var(--muted);white-space:nowrap}.clipped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}.expanded .clipped{-webkit-line-clamp:3}
+.ticketData{display:grid;grid-template-columns:22px minmax(0,1fr);gap:7px 9px;margin:11px 0;font-size:15.5px;align-items:start}.ticketData .icon{width:19px;color:var(--teal)}.ticketData .call{text-decoration:none;justify-self:start;margin-block:-13px}
+.expand-ticket{min-height:28px;justify-content:flex-start;font-size:14px;margin:-2px 0 9px 31px}.expand-ticket[hidden]{display:none}
+.ticketItems{list-style:none;margin:0 0 12px;padding:10px 0 0;border-top:1px dashed #9dbdc9;font-size:15.5px;overflow-wrap:anywhere}.ticketItems li{display:flex;gap:10px;justify-content:space-between}.ticketItems li>span:first-child{flex:1;min-width:0}.ticketItems p{font-size:15px}.ticket .decision{margin-top:12px}
+.menu-wrap{position:relative}.menu-wrap:has(.quick) .amount{flex-wrap:wrap}.menu-wrap:has(.quick) .amount:after{content:'';width:48px;height:48px;margin-left:auto}.menu-wrap:has(.open) .amount:after{width:120px}.menu-wrap .menuItem{padding-bottom:6px}.quick{position:absolute;right:0;bottom:6px;height:48px;width:48px;border-radius:24px;background:var(--pale);display:flex;align-items:center;justify-content:space-between;overflow:hidden}.quick.open{width:120px;background:var(--sky)}.quick button{border-radius:24px;flex:none}.quick b{flex:1;text-align:center}
 .parade{height:155px;position:relative;overflow:hidden;text-align:center}.parade>span:first-child{position:absolute;bottom:0;left:0;right:0}.parade-dish{position:absolute;width:125px;top:0;left:calc(50% - 62px);opacity:0;animation:parade 4.8s infinite}.parade-dish .dish{width:100%}@keyframes parade{0%{opacity:0;transform:translateX(60px)}8%,27%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateX(-60px)}}
 .celebration{position:absolute;inset:0;z-index:20;pointer-events:none;display:grid;place-content:center;text-align:center;background:#ffffffc9;animation:celebrate 1.6s both}.celebration svg{width:230px}.celebration b{font:680 24px Fraunces,serif}.bell{transform-origin:50% 70%;animation:ring .6s ease-in-out 2}@keyframes ring{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}@keyframes celebrate{0%,100%{opacity:0}10%,80%{opacity:1}}
-.notification{padding:16px;border-radius:20px;background:#eef2f6;color:#102d42}.notification small{display:block}.notification-body{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px;border-radius:16px;background:white}.notification-art{width:92px;height:92px;flex:none;border-radius:50%;padding:5px;display:grid;place-items:center;background:conic-gradient(#00c8ff var(--progress),#d7e6ec 0)}.notification-art .esc{width:100%;height:100%;border-radius:50%;background:#f4fcff}.notification-text{min-width:0;flex:1}.notification-text b{font:680 20px/1.1 Fraunces,serif}.notification-text small{margin-top:5px}.notification-progress{display:flex;gap:5px;margin-top:10px}.notification-progress i{height:7px;flex:1;border-radius:6px;background:#a9bbc2}.notification-progress i.on{background:#00a8d3}.notice-controls{display:flex;gap:8px;flex-wrap:wrap}.saved-choice{width:100%;min-height:68px;padding:12px;display:flex;text-align:left;justify-content:space-between;align-items:center;gap:12px;border:1px solid #d7e2e7;border-radius:12px}.saved-choice b,.saved-choice small{display:block}.saved-choice small{color:#485e6b}
-@media(prefers-reduced-motion:reduce){.parade-dish{animation:none;opacity:0}.parade-dish:nth-of-type(2){opacity:1}.celebration{animation:none;opacity:1}.bell{animation:none}}
+.notification{padding:16px;border-radius:20px;background:#eef2f6;color:#102d42}.notification small{display:block}.notification-body{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px;border-radius:16px;background:white}.notification-art{width:92px;height:92px;flex:none;border-radius:50%;padding:5px;display:grid;place-items:center;background:conic-gradient(#00c8ff var(--progress),#d7e6ec 0)}.notification-art .esc{width:100%;height:100%;border-radius:50%;background:#f4fcff}.notification-text{min-width:0;flex:1}.notification-text b{font:680 20px/1.1 Fraunces,serif}.notification-text small{margin-top:5px}.notification-progress{display:flex;gap:5px;margin-top:10px}.notification-progress i{height:7px;flex:1;border-radius:6px;background:#a9bbc2}.notification-progress i.on{background:#00a8d3}.notice-controls{display:flex;gap:8px;flex-wrap:wrap}
+/* Cuenta y confirmar: piezas de las láminas 7, 13 y 15. */
+.cuerpo{padding:4px var(--pad) 16px;display:flex;flex-direction:column;gap:14px}.cuerpo>*{flex:none}.cuerpo h2{font-size:22px}
+.bloq{border:1px solid var(--line);border-radius:16px;padding:4px 14px}.bloq>.field{padding:10px 0}
+.fil{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:62px;font-weight:450;justify-content:flex-start;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.fil:first-child{border-top:0}.fil>span:not(.ico,.tag,.radio){flex:1;min-width:0}.fil b,.fil small{display:block}.fil small{color:var(--muted)}.fil>.icon{color:#7a919d}
+.men .fil{min-height:64px}.men .bloq:last-child{margin-top:auto}.fil.rojo{color:var(--bad)}.rojo .ico{background:#fbeae7}
+.ico{width:40px;height:40px;border-radius:12px;background:var(--pale);display:grid;place-items:center;flex:none}.cambiar{color:var(--teal);font-weight:700;font-size:15px;font-style:normal;overflow-wrap:normal}
+.yo{display:flex;gap:14px;align-items:center;margin-bottom:6px;overflow-wrap:anywhere}.ini{width:62px;height:62px;border-radius:50%;background:var(--sky);display:grid;place-items:center;font:680 28px/1 Fraunces,serif;flex:none}.yo b{font:680 25px/1.1 Fraunces,serif;letter-spacing:-.03em;display:block}.yo small{color:var(--muted)}
+.est{color:#8aa0ac;flex:none}.est[aria-pressed=true]{color:var(--ink)}.est[aria-pressed=true] .icon{fill:var(--sky)}.est.link{color:var(--teal)}
+.cp{display:flex;gap:8px;flex-wrap:wrap}.cp button{border:1.5px solid #b9cdd6;border-radius:24px;padding:0 16px;font-size:15px}.cp [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}.opc{font-weight:450;color:var(--muted)}
+.bor{list-style:none;margin:0;padding:0;display:grid;gap:12px}.bor li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start}.bor .icon{color:var(--teal)}.bor .x .icon{color:var(--bad)}
+.gua{display:flex;align-items:center;gap:12px;background:var(--pale);border-radius:14px;padding:12px 14px;font-size:15px;text-align:left;width:100%;font-weight:450}.gua span{flex:1}.gua b,.gua small{display:block}.gua small{color:var(--muted)}#savePrompt:empty{display:none}
+.tog{width:46px;height:28px;border-radius:20px;background:#667b86;padding:4px;flex:none;transition:.2s}.tog:after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:white;transition:.2s}[aria-pressed=true]>.tog{background:var(--good)}[aria-pressed=true]>.tog:after{transform:translateX(18px)}
+.hoja{position:absolute;inset:0;background:#102d4273;display:flex;align-items:flex-end;z-index:5}.hoja>div{background:white;width:100%;max-height:90%;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 20px 18px}.hoja h2{font-size:22px}
+.radio{width:24px;height:24px;border-radius:50%;border:2px solid #849aa6;flex:none;display:grid;place-items:center}[aria-pressed=true]>.radio{border-color:var(--ink);background:var(--sky)}[aria-pressed=true]>.radio:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.tag{font-size:12.5px;font-weight:700;background:var(--sky);color:var(--ink);border-radius:20px;padding:3px 10px;white-space:nowrap}.agr{color:var(--teal);justify-content:flex-start;text-align:left}
+footer>.primary+.link{width:100%;margin-top:4px}
+@media(prefers-reduced-motion:reduce){.tracker .current>span:first-child{animation:none}.parade-dish{animation:none;opacity:0}.parade-dish:nth-of-type(2){opacity:1}.celebration{animation:none;opacity:1}.bell{animation:none}}
 
 </style>
 <link rel="stylesheet" href="esc.css">
@@ -473,9 +498,9 @@ const muted=()=>['no','ejemplo'].includes(notices);
 let customerFirstName='Martín', customerLastName='Pérez', addresses=[], phones=[], editKind='', editIndexAccount=-1, checkoutPicker='', saveNext=true, instructions='', expandedTicket=null, accountDraft=null, editingAddress=false, editingPhone=false, notificationStage=1, notificationPickup=false;
 let phone='',rejecting=null,reason=-1,other='',lastRejected=null;
 const orders=[
- {number:23,name:'Rodríguez Altamirano, María Inés',created:Date.now(),instructions:'Portón verde al fondo del pasillo. El timbre no anda, golpear fuerte.',stage:0,lines:freezeLines(sample()),cash:true,tender:15000,pickup:false,address:'San Martín 124'},
- {number:22,name:'Paz, Nicolás',created:Date.now(),stage:1,lines:freezeLines([{...makeLine('pizza'),size:1,note:'Sin aceitunas'}]),cash:false,pickup:true},
- {number:21,name:'Gómez, Julia',created:Date.now(),stage:2,lines:freezeLines([{...makeLine('emp'),qty:6}]),cash:false,pickup:true}
+ {number:23,name:'Rodríguez Altamirano, María Inés',created:Date.now(),instructions:'Portón verde al fondo del pasillo. El timbre no anda, golpear fuerte.',stage:0,lines:freezeLines(sample()),cash:true,tender:15000,pickup:false,address:'Bartolomé Mitre 1240, entre San Martín y Belgrano'},
+ {number:22,name:'Paz, Nicolás',stage:1,lines:freezeLines([{...makeLine('pizza'),size:1,note:'Sin aceitunas'}]),cash:false,pickup:true},
+ {number:21,name:'Gómez, Julia',stage:2,lines:freezeLines([{...makeLine('emp'),qty:6}]),cash:false,pickup:true}
 ];
 const money=n=>'$ '+n.toLocaleString('es-AR');
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
@@ -484,6 +509,7 @@ const app=$('#app'),jump=$('#jump');
 jump.innerHTML=Object.entries(pages).map(([k,label])=>`<option value="${k}">${label}</option>`).join('');
 const paths={
  fire:'M12 3q1 5 4 7 3 3 3 6a7 7 0 0 1-14 0q0-3 2-5 1 3 3 3-1-6 2-11Z',moto:'M5 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 16h6l3-8h-3M17 8l2 5M3 11q1-2 4-2h5l2 7',plateIcon:'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3q-3 3-3 9h3v9M17 3v9',
+ x:'M6 6l12 12M18 6L6 18',pin:'M12 22q-8-8-8-13a8 8 0 0 1 16 0q0 5-8 13Zm0-10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',work:'M3 8h18v12H3ZM9 8V4h6v4M3 13h18',star:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9Z',nota:'M4 5h16v11H9l-5 4ZM8 9h8M8 12h5',
  account:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 19a7 5 0 0 1 14 0',
  phone:'M4 3h4l2 5-2 2a15 15 0 0 0 6 6l2-2 5 2v4q0 2-3 1A19 19 0 0 1 3 6q-1-3 1-3Z',
  plus:'M5 12h14M12 5v14',minus:'M5 12h14',back:'M20 12H4m7-7-7 7 7 7',arrow:'M4 12h16m-7-7 7 7-7 7',next:'m9 5 7 7-7 7',check:'m4 12 5 5L20 6',
@@ -549,6 +575,12 @@ function loading(){
 function offline(){
  return brand('')+`<main class="empty">${table('blank')}<div class="pad"><h2>Sin conexión</h2><p>No pudimos cargar la carta. Revisá tu conexión a internet y volvé a intentar.</p>${btn('retryMenu','Reintentar','primary')}</div></main>`;
 }
+const inCart=id=>cart.filter(l=>l.id===id).reduce((n,l)=>n+l.qty,0);
+// El «+» pasa a contador. Restar saca una unidad de la última línea de ese plato.
+function quick(d){
+ const n=inCart(d.id),add=btn('quickAdd:'+d.id,icon('plus'),'',`aria-label="Sumar ${esc(d.name)}"`);
+ return n?`<div class="quick open" role="group" aria-label="Cantidad de ${esc(d.name)}">${btn('quickLess:'+d.id,icon('minus'),'',`aria-label="Restar ${esc(d.name)}"`)}<b>${n}</b>${add}</div>`:`<div class="quick">${add}</div>`;
+}
 function home(){
  const access=btn('go:pedido',`<span class="row">${icon('bag')}Ver mi pedido${count()?' ('+count()+')':''}</span><span class="row">${count()?num(subtotal(cart)):'<small>Vacío</small>'}${icon('next')}</span>`,'primary between');
  const follow=active&&!active.reason&&!closedPays.includes(active.pay)&&active.stage<3?btn('go:seguimiento',`${propia(active.stage,active.lines[0].id,active.pickup)}<span><b>${payLabels[active.pay]||['La cantina lo recibió','Ya está en cocina',active.pickup?'¡Ya podés pasar!':'¡Ya salió!'][active.stage]}</b><small>Pedido ${active.number} · ${clockTime(active.created)}</small></span>${icon('next')}`,'franja'):'';
@@ -557,7 +589,7 @@ function home(){
  <div class="mode cloth">${segment()}</div>
  ${tabs(categories,category,'cat','Categorías')}
  <main class="pad" id="dishes">${!opened?'<p class="note">La cantina está cerrada. Podés mirar la carta y pedir cuando vuelva a abrir.</p>':''}
- ${menu.filter(d=>d.cat===category).map(d=>`<div class="menu-wrap">${btn('choose:'+d.id,`${dish(d.id)}<span class="dishName">${esc(d.name)}</span><span class="desc">${esc(d.desc)}</span><span class="amount">${d.stock?num(d.price):'Sin stock'}</span>`,'menuItem',d.stock?'':'disabled')}${d.stock?btn('quickAdd:'+d.id,icon('plus')+(cart.filter(l=>l.id===d.id).reduce((n,l)=>n+l.qty,0)||''),'quick-add',`aria-label="Sumar ${esc(d.name)}"`):''}</div>`).join('')}
+ ${menu.filter(d=>d.cat===category).map(d=>`<div class="menu-wrap">${btn('choose:'+d.id,`${dish(d.id)}<span class="dishName">${esc(d.name)}</span><span class="desc">${esc(d.desc)}</span><span class="amount">${d.stock?num(d.price):'Sin stock'}</span>`,'menuItem',d.stock?'':'disabled')}${d.stock?quick(d):''}</div>`).join('')}
  </main>${footer(work+access)}`;
 }
 const counter=(qty,i='draft')=>`<div class="counter" role="group" aria-label="Cantidad">
@@ -597,23 +629,34 @@ function signIn(){
 const normal=s=>s.trim().toLocaleLowerCase('es-AR').replace(/\s+/g,' ');
 const stored=(list,value)=>list.some(x=>normal(x.value)===normal(value));
 const defaultValue=list=>list.find(x=>x.def)?.value||'';
-const row=(label,sub,action)=>btn(action,`<span><b>${esc(label)}</b><small>${esc(sub)}</small></span>${icon('next')}`,'account-row');
+// Las láminas de cuenta, confirmar y seguimiento no llevan escudo ni mantel.
+const plainTop=(text,back='inicio')=>top(text,back,false).replace(shield,'');
+const menuRow=(action,ic,title,sub='',cls='')=>btn(action,`<span class="ico">${icon(ic)}</span><span><b>${title}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${icon('next')}`,'fil '+cls);
+const summaryOf=(list,empty)=>{const x=list.find(x=>x.def)||list[0];return x?x.label+' · '+x.value:empty};
 function account(){
- return top('Mi cuenta','inicio',false)+`<main class="content stack"><div><h2>${esc(customerFirstName)} ${esc(customerLastName)}</h2><p>Ingresaste con ${provider==='apple'?'Apple':'Google'}</p>${goBtn('editar-nombre','Editar nombre','link')}</div><div class="account-list">${row('Direcciones',addresses.length?(addresses.find(x=>x.def)||addresses[0]).value:'Sin direcciones','go:direcciones')}${row('Teléfonos',phones.length?(phones.find(x=>x.def)||phones[0]).value:'Sin teléfonos','go:telefonos')}${row('Avisos',muted()?'Desactivados':'Activados','notices:cuenta')}</div>${staff?goBtn('cantina','Pedidos','outline'):''}${btn('logout','Cerrar sesión','outline')}${goBtn('eliminar-cuenta','Eliminar mi cuenta','link bad')}</main>`;
+ return plainTop('Mi cuenta')+`<main class="cuerpo men"><div class="yo"><span class="ini" aria-hidden="true">${esc([...customerFirstName][0].toUpperCase())}</span><div class="grow"><b>${esc(customerFirstName)} ${esc(customerLastName)}</b><small>martin@ejemplo.com</small></div>${btn('go:editar-nombre',icon('edit'),'link','aria-label="Editar nombre"')}</div>
+ <div class="bloq">${menuRow('go:direcciones','pin','Direcciones',summaryOf(addresses,'Sin direcciones'))}${menuRow('go:telefonos','phone','Teléfonos',summaryOf(phones,'Sin teléfonos'))}${menuRow('notices:cuenta','note','Avisos',muted()?'Desactivados':'Activados')}${staff?menuRow('go:cantina','store','Pedidos'):''}</div>
+ <div class="bloq">${menuRow('logout','back','Cerrar sesión')}${menuRow('go:eliminar-cuenta','trash','Eliminar mi cuenta','','rojo')}</div></main>`;
 }
-function editName(){return top('Editar nombre','cuenta')+`<main class="content stack"><label class="field">Nombre<input id="customerFirstName" value="${esc(customerFirstName)}"></label><label class="field">Apellido<input id="customerLastName" value="${esc(customerLastName)}"></label><p id="warning" class="bad" role="alert"></p></main>`+footer(btn('saveName','Guardar nombre','primary'))}
+function editName(){return plainTop('Editar nombre','cuenta')+`<main class="content stack"><label class="field">Nombre<input id="customerFirstName" value="${esc(customerFirstName)}"></label><label class="field">Apellido<input id="customerLastName" value="${esc(customerLastName)}"></label><p id="warning" class="bad" role="alert"></p></main>`+footer(btn('saveName','Guardar nombre','primary'))}
 function accountList(){
  const isAddress=route()==='direcciones', list=isAddress?addresses:phones, kind=isAddress?'direccion':'telefono';
- return top(isAddress?'Direcciones':'Teléfonos','cuenta')+`<main class="content stack">${list.length?list.map((x,i)=>`<div class="saved-row"><button data-act="default:${kind}-${i}" aria-label="Usar como predeterminad${isAddress?'a':'o'}" aria-pressed="${x.def}">${x.def?'★':'☆'}</button><span><b>${esc(x.label)}</b><small>${esc(x.value)}${x.def?' · Predeterminad'+(isAddress?'a':'o'):''}</small>${x.instructions?`<small>${esc(x.instructions)}</small>`:''}</span>${btn('editAccount:'+kind+'-'+i,'Editar','link')}</div>`).join(''):`<p>${isAddress?'Todavía no guardaste direcciones.':'Todavía no guardaste teléfonos.'}</p>`}${btn('editAccount:'+kind+'-new','Agregar '+(isAddress?'dirección':'teléfono'),'outline')}</main>`;
+ const word='Predeterminad'+(isAddress?'a':'o');
+ return plainTop(isAddress?'Direcciones':'Teléfonos','cuenta')+`<main class="cuerpo">${list.length?`<div class="bloq">${list.map((x,i)=>`<div class="fil">${btn(`default:${kind}-${i}`,icon('star'),'est',`aria-label="Usar ${esc(x.value)} por defecto" ${pressed(!!x.def)}`)}<span><b>${esc(x.value)}</b><small>${esc(x.label)}${x.def?' · '+word:''}</small>${x.instructions?`<small>${esc(x.instructions)}</small>`:''}</span>${btn(`editAccount:${kind}-${i}`,icon('edit'),'est link',`aria-label="Editar ${esc(x.value)}"`)}</div>`).join('')}</div>`:`<p>${isAddress?'Todavía no guardaste direcciones.':'Todavía no guardaste teléfonos.'}</p>`}${btn('editAccount:'+kind+'-new',icon('plus')+'Agregar '+(isAddress?'dirección':'teléfono'),'outline')}</main>`;
 }
+const places=[['Casa','home'],['Trabajo','work'],['Otra','pin']];
 function editAccount(){
- const isAddress=route()==='editar-direccion',list=isAddress?addresses:phones,x=accountDraft||list[editIndexAccount]||{};
- return top(isAddress?'Editar dirección':'Editar teléfono',isAddress?'direcciones':'telefonos')+`<main class="content stack"><label class="field">Nombre<input id="accountLabel" value="${esc(x.label||'')}" placeholder="${isAddress?'Casa':'Mi celular'}"></label><label class="field">${isAddress?'Calle y número en Conesa':'Teléfono'}<input id="accountValue" value="${esc(x.value||'')}" ${isAddress?'autocomplete="street-address"':'type="tel" autocomplete="tel"'}></label>${isAddress?`<label class="field">Indicaciones (opcional)<textarea id="accountInstructions" rows="3">${esc(x.instructions||'')}</textarea></label>`:''}<label class="choice"><input id="accountDefault" type="checkbox" ${x.def||!list.length?'checked':''}> Usar como predeterminad${isAddress?'a':'o'}</label><p id="warning" class="bad" role="alert"></p></main>`+footer(btn('saveAccount','Guardar '+(isAddress?'dirección':'teléfono'),'primary')+(isAddress&&editIndexAccount>=0?goBtn('borrar-direccion','Borrar dirección','link bad'):''));
+ const isAddress=route()==='editar-direccion',list=isAddress?addresses:phones,x=accountDraft||list[editIndexAccount]||{label:isAddress?(list.length?'Otra':'Casa'):''};
+ const place=places.some(([name])=>name===x.label)?x.label:'Otra';
+ return plainTop(isAddress?'Editar dirección':'Editar teléfono',isAddress?'direcciones':'telefonos')+`<main class="cuerpo">${isAddress?`<div class="cp" role="group" aria-label="Lugar">${places.map(([name,ic])=>btn('place:'+name,icon(ic)+name,'',pressed(name===place))).join('')}</div>`:`<label class="field">Nombre<input id="accountLabel" value="${esc(x.label)}" placeholder="Mi celular"></label>`}
+ <label class="field">${isAddress?'Calle y número en Conesa':'Teléfono'}<input id="accountValue" value="${esc(x.value)}" ${isAddress?'autocomplete="street-address"':'type="tel" autocomplete="tel"'}></label>
+ ${isAddress?`<label class="field"><span>Indicaciones <span class="opc">(opcional)</span></span><textarea id="accountInstructions" rows="3">${esc(x.instructions)}</textarea></label>`:''}
+ <label class="choice"><input id="accountDefault" type="checkbox" ${x.def||!list.length?'checked':''}>Usar como predeterminad${isAddress?'a':'o'}</label><p id="warning" class="bad" role="alert"></p></main>`+footer(btn('saveAccount','Guardar '+(isAddress?'dirección':'teléfono'),'primary')+(isAddress&&editIndexAccount>=0?goBtn('borrar-direccion','Borrar dirección','link bad'):''));
 }
-function deleteAddress(){return top('Borrar dirección','editar-direccion')+`<main class="content stack"><h2>¿Borrar esta dirección?</h2><p>${esc(addresses[editIndexAccount]?.value||'')}</p></main>`+footer(btn('deleteAddress','Borrar dirección','primary danger')+goBtn('editar-direccion','Volver','link'))}
+function deleteAddress(){return plainTop('Borrar dirección','editar-direccion')+`<main class="cuerpo"><h2>¿Borrar esta dirección?</h2><p>${esc(addresses[editIndexAccount]?.value||'')}</p></main>`+footer(btn('deleteAddress','Borrar dirección','primary danger')+goBtn('editar-direccion','Volver','link'))}
 const accountBlocked=()=>!!(active&&active.stage<3&&!active.reason&&!['pago-vencido','pago-tarde-devuelto'].includes(active.pay))||orders.some(o=>o.refund&&!['devolucion-confirmada','pago-tarde-devuelto'].includes(o.refund));
-function deleteAccount(){return top('Eliminar mi cuenta','cuenta')+`<main class="content stack"><h2>¿Seguro que querés eliminarla?</h2><p>No se puede deshacer.</p><ul><li>Se borran tu nombre, correo, teléfonos y direcciones.</li><li>Dejás de recibir avisos en todos tus teléfonos.</li><li>La cantina conserva los pedidos sin tus datos.</li></ul>${accountBlocked()?'<p class="notice bad">Tenés un pedido en curso o una devolución pendiente. Esperá a que termine para eliminar tu cuenta.</p>':''}</main>`+footer(btn('deleteAccount','Eliminar mi cuenta','primary danger',accountBlocked()?'disabled':'')+goBtn('cuenta','Volver','link'))}
-function saveError(){return top('No se pudo guardar',editKind==='direccion'?'editar-direccion':'editar-telefono')+`<main class="content stack"><h2>No pudimos guardar los cambios</h2><p>Revisá tu conexión y volvé a intentar. Tus datos siguen acá.</p>${goBtn(editKind==='direccion'?'editar-direccion':'editar-telefono','Volver','primary')}</main>`}
+function deleteAccount(){return plainTop('Eliminar mi cuenta','cuenta')+`<main class="cuerpo"><h2>¿Seguro que querés eliminarla?</h2><p>No se puede deshacer.</p><ul class="bor"><li class="x">${icon('x')}<span>Se borran tu nombre, tu correo, tus teléfonos y tus direcciones.</span></li><li class="x">${icon('x')}<span>Dejás de recibir avisos en todos tus teléfonos.</span></li><li>${icon('note')}<span>La cantina conserva los pedidos que hiciste, sin tus datos.</span></li></ul>${accountBlocked()?'<p class="note bad">Tenés un pedido en curso o una devolución pendiente. Esperá a que termine para eliminar tu cuenta.</p>':''}</main>`+footer(btn('deleteAccount','Eliminar mi cuenta','primary danger',accountBlocked()?'disabled':'')+goBtn('cuenta','Volver'))}
+function saveError(){return plainTop('No se pudo guardar',editKind==='direccion'?'editar-direccion':'editar-telefono')+`<main class="content stack"><h2>No pudimos guardar los cambios</h2><p>Revisá tu conexión y volvé a intentar. Tus datos siguen acá.</p>${goBtn(editKind==='direccion'?'editar-direccion':'editar-telefono','Volver','primary')}</main>`}
 const due=()=>route()==='pago-efectivo'?total(active.lines,active.pickup):total(cart,pickup);
 const tenderField=()=>`<label class="field">¿Con cuánto pagás? (opcional)<input id="tender" type="text" inputmode="numeric" maxlength="10" value="${esc(tender)}" placeholder="Monto en pesos" aria-describedby="cashHint"></label><p id="cashHint" aria-live="polite">${changeHint()}</p>`;
 function changeHint(){
@@ -621,21 +664,37 @@ function changeHint(){
  let diff=Number(tender)-due();
  return diff<0?'Faltan '+money(-diff)+'.':diff?'Tu vuelto es de '+money(diff)+'.':'Pagás justo.';
 }
-const savePrompt=()=>((!pickup&&(!addresses.length||(address.trim()&&!addresses.some(x=>normal(x.value)===normal(address)&&normal(x.instructions||'')===normal(instructions)))))||!phones.length||(phone.trim()&&!stored(phones,phone)))?`<label class="choice"><input type="checkbox" id="saveNext" ${saveNext?'checked':''}> Guardar para la próxima</label>`:'';
+const savedAddress=()=>addresses.find(x=>normal(x.value)===normal(address)&&normal(x.instructions||'')===normal(instructions));
+const savedPhone=()=>phones.find(x=>normal(x.value)===normal(phone));
+// Solo pregunta cuando hay un dato que todavía no está en la lista.
+function savePrompt(){
+ const place=pickup||!address.trim()||savedAddress()?'':stored(addresses,address)?'Indicaciones':'Dirección',number=phone.trim()&&!savedPhone();
+ if(!place&&!number)return '';
+ const text=place&&number?place+' y teléfono nuevos.':number?'Teléfono nuevo.':place==='Dirección'?'Dirección nueva.':'Indicaciones nuevas.';
+ return btn('saveNext',`<span><b>Guardar para la próxima</b><small>${text}</small></span><i class="tog"></i>`,'gua',pressed(saveNext));
+}
+const contactRow=(kind,ic,value,label,empty)=>btn('picker:'+kind,`<span class="ico">${icon(ic)}</span><span><b>${esc(value||empty)}</b>${value?`<small>${esc(label)}</small>`:''}</span><i class="cambiar">Cambiar</i>`,'fil');
+const addressField=()=>`<label class="field">Calle y número en Conesa<input id="address" autocomplete="street-address" maxlength="100" placeholder="Ej. San Martín 124" value="${esc(address)}" required></label><label class="field"><span>Indicaciones <span class="opc">(opcional)</span></span><textarea id="deliveryInstructions" rows="2">${esc(instructions)}</textarea></label>${addresses.length?btn('picker:address','Elegir una dirección guardada','link'):''}`;
+const phoneField=()=>`<label class="field">Teléfono de contacto<input id="contact" type="tel" autocomplete="tel" maxlength="28" placeholder="${samplePhone}" value="${esc(phone)}" aria-describedby="phoneHint phoneError" required></label><p id="phoneHint">Por si la cantina necesita llamarte.</p>${phones.length?btn('picker:phone','Elegir un teléfono guardado','link'):''}`;
+function sheet(){
+ const isAddress=checkoutPicker==='address',list=isAddress?addresses:phones,chosen=isAddress?savedAddress():savedPhone();
+ return `<div class="hoja"><div role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle">${isAddress?'¿A dónde lo llevamos?':'¿A qué teléfono te llamamos?'}</h2>${list.map((x,i)=>btn(`selectSaved:${checkoutPicker}-${i}`,`<span class="radio"></span><span><b>${esc(x.value)}</b><small>${esc(x.label)}</small></span>${x.def?`<span class="tag">Predeterminad${isAddress?'a':'o'}</span>`:''}`,'fil',pressed(x===chosen))).join('')}${btn('otherSaved:'+checkoutPicker,icon('plus')+'Usar '+(isAddress?'otra dirección':'otro teléfono'),'agr')}</div></div>`;
+}
+function useDefaults(){
+ editingAddress=editingPhone=false;saveNext=true;address=defaultValue(addresses);phone=defaultValue(phones);
+ instructions=addresses.find(x=>x.def)?.instructions||'';
+}
 function checkout(){
  if(!cart.length)return basket();
  const failed=route()==='error-pedido';
- return top('Confirmar pedido','pedido')+`<main class="content stack">
- <div class="gap"><h2>Entrega</h2>${segment()}${pickup?`<p class="note">Retirá en la cantina del Conesa Foot Ball Club. Esperá a que figure listo para retirar.</p>`:addresses.length&&!editingAddress?btn('picker:address',`<span><b>${esc(address||'Elegí una dirección')}</b><small>${esc(addresses.find(x=>x.value===address)?.label||'Dirección')}</small></span><span>Cambiar</span>`,'saved-choice'):`<label class="field">Calle y número en Conesa<input id="address" autocomplete="street-address" maxlength="100" placeholder="Ej. San Martín 124" value="${esc(address)}" required></label>`}
- ${!pickup&&addresses.length&&editingAddress?btn('picker:address','Elegir una dirección guardada','link'):''}${!pickup&&(!addresses.length||editingAddress)?`<label class="field">Indicaciones (opcional)<textarea id="deliveryInstructions" rows="2">${esc(instructions)}</textarea></label>`:''}
- <div>${phones.length&&!editingPhone?btn('picker:phone',`<span><b>${esc(phone||'Elegí un teléfono')}</b><small>${esc(phones.find(x=>x.value===phone)?.label||'Teléfono')}</small></span><span>Cambiar</span>`,'saved-choice'):`<label class="field">Teléfono de contacto (obligatorio)<input id="contact" type="tel" autocomplete="tel" maxlength="28" placeholder="${samplePhone}" value="${esc(phone)}" aria-describedby="phoneHint phoneError" required></label>`}
- ${phones.length&&editingPhone?btn('picker:phone','Elegir un teléfono guardado','link'):''}<p id="phoneError" class="bad" role="alert"></p><p id="phoneHint">Por si la cantina necesita llamarte.</p></div></div>
+ return plainTop('Confirmar pedido','pedido')+`<main class="cuerpo"><h2>Entrega</h2>${segment()}
+ ${pickup?'<p class="note">Retirá en la cantina del Conesa Foot Ball Club. Esperá a que figure listo para retirar.</p>':''}
+ <div><div class="bloq">${pickup?'':addresses.length&&!editingAddress?contactRow('address','pin',address,savedAddress()?.label||'Nueva','Elegí una dirección'):addressField()}${phones.length&&!editingPhone?contactRow('phone','phone',phone,savedPhone()?.label||'Nuevo','Elegí un teléfono'):phoneField()}</div><p id="phoneError" class="bad" role="alert"></p></div>
  <div id="savePrompt">${savePrompt()}</div>
- ${checkoutPicker?`<div class="picker"><h3>${checkoutPicker==='address'?'¿A dónde lo llevamos?':'¿A qué teléfono te llamamos?'}</h3>${(checkoutPicker==='address'?addresses:phones).map((x,i)=>btn('selectSaved:'+checkoutPicker+'-'+i,esc(x.value)+(x.def?' · Predeterminado':''),'outline')).join('')}${btn('otherSaved:'+checkoutPicker,checkoutPicker==='address'?'Usar otra dirección':'Usar otro teléfono','link')}${btn('picker:close','Cancelar','link')}</div>`:''}
  <div>${choices('pay','¿Cómo pagás?',[['Mercado Pago'],['Efectivo']],Number(cash))}
  ${cash?tenderField():''}</div>
  <div><div class="between"><h3>Tu pedido</h3>${goBtn('pedido','Editar')}</div>${mini(cart)}</div>
- ${summary()}</main>`+footer(`${failed?'<div class="notice bad" role="alert">No pudimos enviar tu pedido. Guardamos todos los datos.</div>':''}<div id="warning" class="bad" role="alert"></div>`+btn('confirm',available()?`${failed?'Reintentar':'Confirmar'} ${num(total(cart,pickup))}`:'Revisá tu pedido','primary between',available()?'':'disabled'));
+ ${summary()}</main>`+footer(`${failed?'<div class="notice bad" role="alert">No pudimos enviar tu pedido. Guardamos todos los datos.</div>':''}<div id="warning" class="bad" role="alert"></div>`+btn('confirm',available()?`${failed?'Reintentar':'Confirmar'} ${num(total(cart,pickup))}`:'Revisá tu pedido','primary between',available()?'':'disabled'))+(checkoutPicker?sheet():'');
 }
 const changed=l=>!product(l.id).stock||l.basePrice!==product(l.id).price;
 const hasChanges=()=>cart.some(changed);
@@ -651,15 +710,22 @@ function changes(){
  <div class="spread">${next.length?priceRow(pickup?'Retiro en sede':'Envío en Conesa',fee(pickup)):''}${priceRow('Total anterior',total(cart,pickup),'muted')}${priceRow('Nuevo total',sum,'total')}</div></main>`+
  footer(btn('review',next.length?'Aceptar cambios y seguir':'Volver a la carta','primary'));
 }
-orders.forEach(o=>{o.created??=Date.now()-3600000;o.times??=Array.from({length:o.stage+1},(_,i)=>o.created+i*60000)});
+// Minutos simulados desde que se recibe el pedido hasta cada paso.
+const stepMinutes=[0,4,21,36];
+orders.forEach(o=>{o.created??=Date.now()-stepMinutes[o.stage]*60000;o.times=stepMinutes.slice(0,o.stage+1).map(m=>o.created+m*60000)});
+function nextStage(o){
+ const last=o.times[o.stage],gap=stepMinutes[o.stage+1]-stepMinutes[o.stage];
+ o.stage++;o.times=[...o.times.slice(0,o.stage),Math.max(Date.now(),last+gap*60000)];
+}
 const stages=o=>['Recibido','En cocina',o.pickup?'Listo para retirar':'En camino',o.pickup?'Retirado':'Entregado'];
 const paid=o=>o.cash?(o.stage===3?'Cobrado en efectivo':'A cobrar en efectivo'):'Pagado · Mercado Pago';
 const where=o=>o.pickup?'Retiro en sede':'Delivery · '+esc(o.address);
+const dishWords={mila:'tu milanesa',ravioli:'tus ravioles',pollo:'tu pollo',bife:'tu bife',pizza:'tu pizza',nape:'tu pizza',emp:'tus empanadas',fritas:'tus papas'};
 function tracking(){
  const o=active||orders.find(o=>o.number===22),labels=stages(o);
- return top('Pedido '+o.number,'inicio',false).replace('</h1>',`<small class="order-time">${clockTime(o.created)}</small></h1>`)+`<main class="progress"><div class="scene ${o.stage===2&&!o.pickup?'cam':''}">${propia(o.stage,o.lines[0].id,o.pickup)}</div><div class="stack content">
- <div class="intro"><h2>${['¡Pedido recibido!','Ya está en cocina',o.pickup?'¡Ya podés pasar!':'¡Ya salió tu pedido!','¡Que lo disfrutes!'][o.stage]}</h2>
- <p>${['La cantina recibió tu pedido.','Estamos preparando tu pedido.',o.pickup?'Retirá en la cantina del club.':'Vamos a '+esc(o.address)+'.','Gracias por elegir la cantina del club.'][o.stage]}</p></div>
+ return plainTop('Pedido '+o.number).replace('</h1>',`<small class="order-time">${clockTime(o.created)}</small></h1>`)+`<main class="progress"><div class="scene ${o.stage===2&&!o.pickup?'cam':''}">${propia(o.stage,o.lines[0].id,o.pickup)}</div><div class="stack content">
+ <div class="intro"><h2>${['La cantina lo recibió','Ya está en cocina',o.pickup?'¡Está listo!':'¡Ya salió!','¡Que lo disfrutes!'][o.stage]}</h2>
+ <p>${['Enseguida lo empiezan a preparar.','Están preparando '+(dishWords[o.lines[0].id]||'tu pedido')+'.',o.pickup?'Te esperamos en la sede.':'Va en camino a '+esc(o.address)+'.',o.pickup?'Ya retiraste tu pedido.':'Tu pedido llegó.'][o.stage]}</p></div>
  <ol class="tracker">${labels.map((s,i)=>`<li class="${i<o.stage||o.stage===3?'done':i===o.stage?'current':''}" ${i===o.stage?'aria-current="step"':''}><span>${i<o.stage||o.stage===3?icon('check'):icon(['note','fire',o.pickup?'bag':'moto','plateIcon'][i])}</span><span class="stage-label">${s}</span><time>${i<=o.stage&&o.times?.[i]?clockTime(o.times[i]):''}</time></li>`).join('')}</ol>
  <div class="slim spread"><b>${where(o)}</b><p>${paid(o)}</p>${priceRow('Total',total(o.lines,o.pickup),'total')}</div>
  <div>${mini(o.lines)}</div></div></main>`+footer(goBtn('inicio','Volver a la carta','primary'));
@@ -737,14 +803,13 @@ function sellerHeader(isMenu){
 const dateTime=ms=>{const d=new Date(ms||Date.now());return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' - '+clockTime(d)};
 function ticket(o){
  const sum=total(o.lines,o.pickup);
- const contact=o.phone||samplePhone;
- return `<article class="ticket stack ${o.pay?'waiting':''} ${expandedTicket===o.number?'expanded':''}" data-ticket="${o.number}" tabindex="0" aria-label="Comanda ${o.number}"><div class="intro"><div class="ticket-heading"><h2 class="title clipped">${o.number} · ${esc(o.name)}</h2><time>${dateTime(o.created)}</time></div>${o.pay?'<span class="status">Esperando pago</span>':''}<p class="clipped">${where(o)}</p>${o.instructions?`<p class="clipped">${esc(o.instructions)}</p>`:''}${btn('expand:'+o.number,expandedTicket===o.number?'Ver menos':'Ver completo','link expand-ticket')}
- <a class="call link" href="tel:${contact.replace(/[^+0-9]/g,'')}">${icon('phone')}Llamar al ${esc(contact)}</a></div>
- <div class="slim">${mini(o.lines)}</div>
+ const contact=o.phone??samplePhone;
+ return `<article class="ticket stack ${o.pay?'waiting':''} ${expandedTicket===o.number?'expanded':''}" data-ticket="${o.number}" tabindex="0" aria-label="Comanda ${o.number}"><div class="intro"><div class="ticket-heading"><h2 class="title clipped">${o.number} · ${esc(o.name)}</h2><time>${dateTime(o.created)}</time></div>${o.pay?'<span class="status">Esperando pago</span>':''}<div class="ticketData">${o.pickup||o.address?icon(o.pickup?'store':'pin')+`<span class="clipped">${o.pickup?'Retiro en sede':esc(o.address)}</span>`:''}${o.instructions&&!o.pickup?icon('nota')+`<span class="clipped">${esc(o.instructions)}</span>`:''}${contact?icon('phone')+`<a class="call link" href="tel:${contact.replace(/[^+0-9]/g,'')}" aria-label="Llamar al ${esc(contact)}">${esc(contact)}</a>`:''}</div>${btn('expand:'+o.number,expandedTicket===o.number?'Ver menos':'Ver completo','link expand-ticket')}</div>
+ <ul class="ticketItems">${o.lines.map(l=>`<li><span>${l.qty} × ${esc(l.name)}${options(l)}</span>${num(l.unit*l.qty)}</li>`).join('')}</ul>
  <div class="spread">${o.pickup?'':priceRow('Envío',fee(false))}${priceRow('Total',sum,'total')}
  ${o.pay?'<p>Lo vas a poder aceptar cuando se acredite el pago.</p>':`<b class="${o.cash?'':'status'}">${paid(o)}</b>`}
  ${o.cash?(o.tender?`<p>Paga con ${money(o.tender)} · Vuelto ${money(o.tender-sum)}</p>`:'<p>Paga justo</p>'):''}</div>
- <div class="decision">${o.pay?'':btn('advance:'+o.number,[`Aceptar pedido ${icon('arrow')}`,o.pickup?'Listo para retirar':'Enviar a domicilio',o.cash?'Cobré y entregué':'Marcar entregado'][o.stage],'primary')}
+ <div class="decision">${o.pay?'':btn('advance:'+o.number,[`Aceptar pedido ${icon('arrow')}`,o.pickup?'Marcar listo para retirar':'Pasar a en camino',o.cash?'Cobré y entregué':'Marcar entregado'][o.stage],'primary')}
  ${o.stage===0?btn('reason:'+o.number,'Rechazar','link'):''}</div></article>`;
 }
 // Las que se pueden aceptar van primero y son las que cuenta «Nuevos»; una vencida deja de verse.
@@ -890,6 +955,7 @@ function previewPage(id){
      if(id==='error-pedido'){address='San Martín 124';phone=samplePhone}
    }
    if(!id.startsWith('ingreso'))provider||='google';
+   if(!address&&!phone)useDefaults();
    if(id==='cambio-precio'&&!hasChanges()){
      // Usamos otro importe de la carta como precio anterior, sin editar el menú.
      const line=cart[0];
@@ -898,6 +964,7 @@ function previewPage(id){
  }
 }
 function openPage(id,external=false,effect=''){
+ checkoutPicker='';
  if(external)previewPage(id);
  // La pantalla de un pago sale del estado del pedido, no del enlace.
  if(['seguimiento','seguimiento-pagado',...Object.keys(payLabels)].includes(id)){
@@ -933,7 +1000,7 @@ function navigate(id,effect=''){
 $('#simulate').onclick=()=>{
  if(route()==='cargando')return navigate('inicio','list');
  const o=active||orders.find(o=>o.number===22);
- if(o.stage<3){o.stage++;(o.times??=[])[o.stage]=Date.now()};
+ if(o.stage<3)nextStage(o);
  draw(true,'stage');announce(stages(o)[o.stage]);
 };
 // El permiso se pide una sola vez, con el primer pedido ya confirmado.
@@ -978,13 +1045,19 @@ function warn(id,message){
  $('#warning').textContent=message;
  $('#'+id).focus();
 }
+function refreshPrompt(){
+ const box=$('#savePrompt'),before=box.innerHTML,next=savePrompt();
+ if(before===next)return;
+ box.innerHTML=next;
+ if(!before)animate(box,{opacity:0,transform:'translateY(-8px)'},280);
+}
 function recalc(){
  const v=$('#value');
  if(v){v.innerHTML=num(unit(draft)*draft.qty);animate(v,{opacity:.35,transform:'translateY(4px)'},180)}
 }
 function advance(o){
  if(!o||o.reason||o.pay||o.stage>=3)return;
- o.stage++;(o.times??=[])[o.stage]=Date.now();
+ nextStage(o);
  queue=Math.min(2,o.stage);
  announce('Pedido '+o.number+' · '+stages(o)[o.stage]);
  draw(false,'ticket');
@@ -1005,6 +1078,10 @@ function rejectOrder(){
  navigate('cantina','ticket');
  announce('Pedido '+rejecting.number+' rechazado');
 }
+function closeSheet(){
+ const kind=checkoutPicker;
+ checkoutPicker='';draw(true);$(`[data-act="picker:${kind}"]`)?.focus({preventScroll:true});
+}
 function confirmOrder(){
  if(!cart.length||!opened)return;
  if(hasChanges())return navigate('cambio-precio');
@@ -1018,7 +1095,7 @@ function confirmOrder(){
  }
  if(cash&&tender&&Number(tender)<total(cart,pickup))return warn('tender','El monto es menor que el total.');
  if(!navigator.onLine)return navigate('error-pedido');
- if(saveNext){if(!pickup&&address.trim()&&!addresses.some(x=>normal(x.value)===normal(address)&&normal(x.instructions||'')===normal(instructions)))addresses.push({label:'Nueva',value:address.trim(),instructions,def:!addresses.length});if(phone.trim()&&!stored(phones,phone))phones.push({label:'Nuevo',value:phone.trim(),def:!phones.length})}
+ if(saveNext){if(!pickup&&!savedAddress())addresses.push({label:addresses.length?'Otra':'Casa',value:address.trim(),instructions,def:!addresses.length});if(!savedPhone())phones.push({label:phones.length?'Otro':'Mi celular',value:phone.trim(),def:!phones.length})}
  active={number:orders[0].number+1,name:customerLastName+', '+customerFirstName,mine:true,created:Date.now(),times:[Date.now()],instructions,lines:freezeLines(cart),pickup,cash,address:address.trim(),phone:phone.trim(),tender:cash?Number(tender):0,stage:0,pay:cash?'':'pagando',until:Date.now()+payMinutes*60000};
  orders.unshift(active);cart=[];tender='';editIndex=-1;
  navigate(cash?afterConfirm():'pagando');
@@ -1038,9 +1115,8 @@ app.addEventListener('input',({target:t})=>{
  if(t.id==='tender'){tender=t.value;$('#cashHint').textContent=changeHint()}
  if(t.id==='address')address=t.value;
  if(t.id==='deliveryInstructions')instructions=t.value;
- if(t.id==='saveNext')saveNext=t.checked;
  if(t.id==='contact'){phone=t.value;t.removeAttribute('aria-invalid');$('#phoneError').textContent=''}
- if(['address','deliveryInstructions','contact'].includes(t.id)&&$('#savePrompt'))$('#savePrompt').innerHTML=savePrompt();
+ if(['address','deliveryInstructions','contact'].includes(t.id))refreshPrompt();
  if(t.id==='other')other=t.value;
  if(t.id==='note')draft.note=t.value;
 });
@@ -1057,8 +1133,9 @@ app.addEventListener('change',({target:t})=>{
    if(reason===3)animate($('#other').parentNode,{opacity:.25,transform:'translateY(6px)'},200);
  }
 });
-app.addEventListener('keydown',event=>{const card=event.target.closest('.ticket[data-ticket]');if(card&&event.target===card&&['Enter',' '].includes(event.key)&&!card.querySelector('.expand-ticket')?.hidden){event.preventDefault();expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true)}});
+app.addEventListener('keydown',event=>{if(event.key==='Escape'&&checkoutPicker)return closeSheet();const card=event.target.closest('.ticket[data-ticket]');if(card&&event.target===card&&['Enter',' '].includes(event.key)&&!card.querySelector('.expand-ticket')?.hidden){event.preventDefault();expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true)}});
 app.addEventListener('click',event=>{
+ if(event.target.matches('.hoja'))return closeSheet();
  const card=event.target.closest('.ticket[data-ticket]');if(card&&!event.target.closest('button,a')&&!card.querySelector('.expand-ticket')?.hidden){expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true);return}
  const b=event.target.closest('button[data-act]');
  if(!b||b.disabled)return;
@@ -1066,14 +1143,24 @@ app.addEventListener('click',event=>{
  switch(act){
  case 'go':return navigate(arg);
  case 'notification':if(arg==='advance')notificationStage=(notificationStage+1)%4;else notificationPickup=!notificationPickup;draw(true);return;
- case 'picker':checkoutPicker=arg==='close'?'':arg;draw(true);return;
- case 'selectSaved':{const [kind,n]=arg.split('-'),x=(kind==='address'?addresses:phones)[+n];if(kind==='address'){address=x.value;instructions=x.instructions||'';editingAddress=false}else{phone=x.value;editingPhone=false}checkoutPicker='';draw(true);return}
- case 'otherSaved':if(arg==='address'){address='';instructions='';editingAddress=true}else{phone='';editingPhone=true}checkoutPicker='';draw(true);return;
+ case 'saveNext':saveNext=!saveNext;b.setAttribute('aria-pressed',saveNext);return;
+ case 'picker':
+   checkoutPicker=arg;draw(true);
+   app.querySelectorAll(':scope>:not(.hoja)').forEach(el=>el.inert=true);
+   ($('.hoja [aria-pressed=true]')||$('.hoja button')).focus({preventScroll:true});
+   animate($('.hoja'),{opacity:0},220);animate($('.hoja>div'),{transform:'translateY(100%)'},300);return;
+ case 'selectSaved':{const [kind,n]=arg.split('-'),x=(kind==='address'?addresses:phones)[+n];if(kind==='address'){address=x.value;instructions=x.instructions||'';editingAddress=false}else{phone=x.value;editingPhone=false}return closeSheet()}
+ case 'otherSaved':{
+   if(arg==='address'){address='';instructions='';editingAddress=true}else{phone='';editingPhone=true}
+   closeSheet();
+   const field=$(arg==='address'?'#address':'#contact');field.focus();animate(field.parentNode,{opacity:0,transform:'translateY(-8px)'},280);return;
+ }
  case 'expand':expandedTicket=expandedTicket===i?null:i;draw(true);return;
  case 'editAccount':{const [kind,n]=arg.split('-');accountDraft=null;editKind=kind;editIndexAccount=n==='new'?-1:+n;return navigate('editar-'+kind)}
+ case 'place':app.querySelectorAll('.cp button').forEach(el=>el.setAttribute('aria-pressed',el===b));return;
  case 'default':{const [kind,n]=arg.split('-'),list=kind==='direccion'?addresses:phones;list.forEach((x,j)=>x.def=j===+n);draw(true);return}
  case 'saveName':{const first=$('#customerFirstName').value.trim(),last=$('#customerLastName').value.trim();if(!first)return warn('customerFirstName','Escribí tu nombre.');if(!last)return warn('customerLastName','Escribí tu apellido.');customerFirstName=first;customerLastName=last;return navigate('cuenta')}
- case 'saveAccount':{editKind=route()==='editar-direccion'?'direccion':'telefono';const list=editKind==='direccion'?addresses:phones,value=$('#accountValue').value.trim(),label=$('#accountLabel').value.trim();if(!value)return warn('accountValue','Completá este dato.');accountDraft={label,value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked};if(!navigator.onLine)return navigate('error-guardar');const item={label:label||(editKind==='direccion'?'Otra':'Otro'),value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked||!list.length};if(item.def)list.forEach(x=>x.def=false);if(editIndexAccount<0)list.push(item);else list[editIndexAccount]=item;if(!list.some(x=>x.def))list[0].def=true;accountDraft=null;return navigate(editKind==='direccion'?'direcciones':'telefonos')}
+ case 'saveAccount':{editKind=route()==='editar-direccion'?'direccion':'telefono';const list=editKind==='direccion'?addresses:phones,value=$('#accountValue').value.trim(),label=($('#accountLabel')?.value??$('.cp [aria-pressed=true]').textContent).trim();if(!value)return warn('accountValue','Completá este dato.');accountDraft={label,value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked};if(!navigator.onLine)return navigate('error-guardar');const item={label:label||(editKind==='direccion'?'Otra':'Otro'),value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked||!list.length};if(item.def)list.forEach(x=>x.def=false);if(editIndexAccount<0)list.push(item);else list[editIndexAccount]=item;if(!list.some(x=>x.def))list[0].def=true;accountDraft=null;return navigate(editKind==='direccion'?'direcciones':'telefonos')}
  case 'deleteAddress':{if(editIndexAccount<0)return navigate('direcciones');const removed=addresses.splice(editIndexAccount,1)[0];editIndexAccount=-1;if(removed?.def&&addresses.length)addresses[0].def=true;return navigate('direcciones')}
  case 'deleteAccount':if(accountBlocked())return;addresses=[];phones=[];address=phone=instructions='';orders.forEach(o=>{if(o.mine){o.name='Cliente';o.address='';o.phone='';o.instructions=''}});customerFirstName='Martín';customerLastName='Pérez';provider='';staff=false;active=null;return navigate('inicio');
  case 'mode':
@@ -1092,7 +1179,16 @@ app.addEventListener('click',event=>{
    if(act==='manageCat')manageCategory=i;
    draw(false,act==='queue'?'ticket':'list');
    app.querySelector(`[data-act="${act}:${arg}"]`).focus({preventScroll:true});return;
- case 'quickAdd':{const existing=cart.find(l=>l.id===arg&&l.note===''&&l.side===makeLine(arg).side&&l.size===makeLine(arg).size);if(existing)existing.qty=Math.min(99,existing.qty+1);else cart.push(makeLine(arg));draw(true);announce('Sumaste '+product(arg).name);return}
+ case 'quickAdd':{const first=!inCart(arg),existing=cart.find(l=>l.id===arg&&l.note===''&&l.side===makeLine(arg).side&&l.size===makeLine(arg).size);if(existing)existing.qty=Math.min(99,existing.qty+1);else cart.push(makeLine(arg));draw(true);
+   if(first&&!reduce.matches)app.querySelector(`[data-act="quickAdd:${arg}"]`).parentNode.animate([{width:'48px',background:'#E1F6FD'},{width:'120px',background:'#00C8FF'}],{duration:400,easing:'cubic-bezier(.3,1.3,.5,1)'});
+   announce('Sumaste '+product(arg).name);return}
+ case 'quickLess':{
+   const n=cart.findLastIndex(l=>l.id===arg);
+   if(--cart[n].qty<1)cart.splice(n,1);
+   draw(true);
+   if(!inCart(arg))app.querySelector(`[data-act="quickAdd:${arg}"]`).focus({preventScroll:true});
+   announce('Restaste '+product(arg).name);return;
+ }
  case 'choose':{
    const before=b.querySelector('.dish').getBoundingClientRect();
    editIndex=-1;draft=makeLine(arg);navigate('producto');
@@ -1120,10 +1216,10 @@ app.addEventListener('click',event=>{
    editIndex=-1;navigate('pedido','add');announce('Pedido actualizado');return;
  case 'edit':editIndex=i;draft={...cart[i]};return navigate('producto');
  case 'remove':cart.splice(i,1);draw(true);announce('Producto quitado');return;
- case 'continue':if(provider){editingAddress=editingPhone=false;saveNext=true;address=defaultValue(addresses);phone=defaultValue(phones);instructions=addresses.find(x=>x.value===address)?.instructions||''}return navigate(hasChanges()?'cambio-precio':provider?'confirmar':'ingreso');
+ case 'continue':if(provider)useDefaults();return navigate(hasChanges()?'cambio-precio':provider?'confirmar':'ingreso');
  case 'login':
    if(!navigator.onLine)return navigate('ingreso-error');
-   provider=arg;staff=false;editingAddress=editingPhone=false;saveNext=true;address=defaultValue(addresses);phone=defaultValue(phones);instructions=addresses.find(x=>x.value===address)?.instructions||'';return navigate('confirmar');
+   provider=arg;staff=false;useDefaults();return navigate('confirmar');
  case 'logout':
    provider='';staff=false;address=phone=tender='';cash=false;active=lastRejected=null;
    return navigate('inicio');

@@ -28,6 +28,9 @@ Todas las transiciones usan `tween` con `CubicBezierEasing(.2f, 0f, 0f, 1f)`. Co
 | Sumar o guardar | 300 ms | Mostrar la fila modificada con Y desde −16 dp y alfa desde 0,2 |
 | Cambiar etapa en cocina | 260 ms | Entrada de comanda con X desde 12 dp y alfa desde 0,15 |
 | Actualizar seguimiento | 220 ms | Escala del indicador desde 0,7 y alfa desde 0 |
+| Sumar el primero de un plato | 400 ms | El «+» se estira de 48 a 120 dp y pasa a contador, con `CubicBezierEasing(.3f, 1.3f, .5f, 1f)` |
+| Abrir la lista de datos guardados | 300 ms | La hoja sube desde abajo y el fondo aparece en 220 ms |
+| Aparecer «Guardar para la próxima» | 280 ms | Y desde −8 dp y alfa de 0 a 1 |
 | Abrir, cerrar o cambiar stock | 200 ms | Desplazar el interruptor 18 dp en X |
 
 ## Estados y recorridos
@@ -60,7 +63,7 @@ Debajo del teléfono, «Simular» reemplaza las respuestas de Mercado Pago.
 
 ### Textos de los avisos
 
-El título es el de la pantalla de ese estado. Ningún aviso lleva dirección, teléfono ni nombre.
+Ningún aviso lleva dirección, teléfono ni nombre.
 
 | Aviso | Título | Cuerpo |
 | --- | --- | --- |
@@ -89,8 +92,8 @@ recibido, pago acreditado o rechazado (se ven en pantalla) ni de devolución en 
 
 El inicio muestra una franja mientras el pedido está en curso. Seguimiento usa las escenas propias de `esc.js` y `esc.css`: recibido, cocina, camino o listo para retirar y entregado. Cada paso alcanzado muestra solo su hora; en la comanda figura fecha y hora `dd/mm - hh:mm`. Los pedidos anteriores sin hora por paso no inventan ese dato.
 
-La comanda muestra apellido y nombre, dirección e indicaciones. Cuando alguno queda cortado, se puede abrir la tarjeta; los productos no se recortan. En Mi cuenta se administran varias direcciones y teléfonos, sus predeterminados y las indicaciones. Al confirmar, se ofrece guardar únicamente datos nuevos; desactivar la opción los usa solo para ese pedido. Borrar una dirección pide confirmación. Las listas vacías y la falla al guardar tienen su propia vista. Eliminar la cuenta explica qué se borra y se bloquea con un pedido en curso o una devolución pendiente. Los datos del prototipo son simulados en la pestaña.
+La comanda muestra apellido y nombre, dirección, indicaciones y teléfono, cada uno en un renglón con su ícono. «Ver completo» aparece solo si algo quedó cortado: se toca toda la tarjeta y cada dato pasa a tener hasta tres renglones. Los productos no se recortan. Mi cuenta es un menú con lo predeterminado a la vista. Desde ahí se administran varias direcciones y teléfonos, sus predeterminados y las indicaciones. Una dirección es Casa, Trabajo u Otra; el teléfono lleva un nombre libre. Al confirmar, dirección y teléfono ocupan un renglón cada uno y «Cambiar» abre la lista, que se cierra al elegir o al tocar afuera. «Guardar para la próxima» aparece únicamente con datos nuevos y dice cuáles son; desactivarlo los usa solo para ese pedido. Borrar una dirección pide confirmación. Las listas vacías y la falla al guardar tienen su propia vista. Eliminar la cuenta explica qué se borra y se bloquea con un pedido en curso o una devolución pendiente. Los datos del prototipo son simulados en la pestaña.
 
 La notificación de Android muestra la escena, el estado, el número y la hora; se actualiza con la app cerrada y desaparece al terminar. El selector permite recorrer envío y retiro. No incluye datos personales. No se diseña una notificación viva para iOS. La implementación Android debe contemplar las versiones del sistema, el permiso y movimiento reducido.
 
-Sumar desde la carta, confirmar y esperar la carta tienen animación sin impedir los toques. Con movimiento reducido las escenas quedan quietas.
+En la carta, restar saca una unidad de la última línea de ese plato; en cero vuelve el «+». Sumar desde la carta, confirmar y esperar la carta tienen animación sin impedir los toques. Con movimiento reducido las escenas quedan quietas.
