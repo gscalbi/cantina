@@ -6,6 +6,8 @@ import ar.com.cfbc.cantina.server.database.queryLong
 import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
+import ar.com.cfbc.cantina.server.notification.NotificationKind
+import ar.com.cfbc.cantina.server.notification.addNotification
 import ar.com.cfbc.cantina.server.order.PaymentWindow
 import java.sql.Connection
 import java.sql.ResultSet
@@ -173,6 +175,12 @@ internal class PostgresPaymentDataSource(
             if (paymentStatus != null) {
                 update("UPDATE customer_order SET payment_status = ? WHERE id = ?", paymentStatus, order.id)
             }
+            if (newState == ChargeState.APPROVED) {
+                addNotification(order.id, NotificationKind.NEW_ORDER, clock.now())
+            } else if (newState == ChargeState.REFUND_DUE && !order.awaitsPayment) {
+                // Si el pedido todavía no se canceló por vencido, el aviso sale al cancelarlo.
+                addNotification(order.id, NotificationKind.LATE_PAYMENT, clock.now(), chargeId)
+            }
             order.awaitsPayment && newState != ChargeState.APPROVED
         }
 
@@ -191,7 +199,18 @@ internal class PostgresPaymentDataSource(
                         "($CAN_STILL_BE_PAID AND coalesce(answered_at < o.payment_expires_at, true)))) RETURNING id",
                     clock.now().timestamp(),
                 ) { getLong(1) }
-            expired.forEach { releaseCharges(it) }
+            expired.forEach { orderId ->
+                releaseCharges(orderId)
+                // Si entró plata, decir que no se acreditó ya no sería cierto.
+                val lateCharge =
+                    queryLong(
+                        "SELECT id FROM payment_charge WHERE order_id = ? " +
+                            "AND state IN ('refund_due', 'refund_failed', 'refunded') ORDER BY id LIMIT 1",
+                        orderId,
+                    )
+                val kind = if (lateCharge == null) NotificationKind.EXPIRED else NotificationKind.LATE_PAYMENT
+                addNotification(orderId, kind, clock.now(), lateCharge ?: 0)
+            }
             expired.size
         }
 
@@ -224,6 +243,7 @@ internal class PostgresPaymentDataSource(
                 orderId,
             )
             releaseCharges(orderId)
+            addNotification(orderId, NotificationKind.NEW_ORDER, clock.now())
             null
         }
 

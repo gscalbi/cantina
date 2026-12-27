@@ -58,6 +58,25 @@ Si un pago llega tarde, el pedido sigue cancelado o rechazado y la pantalla agre
 
 Debajo del teléfono, «Simular» reemplaza las respuestas de Mercado Pago.
 
+### Textos de los avisos
+
+El título es el de la pantalla de ese estado. Ningún aviso lleva dirección, teléfono ni nombre.
+
+| Aviso | Título | Cuerpo |
+| --- | --- | --- |
+| Cantina, con sonido | Pedido nuevo · N | Delivery o Retiro en sede · X productos · $ total |
+| En cocina | Ya está en cocina | Estamos preparando tu pedido N. |
+| En camino | ¡Ya salió tu pedido! | El pedido N está en camino. |
+| Listo para retirar | ¡Ya podés pasar! | Retirá el pedido N en la cantina del club. |
+| Entregado | ¡Que lo disfrutes! | Gracias por elegir la cantina del club. |
+| Rechazado | Pedido rechazado | La cantina no pudo aceptar tu pedido N. Si estaba pagado: Te devolvemos $ X por Mercado Pago. |
+| Vencido sin pago | Se terminó el tiempo para pagar | No se acreditó el pago y cancelamos el pedido N. |
+| Pago tardío | Tu pago llegó tarde | Te devolvemos $ X por Mercado Pago. Pedido N. |
+| Devolución confirmada | Devolución confirmada | Te devolvimos $ X por Mercado Pago. Pedido N. |
+
+El pedido de la cantina llega al entrar, en efectivo, y al acreditarse, con Mercado Pago. No hay aviso de pedido
+recibido, pago acreditado o rechazado (se ven en pantalla) ni de devolución en curso o con problema.
+
 ### Decisiones del usuario
 
 - Hay 30 minutos para pagar con Mercado Pago.

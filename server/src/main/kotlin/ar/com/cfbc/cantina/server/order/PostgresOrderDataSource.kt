@@ -7,6 +7,8 @@ import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
 import ar.com.cfbc.cantina.server.menu.readMenu
+import ar.com.cfbc.cantina.server.notification.NotificationKind
+import ar.com.cfbc.cantina.server.notification.addNotification
 import ar.com.cfbc.cantina.server.payment.releaseCharges
 import java.sql.Connection
 import java.sql.ResultSet
@@ -126,6 +128,8 @@ class PostgresOrderDataSource(
                         false,
                     )
             quote.lines.forEachIndexed { position, quoted -> insertLine(orderId, position, quoted.line) }
+            // Con Mercado Pago la cantina se entera recién cuando se acredita.
+            if (!isOnline) addNotification(orderId, NotificationKind.NEW_ORDER, now)
             OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey, now)), created = true)
         }
 
@@ -200,6 +204,7 @@ class PostgresOrderDataSource(
                 orderId,
             )
             if (isRejection) releaseCharges(orderId)
+            target.notification?.let { addNotification(orderId, it, clock.now()) }
             StatusChange.Changed(loadOrders(clock.now(), "id = ?", orderId).single())
         }
 
@@ -209,6 +214,18 @@ class PostgresOrderDataSource(
 }
 
 private val OrderStatus.column get() = name.lowercase()
+
+/** Lo que se le avisa al cliente cuando la cantina deja el pedido en este estado. */
+private val OrderStatus.notification
+    get() =
+        when (this) {
+            OrderStatus.IN_KITCHEN -> NotificationKind.IN_KITCHEN
+            OrderStatus.ON_THE_WAY -> NotificationKind.ON_THE_WAY
+            OrderStatus.READY_FOR_PICKUP -> NotificationKind.READY_FOR_PICKUP
+            OrderStatus.DELIVERED -> NotificationKind.DELIVERED
+            OrderStatus.REJECTED -> NotificationKind.REJECTED
+            OrderStatus.RECEIVED, OrderStatus.CANCELLED -> null
+        }
 
 private fun String.toOrderStatus() = OrderStatus.valueOf(uppercase())
 

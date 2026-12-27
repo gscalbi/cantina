@@ -1,9 +1,12 @@
 package ar.com.cfbc.cantina.server.payment
 
 import ar.com.cfbc.cantina.server.database.query
+import ar.com.cfbc.cantina.server.database.queryLong
 import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
+import ar.com.cfbc.cantina.server.notification.NotificationKind
+import ar.com.cfbc.cantina.server.notification.addNotification
 import javax.sql.DataSource
 import kotlin.time.Clock
 
@@ -49,14 +52,18 @@ internal class PostgresRefundDataSource(
         state: ChargeState,
     ) {
         dataSource.transaction {
-            update(
-                "UPDATE payment_charge SET state = ?, checked_at = CASE WHEN ? THEN ? ELSE checked_at END " +
-                    "WHERE id = ? AND state IN ('refund_due', 'refund_failed')",
-                state.name.lowercase(),
-                state == ChargeState.REFUNDED,
-                clock.now().timestamp(),
-                chargeId,
-            )
+            val orderId =
+                queryLong(
+                    "UPDATE payment_charge SET state = ?, checked_at = CASE WHEN ? THEN ? ELSE checked_at END " +
+                        "WHERE id = ? AND state IN ('refund_due', 'refund_failed') RETURNING order_id",
+                    state.name.lowercase(),
+                    state == ChargeState.REFUNDED,
+                    clock.now().timestamp(),
+                    chargeId,
+                )
+            if (orderId != null && state == ChargeState.REFUNDED) {
+                addNotification(orderId, NotificationKind.REFUND_CONFIRMED, clock.now(), chargeId)
+            }
         }
     }
 

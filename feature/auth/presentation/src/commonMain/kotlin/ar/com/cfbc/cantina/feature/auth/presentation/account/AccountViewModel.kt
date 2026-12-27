@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
+import ar.com.cfbc.cantina.feature.auth.domain.AuthRemoteDataSource
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +23,13 @@ private object AccountViewModelSpec {
 }
 
 /**
- * Salir borra la sesión del teléfono. El pedido armado queda: es del teléfono, no de la cuenta.
- * El borrado puede esperar a una renovación que se está guardando: no se cancela aunque se deje la pantalla, y se
- * avisa [AccountEvent.SignedOut] cuando terminó.
+ * Salir cierra la sesión en el servidor y la borra del teléfono, aunque el servidor no conteste. El pedido armado
+ * queda: es del teléfono, no de la cuenta. El borrado puede esperar a una renovación que se está guardando: no se
+ * cancela aunque se deje la pantalla, y se avisa [AccountEvent.SignedOut] cuando terminó.
  */
 class AccountViewModel(
     private val sessionStorage: SessionStorage,
+    private val authRemoteDataSource: AuthRemoteDataSource,
 ) : ViewModel() {
     private val isSigningOut = MutableStateFlow(false)
 
@@ -53,7 +55,10 @@ class AccountViewModel(
         if (isSigningOut.value) return
         isSigningOut.value = true
         viewModelScope.launch {
-            withContext(NonCancellable) { sessionStorage.set(null) }
+            withContext(NonCancellable) {
+                authRemoteDataSource.signOut()
+                sessionStorage.set(null)
+            }
             eventChannel.send(AccountEvent.SignedOut)
         }
     }
