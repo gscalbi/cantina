@@ -417,7 +417,7 @@ footer .gap .link{width:100%}
 .parade{height:155px;position:relative;overflow:hidden;text-align:center}.parade>span:first-child{position:absolute;bottom:0;left:0;right:0}.parade-dish{position:absolute;width:125px;top:0;left:calc(50% - 62px);opacity:0;animation:parade 4.8s infinite}.parade-dish .dish{width:100%}@keyframes parade{0%{opacity:0;transform:translateX(60px)}8%,27%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateX(-60px)}}
 .celebration{position:absolute;inset:0;z-index:20;pointer-events:none;display:grid;place-content:center;text-align:center;background:#ffffffc9;animation:celebrate 1.6s both}.celebration svg{width:230px}.celebration b{font:680 24px Fraunces,serif}.bell{transform-origin:50% 70%;animation:ring .6s ease-in-out 2}@keyframes ring{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}@keyframes celebrate{0%,100%{opacity:0}10%,80%{opacity:1}}
 .notification{padding:16px;border-radius:20px;background:#eef2f6;color:#102d42}.notification small{display:block}.notification-body{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px;border-radius:16px;background:white}.notification-art{width:92px;height:92px;flex:none;border-radius:50%;padding:5px;display:grid;place-items:center;background:conic-gradient(#00c8ff var(--progress),#d7e6ec 0)}.notification-art .esc{width:100%;height:100%;border-radius:50%;background:#f4fcff}.notification-text{min-width:0;flex:1}.notification-text b{font:680 20px/1.1 Fraunces,serif}.notification-text small{margin-top:5px}.notification-progress{display:flex;gap:5px;margin-top:10px}.notification-progress i{height:7px;flex:1;border-radius:6px;background:#a9bbc2}.notification-progress i.on{background:#00a8d3}.notice-controls{display:flex;gap:8px;flex-wrap:wrap}.saved-choice{width:100%;min-height:68px;padding:12px;display:flex;text-align:left;justify-content:space-between;align-items:center;gap:12px;border:1px solid #d7e2e7;border-radius:12px}.saved-choice b,.saved-choice small{display:block}.saved-choice small{color:#485e6b}
-@media(prefers-reduced-motion:reduce){.parade-dish{animation:none;opacity:0}.parade-dish:first-of-type{opacity:1}.celebration{animation:none;opacity:1}.bell{animation:none}}
+@media(prefers-reduced-motion:reduce){.parade-dish{animation:none;opacity:0}.parade-dish:nth-of-type(2){opacity:1}.celebration{animation:none;opacity:1}.bell{animation:none}}
 
 </style>
 <link rel="stylesheet" href="esc.css">
@@ -611,7 +611,7 @@ function editAccount(){
  return top(isAddress?'Editar dirección':'Editar teléfono',isAddress?'direcciones':'telefonos')+`<main class="content stack"><label class="field">Nombre<input id="accountLabel" value="${esc(x.label||'')}" placeholder="${isAddress?'Casa':'Mi celular'}"></label><label class="field">${isAddress?'Calle y número en Conesa':'Teléfono'}<input id="accountValue" value="${esc(x.value||'')}" ${isAddress?'autocomplete="street-address"':'type="tel" autocomplete="tel"'}></label>${isAddress?`<label class="field">Indicaciones (opcional)<textarea id="accountInstructions" rows="3">${esc(x.instructions||'')}</textarea></label>`:''}<label class="choice"><input id="accountDefault" type="checkbox" ${x.def||!list.length?'checked':''}> Usar como predeterminad${isAddress?'a':'o'}</label><p id="warning" class="bad" role="alert"></p></main>`+footer(btn('saveAccount','Guardar '+(isAddress?'dirección':'teléfono'),'primary')+(isAddress&&editIndexAccount>=0?goBtn('borrar-direccion','Borrar dirección','link bad'):''));
 }
 function deleteAddress(){return top('Borrar dirección','editar-direccion')+`<main class="content stack"><h2>¿Borrar esta dirección?</h2><p>${esc(addresses[editIndexAccount]?.value||'')}</p></main>`+footer(btn('deleteAddress','Borrar dirección','primary danger')+goBtn('editar-direccion','Volver','link'))}
-const accountBlocked=()=>!!(active&&active.stage<3&&!active.reason)||orders.some(o=>o.refund&&!['devolucion-confirmada','pago-tarde-devuelto'].includes(o.refund));
+const accountBlocked=()=>!!(active&&active.stage<3&&!active.reason&&!['pago-vencido','pago-tarde-devuelto'].includes(active.pay))||orders.some(o=>o.refund&&!['devolucion-confirmada','pago-tarde-devuelto'].includes(o.refund));
 function deleteAccount(){return top('Eliminar mi cuenta','cuenta')+`<main class="content stack"><h2>¿Seguro que querés eliminarla?</h2><p>No se puede deshacer.</p><ul><li>Se borran tu nombre, correo, teléfonos y direcciones.</li><li>Dejás de recibir avisos en todos tus teléfonos.</li><li>La cantina conserva los pedidos sin tus datos.</li></ul>${accountBlocked()?'<p class="notice bad">Tenés un pedido en curso o una devolución pendiente. Esperá a que termine para eliminar tu cuenta.</p>':''}</main>`+footer(btn('deleteAccount','Eliminar mi cuenta','primary danger',accountBlocked()?'disabled':'')+goBtn('cuenta','Volver','link'))}
 function saveError(){return top('No se pudo guardar',editKind==='direccion'?'editar-direccion':'editar-telefono')+`<main class="content stack"><h2>No pudimos guardar los cambios</h2><p>Revisá tu conexión y volvé a intentar. Tus datos siguen acá.</p>${goBtn(editKind==='direccion'?'editar-direccion':'editar-telefono','Volver','primary')}</main>`}
 const due=()=>route()==='pago-efectivo'?total(active.lines,active.pickup):total(cart,pickup);
@@ -830,6 +830,7 @@ function chooseOrder(o){
 // Los ejemplos del selector se descartan al saltar a otra pantalla, salvo que se los haya usado.
 function dropSamples(){
  for(let i=orders.length;i--;)if(orders[i].sample)orders.splice(i,1);
+ addresses=addresses.filter(x=>!x.sample);phones=phones.filter(x=>!x.sample);
  if(active?.sample)active=null;
  if(lastRejected?.sample)lastRejected=null;
  if(notices==='ejemplo')notices='';
@@ -857,7 +858,7 @@ function previewPage(id){
    if(!active||active.reason)active=lastRejected;
    lastRejected.refund=id;
  }
- if(id==='cantina-sin-avisos'&&notices!=='no')notices='ejemplo';
+ if(['cantina-sin-avisos','cuenta-avisos'].includes(id)&&notices!=='no')notices='ejemplo';
  if(id==='producto')draft=makeLine('mila');
  if(['cantina','cantina-menu','cantina-vacia','cantina-esperando','cantina-sin-avisos','avisos-cantina','rechazar'].includes(id)){
    queue=0;staff=true;provider||='google';
@@ -877,6 +878,12 @@ function previewPage(id){
    active??=lastRejected;
  }
  if(['cuenta','cuenta-avisos','editar-nombre','direcciones','telefonos','editar-direccion','editar-telefono','borrar-direccion','eliminar-cuenta','error-guardar'].includes(id))provider||='google';
+ // Editar, borrar y el error necesitan un tipo y un dato de ejemplo cuando se abren directo.
+ if(['editar-direccion','editar-telefono','borrar-direccion','error-guardar'].includes(id)){
+   editKind=id==='editar-telefono'?'telefono':'direccion';editIndexAccount=0;accountDraft=null;
+   const list=editKind==='direccion'?addresses:phones;
+   if(!list.length)list.push({label:editKind==='direccion'?'Casa':'Mi celular',value:editKind==='direccion'?'San Martín 124':samplePhone,def:true,sample:true});
+ }
  if(['confirmar','letra-grande','error-pedido','cambio-precio','ingreso','ingreso-error'].includes(id)){
    if(!cart.length){
      cart=sample();
@@ -1033,7 +1040,7 @@ app.addEventListener('input',({target:t})=>{
  if(t.id==='deliveryInstructions')instructions=t.value;
  if(t.id==='saveNext')saveNext=t.checked;
  if(t.id==='contact'){phone=t.value;t.removeAttribute('aria-invalid');$('#phoneError').textContent=''}
- if(['address','contact'].includes(t.id)&&$('#savePrompt'))$('#savePrompt').innerHTML=savePrompt();
+ if(['address','deliveryInstructions','contact'].includes(t.id)&&$('#savePrompt'))$('#savePrompt').innerHTML=savePrompt();
  if(t.id==='other')other=t.value;
  if(t.id==='note')draft.note=t.value;
 });
@@ -1066,9 +1073,9 @@ app.addEventListener('click',event=>{
  case 'editAccount':{const [kind,n]=arg.split('-');accountDraft=null;editKind=kind;editIndexAccount=n==='new'?-1:+n;return navigate('editar-'+kind)}
  case 'default':{const [kind,n]=arg.split('-'),list=kind==='direccion'?addresses:phones;list.forEach((x,j)=>x.def=j===+n);draw(true);return}
  case 'saveName':{const first=$('#customerFirstName').value.trim(),last=$('#customerLastName').value.trim();if(!first)return warn('customerFirstName','Escribí tu nombre.');if(!last)return warn('customerLastName','Escribí tu apellido.');customerFirstName=first;customerLastName=last;return navigate('cuenta')}
- case 'saveAccount':{const list=editKind==='direccion'?addresses:phones,value=$('#accountValue').value.trim(),label=$('#accountLabel').value.trim();if(!value)return warn('accountValue','Completá este dato.');accountDraft={label,value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked};if(!navigator.onLine)return navigate('error-guardar');const item={label:label||(editKind==='direccion'?'Otra':'Otro'),value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked||!list.length};if(item.def)list.forEach(x=>x.def=false);if(editIndexAccount<0)list.push(item);else list[editIndexAccount]=item;if(!list.some(x=>x.def))list[0].def=true;accountDraft=null;return navigate(editKind==='direccion'?'direcciones':'telefonos')}
- case 'deleteAddress':{const removed=addresses.splice(editIndexAccount,1)[0];if(removed?.def&&addresses.length)addresses[0].def=true;return navigate('direcciones')}
- case 'deleteAccount':if(accountBlocked())return;addresses=[];phones=[];address=phone=instructions='';orders.forEach(o=>{if(o.mine){o.name='Cliente';o.address='';o.phone='';o.instructions=''}});customerFirstName='Martín';customerLastName='Pérez';provider='';active=null;return navigate('inicio');
+ case 'saveAccount':{editKind=route()==='editar-direccion'?'direccion':'telefono';const list=editKind==='direccion'?addresses:phones,value=$('#accountValue').value.trim(),label=$('#accountLabel').value.trim();if(!value)return warn('accountValue','Completá este dato.');accountDraft={label,value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked};if(!navigator.onLine)return navigate('error-guardar');const item={label:label||(editKind==='direccion'?'Otra':'Otro'),value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked||!list.length};if(item.def)list.forEach(x=>x.def=false);if(editIndexAccount<0)list.push(item);else list[editIndexAccount]=item;if(!list.some(x=>x.def))list[0].def=true;accountDraft=null;return navigate(editKind==='direccion'?'direcciones':'telefonos')}
+ case 'deleteAddress':{if(editIndexAccount<0)return navigate('direcciones');const removed=addresses.splice(editIndexAccount,1)[0];editIndexAccount=-1;if(removed?.def&&addresses.length)addresses[0].def=true;return navigate('direcciones')}
+ case 'deleteAccount':if(accountBlocked())return;addresses=[];phones=[];address=phone=instructions='';orders.forEach(o=>{if(o.mine){o.name='Cliente';o.address='';o.phone='';o.instructions=''}});customerFirstName='Martín';customerLastName='Pérez';provider='';staff=false;active=null;return navigate('inicio');
  case 'mode':
    pickup=!!i;
    if(route()==='inicio'){
