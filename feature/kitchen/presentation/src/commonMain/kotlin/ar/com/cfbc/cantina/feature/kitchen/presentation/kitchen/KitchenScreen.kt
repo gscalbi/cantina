@@ -304,7 +304,7 @@ private fun Ticket(
         isWaiting = ticket.waitingPayment,
         modifier =
             Modifier.enterOnChange(
-                key = ticket.tab,
+                key = ticket.tab to ticket.waitingPayment,
                 fromY = TicketEnterOffset,
                 fromAlpha = KitchenScreenSpec.TICKET_FROM_ALPHA,
                 millis = KitchenScreenSpec.TAB_MILLIS,
@@ -328,7 +328,11 @@ private fun Ticket(
         }
         TicketLines(ticket.lines)
         TicketPayment(ticket)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             if (!ticket.waitingPayment) {
                 PrimaryButton(
                     text = ticket.advanceLabel.asString(),
