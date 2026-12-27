@@ -1,5 +1,7 @@
 package ar.com.cfbc.cantina.server
 
+import ar.com.cfbc.cantina.server.account.PostgresAccountDataSource
+import ar.com.cfbc.cantina.server.account.accountRoutes
 import ar.com.cfbc.cantina.server.auth.AuthConfig
 import ar.com.cfbc.cantina.server.auth.GoogleIdTokenVerifier
 import ar.com.cfbc.cantina.server.auth.PostgresSessionDataSource
@@ -142,6 +144,7 @@ internal fun Application.module(
         }
         menuRoutes(menuDataSource, acceptsMercadoPago = mercadoPago != null)
         authRoutes(sessions, authConfig, googleVerifier, limits)
+        accountRoutes(PostgresAccountDataSource(dataSource))
         deviceRoutes(dataSource)
         orderRoutes(orders, payments)
         if (payments != null) paymentRoutes(payments, mercadoPago.webhookSecret)
