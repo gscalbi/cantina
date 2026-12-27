@@ -6,9 +6,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +30,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
@@ -44,6 +50,7 @@ private object ButtonsSpec {
 
 private val ActionShape = RoundedCornerShape(14.dp)
 private val ValueEnterOffset = 4.dp
+private val ButtonGap = 8.dp
 private val ActionPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 
 /** Acción principal: tinta con letra blanca. Un solo botón así por pantalla. [value] es un importe que se recalcula. */
@@ -186,14 +193,8 @@ private fun ActionButton(
         border = border,
         interactionSource = interactionSource,
     ) {
-        if (value != null && LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
-            StackedActionContent(text, value, leadingGlyph, trailingGlyph, glyphTint, contentPadding)
-        } else {
-            Row(
-                modifier = Modifier.padding(contentPadding),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+        if (value == null) {
+            ActionRow(contentPadding) {
                 if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = glyphTint)
                 if (leadingIcon != null) {
                     Image(
@@ -203,32 +204,78 @@ private fun ActionButton(
                         alpha = if (enabled) 1f else ButtonsSpec.DISABLED_ICON_ALPHA,
                     )
                 }
-                val alignValue = leadingGlyph != null && value != null
-                val fitTrailing = trailingGlyph != null && LocalDensity.current.fontScale > LARGE_FONT_SCALE
                 Text(
                     text = text,
-                    modifier =
-                        when {
-                            alignValue -> Modifier.weight(1f)
-                            fitTrailing -> Modifier.weight(1f, fill = false)
-                            else -> Modifier
-                        },
+                    // Si el texto ocupa dos renglones, el ícono conserva su lugar.
+                    modifier = if (trailingGlyph != null) Modifier.weight(1f, fill = false) else Modifier,
                     style = MaterialTheme.typography.labelLarge,
                 )
-                if (value != null) {
-                    // Recalcular el precio: entra desde 4 dp abajo en 180 ms.
-                    Text(
-                        text = value,
-                        modifier =
-                            Modifier.enterOnChange(
-                                value,
-                                ValueEnterOffset,
-                                ButtonsSpec.VALUE_ENTER_ALPHA,
-                                ButtonsSpec.VALUE_ENTER_MILLIS,
-                            ),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+                if (trailingGlyph != null) GlyphIcon(trailingGlyph, contentDescription = null, tint = glyphTint)
+            }
+        } else {
+            ValueActionContent(text, value, leadingGlyph, trailingGlyph, glyphTint, contentPadding)
+        }
+    }
+}
+
+@Composable
+private fun ActionRow(
+    contentPadding: PaddingValues,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier = Modifier.padding(contentPadding),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGap, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** Texto e importe en un renglón. Si no entran, primero sale el ícono de adelante y después el importe baja. */
+@Composable
+private fun ValueActionContent(
+    text: String,
+    value: String,
+    leadingGlyph: Glyph?,
+    trailingGlyph: Glyph?,
+    glyphTint: Color,
+    contentPadding: PaddingValues,
+) {
+    BoxWithConstraints(propagateMinConstraints = true) {
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.labelLarge
+        val textWidth =
+            with(LocalDensity.current) {
+                (measurer.measure(text, style).size.width + measurer.measure(value, style).size.width).toDp()
+            }
+        val direction = LocalLayoutDirection.current
+        val glyphWidth = GlyphSize + ButtonGap
+        val needed =
+            contentPadding.calculateStartPadding(direction) + contentPadding.calculateEndPadding(direction) +
+                textWidth + ButtonGap + if (trailingGlyph != null) glyphWidth else 0.dp
+        if (LocalDensity.current.fontScale > LARGE_FONT_SCALE || needed > maxWidth) {
+            StackedActionContent(text, value, leadingGlyph, trailingGlyph, glyphTint, contentPadding)
+        } else {
+            val fittingGlyph = leadingGlyph?.takeIf { needed + glyphWidth <= maxWidth }
+            ActionRow(contentPadding) {
+                if (fittingGlyph != null) GlyphIcon(fittingGlyph, contentDescription = null, tint = glyphTint)
+                Text(
+                    text = text,
+                    modifier = if (fittingGlyph != null) Modifier.weight(1f) else Modifier,
+                    style = style,
+                )
+                // Recalcular el precio: entra desde 4 dp abajo en 180 ms.
+                Text(
+                    text = value,
+                    modifier =
+                        Modifier.enterOnChange(
+                            value,
+                            ValueEnterOffset,
+                            ButtonsSpec.VALUE_ENTER_ALPHA,
+                            ButtonsSpec.VALUE_ENTER_MILLIS,
+                        ),
+                    style = style,
+                )
                 if (trailingGlyph != null) GlyphIcon(trailingGlyph, contentDescription = null, tint = glyphTint)
             }
         }

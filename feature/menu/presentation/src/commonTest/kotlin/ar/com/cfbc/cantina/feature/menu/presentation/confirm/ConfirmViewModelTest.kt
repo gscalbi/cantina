@@ -255,9 +255,9 @@ class ConfirmViewModelTest {
 
             val changes = viewModel.state.value.changes
             assertThat(changes).isNotNull()
-            assertThat(changes!!.changed.map { it.formattedNewUnitPrice }).isEqualTo(listOf("$ 11.500", null))
+            assertThat(changes!!.changed.map { it.formattedNewUnitPrice }).isEqualTo(listOf("$\u00A011.500", null))
             assertThat(changes.remaining).hasSize(1)
-            assertThat(changes.formattedNewTotal).isEqualTo("$ 24.500")
+            assertThat(changes.formattedNewTotal).isEqualTo("$\u00A024.500")
 
             viewModel.onAction(ConfirmAction.OnAcceptChangesClick)
 

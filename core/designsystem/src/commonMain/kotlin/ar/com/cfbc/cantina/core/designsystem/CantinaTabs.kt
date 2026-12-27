@@ -9,18 +9,26 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +43,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_tab_snac
 import org.jetbrains.compose.resources.stringResource
 
 private val UnderlineHeight = 3.dp
+private val TabPadding = 4.dp
 private val SelectedWeight = FontWeight(800)
 
 /** Solapas de categoría: la elegida va en tinta, más gruesa y con una línea celeste debajo. */
@@ -51,7 +60,7 @@ fun CantinaTabs(
         val available = with(LocalDensity.current) { maxWidth.toPx() }
         val needed =
             titles.sumOf { measurer.measure(it, style = style).size.width } +
-                with(LocalDensity.current) { (titles.size * 12).dp.toPx() }
+                with(LocalDensity.current) { (TabPadding * 2 * titles.size).toPx() }
         val scroll = needed > available
         HorizontalDivider(
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -74,9 +83,17 @@ private fun Tab(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val requester = remember { BringIntoViewRequester() }
+    var width by remember { mutableIntStateOf(0) }
+    // Si las solapas se desplazan, la elegida se lee entera, también cuando cambia su contador.
+    LaunchedEffect(selected, width) {
+        if (selected) requester.bringIntoView()
+    }
     Box(
         modifier =
             Modifier
+                .bringIntoViewRequester(requester)
+                .onSizeChanged { width = it.width }
                 .defaultMinSize(minWidth = 48.dp)
                 .heightIn(min = 56.dp)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
@@ -90,7 +107,7 @@ private fun Tab(
                             cornerRadius = CornerRadius(thickness / 2),
                         )
                     }
-                }.padding(horizontal = 4.dp),
+                }.padding(horizontal = TabPadding),
         contentAlignment = Alignment.Center,
     ) {
         Text(

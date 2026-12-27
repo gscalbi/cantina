@@ -76,10 +76,10 @@ fun SegmentedSelector(
             val secondText = measurer.measure(second.label, style = style).size
             val firstWidth = maxWidth / (1f + SegmentSpec.SECOND_WEIGHT)
             val secondWidth = firstWidth * SegmentSpec.SECOND_WEIGHT
-            val iconAndPadding = with(density) { 46.dp.toPx() }
+            val iconAndGap = with(density) { (GlyphSize + 8.dp).toPx() }
             val stacked =
-                firstText.width + iconAndPadding > with(density) { firstWidth.toPx() } ||
-                    secondText.width + iconAndPadding > with(density) { secondWidth.toPx() }
+                firstText.width + iconAndGap > with(density) { firstWidth.toPx() } ||
+                    secondText.width + iconAndGap > with(density) { secondWidth.toPx() }
             if (stacked) {
                 val textHeight = maxOf(firstText.height, secondText.height)
                 val segmentHeight = with(density) { maxOf(56.dp, textHeight.toDp() + 24.dp) }
