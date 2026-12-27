@@ -42,7 +42,7 @@ Dirección *Framed sheet* (semilla 756491435). El mantel enmarca el contenido. S
 
 ## Pago y avisos
 
-El estado del pago lo define el servidor y decide qué pantalla se ve, sin importar por dónde se entre. Si el pago se acredita mientras el cliente pasa a efectivo, vale el pago. En esos estados el plato está vacío; con el pago acreditado aparece la comida. La espera no tiene animación en bucle.
+El estado del pago lo define el servidor y decide qué pantalla se ve, sin importar por dónde se entre. Si el pago se acredita mientras el cliente pasa a efectivo, vale el pago. En esos estados el plato está vacío; con el pago acreditado aparece la comida. La espera de la carta muestra un desfile de platos; con movimiento reducido queda un plato quieto.
 
 La comanda sin acreditar usa el fondo `#EEF6F8` de los avisos y el punto de estado en `#485E6B`. No muestra Aceptar. Al acreditarse pasa a ser una comanda común, con la entrada de 260 ms que ya existe.
 
@@ -83,3 +83,14 @@ recibido, pago acreditado o rechazado (se ven en pantalla) ni de devolución en 
 - El aviso sonoro a la cantina suena cuando se acredita el pago. En efectivo, apenas entra el pedido.
 - Un pago que se acredita tarde, con el pedido vencido o rechazado, se devuelve solo.
 - Las devoluciones son siempre por el total.
+
+
+## Datos y seguimiento aprobados
+
+El inicio muestra una franja mientras el pedido está en curso. Seguimiento usa las escenas propias de `esc.js` y `esc.css`: recibido, cocina, camino o listo para retirar y entregado. Cada paso alcanzado muestra solo su hora; en la comanda figura fecha y hora `dd/mm - hh:mm`. Los pedidos anteriores sin hora por paso no inventan ese dato.
+
+La comanda muestra apellido y nombre, dirección e indicaciones. Cuando alguno queda cortado, se puede abrir la tarjeta; los productos no se recortan. En Mi cuenta se administran varias direcciones y teléfonos, sus predeterminados y las indicaciones. Al confirmar, se ofrece guardar únicamente datos nuevos; desactivar la opción los usa solo para ese pedido. Borrar una dirección pide confirmación. Las listas vacías y la falla al guardar tienen su propia vista. Eliminar la cuenta explica qué se borra y se bloquea con un pedido en curso o una devolución pendiente. Los datos del prototipo son simulados en la pestaña.
+
+La notificación de Android muestra la escena, el estado, el número y la hora; se actualiza con la app cerrada y desaparece al terminar. El selector permite recorrer envío y retiro. No incluye datos personales. No se diseña una notificación viva para iOS. La implementación Android debe contemplar las versiones del sistema, el permiso y movimiento reducido.
+
+Sumar desde la carta, confirmar y esperar la carta tienen animación sin impedir los toques. Con movimiento reducido las escenas quedan quietas.

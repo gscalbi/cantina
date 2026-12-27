@@ -1,0 +1,41 @@
+.esc{display:block;width:100%;overflow:hidden}
+.humo{animation:humo 2.4s linear infinite;opacity:0}@keyframes humo{0%{transform:translateY(14px);opacity:0}35%{opacity:.9}100%{transform:translateY(-16px);opacity:0}}
+.comanda{animation:sale 6s cubic-bezier(.3,0,.2,1) infinite}@keyframes sale{0%{transform:translateY(-150px)}6%{transform:translateY(-104px)}9%{transform:translateY(-104px)}16%{transform:translateY(-50px)}19%{transform:translateY(-50px)}27%,92%{transform:none}100%{transform:translateY(170px)}}
+.renglon{stroke-dasharray:1;animation:escribe 6s infinite backwards}@keyframes escribe{0%,12%{stroke-dashoffset:1}22%,100%{stroke-dashoffset:0}}
+.sello{transform-origin:192px 156px;animation:sello 6s infinite}@keyframes sello{0%,42%{transform:scale(2.4) rotate(-30deg);opacity:0}48%{transform:scale(.86);opacity:1}52%,100%{transform:none;opacity:1}}
+.luz{animation:luz .5s steps(2) infinite}@keyframes luz{50%{opacity:.2}}
+.llama{animation:llama .52s ease-in-out infinite alternate}@keyframes llama{from{transform:scale(1,.72)}to{transform:scale(.9,1.12)}}
+.sarten{transform-origin:290px 112px;animation:sarten 1.9s cubic-bezier(.4,0,.3,1) infinite}@keyframes sarten{0%,100%{transform:none}14%{transform:rotate(-4deg) translateX(8px)}26%{transform:rotate(7deg) translateX(-8px)}40%{transform:none}74%{transform:none}80%{transform:translateY(4px)}}
+.vuelta{animation:vuelta 1.9s infinite}@keyframes vuelta{0%,18%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}48%{transform:translateY(-62px) rotate(190deg);animation-timing-function:cubic-bezier(.6,0,.8,.4)}78%{transform:translateY(0) rotate(360deg)}83%{transform:translateY(5px) rotate(360deg) scale(1.05,.9)}100%{transform:rotate(360deg)}}
+.papa{animation:papa 1.9s infinite}@keyframes papa{0%,17%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}45%{transform:translate(var(--dx),-52px) rotate(var(--r));animation-timing-function:cubic-bezier(.6,0,.8,.4)}76%,100%{transform:none}}
+.chispa{transform-box:fill-box;transform-origin:center;animation:chispa 1.5s ease-in-out infinite}@keyframes chispa{0%,100%{transform:scale(.2);opacity:0}50%{transform:scale(1);opacity:1}}
+.papel{transform-box:fill-box;animation:papel 3s linear infinite}@keyframes papel{from{transform:translateY(0) rotate(0)}to{transform:translate(14px,226px) rotate(560deg)}}
+.llega{animation:llega .7s cubic-bezier(.2,1.5,.4,1) both;transform-origin:160px 150px}@keyframes llega{from{transform:translateY(-46px) scale(.8);opacity:0}}
+.fondo{animation:fondo 9s linear infinite}@keyframes fondo{to{transform:translateX(-360px)}}
+.ruta{animation:ruta .5s linear infinite}@keyframes ruta{to{transform:translateX(-40px)}}
+.viento{animation:viento .9s linear infinite}@keyframes viento{0%{transform:translateX(26px);opacity:0}40%{opacity:1}100%{transform:translateX(-26px);opacity:0}}
+.salta{animation:salta .62s ease-in-out infinite}@keyframes salta{50%{transform:translateY(-2.5px)}}
+.caja{animation:caja .62s ease-in-out infinite;transform-origin:78px 120px}@keyframes caja{50%{transform:rotate(-1.6deg)}}
+.gira{animation:gira .45s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+.escape{opacity:0;transform-box:fill-box;transform-origin:center;animation:escape .9s linear infinite}@keyframes escape{0%{transform:scale(.3);opacity:.9}100%{transform:translate(-34px,-14px) scale(1.3);opacity:0}}
+.torso{animation:torso .62s ease-in-out infinite;transform-origin:146px 108px}@keyframes torso{50%{transform:translateY(-1.5px) rotate(.8deg)}}
+.tapa{transform-origin:160px 128px;animation:tapa 4.4s infinite}
+@keyframes tapa{
+  0%,14%,96%,100%{transform:none}
+  18%{transform:translateY(2px) rotate(-1deg);animation-timing-function:ease-in}
+  26%{transform:translate(3px,-36px) rotate(4deg);animation-timing-function:linear}
+  39%,76%{transform:translate(68px,-200px) rotate(28deg);animation-timing-function:ease-in}
+  88%{transform:translate(3px,-36px) rotate(4deg);animation-timing-function:ease-out}
+  94%{transform:translateY(1px)}
+}
+.sorpresa{animation:tapaPlato 4.4s infinite}
+@keyframes tapaPlato{
+  0%,17%,96%,100%{opacity:0}
+  20%,93%{opacity:1}
+}
+.vapor,.brillos{animation:tapaLuz 4.4s infinite}
+@keyframes tapaLuz{
+  0%,33%,81%,100%{opacity:0}
+  43%,74%{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.renglon{stroke-dashoffset:0}}
