@@ -109,7 +109,6 @@ internal fun SignInScreen(
             title = stringResource(Res.string.signin_title),
             backDescription = stringResource(Res.string.signin_back),
             onBackClick = onBackClick,
-            showCrest = false,
         )
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 38.dp, bottom = 24.dp),

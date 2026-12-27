@@ -18,4 +18,6 @@ internal class NoPushNotifications : PushNotifications {
     override suspend fun token(): String? = null
 
     override suspend fun deleteToken(): Boolean = true
+
+    override fun dismissAll() = Unit
 }

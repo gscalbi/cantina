@@ -200,4 +200,6 @@ internal class FakePushNotifications(
     override suspend fun token(): String? = null
 
     override suspend fun deleteToken() = true
+
+    override fun dismissAll() = Unit
 }

@@ -30,12 +30,17 @@ class DeviceRegistrationTest {
         override val status = MutableStateFlow(NotificationStatus.ENABLED)
         override val newToken = MutableStateFlow<String?>(null)
         override var isRegistered = false
+        var isShowingNotice = false
 
         override fun refresh() = Unit
 
         override fun markAsked() = Unit
 
         override suspend fun token() = current
+
+        override fun dismissAll() {
+            isShowingNotice = false
+        }
 
         override suspend fun deleteToken(): Boolean {
             deletions.send(Unit)
@@ -64,10 +69,12 @@ class DeviceRegistrationTest {
             phone.newToken.value = "token-2"
             assertThat(requests.receive()).isEqualTo("""PUT {"token":"token-2"}""")
 
+            phone.isShowingNotice = true
             storage.set(null)
             phone.deletions.receive()
             testScheduler.runCurrent()
             assertThat(phone.isRegistered).isFalse()
+            assertThat(phone.isShowingNotice).isFalse()
             running.cancel()
         }
 }

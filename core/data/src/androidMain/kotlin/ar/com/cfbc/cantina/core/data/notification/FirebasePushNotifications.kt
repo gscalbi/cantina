@@ -61,6 +61,8 @@ class FirebasePushNotifications(
     override suspend fun deleteToken(): Boolean =
         !isConfigured || FirebaseMessaging.getInstance().deleteToken().await { it.isSuccessful }
 
+    override fun dismissAll() = context.getSystemService(NotificationManager::class.java).cancelAll()
+
     private suspend fun <T, R> Task<T>.await(read: (Task<T>) -> R): R =
         suspendCancellableCoroutine { continuation -> addOnCompleteListener { continuation.resume(read(it)) } }
 

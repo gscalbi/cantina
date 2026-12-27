@@ -115,7 +115,7 @@ private fun CantinaNavHost(
             onSignedOut = { navController.popBackStack<MenuRoute>(inclusive = false) },
             onEditMenuClick = { navController.navigate(MenuEditRoute) },
             onKitchenClick = { navController.navigate(KitchenRoute()) },
-            onActivateNotificationsClick = activateNotifications,
+            onNotificationsClick = activateNotifications,
         )
         menuEditGraph(
             navController = navController,

@@ -24,7 +24,7 @@ private data class DeviceRequest(
 
 /**
  * Mientras hay sesión, el servidor sabe a qué teléfono avisarle. Al salir lo da de baja junto con la sesión; si no se
- * enteró, por falta de conexión, se borra el token y deja de llegar igual.
+ * enteró, por falta de conexión, se borra el token y deja de llegar igual. Los avisos a la vista se van con la sesión.
  */
 class DeviceRegistration(
     private val sessionStorage: SessionStorage,
@@ -45,10 +45,11 @@ class DeviceRegistration(
     }
 
     private suspend fun sync(isSignedIn: Boolean): Boolean =
-        when {
-            isSignedIn -> register()
-            !push.isRegistered -> true
-            else -> push.deleteToken().also { if (it) push.isRegistered = false }
+        if (isSignedIn) {
+            register()
+        } else {
+            push.dismissAll()
+            !push.isRegistered || push.deleteToken().also { if (it) push.isRegistered = false }
         }
 
     private suspend fun register(): Boolean {

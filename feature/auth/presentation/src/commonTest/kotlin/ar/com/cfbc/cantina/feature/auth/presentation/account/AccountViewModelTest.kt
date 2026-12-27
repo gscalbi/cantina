@@ -74,6 +74,11 @@ class AccountViewModelTest {
         }
     }
 
+    private fun viewModel(
+        storage: SessionStorage,
+        auth: AuthRemoteDataSource,
+    ) = AccountViewModel(storage, auth, CurrentAccount(FakeAccountRemoteDataSource(), storage), FakePushNotifications())
+
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -84,7 +89,7 @@ class AccountViewModelTest {
     fun leavingTheScreenWhileStorageIsBusyStillSignsOut() =
         runTest {
             val storage = BusyStorage(signedIn)
-            val viewModel = AccountViewModel(storage, OfflineAuth(storage), FakePushNotifications())
+            val viewModel = viewModel(storage, OfflineAuth(storage))
 
             viewModel.onAction(AccountAction.OnSignOutClick)
             viewModel.viewModelScope.cancel()
@@ -98,7 +103,7 @@ class AccountViewModelTest {
         runTest(UnconfinedTestDispatcher()) {
             val storage = BusyStorage(signedIn)
             val auth = OfflineAuth(storage)
-            val viewModel = AccountViewModel(storage, auth, FakePushNotifications())
+            val viewModel = viewModel(storage, auth)
             val events = mutableListOf<AccountEvent>()
             val collecting = launch { viewModel.events.collect { events += it } }
 
@@ -128,4 +133,6 @@ private class FakePushNotifications(
     override suspend fun token(): String? = null
 
     override suspend fun deleteToken() = true
+
+    override fun dismissAll() = Unit
 }
