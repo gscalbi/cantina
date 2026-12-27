@@ -59,4 +59,5 @@
     <string name="reject_payment_paid">Se le devuelven %1$s por Mercado Pago.</string>
     <string name="kitchen_waiting_hint">Lo vas a poder aceptar cuando se acredite el pago.</string>
     <string name="kitchen_mark_delivered">Marcar entregado</string>
+    <string name="kitchen_refund_failed">No se pudo devolver %1$s del pedido %2$d. Devolvelo desde Mercado Pago.</string>
 </resources>

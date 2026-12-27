@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen
 
 import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.kitchen.presentation.FailedRefundUi
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenTab
 import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketUi
 
@@ -17,6 +18,7 @@ data class KitchenState(
     val busyOrderId: Long? = null,
     val error: UiText? = null,
     val isOffline: Boolean = false,
+    val failedRefunds: List<FailedRefundUi> = emptyList(),
 ) {
     fun ordersIn(tab: KitchenTab) = orders.filter { it.tab == tab }
 }

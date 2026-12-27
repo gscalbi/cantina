@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
+import ar.com.cfbc.cantina.feature.kitchen.domain.FailedRefund
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import assertk.assertThat
@@ -78,6 +79,21 @@ class KtorKitchenRemoteDataSourceTest {
                     ""","payment":{"status":"pending","expiresAt":"2026-12-26T12:00:00Z","checkoutUrl":null}}"""
             val result = dataSource(HttpStatusCode.OK, "[$json]").getOrders()
             assertThat((result as Result.Success).data.single().paymentStatus).isEqualTo(PaymentStatus.PENDING)
+        }
+
+    @Test
+    fun onlyFailedRefundsAreRead() =
+        runTest {
+            fun order(
+                id: Long,
+                refund: String,
+            ) = orderJson.dropLast(1).replace("\"id\":23", "\"id\":$id") + ""","refund":"$refund"}"""
+            val json = listOf(order(1, "in_progress"), order(2, "failed"), order(3, "confirmed")).joinToString()
+
+            val result = dataSource(HttpStatusCode.OK, "[$json]").getFailedRefunds()
+
+            assertThat(result).isEqualTo(Result.Success(listOf(FailedRefund(2, Money(2080000)))))
+            assertThat(requests.single().url.encodedPath).isEqualTo("/staff/orders/refunds")
         }
 
     @Test

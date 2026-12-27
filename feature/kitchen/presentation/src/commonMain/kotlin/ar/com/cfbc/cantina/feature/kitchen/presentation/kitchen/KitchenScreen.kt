@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,6 +55,7 @@ import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.kitchen.presentation.FailedRefundUi
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenTab
 import ar.com.cfbc.cantina.feature.kitchen.presentation.PriceRow
 import ar.com.cfbc.cantina.feature.kitchen.presentation.SampleTicket
@@ -74,6 +77,7 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_offline_title
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_open
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_paid_online
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_refund_failed
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_reject
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_retry
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_shop_retry
@@ -96,6 +100,9 @@ private object KitchenScreenSpec {
 
 private val ScreenPadding = 20.dp
 private val TicketEnterOffset = 12.dp
+
+/** Con varias devoluciones o letra grande los recuadros se desplazan, sin tapar las comandas. */
+private val FailedRefundsMaxHeight = 180.dp
 
 @Composable
 fun KitchenRoot(
@@ -144,6 +151,9 @@ fun KitchenScreen(
             onEditMenuClick = onEditMenuClick,
         )
         ClothRibbon()
+        if (state.failedRefunds.isNotEmpty()) {
+            FailedRefundNotes(state.failedRefunds)
+        }
         when {
             state.isLoading -> {
                 KitchenLoading(modifier = Modifier.weight(1f))
@@ -241,6 +251,32 @@ private fun shopLabel(
     !isShopKnown -> Res.string.kitchen_shop_unknown
     isOpen -> Res.string.kitchen_open
     else -> Res.string.kitchen_closed
+}
+
+@Composable
+private fun FailedRefundNotes(refunds: List<FailedRefundUi>) {
+    Column(
+        modifier =
+            Modifier
+                .heightIn(max = FailedRefundsMaxHeight)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding)
+                .padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        refunds.forEach { refund ->
+            Text(
+                text = stringResource(Res.string.kitchen_refund_failed, refund.formattedTotal, refund.orderId),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                        .padding(14.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
 }
 
 @Composable
@@ -537,6 +573,13 @@ private fun KitchenPaidOnlinePreview() =
                 ),
         ),
     )
+
+private val SampleFailedRefund = FailedRefundUi(orderId = 12, formattedTotal = "$ 11.000")
+
+@Preview
+@Composable
+private fun KitchenFailedRefundPreview() =
+    KitchenPreview(KitchenState(isLoading = false, failedRefunds = listOf(SampleFailedRefund)))
 
 @Preview
 @Composable

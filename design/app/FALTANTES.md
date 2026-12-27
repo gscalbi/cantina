@@ -44,6 +44,7 @@ Aprobada por el usuario, con los ajustes de esta tabla. Mismo lenguaje visual y 
 
 - Las decisiones del usuario sobre pagos y avisos están en [NOTAS.md](NOTAS.md#decisiones-del-usuario).
 - Falta definir dónde ve el cliente una devolución por pago tarde si ya hizo otro pedido: la carta muestra solo el último.
-- Falta definir dónde ve la cantina una devolución con problema (la ruta `GET /staff/orders/refunds` ya existe). Al
-  rechazar solo se le avisa que se devuelve.
+- La cantina ve las devoluciones con problema arriba de Pedidos: un recuadro por pedido (`.note`) entre el encabezado y
+  las pestañas, visible en las tres y también sin pedidos. «No se pudo devolver $ X del pedido N. Devolvelo desde Mercado
+  Pago.» Sin botones: se va solo cuando Mercado Pago la informa devuelta.
 - La hora límite del prototipo sale del reloj de quien lo mira.
