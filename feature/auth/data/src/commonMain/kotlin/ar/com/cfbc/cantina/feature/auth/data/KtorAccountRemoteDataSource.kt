@@ -85,7 +85,7 @@ class KtorAccountRemoteDataSource(
     private suspend fun HttpResponse.readProblem(): AccountProblem? {
         if (status !in RefusalStatuses) return null
         return try {
-            Json.decodeFromString<AccountProblemDto>(bodyAsText()).toAccountProblem()
+            ProblemJson.decodeFromString<AccountProblemDto>(bodyAsText()).toAccountProblem()
         } catch (_: SerializationException) {
             null
         }
@@ -99,6 +99,7 @@ class KtorAccountRemoteDataSource(
             }
 
     private companion object {
+        val ProblemJson = Json { ignoreUnknownKeys = true }
         val RefusalStatuses = setOf(HttpStatusCode.BadRequest, HttpStatusCode.NotFound, HttpStatusCode.Conflict)
     }
 }

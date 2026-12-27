@@ -48,7 +48,7 @@ class KtorAccountRemoteDataSourceTest {
     @Test
     fun aRefusalKeepsTheReasonAndAnUnknownOneIsACommonError() =
         runTest {
-            assertThat(delete(HttpStatusCode.Conflict, """{"problem":"refund_pending"}"""))
+            assertThat(delete(HttpStatusCode.Conflict, """{"problem":"refund_pending","detail":"nuevo"}"""))
                 .isEqualTo(Result.Failure(AccountError.Refused(AccountProblem.REFUND_PENDING)))
             assertThat(delete(HttpStatusCode.Conflict, """{"problem":"algo_nuevo"}"""))
                 .isEqualTo(Result.Failure(AccountError.Network(DataError.Network.CONFLICT)))

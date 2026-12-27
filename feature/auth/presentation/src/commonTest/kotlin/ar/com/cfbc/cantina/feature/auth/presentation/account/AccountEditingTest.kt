@@ -106,8 +106,11 @@ class AccountEditingTest {
             assertThat(server.saved.single().isDefault).isTrue()
 
             server.saveResult = Result.Failure(AccountError.Refused(AccountProblem.DUPLICATE))
+            server.account = server.account.copy(addresses = server.saved.toList())
             viewModel.onAction(ContactAction.OnSaveClick)
             assertThat(viewModel.state.value.valueError).isNotNull()
+            // Ya estaba guardada: la lista tiene que mostrarla al volver.
+            assertThat(currentAccount.value).isEqualTo(server.account)
 
             server.saveResult = Result.Success(server.account)
             viewModel.onAction(ContactAction.OnSaveClick)

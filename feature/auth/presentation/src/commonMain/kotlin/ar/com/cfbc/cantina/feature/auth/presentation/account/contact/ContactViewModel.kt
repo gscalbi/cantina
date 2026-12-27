@@ -159,6 +159,8 @@ class ContactViewModel(
             )
         }
         if (isConnection) eventChannel.send(ContactEvent.SaveFailed)
+        // Pudo guardarse sin que llegara la respuesta, o cambiar desde otro teléfono: la lista se pone al día.
+        if (error is AccountError.Refused) currentAccount.refresh()
     }
 
     private companion object {

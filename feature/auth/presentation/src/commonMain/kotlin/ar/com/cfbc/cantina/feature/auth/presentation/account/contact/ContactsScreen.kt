@@ -93,7 +93,10 @@ internal fun ContactsScreen(
                     onEditClick = { onContactClick(it.id) },
                 )
             }
-            AccountErrorText(state.error)
+        }
+        // También sin datos: al vencer la sesión se van de la pantalla y hay que decir por qué.
+        AccountErrorText(state.error)
+        if (state.contacts != null) {
             OutlineButton(
                 text = stringResource(texts.add),
                 onClick = { onContactClick(null) },
