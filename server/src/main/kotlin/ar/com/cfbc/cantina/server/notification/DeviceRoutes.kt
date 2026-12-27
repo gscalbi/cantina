@@ -17,12 +17,15 @@ private object DeviceLimits {
     const val TOKEN_LENGTH = 4096
 }
 
+/** Los de Firebase son ASCII visible. Un NUL o un sustituto suelto no entran en la base. */
+private fun String.isDeviceToken() = length in 1..DeviceLimits.TOKEN_LENGTH && all { it in '!'..'~' }
+
 internal fun Route.deviceRoutes(dataSource: DataSource) {
     authenticate {
         put("/notifications/device") {
             val user = checkNotNull(call.principal<AuthenticatedUser>())
             val token = call.receive<DeviceRequest>().token
-            if (token.isBlank() || token.length > DeviceLimits.TOKEN_LENGTH) {
+            if (!token.isDeviceToken()) {
                 call.respond(HttpStatusCode.BadRequest)
                 return@put
             }
@@ -43,6 +46,10 @@ internal fun Route.deviceRoutes(dataSource: DataSource) {
         delete("/notifications/device") {
             val user = checkNotNull(call.principal<AuthenticatedUser>())
             val token = call.receive<DeviceRequest>().token
+            if (!token.isDeviceToken()) {
+                call.respond(HttpStatusCode.BadRequest)
+                return@delete
+            }
             dataSource.transaction {
                 update("DELETE FROM notification_device WHERE token = ? AND session_id = ?", token, user.sessionId)
             }

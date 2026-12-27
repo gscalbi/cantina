@@ -39,21 +39,25 @@ class DeviceRoutesTest {
             val customer = login(DevAccount.CUSTOMER)
             val staff = login(DevAccount.STAFF)
 
-            suspend fun register(access: String) =
-                api
-                    .put("/notifications/device") {
-                        bearerAuth(access)
-                        contentType(ContentType.Application.Json)
-                        setBody(DeviceRequest("test-device"))
-                    }.status
+            suspend fun register(
+                access: String,
+                token: String = "test-device",
+            ) = api
+                .put("/notifications/device") {
+                    bearerAuth(access)
+                    contentType(ContentType.Application.Json)
+                    setBody(DeviceRequest(token))
+                }.status
 
-            suspend fun unregister(access: String) =
-                api
-                    .delete("/notifications/device") {
-                        bearerAuth(access)
-                        contentType(ContentType.Application.Json)
-                        setBody(DeviceRequest("test-device"))
-                    }.status
+            suspend fun unregister(
+                access: String,
+                token: String = "test-device",
+            ) = api
+                .delete("/notifications/device") {
+                    bearerAuth(access)
+                    contentType(ContentType.Application.Json)
+                    setBody(DeviceRequest(token))
+                }.status
 
             fun owner(): Long? =
                 database.connection.use { connection ->
@@ -64,6 +68,11 @@ class DeviceRoutesTest {
                         ).use { rows -> if (rows.next()) rows.getLong(1) else null }
                 }
             assertThat(api.put("/notifications/device").status).isEqualTo(HttpStatusCode.Unauthorized)
+            // Postgres no guarda un NUL y ningún token de Firebase lleva espacios ni controles.
+            for (broken in listOf("", "a\u0000b", "a b", "a".repeat(4097))) {
+                assertThat(register(customer.accessToken, broken)).isEqualTo(HttpStatusCode.BadRequest)
+                assertThat(unregister(customer.accessToken, broken)).isEqualTo(HttpStatusCode.BadRequest)
+            }
             assertThat(register(customer.accessToken)).isEqualTo(HttpStatusCode.NoContent)
             assertThat(owner()).isEqualTo(customer.userId)
             assertThat(register(staff.accessToken)).isEqualTo(HttpStatusCode.NoContent)
