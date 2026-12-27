@@ -4,7 +4,14 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountRoot
+import ar.com.cfbc.cantina.feature.auth.presentation.account.SaveFailedScreen
+import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactRoot
+import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactsRoot
+import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.RemoveContactRoot
+import ar.com.cfbc.cantina.feature.auth.presentation.account.delete.DeleteAccountRoot
+import ar.com.cfbc.cantina.feature.auth.presentation.account.name.AccountNameRoot
 import ar.com.cfbc.cantina.feature.auth.presentation.signin.SignInRoot
 
 /** NAV-2 y NAV-3: qué pasa después de ingresar o salir, y a dónde lleva Pedidos, lo decide quien arma la navegación. */
@@ -14,7 +21,7 @@ fun NavGraphBuilder.authGraph(
     onSignedOut: () -> Unit,
     onEditMenuClick: () -> Unit,
     onKitchenClick: () -> Unit,
-    onActivateNotificationsClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
 ) {
     composable<SignInRoute> { entry ->
         val route = entry.toRoute<SignInRoute>()
@@ -29,9 +36,54 @@ fun NavGraphBuilder.authGraph(
         AccountRoot(
             onBackClick = { navController.popBackStack() },
             onSignedOut = onSignedOut,
+            onEditNameClick = { navController.navigate(AccountNameRoute) },
+            onContactsClick = { navController.navigate(ContactsRoute(isAddress = it == ContactKind.ADDRESS)) },
+            onNotificationsClick = onNotificationsClick,
             onEditMenuClick = onEditMenuClick,
             onKitchenClick = onKitchenClick,
-            onActivateNotificationsClick = onActivateNotificationsClick,
+            onDeleteAccountClick = { navController.navigate(DeleteAccountRoute) },
         )
     }
+    accountEditing(navController)
+    composable<DeleteAccountRoute> {
+        DeleteAccountRoot(onBackClick = { navController.popBackStack() }, onDeleted = onSignedOut)
+    }
+}
+
+private fun NavGraphBuilder.accountEditing(navController: NavController) {
+    val back: () -> Unit = { navController.popBackStack() }
+    val showSaveFailed = { navController.navigate(SaveFailedRoute) }
+    composable<AccountNameRoute> {
+        AccountNameRoot(onBackClick = back, onSaveFailed = showSaveFailed)
+    }
+    composable<ContactsRoute> { entry ->
+        val isAddress = entry.toRoute<ContactsRoute>().isAddress
+        ContactsRoot(
+            kind = contactKind(isAddress),
+            onBackClick = back,
+            onContactClick = { id -> navController.navigate(ContactRoute(isAddress, id)) },
+            onSaveFailed = showSaveFailed,
+        )
+    }
+    composable<ContactRoute> { entry ->
+        val route = entry.toRoute<ContactRoute>()
+        ContactRoot(
+            kind = contactKind(route.isAddress),
+            id = route.id,
+            onBackClick = back,
+            onRemoveClick = { id -> navController.navigate(RemoveContactRoute(route.isAddress, id)) },
+            onSaveFailed = showSaveFailed,
+        )
+    }
+    composable<RemoveContactRoute> { entry ->
+        val route = entry.toRoute<RemoveContactRoute>()
+        RemoveContactRoot(
+            kind = contactKind(route.isAddress),
+            id = route.id,
+            onBackClick = back,
+            onRemoved = { navController.popBackStack<ContactsRoute>(inclusive = false) },
+            onSaveFailed = showSaveFailed,
+        )
+    }
+    composable<SaveFailedRoute> { SaveFailedScreen(onBackClick = back) }
 }

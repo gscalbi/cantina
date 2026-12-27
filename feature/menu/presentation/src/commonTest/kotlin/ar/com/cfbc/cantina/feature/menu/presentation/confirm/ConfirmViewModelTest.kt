@@ -23,6 +23,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
 import assertk.assertThat
+import assertk.assertions.doesNotContain
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -196,6 +197,9 @@ class ConfirmViewModelTest {
             server.createResults += Result.Failure(SubmitOrderError.Network(DataError.Network.REQUEST_TIMEOUT))
             viewModel.onAction(ConfirmAction.OnConfirmClick)
 
+            // Queda en el teléfono al cerrar sesión: sin datos personales.
+            assertThat(pendingStore.values.values.single()).doesNotContain("San Martín 124")
+            assertThat(pendingStore.values.values.single()).doesNotContain("000 000-0000")
             sessions.signInAs(Accounts.OTHER_ID)
 
             assertThat(pendingOrder.current()).isNull()

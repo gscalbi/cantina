@@ -35,4 +35,7 @@ interface PushNotifications {
 
     /** El teléfono deja de recibir aunque el servidor no se haya enterado. `false` si no se pudo. */
     suspend fun deleteToken(): Boolean
+
+    /** Quita los avisos que ya están a la vista. */
+    fun dismissAll()
 }

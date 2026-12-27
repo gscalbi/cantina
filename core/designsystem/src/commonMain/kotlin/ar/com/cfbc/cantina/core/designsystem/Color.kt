@@ -11,6 +11,7 @@ internal val Pale = Color(0xFFE1F6FD)
 internal val Teal = Color(0xFF006780)
 internal val Good = Color(0xFF146442)
 internal val Bad = Color(0xFF9B2C21)
+internal val BadPale = Color(0xFFFBEAE7)
 internal val Dish = Color(0xFFFFFFFF)
 
 // Fondo de los avisos y de la comanda que espera el pago.

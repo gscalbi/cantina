@@ -1,7 +1,7 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.order
 
-import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.SessionStorage
+import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.OrderSubmission
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -18,16 +18,23 @@ interface PendingOrderStore {
     ): Boolean
 }
 
+/** Un envío del que no se sabe si el servidor lo guardó: alcanza con su clave para averiguarlo. */
+data class UnresolvedOrder(
+    val idempotencyKey: String,
+    val lines: List<OrderLine>,
+)
+
 /**
  * El último envío del que no se sabe si el servidor llegó a guardar el pedido. Vive fuera de la pantalla: si se perdió
  * la respuesta, salir y volver a Confirmar, o cambiar un dato, no debe crear otro pedido. Hay que resolverlo, con su
- * misma clave y su mismo cuerpo, antes de admitir un envío nuevo (PAY-5).
+ * misma clave, antes de admitir un envío nuevo (PAY-5). Sobrevive al cierre de sesión, así que no guarda la dirección
+ * ni el teléfono.
  */
 class PendingOrder(
     private val store: PendingOrderStore,
     private val sessionStorage: SessionStorage,
 ) {
-    fun current(): OrderSubmission? = owner()?.let { store.read(it) }?.decodeSubmission()
+    fun current(): UnresolvedOrder? = owner()?.let { store.read(it) }?.decodeUnresolved()
 
     /** `false` si no se pudo guardar. */
     fun save(submission: OrderSubmission): Boolean = owner()?.let { store.write(it, submission.encode()) } ?: false
@@ -45,12 +52,8 @@ class PendingOrder(
 @Serializable
 private data class StoredSubmission(
     val idempotencyKey: String,
-    val address: String,
-    val phone: String,
-    val tenderCents: Long?,
-    /** Las líneas, el envío esperado y si es retiro, con el mismo formato del pedido guardado. */
+    /** Las líneas, con el mismo formato del pedido guardado. */
     val order: String,
-    val payOnline: Boolean = false,
 )
 
 private val PendingJson = Json { ignoreUnknownKeys = true }
@@ -59,30 +62,15 @@ private fun OrderSubmission.encode(): String =
     PendingJson.encodeToString(
         StoredSubmission(
             idempotencyKey = idempotencyKey,
-            address = address,
-            phone = phone,
-            tenderCents = tender?.cents,
-            payOnline = payOnline,
             order = OrderDraftState(lines, isPickup, expectedDeliveryFee).encode(),
         ),
     )
 
-/** Un envío guardado que ya no se puede leer se descarta: no hay con qué reenviarlo. */
-private fun String.decodeSubmission(): OrderSubmission? =
+/** Un envío guardado que ya no se puede leer se descarta: no hay con qué averiguarlo. */
+private fun String.decodeUnresolved(): UnresolvedOrder? =
     try {
         val stored = PendingJson.decodeFromString<StoredSubmission>(this)
-        stored.order.decodeOrderDraft()?.let { order ->
-            OrderSubmission(
-                idempotencyKey = stored.idempotencyKey,
-                isPickup = order.isPickup,
-                address = stored.address,
-                phone = stored.phone,
-                tender = stored.tenderCents?.let { Money(it) },
-                lines = order.lines,
-                expectedDeliveryFee = order.deliveryFee,
-                payOnline = stored.payOnline,
-            )
-        }
+        stored.order.decodeOrderDraft()?.let { UnresolvedOrder(stored.idempotencyKey, it.lines) }
     } catch (_: SerializationException) {
         null
     } catch (_: IllegalArgumentException) {
