@@ -190,14 +190,16 @@ internal class PostgresPaymentDataSource(
      */
     suspend fun cancelExpired(): Int =
         dataSource.transaction {
+            val now = clock.now()
             val expired =
                 query(
-                    "UPDATE customer_order o SET status = 'cancelled', payment_status = 'unpaid' " +
+                    "UPDATE customer_order o SET status = 'cancelled', payment_status = 'unpaid', cancelled_at = ? " +
                         "WHERE status = 'received' AND payment_status IN ('pending', 'declined') " +
                         "AND payment_expires_at <= ? AND NOT EXISTS (" +
                         "SELECT 1 FROM payment_charge c WHERE c.order_id = o.id AND (state = 'unsettled' OR " +
                         "($CAN_STILL_BE_PAID AND coalesce(answered_at < o.payment_expires_at, true)))) RETURNING id",
-                    clock.now().timestamp(),
+                    now.timestamp(),
+                    now.timestamp(),
                 ) { getLong(1) }
             expired.forEach { orderId ->
                 releaseCharges(orderId)
@@ -209,7 +211,7 @@ internal class PostgresPaymentDataSource(
                         orderId,
                     )
                 val kind = if (lateCharge == null) NotificationKind.EXPIRED else NotificationKind.LATE_PAYMENT
-                addNotification(orderId, kind, clock.now(), lateCharge ?: 0)
+                addNotification(orderId, kind, now, lateCharge ?: 0)
             }
             expired.size
         }

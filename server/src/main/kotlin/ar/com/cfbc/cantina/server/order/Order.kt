@@ -77,6 +77,7 @@ data class OrderRequest(
     val tender: Money?,
     val lines: List<OrderLineRequest>,
     val expectedDeliveryFee: Money,
+    val deliveryInstructions: String?,
 )
 
 /**
@@ -109,6 +110,11 @@ data class Order(
     val rejectReason: String?,
     val payment: OnlinePayment?,
     val refund: RefundStatus?,
+    val customerFirstName: String?,
+    val customerLastName: String?,
+    val deliveryInstructions: String?,
+    val createdAt: Instant,
+    val statusTimes: Map<OrderStatus, Instant>,
 )
 
 /** @property unitPrice precio del producto más los extras de sus opciones. */
@@ -144,6 +150,7 @@ data class QuotedLine(
 enum class OrderProblem {
     INVALID_PHONE,
     MISSING_ADDRESS,
+    INVALID_DELIVERY_INSTRUCTIONS,
     INVALID_ITEMS,
     INSUFFICIENT_TENDER,
     SHOP_CLOSED,
@@ -201,26 +208,25 @@ fun Menu.price(request: OrderRequest): Pricing {
 }
 
 /** Lo que se puede revisar sin mirar la carta. Los textos ya vienen sin espacios en los bordes. */
-private fun OrderRequest.formProblem(): OrderProblem? {
-    val phoneDigits = phone.count { it.isDigit() }
-    return when {
-        !phone.matches(PhoneCharacters) || phoneDigits !in Limit.MIN_PHONE_DIGITS..Limit.MAX_PHONE_DIGITS -> {
+private fun OrderRequest.formProblem(): OrderProblem? =
+    when {
+        !isValidPhone(phone) -> {
             OrderProblem.INVALID_PHONE
         }
 
-        !pickup && address.isNullOrEmpty() -> {
+        !pickup && !isValidAddress(address) -> {
             OrderProblem.MISSING_ADDRESS
         }
 
-        (address?.length ?: 0) > Limit.TEXT -> {
-            OrderProblem.MISSING_ADDRESS
+        !deliveryInstructions.isValidText() -> {
+            OrderProblem.INVALID_DELIVERY_INSTRUCTIONS
         }
 
         lines.isEmpty() || lines.size > Limit.LINES -> {
             OrderProblem.INVALID_ITEMS
         }
 
-        lines.any { it.quantity !in 1..Limit.QUANTITY || (it.note?.length ?: 0) > Limit.TEXT } -> {
+        lines.any { it.quantity !in 1..Limit.QUANTITY || !it.note.fitsTextLimit() } -> {
             OrderProblem.INVALID_ITEMS
         }
 
@@ -228,7 +234,17 @@ private fun OrderRequest.formProblem(): OrderProblem? {
             null
         }
     }
-}
+
+internal fun isValidPhone(phone: String): Boolean =
+    phone.matches(PhoneCharacters) &&
+        phone.count { it.isDigit() } in Limit.MIN_PHONE_DIGITS..Limit.MAX_PHONE_DIGITS
+
+internal fun isValidAddress(address: String?): Boolean = !address.isNullOrEmpty() && address.isValidText()
+
+/** Un texto opcional que entra en la base: Postgres no guarda un NUL. */
+internal fun String?.isValidText(): Boolean = fitsTextLimit() && '\u0000' !in orEmpty()
+
+private fun String?.fitsTextLimit() = orEmpty().length <= Limit.TEXT
 
 /** Compara cada precio y el envío: dos cambios pueden compensarse y dejar el mismo total. */
 private fun Quote.differsFrom(request: OrderRequest): Boolean =

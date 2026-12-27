@@ -91,6 +91,10 @@ private suspend fun RoutingCall.createOrder(
     }
     val hash = body.hash()
     when (val creation = orders.create(user.id, key, hash, body.toOrderRequest())) {
+        OrderCreation.AccountGone -> {
+            respond(HttpStatusCode.Unauthorized)
+        }
+
         is OrderCreation.Refused -> {
             respondProblem(creation.pricing.problem, creation.pricing.quote)
         }
@@ -113,6 +117,7 @@ private val OrderProblem.status
         when (this) {
             OrderProblem.INVALID_PHONE,
             OrderProblem.MISSING_ADDRESS,
+            OrderProblem.INVALID_DELIVERY_INSTRUCTIONS,
             OrderProblem.INVALID_ITEMS,
             OrderProblem.INSUFFICIENT_TENDER,
             -> HttpStatusCode.BadRequest
