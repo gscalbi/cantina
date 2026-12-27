@@ -61,6 +61,12 @@ data class KitchenOrderLine(
     val note: String?,
 )
 
+/** Un pedido cuyo total Mercado Pago no pudo devolver: hay que hacerlo a mano. */
+data class FailedRefund(
+    val orderId: Long,
+    val total: Money,
+)
+
 /** @property version la que se vio al leerla: sirve para que dos cambios no se pisen. */
 data class Shop(
     val isOpen: Boolean,

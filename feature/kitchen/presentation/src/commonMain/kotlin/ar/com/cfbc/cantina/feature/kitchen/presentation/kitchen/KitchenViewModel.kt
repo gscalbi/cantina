@@ -8,6 +8,7 @@ import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrder
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenRemoteDataSource
 import ar.com.cfbc.cantina.feature.kitchen.domain.Shop
+import ar.com.cfbc.cantina.feature.kitchen.presentation.toFailedRefundUi
 import ar.com.cfbc.cantina.feature.kitchen.presentation.toKitchenErrorText
 import ar.com.cfbc.cantina.feature.kitchen.presentation.toTicketUi
 import kotlinx.coroutines.channels.Channel
@@ -83,6 +84,13 @@ class KitchenViewModel(
                 _state.update { it.copy(isLoading = false, error = null, isOffline = false) }
                 publishOrders()
             }.onFailure { error -> showError(error) }
+        if (isAccessLost) return
+        // Si falla queda lo último que se leyó, sin molestar a los pedidos.
+        kitchenRemoteDataSource
+            .getFailedRefunds()
+            .onSuccess { refunds ->
+                _state.update { state -> state.copy(failedRefunds = refunds.map { it.toFailedRefundUi() }) }
+            }.onFailure { error -> loseAccessIfRevoked(error) }
         if (isAccessLost) return
         kitchenRemoteDataSource
             .getShop()

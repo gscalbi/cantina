@@ -1,6 +1,8 @@
 package ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen
 
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.feature.kitchen.domain.FailedRefund
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.kitchen.presentation.FakeKitchenRemoteDataSource
@@ -39,6 +41,44 @@ class KitchenViewModelTest {
     private fun TestScope.watch(viewModel: KitchenViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect { } }
     }
+
+    @Test
+    fun failedRefundsFollowTheServerAndALostQueryKeepsTheOrders() =
+        runTest(UnconfinedTestDispatcher()) {
+            val server = FakeKitchenRemoteDataSource(orders = listOf(kitchenOrder(1)))
+            val viewModel = KitchenViewModel(server)
+            watch(viewModel)
+
+            fun shown() =
+                viewModel.state.value.failedRefunds
+                    .map { it.orderId }
+
+            fun refresh() = viewModel.onAction(KitchenAction.OnRetryClick)
+            assertThat(shown().isEmpty()).isTrue()
+
+            server.failedRefunds = listOf(FailedRefund(7, Money(1_100_000)))
+            refresh()
+            assertThat(shown()).containsExactly(7L)
+
+            server.failedRefunds += FailedRefund(9, Money(980_000))
+            refresh()
+            assertThat(shown()).containsExactly(7L, 9L)
+
+            server.refundsError = DataError.Network.SERVER_ERROR
+            server.orders += kitchenOrder(2)
+            refresh()
+            assertThat(shown()).containsExactly(7L, 9L)
+            assertThat(
+                viewModel.state.value.orders
+                    .map { it.id },
+            ).containsExactly(1L, 2L)
+            assertThat(viewModel.state.value.error).isNull()
+
+            server.refundsError = null
+            server.failedRefunds = emptyList()
+            refresh()
+            assertThat(shown().isEmpty()).isTrue()
+        }
 
     @Test
     fun ordersAreGroupedByWhatTheShopHasToDoNext() =

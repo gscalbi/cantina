@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.core.data.networking.put
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.map
+import ar.com.cfbc.cantina.feature.kitchen.domain.FailedRefund
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrder
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenRemoteDataSource
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
@@ -17,6 +18,9 @@ class KtorKitchenRemoteDataSource(
 ) : KitchenRemoteDataSource {
     override suspend fun getOrders(): Result<List<KitchenOrder>, DataError.Network> =
         httpClient.get<List<KitchenOrderDto>>("/staff/orders").map { orders -> orders.map { it.toKitchenOrder() } }
+
+    override suspend fun getFailedRefunds(): Result<List<FailedRefund>, DataError.Network> =
+        httpClient.get<List<RefundOrderDto>>("/staff/orders/refunds").map { it.toFailedRefunds() }
 
     override suspend fun changeStatus(
         orderId: Long,

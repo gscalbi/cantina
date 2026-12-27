@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.kitchen.presentation
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.feature.kitchen.domain.FailedRefund
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrder
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrderLine
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenRemoteDataSource
@@ -15,6 +16,8 @@ class FakeKitchenRemoteDataSource(
     var orders: List<KitchenOrder> = emptyList(),
     var shop: Shop = Shop(isOpen = true, version = 1),
 ) : KitchenRemoteDataSource {
+    var failedRefunds: List<FailedRefund> = emptyList()
+    var refundsError: DataError.Network? = null
     var ordersError: DataError.Network? = null
     var changeError: DataError.Network? = null
     var shopError: DataError.Network? = null
@@ -25,6 +28,9 @@ class FakeKitchenRemoteDataSource(
         ordersGate?.await()
         return ordersError?.let { Result.Failure(it) } ?: Result.Success(orders)
     }
+
+    override suspend fun getFailedRefunds(): Result<List<FailedRefund>, DataError.Network> =
+        refundsError?.let { Result.Failure(it) } ?: Result.Success(failedRefunds)
 
     override suspend fun changeStatus(
         orderId: Long,

@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.kitchen.data
 
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.feature.kitchen.domain.FailedRefund
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrder
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrderLine
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
@@ -67,6 +68,14 @@ data class KitchenOrderDto(
     val payment: OnlinePaymentDto? = null,
 )
 
+/** Solo lo que se lee de las devoluciones: ahí también vienen pedidos cancelados, que la comanda no conoce. */
+@Serializable
+data class RefundOrderDto(
+    val id: Long,
+    val totalCents: Long,
+    val refund: String? = null,
+)
+
 @Serializable
 data class KitchenOrderLineDto(
     val name: String,
@@ -113,6 +122,9 @@ fun KitchenOrderDto.toKitchenOrder() =
         total = Money(totalCents),
         paymentStatus = payment?.status?.let { PaymentStatus.valueOf(it.name) },
     )
+
+fun List<RefundOrderDto>.toFailedRefunds() =
+    filter { it.refund == "failed" }.map { FailedRefund(orderId = it.id, total = Money(it.totalCents)) }
 
 private fun KitchenOrderLineDto.toKitchenOrderLine() =
     KitchenOrderLine(

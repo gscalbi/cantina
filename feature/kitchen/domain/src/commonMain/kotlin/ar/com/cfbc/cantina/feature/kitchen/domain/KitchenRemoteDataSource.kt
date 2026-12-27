@@ -8,6 +8,9 @@ interface KitchenRemoteDataSource {
     /** Los pedidos que la cantina todavía tiene que mover: ni entregados ni rechazados. */
     suspend fun getOrders(): Result<List<KitchenOrder>, DataError.Network>
 
+    /** Solo las que fallaron: las que están en curso o confirmadas no piden nada de la cantina. */
+    suspend fun getFailedRefunds(): Result<List<FailedRefund>, DataError.Network>
+
     /** [reason] va solo al rechazar. Si otro dispositivo ya lo movió, devuelve `CONFLICT`. */
     suspend fun changeStatus(
         orderId: Long,

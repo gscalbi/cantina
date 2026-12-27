@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.core.presentation.format
 import ar.com.cfbc.cantina.core.presentation.toUiText
+import ar.com.cfbc.cantina.feature.kitchen.domain.FailedRefund
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrder
 import ar.com.cfbc.cantina.feature.kitchen.domain.KitchenOrderLine
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
@@ -54,6 +55,13 @@ data class TicketUi(
     val waitingPayment: Boolean = false,
     val onlinePayment: Boolean = false,
 )
+
+data class FailedRefundUi(
+    val orderId: Long,
+    val formattedTotal: String,
+)
+
+internal fun FailedRefund.toFailedRefundUi() = FailedRefundUi(orderId = orderId, formattedTotal = total.format())
 
 /** `null` si el pedido ya no está a cargo de la cantina: entregado o rechazado. */
 internal fun KitchenOrder.toTicketUi(): TicketUi? {
