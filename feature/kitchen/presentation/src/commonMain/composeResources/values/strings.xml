@@ -54,6 +54,8 @@
     <string name="reject_confirm">Rechazar pedido %1$d</string>
     <string name="reject_cancel">Cancelar</string>
     <string name="kitchen_waiting_payment">Esperando pago</string>
+    <string name="kitchen_notifications_off">Avisos desactivados</string>
+    <string name="kitchen_notifications_activate">Activar avisos</string>
     <string name="kitchen_paid_online">Pagado · Mercado Pago</string>
     <string name="reject_payment_waiting">Todavía no pagó, no hay nada para devolver.</string>
     <string name="reject_payment_paid">Se le devuelven %1$s por Mercado Pago.</string>

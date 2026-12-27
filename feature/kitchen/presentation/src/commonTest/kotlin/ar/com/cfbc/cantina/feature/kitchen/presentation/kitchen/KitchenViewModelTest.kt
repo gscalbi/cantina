@@ -2,10 +2,12 @@ package ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen
 
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.domain.NotificationStatus
 import ar.com.cfbc.cantina.feature.kitchen.domain.FailedRefund
 import ar.com.cfbc.cantina.feature.kitchen.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.kitchen.presentation.FakeKitchenRemoteDataSource
+import ar.com.cfbc.cantina.feature.kitchen.presentation.FakePushNotifications
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenTab
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenOrder
 import assertk.assertThat
@@ -46,7 +48,7 @@ class KitchenViewModelTest {
     fun failedRefundsFollowTheServerAndALostQueryKeepsTheOrders() =
         runTest(UnconfinedTestDispatcher()) {
             val server = FakeKitchenRemoteDataSource(orders = listOf(kitchenOrder(1)))
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
             watch(viewModel)
 
             fun shown() =
@@ -94,7 +96,7 @@ class KitchenViewModelTest {
                         ),
                 )
 
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
             watch(viewModel)
             run {
                 val state = viewModel.state.value
@@ -111,7 +113,7 @@ class KitchenViewModelTest {
                 FakeKitchenRemoteDataSource(
                     orders = listOf(kitchenOrder(1).copy(paymentStatus = PaymentStatus.PENDING), kitchenOrder(2)),
                 )
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
             watch(viewModel)
             assertThat(
                 viewModel.state.value.orders
@@ -139,7 +141,7 @@ class KitchenViewModelTest {
     fun acceptingAndAdvancingWalksADeliveryToDelivered() =
         runTest(UnconfinedTestDispatcher()) {
             val server = FakeKitchenRemoteDataSource(orders = listOf(kitchenOrder(1)))
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
 
             watch(viewModel)
             run {
@@ -157,7 +159,7 @@ class KitchenViewModelTest {
     fun aPickupOrderIsReadyForPickupAndStaysInReady() =
         runTest(UnconfinedTestDispatcher()) {
             val server = FakeKitchenRemoteDataSource(orders = listOf(kitchenOrder(1, OrderStatus.IN_KITCHEN, true)))
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
 
             watch(viewModel)
             run {
@@ -173,7 +175,7 @@ class KitchenViewModelTest {
     fun anOrderMovedByAnotherDeviceIsReloadedInsteadOfLeftStale() =
         runTest(UnconfinedTestDispatcher()) {
             val server = FakeKitchenRemoteDataSource(orders = listOf(kitchenOrder(1)))
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
 
             watch(viewModel)
             run {
@@ -192,7 +194,7 @@ class KitchenViewModelTest {
     fun advancingWhileRefreshIsRunningDisablesAllAdvanceButtonsImmediately() =
         runTest(UnconfinedTestDispatcher()) {
             val server = FakeKitchenRemoteDataSource(orders = listOf(kitchenOrder(1), kitchenOrder(2)))
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
             watch(viewModel)
             val gate = CompletableDeferred<Unit>()
             server.ordersGate = gate
@@ -211,7 +213,7 @@ class KitchenViewModelTest {
     fun closingTheShopUsesTheVersionTheServerHas() =
         runTest(UnconfinedTestDispatcher()) {
             val server = FakeKitchenRemoteDataSource()
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
 
             watch(viewModel)
             run {
@@ -227,7 +229,7 @@ class KitchenViewModelTest {
     fun aRevokedSessionPurgesTheOrdersAndLeavesTheScreen() =
         runTest(UnconfinedTestDispatcher()) {
             val server = FakeKitchenRemoteDataSource(orders = listOf(kitchenOrder(1)))
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
             val events = mutableListOf<KitchenEvent>()
             backgroundScope.launch(
                 UnconfinedTestDispatcher(testScheduler),
@@ -250,7 +252,7 @@ class KitchenViewModelTest {
         runTest(UnconfinedTestDispatcher()) {
             val server = FakeKitchenRemoteDataSource()
             server.shopError = DataError.Network.NO_INTERNET
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
             watch(viewModel)
 
             assertThat(viewModel.state.value.isShopKnown).isFalse()
@@ -271,7 +273,7 @@ class KitchenViewModelTest {
             val server = FakeKitchenRemoteDataSource()
             server.ordersError = DataError.Network.NO_INTERNET
 
-            val viewModel = KitchenViewModel(server)
+            val viewModel = KitchenViewModel(server, FakePushNotifications())
             watch(viewModel)
             run {
                 val state = viewModel.state.value
@@ -279,5 +281,22 @@ class KitchenViewModelTest {
                 assertThat(state.isOffline).isTrue()
                 assertThat(state.isLoading).isFalse()
             }
+        }
+
+    @Test
+    fun aTappedNotificationOpensTheTabOfItsOrder() =
+        runTest(UnconfinedTestDispatcher()) {
+            val server =
+                FakeKitchenRemoteDataSource(
+                    orders = listOf(kitchenOrder(1), kitchenOrder(2, OrderStatus.IN_KITCHEN)),
+                )
+
+            val viewModel = KitchenViewModel(server, FakePushNotifications(NotificationStatus.MUTED), pendingFocus = 2)
+            watch(viewModel)
+
+            val state = viewModel.state.value
+            assertThat(state.selectedTab).isEqualTo(KitchenTab.IN_KITCHEN)
+            assertThat(state.focusOrderId).isEqualTo(2L)
+            assertThat(state.areNotificationsMuted).isTrue()
         }
 }

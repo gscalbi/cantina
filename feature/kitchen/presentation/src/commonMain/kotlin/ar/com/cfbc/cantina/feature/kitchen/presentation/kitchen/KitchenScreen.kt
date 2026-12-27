@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +27,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +54,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.NoticeRow
 import ar.com.cfbc.cantina.core.designsystem.OrderTicket
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.cloth
@@ -74,6 +81,8 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_empty_ready
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_error_title
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_loading
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_notifications_activate
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_notifications_off
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_offline_title
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_open
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_paid_online
@@ -92,6 +101,7 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_waiting_payment
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 private object KitchenScreenSpec {
     const val TAB_MILLIS = 260
@@ -110,13 +120,17 @@ fun KitchenRoot(
     onEditMenuClick: () -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     onAccessLost: () -> Unit,
+    onAskNotifications: () -> Unit,
+    onActivateNotificationsClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: KitchenViewModel = koinViewModel(),
+    focusOrderId: Long? = null,
+    viewModel: KitchenViewModel = koinViewModel { parametersOf(focusOrderId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             KitchenEvent.AccessLost -> onAccessLost()
+            KitchenEvent.AskNotifications -> onAskNotifications()
         }
     }
     KitchenScreen(
@@ -125,6 +139,7 @@ fun KitchenRoot(
         onMenuClick = onMenuClick,
         onEditMenuClick = onEditMenuClick,
         onRejectClick = onRejectClick,
+        onActivateNotificationsClick = onActivateNotificationsClick,
         modifier = modifier,
     )
 }
@@ -138,6 +153,7 @@ fun KitchenScreen(
     onEditMenuClick: () -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onActivateNotificationsClick: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     Column(modifier = modifier.fillMaxSize()) {
@@ -180,6 +196,7 @@ fun KitchenScreen(
                         }
                     },
                     onRejectClick = onRejectClick,
+                    onActivateNotificationsClick = onActivateNotificationsClick,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -285,6 +302,7 @@ private fun Board(
     onAction: (KitchenAction) -> Unit,
     onCallClick: (callUri: String) -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
+    onActivateNotificationsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -303,11 +321,28 @@ private fun Board(
             modifier = Modifier.padding(horizontal = ScreenPadding),
         )
         val tickets = state.ordersIn(state.selectedTab)
+        val listState = rememberLazyListState()
+        ScrollToFocusedTicket(
+            listState = listState,
+            focusOrderId = state.focusOrderId,
+            tickets = tickets,
+            itemsBefore = listOf(state.areNotificationsMuted, state.error != null).count { it },
+        )
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth().cloth(),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (state.areNotificationsMuted) {
+                item(key = "notifications") {
+                    NoticeRow(
+                        text = stringResource(Res.string.kitchen_notifications_off),
+                        actionText = stringResource(Res.string.kitchen_notifications_activate),
+                        onActionClick = onActivateNotificationsClick,
+                    )
+                }
+            }
             if (state.error != null) {
                 item(key = "error") { ErrorNote(state.error) }
             }
@@ -323,6 +358,24 @@ private fun Board(
                     onCallClick = { onCallClick(ticket.callUri) },
                 )
             }
+        }
+    }
+}
+
+/** Deja a la vista la comanda del aviso que se tocó. Una vez: después manda quien usa la pantalla. */
+@Composable
+private fun ScrollToFocusedTicket(
+    listState: LazyListState,
+    focusOrderId: Long?,
+    tickets: List<TicketUi>,
+    itemsBefore: Int,
+) {
+    var isDone by rememberSaveable(focusOrderId) { mutableStateOf(false) }
+    LaunchedEffect(focusOrderId, tickets) {
+        val index = tickets.indexOfFirst { it.id == focusOrderId }
+        if (!isDone && index >= 0) {
+            listState.scrollToItem(index + itemsBefore)
+            isDone = true
         }
     }
 }
@@ -543,6 +596,11 @@ private fun KitchenPreview(state: KitchenState) {
 @Preview
 @Composable
 private fun KitchenNewPreview() = KitchenPreview(KitchenState(isLoading = false, orders = listOf(SampleTicket)))
+
+@Preview
+@Composable
+private fun KitchenNotificationsOffPreview() =
+    KitchenPreview(KitchenState(isLoading = false, orders = listOf(SampleTicket), areNotificationsMuted = true))
 
 @Preview
 @Composable

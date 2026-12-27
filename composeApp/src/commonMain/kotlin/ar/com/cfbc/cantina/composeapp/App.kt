@@ -4,6 +4,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,54 +61,79 @@ fun App(openCheckout: (String) -> Boolean) {
             val enter = if (reducedMotion) EnterTransition.None else fadeIn(cantinaTween(AppSpec.SCREEN_MILLIS))
             val exit = if (reducedMotion) ExitTransition.None else fadeOut(cantinaTween(AppSpec.SCREEN_MILLIS))
             SharedTransitionLayout(modifier = Modifier.safeDrawingPadding()) {
-                NavHost(
+                CantinaNavHost(
                     navController = navController,
-                    startDestination = MenuRoute,
-                    enterTransition = { enter },
-                    exitTransition = { exit },
-                    popEnterTransition = { enter },
-                    popExitTransition = { exit },
-                ) {
-                    menuGraph(
-                        navController = navController,
-                        sharedTransitionScope = if (reducedMotion) null else this@SharedTransitionLayout,
-                        onSignInRequired = { itemCount, formattedTotal ->
-                            navController.navigate(SignInRoute(itemCount, formattedTotal))
-                        },
-                        onAccountClick = { navController.navigate(AccountRoute) },
-                        onKitchenClick = { navController.navigate(KitchenRoute) },
-                        openCheckout = openCheckout,
-                    )
-                    authGraph(
-                        navController = navController,
-                        // Volver desde Confirmar lleva a Mi pedido, no al ingreso.
-                        onSignedIn = {
-                            navController.navigate(
-                                ConfirmRoute,
-                            ) { popUpTo<SignInRoute> { inclusive = true } }
-                        },
-                        onSignedOut = { navController.popBackStack<MenuRoute>(inclusive = false) },
-                        onEditMenuClick = { navController.navigate(MenuEditRoute) },
-                        onKitchenClick = { navController.navigate(KitchenRoute) },
-                    )
-                    menuEditGraph(
-                        navController = navController,
-                        onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
-                        onOrdersClick = {
-                            navController.navigate(KitchenRoute) { popUpTo<MenuEditRoute> { inclusive = true } }
-                        },
-                    )
-                    kitchenGraph(
-                        navController = navController,
-                        onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
-                        onEditMenuClick = {
-                            navController.navigate(MenuEditRoute) { popUpTo<KitchenRoute> { inclusive = true } }
-                        },
-                    )
-                }
+                    sharedTransitionScope = if (reducedMotion) null else this@SharedTransitionLayout,
+                    enter = enter,
+                    exit = exit,
+                    openCheckout = openCheckout,
+                )
             }
             ObservePaymentReturn(navController)
+            ObserveTappedNotifications(navController)
         }
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun CantinaNavHost(
+    navController: NavHostController,
+    sharedTransitionScope: SharedTransitionScope?,
+    enter: EnterTransition,
+    exit: ExitTransition,
+    openCheckout: (String) -> Boolean,
+) {
+    val activateNotifications = rememberActivateNotifications(onDone = {})
+    NavHost(
+        navController = navController,
+        startDestination = MenuRoute,
+        enterTransition = { enter },
+        exitTransition = { exit },
+        popEnterTransition = { enter },
+        popExitTransition = { exit },
+    ) {
+        menuGraph(
+            navController = navController,
+            sharedTransitionScope = sharedTransitionScope,
+            onSignInRequired = { itemCount, formattedTotal ->
+                navController.navigate(SignInRoute(itemCount, formattedTotal))
+            },
+            onAccountClick = { navController.navigate(AccountRoute) },
+            onKitchenClick = { navController.navigate(KitchenRoute()) },
+            openCheckout = openCheckout,
+            onAskNotifications = { navController.navigate(NotificationPromptRoute(it)) },
+        )
+        authGraph(
+            navController = navController,
+            // Volver desde Confirmar lleva a Mi pedido, no al ingreso.
+            onSignedIn = {
+                navController.navigate(
+                    ConfirmRoute,
+                ) { popUpTo<SignInRoute> { inclusive = true } }
+            },
+            onSignedOut = { navController.popBackStack<MenuRoute>(inclusive = false) },
+            onEditMenuClick = { navController.navigate(MenuEditRoute) },
+            onKitchenClick = { navController.navigate(KitchenRoute()) },
+            onActivateNotificationsClick = activateNotifications,
+        )
+        menuEditGraph(
+            navController = navController,
+            onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
+            onOrdersClick = {
+                navController.navigate(KitchenRoute()) { popUpTo<MenuEditRoute> { inclusive = true } }
+            },
+        )
+        kitchenGraph(
+            navController = navController,
+            onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
+            onEditMenuClick = {
+                navController.navigate(MenuEditRoute) { popUpTo<KitchenRoute> { inclusive = true } }
+            },
+            onAskNotifications = { navController.navigate(NotificationPromptRoute()) },
+            onActivateNotificationsClick = activateNotifications,
+        )
+        notificationPrompt(navController)
     }
 }
 

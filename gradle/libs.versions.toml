@@ -17,6 +17,7 @@ buildkonfig = "0.25.0"
 composeMultiplatform = "1.13.0"
 detekt = "2.0.0-alpha.8"
 embedded-postgres = "2.2.3"
+firebase-messaging = "26.0.3"
 postgresql = "42.7.14"
 flyway = "13.15.0"
 googleid = "1.2.1"
@@ -35,6 +36,7 @@ navigation = "2.10.0"
 
 [libraries]
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

@@ -25,6 +25,7 @@ fun NavGraphBuilder.menuGraph(
     onAccountClick: () -> Unit,
     onKitchenClick: () -> Unit,
     openCheckout: (String) -> Boolean,
+    onAskNotifications: (orderId: Long) -> Unit,
 ) {
     composable<MenuRoute> {
         MenuRoot(
@@ -74,6 +75,7 @@ fun NavGraphBuilder.menuGraph(
             openCheckout = openCheckout,
             onDraftRestored = { navController.navigate(OrderRoute()) { popUpTo<MenuRoute>() } },
             onBackToMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
+            onAskNotifications = onAskNotifications,
         )
     }
 }

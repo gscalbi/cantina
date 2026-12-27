@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_order_title">Pedido %1$d</string>
+    <string name="notifications_order_heading">¿Te avisamos cómo viene?</string>
+    <string name="notifications_order_body">Ya recibimos tu pedido. Activá los avisos para enterarte de cada cambio, aunque cierres la app.</string>
+    <string name="notifications_kitchen_title">Pedidos</string>
+    <string name="notifications_kitchen_heading">Que no se pase ninguno</string>
+    <string name="notifications_kitchen_body">Activá los avisos para que el teléfono suene cuando entra un pedido nuevo.</string>
+    <string name="notifications_activate">Activar avisos</string>
+    <string name="notifications_later">Ahora no</string>
+    <string name="notifications_hint">Podés activarlos después en Mi cuenta.</string>
+    <string name="notifications_back">Volver a La carta</string>
+</resources>

@@ -14,6 +14,7 @@ fun NavGraphBuilder.authGraph(
     onSignedOut: () -> Unit,
     onEditMenuClick: () -> Unit,
     onKitchenClick: () -> Unit,
+    onActivateNotificationsClick: () -> Unit,
 ) {
     composable<SignInRoute> { entry ->
         val route = entry.toRoute<SignInRoute>()
@@ -30,6 +31,7 @@ fun NavGraphBuilder.authGraph(
             onSignedOut = onSignedOut,
             onEditMenuClick = onEditMenuClick,
             onKitchenClick = onKitchenClick,
+            onActivateNotificationsClick = onActivateNotificationsClick,
         )
     }
 }

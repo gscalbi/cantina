@@ -9,13 +9,22 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
 import ar.com.cfbc.cantina.composeapp.App
+import ar.com.cfbc.cantina.composeapp.receiveNotificationTap
 import ar.com.cfbc.cantina.composeapp.receivePaymentReturn
+import ar.com.cfbc.cantina.core.domain.PushNotifications
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
+    private val push: PushNotifications by inject()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) intent.dataString?.let(::receivePaymentReturn)
+        if (savedInstanceState == null) {
+            intent.dataString?.let(::receivePaymentReturn)
+            // Reabrir desde las recientes repite el intent: el aviso ya se había atendido.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) receiveNotification(intent)
+        }
         setContent {
             App(openCheckout = ::openCheckout)
         }
@@ -25,6 +34,20 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.dataString?.let(::receivePaymentReturn)
+        receiveNotification(intent)
+    }
+
+    /** El permiso y los ajustes se cambian fuera de la app: al volver se vuelve a mirar. */
+    override fun onResume() {
+        super.onResume()
+        push.refresh()
+    }
+
+    private fun receiveNotification(intent: Intent) {
+        receiveNotificationTap(
+            orderId = intent.getStringExtra(NotificationExtras.ORDER_ID),
+            audience = intent.getStringExtra(NotificationExtras.AUDIENCE),
+        )
     }
 
     private fun openCheckout(url: String): Boolean {

@@ -145,10 +145,21 @@ se envían avisos y todo lo demás funciona igual.
 | `DELETE /notifications/device` | Con el mismo cuerpo, deja de recibirlos. |
 | `POST /auth/logout` | Cierra la sesión y da de baja su teléfono. |
 
-Cada mensaje trae en `data` el `orderId` y `audience` (`staff` o `customer`). La app tiene que crear los canales
-`new_orders`, con sonido, para la cantina y `order_updates` para el cliente. Los avisos se guardan con el cambio del
+Cada mensaje trae en `data` el `orderId` y `audience` (`staff` o `customer`). La app Android crea los canales
+`new_orders`, con sonido, para la cantina, y `order_updates` y `refunds` para el cliente. Los avisos se guardan con el cambio del
 pedido y se envían aparte: si Firebase falla se reintentan durante una hora. Los textos están en
 [las notas del diseño](design/app/NOTAS.md#textos-de-los-avisos).
+
+La app recibe avisos solo en Android, y solo si al compilarla están estos datos de la app de Firebase en
+`local.properties`, que git ignora. Salen de su `google-services.json`. Sin ellos compila y anda igual, sin hablar de
+avisos.
+
+```properties
+cantina.firebase.appId=…      # mobilesdk_app_id
+cantina.firebase.apiKey=…     # api_key.current_key
+cantina.firebase.senderId=…   # project_number
+cantina.firebase.projectId=…  # project_id
+```
 
 En desarrollo, el arranque usa PostgreSQL local cuando las tres variables de base externa están ausentes.
 Una configuración parcial detiene el arranque. Si se interrumpe la JVM, el siguiente arranque recupera la base local.

@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.tracking
 
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.domain.NotificationStatus
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
@@ -11,6 +12,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.Accounts
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeOrderRemoteDataSource
+import ar.com.cfbc.cantina.feature.menu.presentation.FakePushNotifications
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeSessionStorage
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryOrderDraftStore
@@ -18,11 +20,14 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -40,6 +45,8 @@ class TrackingViewModelTest {
     private val store = InMemoryActiveOrderStore().apply { orders[Accounts.CUSTOMER_OWNER] = 7 }
     private val activeOrder = ActiveOrder(store, FakeSessionStorage())
 
+    private val push = FakePushNotifications()
+
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
@@ -49,7 +56,7 @@ class TrackingViewModelTest {
             object : MenuRemoteDataSource {
                 override suspend fun getMenu() = Result.Success(Menu(true, Money.Zero, emptyList()))
             }
-        return TrackingViewModel(7, server, activeOrder, menu, OrderDraft(InMemoryOrderDraftStore()))
+        return TrackingViewModel(7, server, activeOrder, menu, OrderDraft(InMemoryOrderDraftStore()), push)
     }
 
     @Test
@@ -184,6 +191,25 @@ class TrackingViewModelTest {
             runCurrent()
 
             assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(8L)
+        }
+
+    @Test
+    fun noticesAreOfferedOnceAndOnlyWhenTheOrderIsConfirmed() =
+        runTest {
+            push.status.value = NotificationStatus.NOT_ASKED
+            val pending = OnlinePayment(PaymentStatus.PENDING, Instant.parse("2026-12-27T12:00:00Z"), null)
+            server.getResults += Result.Success(placedOrder(payment = pending))
+            server.getResults += Result.Success(placedOrder(payment = pending.copy(status = PaymentStatus.PAID)))
+            val viewModel = viewModel()
+            val events = mutableListOf<TrackingEvent>()
+            backgroundScope.launch { viewModel.events.collect { events += it } }
+            viewModel.state.launchIn(backgroundScope)
+
+            runCurrent()
+            assertThat(events).isEmpty()
+            advanceTimeBy(15_001)
+
+            assertThat(events).containsExactly(TrackingEvent.AskNotifications)
         }
 
     private fun refunded(
