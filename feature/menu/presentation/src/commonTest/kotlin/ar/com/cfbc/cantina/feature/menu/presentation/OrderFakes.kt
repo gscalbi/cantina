@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
+import ar.com.cfbc.cantina.feature.menu.domain.OnlinePayment
 import ar.com.cfbc.cantina.feature.menu.domain.OptionGroup
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.OrderRemoteDataSource
@@ -16,6 +17,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.PlacedLine
 import ar.com.cfbc.cantina.feature.menu.domain.PlacedOrder
 import ar.com.cfbc.cantina.feature.menu.domain.Product
 import ar.com.cfbc.cantina.feature.menu.domain.ProductOption
+import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import ar.com.cfbc.cantina.feature.menu.domain.SubmitOrderError
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftStore
@@ -155,6 +157,8 @@ internal fun placedOrder(
     status: OrderStatus = OrderStatus.RECEIVED,
     isPickup: Boolean = false,
     rejectReason: String? = null,
+    payment: OnlinePayment? = null,
+    refund: RefundStatus? = null,
 ) = PlacedOrder(
     id = id,
     status = status,
@@ -167,6 +171,8 @@ internal fun placedOrder(
     deliveryFee = Money(120_000),
     total = Money(2_220_000),
     rejectReason = rejectReason,
+    payment = payment,
+    refund = refund,
 )
 
 internal object Accounts {

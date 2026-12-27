@@ -151,7 +151,12 @@ class TrackingViewModel(
                 paymentError = it.paymentError.takeIf { _ -> tracked.payment?.canPay == true || tracked.isExpired },
             )
         }
-        if (_state.value.isFinished()) activeOrder.clear(orderId)
+        // Mientras la plata no volvió, la carta lo sigue ofreciendo, salvo que ya haya otro pedido.
+        if (tracked.isRefundPending) {
+            activeOrder.restore(orderId)
+        } else if (tracked.isClosed) {
+            activeOrder.clear(orderId)
+        }
     }
 
     private fun updateTender(value: String) {
@@ -260,8 +265,10 @@ private fun PlacedLine.fromCatalog(catalog: Menu): OrderLine? {
         .takeIf { selected.size == chosenOptions.size && selected.size == product.optionGroups.size }
 }
 
-private fun TrackingState.isFinished() =
-    order?.let { it.isExpired || it.isRejected || it.stage == TrackingStage.LAST } == true
+/** Ya no hay nada nuevo que preguntar. */
+private fun TrackingState.isFinished() = order?.let { it.isClosed && !it.mayStillChange } == true
+
+private val TrackedOrderUi.isClosed: Boolean get() = isExpired || isRejected || stage == TrackingStage.LAST
 
 private fun Int.twoDigits() = toString().padStart(2, '0')
 
@@ -292,6 +299,7 @@ internal fun PlacedOrder.toTrackedOrderUi() =
                 PaymentUi(it.status, time.hour.twoDigits() + ":" + time.minute.twoDigits())
             },
         isExpired = status == OrderStatus.CANCELLED,
+        refund = refund,
     )
 
 private fun PlacedLine.toOrderLineUi() =

@@ -43,6 +43,7 @@ import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
+import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderMiniLine
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderScreenHeader
 import ar.com.cfbc.cantina.feature.menu.presentation.confirm.CashTenderField
@@ -62,6 +63,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_declined_note
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_declined_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_expired_body
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_expired_late_body
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_expired_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_paid
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_pending_body
@@ -70,6 +72,12 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_reorder
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_retry
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_view_menu
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_amount
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_confirmed
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_confirmed_amount
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_late_amount
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_pending
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_pending_note
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_back_to_menu
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_collected
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_pending
@@ -289,7 +297,11 @@ private fun PaymentOrder(order: TrackedOrderUi) {
     val declined = payment?.status == PaymentStatus.DECLINED
     when {
         order.isExpired -> {
-            PaymentIntro(Res.string.payment_expired_title, Res.string.payment_expired_body)
+            // Si entró plata, decir que no se acreditó ya no sería cierto.
+            PaymentIntro(
+                Res.string.payment_expired_title,
+                if (order.refund == null) Res.string.payment_expired_body else Res.string.payment_expired_late_body,
+            )
         }
 
         declined -> {
@@ -329,6 +341,9 @@ private fun PaymentOrder(order: TrackedOrderUi) {
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
+    }
+    if (order.isExpired) {
+        RefundNote(order, Modifier.padding(horizontal = ScreenPadding))
     }
     PaymentSummary(order)
 }
@@ -599,10 +614,51 @@ private fun RejectedOrder(order: TrackedOrderUi) {
             )
             Text(text = order.rejectReason, style = MaterialTheme.typography.bodyLarge)
         }
+        RefundNote(order)
         order.lines.forEach { OrderMiniLine(it) }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = stringResource(Res.string.order_total), style = MaterialTheme.typography.titleMedium)
             Text(text = order.formattedTotal, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/** La devolución del total: en curso hasta que Mercado Pago la confirme, sin prometer plazos. */
+@Composable
+private fun RefundNote(
+    order: TrackedOrderUi,
+    modifier: Modifier = Modifier,
+) {
+    if (order.refund == null) return
+    val isConfirmed = order.refund == RefundStatus.CONFIRMED
+    val amount =
+        when {
+            isConfirmed -> Res.string.refund_confirmed_amount
+            order.isLateRefund -> Res.string.refund_late_amount
+            else -> Res.string.refund_amount
+        }
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(amount, order.formattedTotal),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (isConfirmed) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(9.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+                Text(
+                    text = stringResource(Res.string.refund_confirmed),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+        } else {
+            Column {
+                Text(stringResource(Res.string.refund_pending), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(Res.string.refund_pending_note), style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }
@@ -691,6 +747,36 @@ private fun TrackingRejectedPreview() =
                     rejectReason = "Se agotó un producto de tu pedido.",
                 ),
         ),
+    )
+
+@Preview
+@Composable
+private fun TrackingRefundPendingPreview() = TrackingPreview(refundPreview(RefundStatus.IN_PROGRESS))
+
+@Preview
+@Composable
+private fun TrackingRefundConfirmedPreview() = TrackingPreview(refundPreview(RefundStatus.CONFIRMED))
+
+@Preview
+@Composable
+private fun PaymentLatePreview() =
+    TrackingPreview(
+        paymentPreview(PaymentStatus.UNPAID, isExpired = true).let {
+            it.copy(order = it.order?.copy(refund = RefundStatus.IN_PROGRESS))
+        },
+    )
+
+private fun refundPreview(refund: RefundStatus) =
+    TrackingState(
+        isLoading = false,
+        order =
+            PreviewOrder.copy(
+                isRejected = true,
+                stage = 0,
+                rejectReason = "Se agotó un producto de tu pedido.",
+                payment = PaymentUi(PaymentStatus.PAID, "12:45"),
+                refund = refund,
+            ),
     )
 
 @Preview

@@ -5,7 +5,10 @@ import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
+import ar.com.cfbc.cantina.feature.menu.domain.OnlinePayment
 import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
+import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
+import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.Accounts
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeOrderRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeSessionStorage
@@ -29,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrackingViewModelTest {
@@ -126,6 +130,70 @@ class TrackingViewModelTest {
             ).isEqualTo(true)
             assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isNull()
         }
+
+    @Test
+    fun rejectedPaidOrderIsFollowedUntilTheRefundIsConfirmed() =
+        runTest {
+            server.getResults += Result.Success(refunded(OrderStatus.REJECTED, RefundStatus.IN_PROGRESS))
+            server.getResults += Result.Success(refunded(OrderStatus.REJECTED, RefundStatus.FAILED))
+            server.getResults += Result.Success(refunded(OrderStatus.REJECTED, RefundStatus.CONFIRMED))
+            val viewModel = viewModel()
+            viewModel.state.launchIn(backgroundScope)
+
+            advanceTimeBy(5_001)
+            assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(7L)
+            advanceTimeBy(5_001)
+            val calls = server.getCalls
+            advanceTimeBy(30_000)
+
+            assertThat(server.getCalls).isEqualTo(calls)
+            assertThat(
+                viewModel.state.value.order
+                    ?.refund,
+            ).isEqualTo(RefundStatus.CONFIRMED)
+            assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isNull()
+        }
+
+    @Test
+    fun latePaymentAfterExpiringShowsUpAndOffersTheOrderAgain() =
+        runTest {
+            server.getResults += Result.Success(refunded(OrderStatus.CANCELLED, refund = null))
+            server.getResults += Result.Success(refunded(OrderStatus.CANCELLED, RefundStatus.IN_PROGRESS))
+            val viewModel = viewModel()
+            viewModel.state.launchIn(backgroundScope)
+
+            runCurrent()
+            assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isNull()
+            advanceTimeBy(5_001)
+
+            assertThat(
+                viewModel.state.value.order
+                    ?.isLateRefund,
+            ).isEqualTo(true)
+            assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(7L)
+        }
+
+    @Test
+    fun aPendingRefundDoesNotReplaceANewerOrder() =
+        runTest {
+            store.orders[Accounts.CUSTOMER_OWNER] = 8
+            server.getResults += Result.Success(refunded(OrderStatus.REJECTED, RefundStatus.IN_PROGRESS))
+            val viewModel = viewModel()
+            viewModel.state.launchIn(backgroundScope)
+
+            runCurrent()
+
+            assertThat(store.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(8L)
+        }
+
+    private fun refunded(
+        status: OrderStatus,
+        refund: RefundStatus?,
+    ) = placedOrder(
+        status = status,
+        payment = OnlinePayment(PaymentStatus.UNPAID, Instant.parse("2026-12-27T12:00:00Z"), null),
+        refund = refund,
+    )
 
     @Test
     fun lostConnectionKeepsTheLastKnownOrderAndMarksItStale() =
