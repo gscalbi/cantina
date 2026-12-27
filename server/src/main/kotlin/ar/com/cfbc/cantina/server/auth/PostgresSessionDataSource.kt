@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.server.auth
 
 import ar.com.cfbc.cantina.server.database.prepare
+import ar.com.cfbc.cantina.server.database.query
 import ar.com.cfbc.cantina.server.database.queryLong
 import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.transaction
@@ -90,7 +91,10 @@ class PostgresSessionDataSource(
                             "VALUES (?, ?, ?, ?, ?) " +
                             "ON CONFLICT (subject) DO UPDATE SET email = excluded.email, " +
                             "email_authoritative = excluded.email_authoritative, " +
-                            "first_name = excluded.first_name, last_name = excluded.last_name RETURNING id",
+                            "first_name = CASE WHEN app_user.name_edited THEN app_user.first_name " +
+                            "ELSE excluded.first_name END, " +
+                            "last_name = CASE WHEN app_user.name_edited THEN app_user.last_name " +
+                            "ELSE excluded.last_name END RETURNING id",
                         subject,
                         email,
                         emailIsAuthoritative,
@@ -116,6 +120,12 @@ class PostgresSessionDataSource(
         dataSource.transaction {
             val now = clock.now().timestamp()
             val hash = refreshToken.sha256()
+            // Espera a una eliminación de la cuenta en curso, que después no deja sesión para renovar.
+            query(
+                "SELECT 1 FROM app_user WHERE id = (SELECT s.user_id FROM session s " +
+                    "JOIN refresh_token r ON r.session_id = s.id WHERE r.token_hash = ?) FOR KEY SHARE",
+                hash,
+            ) { }
             val sessionId =
                 queryLong(
                     "UPDATE refresh_token SET used_at = ? " +

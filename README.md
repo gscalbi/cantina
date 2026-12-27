@@ -112,6 +112,30 @@ Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta.
 procesamiento HTTP dispone de 10 segundos. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso verifican los
 tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen rol cantina.
 
+### Mi cuenta
+
+Piden sesión y solo alcanzan los datos de esa cuenta: un `id` ajeno es `404`. Cada cambio devuelve la cuenta como quedó,
+igual que `GET /me/account`.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /me/account` | Nombre, correo, direcciones y teléfonos. El predeterminado va primero. |
+| `PUT /me/name` | `firstName` y `lastName` opcional. Desde entonces, ingresar con Google no lo cambia. |
+| `POST /me/addresses`, `PUT /me/addresses/{id}` | `label`, `street`, `instructions` opcional e `isDefault`. |
+| `POST /me/phones`, `PUT /me/phones/{id}` | `label`, `number` e `isDefault`. |
+| `DELETE /me/addresses/{id}`, `DELETE /me/phones/{id}` | Si era el predeterminado, pasa a serlo el siguiente. |
+| `DELETE /me` | Elimina la cuenta y contesta `204`. |
+
+El primero guardado es el predeterminado. Para cambiarlo se manda otro con `"isDefault":true`; `false` no lo saca. Se
+guardan hasta 10 de cada uno. Los errores traen `problem`: `invalid_name`, `invalid_label`, `invalid_phone`,
+`missing_address` o `invalid_delivery_instructions` con `400`, y `duplicate` (la misma calle o el mismo número, aunque
+estén escritos distinto) o `limit_reached` con `409`.
+
+Eliminar borra nombre, correo, identificador de Google, direcciones, teléfonos, sesiones y teléfonos para avisos. Los
+pedidos quedan con sus productos, importes y referencias de pago, sin cuenta, nombre, dirección, indicaciones, teléfono
+ni notas. Con un pedido sin terminar contesta `409` con `order_in_progress` y con una devolución sin confirmar,
+`refund_pending`. Volver a ingresar crea una cuenta nueva; el rol de cantina sigue saliendo del correo.
+
 ### Mercado Pago
 
 En el panel de Mercado Pago, configurá la URL de avisos `https://<servidor>/payments/mercado-pago/notifications` con el

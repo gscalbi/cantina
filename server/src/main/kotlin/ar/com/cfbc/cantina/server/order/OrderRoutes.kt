@@ -91,6 +91,10 @@ private suspend fun RoutingCall.createOrder(
     }
     val hash = body.hash()
     when (val creation = orders.create(user.id, key, hash, body.toOrderRequest())) {
+        OrderCreation.AccountGone -> {
+            respond(HttpStatusCode.Unauthorized)
+        }
+
         is OrderCreation.Refused -> {
             respondProblem(creation.pricing.problem, creation.pricing.quote)
         }

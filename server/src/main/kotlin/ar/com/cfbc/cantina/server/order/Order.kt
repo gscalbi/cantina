@@ -208,22 +208,17 @@ fun Menu.price(request: OrderRequest): Pricing {
 }
 
 /** Lo que se puede revisar sin mirar la carta. Los textos ya vienen sin espacios en los bordes. */
-private fun OrderRequest.formProblem(): OrderProblem? {
-    val phoneDigits = phone.count { it.isDigit() }
-    return when {
-        !phone.matches(PhoneCharacters) || phoneDigits !in Limit.MIN_PHONE_DIGITS..Limit.MAX_PHONE_DIGITS -> {
+private fun OrderRequest.formProblem(): OrderProblem? =
+    when {
+        !isValidPhone(phone) -> {
             OrderProblem.INVALID_PHONE
         }
 
-        !pickup && address.isNullOrEmpty() -> {
+        !pickup && !isValidAddress(address) -> {
             OrderProblem.MISSING_ADDRESS
         }
 
-        !address.fitsTextLimit() -> {
-            OrderProblem.MISSING_ADDRESS
-        }
-
-        !deliveryInstructions.fitsTextLimit() || '\u0000' in deliveryInstructions.orEmpty() -> {
+        !deliveryInstructions.isValidText() -> {
             OrderProblem.INVALID_DELIVERY_INSTRUCTIONS
         }
 
@@ -239,7 +234,15 @@ private fun OrderRequest.formProblem(): OrderProblem? {
             null
         }
     }
-}
+
+internal fun isValidPhone(phone: String): Boolean =
+    phone.matches(PhoneCharacters) &&
+        phone.count { it.isDigit() } in Limit.MIN_PHONE_DIGITS..Limit.MAX_PHONE_DIGITS
+
+internal fun isValidAddress(address: String?): Boolean = !address.isNullOrEmpty() && address.isValidText()
+
+/** Un texto opcional que entra en la base: Postgres no guarda un NUL. */
+internal fun String?.isValidText(): Boolean = fitsTextLimit() && '\u0000' !in orEmpty()
 
 private fun String?.fitsTextLimit() = orEmpty().length <= Limit.TEXT
 

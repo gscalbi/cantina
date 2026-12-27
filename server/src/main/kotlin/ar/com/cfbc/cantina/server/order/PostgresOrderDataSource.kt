@@ -37,6 +37,9 @@ sealed interface OrderCreation {
         val stored: StoredOrder,
         val created: Boolean,
     ) : OrderCreation
+
+    /** La cuenta se eliminó mientras llegaba el pedido. */
+    data object AccountGone : OrderCreation
 }
 
 sealed interface StatusChange {
@@ -69,6 +72,9 @@ class PostgresOrderDataSource(
         request: OrderRequest,
     ): OrderCreation =
         dataSource.transaction {
+            // Hace esperar a la eliminación de la cuenta hasta que el pedido esté guardado.
+            val account = query("SELECT 1 FROM app_user WHERE id = ? FOR KEY SHARE", userId) { }
+            if (account.isEmpty()) return@transaction OrderCreation.AccountGone
             // Una repetición devuelve lo que se creó, aunque después haya cambiado la carta.
             val now = clock.now()
             findStored(userId, idempotencyKey, now)?.let { return@transaction OrderCreation.Saved(it, created = false) }
