@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +32,7 @@ import ar.com.cfbc.cantina.composeapp.generated.resources.notifications_order_ti
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import org.jetbrains.compose.resources.StringResource
@@ -86,9 +85,11 @@ private fun PromptHeader(
         modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBackClick) {
-            GlyphIcon(Glyph.Back, contentDescription = stringResource(Res.string.notifications_back))
-        }
+        GlyphButton(
+            Glyph.Back,
+            contentDescription = stringResource(Res.string.notifications_back),
+            onClick = onBackClick,
+        )
         Text(
             text =
                 if (orderId == null) {

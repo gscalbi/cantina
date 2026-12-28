@@ -4,8 +4,11 @@ package ar.com.cfbc.cantina.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,22 +18,24 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -51,6 +56,7 @@ private object ButtonsSpec {
 private val ActionShape = RoundedCornerShape(14.dp)
 private val ValueEnterOffset = 4.dp
 private val ButtonGap = 8.dp
+private val LinkPadding = 4.dp
 private val ActionPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 
 /** Acción principal: tinta con letra blanca. Un solo botón así por pantalla. [value] es un importe que se recalcula. */
@@ -152,20 +158,47 @@ fun LinkButton(
     trailingGlyph: Glyph? = null,
     isDanger: Boolean = false,
 ) {
-    val color = if (isDanger) Bad else Teal
-    ActionButton(
-        text = text,
-        onClick = onClick,
-        container = Color.Transparent,
-        content = if (enabled) color else OnDisabled,
-        modifier = modifier,
-        enabled = enabled,
-        leadingGlyph = leadingGlyph,
-        trailingGlyph = trailingGlyph,
-        shape = RectangleShape,
-        minHeight = 48,
-        contentPadding = PaddingValues(horizontal = 4.dp),
-    )
+    val color =
+        when {
+            !enabled -> OnDisabled
+            isDanger -> Bad
+            else -> Teal
+        }
+    val interactionSource = remember { MutableInteractionSource() }
+    // Aunque se toque todo el ancho, la marca acompaña al texto.
+    Box(
+        modifier =
+            modifier
+                .minimumInteractiveComponentSize()
+                .pressScale(interactionSource)
+                .clickable(
+                    interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        ActionRow(
+            contentPadding = PaddingValues(horizontal = LinkPadding),
+            // Sin límites, la marca crece desde el centro: el dedo puede estar afuera del texto.
+            modifier =
+                Modifier
+                    .touchMark(overhang = TouchMarkOverhang - LinkPadding) {
+                        indication(interactionSource, ripple(bounded = false))
+                    }.heightIn(min = 48.dp),
+        ) {
+            if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = color)
+            Text(
+                text = text,
+                modifier = if (trailingGlyph != null) Modifier.weight(1f, fill = false) else Modifier,
+                color = color,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (trailingGlyph != null) GlyphIcon(trailingGlyph, contentDescription = null, tint = color)
+        }
+    }
 }
 
 @Composable
@@ -182,23 +215,20 @@ private fun ActionButton(
     glyphTint: Color = content,
     border: BorderStroke? = null,
     value: String? = null,
-    shape: Shape = ActionShape,
-    minHeight: Int = 56,
-    contentPadding: PaddingValues = ActionPadding,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = minHeight.dp),
+        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = 56.dp),
         enabled = enabled,
-        shape = shape,
+        shape = ActionShape,
         color = container,
         contentColor = content,
         border = border,
         interactionSource = interactionSource,
     ) {
         if (value == null) {
-            ActionRow(contentPadding) {
+            ActionRow(ActionPadding) {
                 if (leadingGlyph != null) GlyphIcon(leadingGlyph, contentDescription = null, tint = glyphTint)
                 if (leadingIcon != null) {
                     Image(
@@ -217,7 +247,7 @@ private fun ActionButton(
                 if (trailingGlyph != null) GlyphIcon(trailingGlyph, contentDescription = null, tint = glyphTint)
             }
         } else {
-            ValueActionContent(text, value, leadingGlyph, trailingGlyph, glyphTint, contentPadding)
+            ValueActionContent(text, value, leadingGlyph, trailingGlyph, glyphTint, ActionPadding)
         }
     }
 }
@@ -225,10 +255,11 @@ private fun ActionButton(
 @Composable
 private fun ActionRow(
     contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier = Modifier.padding(contentPadding),
+        modifier = modifier.padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(ButtonGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         content = content,

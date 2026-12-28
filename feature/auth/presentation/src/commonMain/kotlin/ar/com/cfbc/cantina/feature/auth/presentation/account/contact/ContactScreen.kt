@@ -35,6 +35,7 @@ import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.AddressPlace
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
@@ -228,8 +229,14 @@ private fun DefaultChoice(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
-                .heightIn(min = 48.dp),
+                .touchMark {
+                    toggleable(
+                        value = checked,
+                        enabled = enabled,
+                        role = Role.Checkbox,
+                        onValueChange = onCheckedChange,
+                    )
+                }.heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

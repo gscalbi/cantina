@@ -1,8 +1,10 @@
 package ar.com.cfbc.cantina.core.designsystem
 
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 
 private val CantinaColorScheme =
     lightColorScheme(
@@ -36,6 +38,7 @@ fun CantinaTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = CantinaColorScheme,
         typography = cantinaTypography(),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalRippleConfiguration provides TouchMarkConfiguration, content = content)
+    }
 }

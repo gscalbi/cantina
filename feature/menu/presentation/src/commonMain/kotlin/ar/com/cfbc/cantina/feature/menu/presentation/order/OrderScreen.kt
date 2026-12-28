@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +37,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
@@ -163,9 +162,11 @@ private fun OrderHeader(onBackClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBackClick) {
-            GlyphIcon(Glyph.Back, contentDescription = stringResource(Res.string.product_back_to_menu))
-        }
+        GlyphButton(
+            Glyph.Back,
+            contentDescription = stringResource(Res.string.product_back_to_menu),
+            onClick = onBackClick,
+        )
         Text(
             text = stringResource(Res.string.order_title),
             modifier = Modifier.weight(1f),

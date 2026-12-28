@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,8 +22,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaCard
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
+import ar.com.cfbc.cantina.core.designsystem.glyphTouchSize
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
@@ -152,13 +153,12 @@ private fun ContactRow(
             Detail(if (contact.isDefault) "${contact.label} · $defaultLabel" else contact.label)
             contact.instructions?.let { Detail(it) }
         }
-        IconButton(onClick = onEditClick) {
-            GlyphIcon(
-                glyph = Glyph.Edit,
-                contentDescription = stringResource(Res.string.contacts_edit, contact.value),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
+        GlyphButton(
+            glyph = Glyph.Edit,
+            contentDescription = stringResource(Res.string.contacts_edit, contact.value),
+            onClick = onEditClick,
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -168,7 +168,7 @@ private fun DefaultStar(
     description: String,
     onClick: () -> Unit,
 ) {
-    IconToggleButton(checked = isDefault, onCheckedChange = { onClick() }) {
+    IconToggleButton(checked = isDefault, onCheckedChange = { onClick() }, modifier = Modifier.glyphTouchSize()) {
         if (isDefault) {
             GlyphIcon(Glyph.StarFill, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
         }

@@ -50,6 +50,7 @@ import ar.com.cfbc.cantina.core.designsystem.GlyphTile
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.SwitchTrack
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
+import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -150,7 +151,7 @@ private fun ChosenRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onChangeClick)
+                .touchMark { clickable(role = Role.Button, onClick = onChangeClick) }
                 .heightIn(min = 62.dp)
                 .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -386,7 +387,7 @@ private fun ContactOption(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+                .touchMark { selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick) }
                 .heightIn(min = 62.dp)
                 .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
