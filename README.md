@@ -127,8 +127,8 @@ igual que `GET /me/account`.
 
 El primero guardado es el predeterminado. Para cambiarlo se manda otro con `"isDefault":true`; `false` no lo saca. Se
 guardan hasta 10 de cada uno. Los errores traen `problem`: `invalid_name`, `invalid_label`, `invalid_phone`,
-`missing_address` o `invalid_delivery_instructions` con `400`, y `duplicate` (la misma calle o el mismo número, aunque
-estén escritos distinto) o `limit_reached` con `409`.
+`missing_address` o `invalid_delivery_instructions` con `400`, y `duplicate` (la misma calle con las mismas indicaciones, o
+el mismo número, aunque estén escritos distinto) o `limit_reached` con `409`.
 
 Eliminar borra nombre, correo, identificador de Google, direcciones, teléfonos, sesiones y teléfonos para avisos. Los
 pedidos quedan con sus productos, importes y referencias de pago, sin cuenta, nombre, dirección, indicaciones, teléfono

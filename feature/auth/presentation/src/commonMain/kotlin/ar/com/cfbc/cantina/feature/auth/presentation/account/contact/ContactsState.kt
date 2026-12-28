@@ -1,8 +1,8 @@
 package ar.com.cfbc.cantina.feature.auth.presentation.account.contact
 
+import ar.com.cfbc.cantina.core.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
-import ar.com.cfbc.cantina.feature.auth.domain.SavedContact
 
 /** [contacts] es `null` hasta que llegan. */
 data class ContactsState(

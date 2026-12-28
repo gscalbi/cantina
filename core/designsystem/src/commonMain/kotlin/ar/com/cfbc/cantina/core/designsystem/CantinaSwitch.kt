@@ -54,17 +54,6 @@ fun CantinaSwitch(
     labelColor: Color = Color.Unspecified,
     enabled: Boolean = true,
 ) {
-    val track by animateColorAsState(
-        targetValue = if (checked) Good else SwitchOff,
-        animationSpec = cantinaTween(SwitchSpec.MILLIS),
-        label = "switchTrack",
-    )
-    val travel by animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
-        animationSpec = cantinaTween(SwitchSpec.MILLIS),
-        label = "switchThumb",
-    )
-    val travelPx = with(LocalDensity.current) { ThumbTravel.roundToPx() }
     Row(
         modifier =
             modifier
@@ -79,21 +68,41 @@ fun CantinaSwitch(
             color = labelColor,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
         )
+        SwitchTrack(checked)
+    }
+}
+
+/** Solo el dibujo del interruptor. Quien lo usa pone el toque, el rótulo y el rol en toda la fila. */
+@Composable
+fun SwitchTrack(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val track by animateColorAsState(
+        targetValue = if (checked) Good else SwitchOff,
+        animationSpec = cantinaTween(SwitchSpec.MILLIS),
+        label = "switchTrack",
+    )
+    val travel by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = cantinaTween(SwitchSpec.MILLIS),
+        label = "switchThumb",
+    )
+    val travelPx = with(LocalDensity.current) { ThumbTravel.roundToPx() }
+    Box(
+        modifier =
+            modifier
+                .size(width = 44.dp, height = 26.dp)
+                .drawBehind { drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2)) }
+                .padding(4.dp),
+    ) {
         Box(
             modifier =
                 Modifier
-                    .size(width = 44.dp, height = 26.dp)
-                    .drawBehind { drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2)) }
-                    .padding(4.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .offset { IntOffset((travelPx * travel).roundToInt(), 0) }
-                        .size(18.dp)
-                        .background(Color.White, CircleShape),
-            )
-        }
+                    .offset { IntOffset((travelPx * travel).roundToInt(), 0) }
+                    .size(18.dp)
+                    .background(Color.White, CircleShape),
+        )
     }
 }
 

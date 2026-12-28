@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.serialization.saved
 import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.onFailure
@@ -23,6 +24,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_send_failed
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
+import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaver
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftState
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
@@ -35,29 +37,21 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-
-/** MVI-10: lo que la persona cargó sobrevive a que Android cierre la app. */
-@Serializable
-private data class ConfirmForm(
-    val address: String = "",
-    val phone: String = "",
-    val tender: String = "",
-    val payOnline: Boolean? = null,
-)
 
 /**
  * Arma y envía el pedido. Los precios y el total finales son del servidor (PAY-2). El envío queda en
  * [pendingOrder] mientras no se sepa si el servidor lo guardó: reintentar lo resuelve con la misma clave (PAY-5).
  */
+@Suppress("LongParameterList") // Koin arma cada colaborador; juntarlos solo escondería la cuenta.
 class ConfirmViewModel(
     private val orderDraft: OrderDraft,
     private val orders: OrderRemoteDataSource,
@@ -66,18 +60,17 @@ class ConfirmViewModel(
     savedStateHandle: SavedStateHandle,
     private val menu: MenuRemoteDataSource,
     private val celebration: Celebration,
+    private val currentAccount: CurrentAccount,
+    private val contactSaver: ContactSaver,
 ) : ViewModel() {
     private var form by savedStateHandle.saved { ConfirmForm() }
 
     private val _state =
         MutableStateFlow(
             ConfirmState(
-                address = form.address,
-                phone = form.phone,
-                tender = form.tender,
                 // Un envío sin respuesta de antes: la persona tiene que saber que hay que reintentarlo.
                 sendError = UiText.Resource(Res.string.confirm_send_failed).takeIf { pendingOrder.current() != null },
-            ).withDraft(orderDraft.state.value),
+            ).showing(form).withDraft(orderDraft.state.value),
         )
     val state: StateFlow<ConfirmState> = _state.asStateFlow()
 
@@ -94,6 +87,23 @@ class ConfirmViewModel(
         orderDraft.state
             .onEach { draft -> _state.update { it.withDraft(draft) } }
             .launchIn(viewModelScope)
+        currentAccount.account
+            .filterNotNull()
+            .onEach { account ->
+                form = form.withDefaults(account)
+                _state.update {
+                    it
+                        .copy(isLoadingContacts = false, addresses = account.addresses, phones = account.phones)
+                        .showing(form)
+                }
+            }.launchIn(viewModelScope)
+        // Sin respuesta se puede pedir igual, escribiendo los datos. Si llega después, no pisa lo escrito.
+        viewModelScope.launch {
+            while (currentAccount.refresh() is Result.Failure) {
+                _state.update { it.copy(isLoadingContacts = false) }
+                delay(ConfirmSpec.RETRY_MILLIS)
+            }
+        }
         viewModelScope.launch {
             loadPaymentMethods()
             while (!knowsPaymentMethods) {
@@ -123,22 +133,22 @@ class ConfirmViewModel(
                 orderDraft.selectPickup(action.isPickup)
             }
 
-            is ConfirmAction.OnAddressChange -> {
-                val address = action.address.take(ConfirmSpec.MAX_ADDRESS_LENGTH)
-                form = form.copy(address = address)
-                _state.update { it.copy(address = address, addressError = null, sendError = null) }
+            is ConfirmAction.OnContactEdit -> {
+                edit(action)
             }
 
-            is ConfirmAction.OnPhoneChange -> {
-                val phone = action.phone.take(ConfirmSpec.MAX_PHONE_LENGTH)
-                form = form.copy(phone = phone)
-                _state.update { it.copy(phone = phone, phoneError = null, sendError = null) }
+            is ConfirmAction.OnChangeContactClick -> {
+                _state.update { it.copy(picker = action.kind) }
+            }
+
+            ConfirmAction.OnContactPickerDismiss -> {
+                _state.update { it.copy(picker = null) }
             }
 
             is ConfirmAction.OnTenderChange -> {
                 val tender = action.tender.filter { it.isDigit() }.take(ConfirmSpec.MAX_TENDER_DIGITS)
                 form = form.copy(tender = tender)
-                _state.update { it.copy(tender = tender, tenderError = null, sendError = null).withDraft(draft()) }
+                _state.update { it.copy(tender = tender, tenderError = null, sendError = null).withDraft(draft) }
             }
 
             is ConfirmAction.OnPaymentSelect -> {
@@ -157,19 +167,34 @@ class ConfirmViewModel(
         }
     }
 
-    private fun draft(): OrderDraftState = orderDraft.state.value
+    /** Cambia la dirección o el teléfono y deja de marcar el error que tenían. */
+    private fun edit(action: ConfirmAction.OnContactEdit) {
+        val previous = form
+        form = form.after(action)
+        _state.update {
+            it
+                .copy(
+                    addressError = it.addressError.takeIf { form.address == previous.address },
+                    phoneError = it.phoneError.takeIf { form.phone == previous.phone },
+                    sendError = null,
+                    picker = null,
+                ).showing(form)
+        }
+    }
+
+    private val draft: OrderDraftState get() = orderDraft.state.value
 
     private fun confirm() {
         if (_state.value.isSubmitting) return
         val pending = pendingOrder.current()
-        if (pending == null && draft().lines.isEmpty()) return
+        if (pending == null && draft.lines.isEmpty()) return
         val sawPaymentMethods = knowsPaymentMethods
         _state.update { it.copy(isSubmitting = true, sendError = null) }
         viewModelScope.launch {
             // Antes de crear algo nuevo se averigua, sin crear nada, qué pasó con el envío que quedó sin respuesta.
             if (pending != null && !settle(pending)) return@launch
             // Con un dato mal cargado no se envía nada: se marca el campo, también sin conexión.
-            val hasErrors = _state.value.validated(draft()) != null
+            val hasErrors = _state.value.validated(draft) != null
             if (sawPaymentMethods || hasErrors || onlyCashIsAccepted()) sendCurrentForm()
         }
     }
@@ -205,7 +230,7 @@ class ConfirmViewModel(
                     true
                 } else {
                     // Ya existe con los datos de aquel envío: se sigue, y lo que se editó después se conserva.
-                    placed(saved, clearDraft = draft().lines == pending.lines)
+                    placed(saved, clearDraft = draft.lines == pending.lines)
                     false
                 }
             }
@@ -220,7 +245,7 @@ class ConfirmViewModel(
 
     private suspend fun sendCurrentForm() {
         val current = _state.value
-        val draft = draft()
+        val draft = draft
         val validated = current.validated(draft)
         if (draft.lines.isEmpty() || validated != null) {
             _state.value = (validated ?: current).copy(isSubmitting = false)
@@ -236,6 +261,7 @@ class ConfirmViewModel(
                 payOnline = current.payOnline,
                 lines = draft.lines,
                 expectedDeliveryFee = draft.fee,
+                deliveryInstructions = current.instructions.trim().ifEmpty { null },
             )
         // Sin el intento guardado no hay cómo saber si llegó si se pierde la respuesta: no se envía (PAY-5).
         if (!pendingOrder.save(submission)) {
@@ -262,8 +288,19 @@ class ConfirmViewModel(
             if (clearDraft) orderDraft.clear()
             pendingOrder.clear()
         }
+        saveContacts(order.id)
         _state.update { it.copy(isSubmitting = false) }
         eventChannel.send(ConfirmEvent.OrderPlaced(order.id, order.payment?.checkoutUrl.takeIf { openCheckout }))
+    }
+
+    /** El pedido ya salió: no se espera, y sigue aunque se deje la pantalla. */
+    private fun saveContacts(orderId: Long) {
+        val current = _state.value
+        val contacts = current.newContacts()
+        if (!current.savesForNext || contacts.isEmpty()) return
+        viewModelScope.launch {
+            withContext(NonCancellable) { contactSaver.save(orderId, contacts) }
+        }
     }
 
     private fun handleFailure(
@@ -298,14 +335,12 @@ class ConfirmViewModel(
         pendingQuote = null
         _state.update { it.copy(changes = null) }
     }
-
-    @OptIn(ExperimentalUuidApi::class)
-    private fun newIdempotencyKey(): String = Uuid.random().toString()
 }
 
+@OptIn(ExperimentalUuidApi::class)
+private fun newIdempotencyKey(): String = Uuid.random().toString()
+
 private object ConfirmSpec {
-    const val MAX_ADDRESS_LENGTH = 100
-    const val MAX_PHONE_LENGTH = 28
     const val MAX_TENDER_DIGITS = 9
     const val RETRY_MILLIS = 5_000L
     const val CENTS_PER_PESO = 100L

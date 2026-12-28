@@ -2,12 +2,12 @@ package ar.com.cfbc.cantina.feature.auth.presentation.account.delete
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.AccountError
+import ar.com.cfbc.cantina.core.domain.AccountRemoteDataSource
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.LocalAccountData
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.feature.auth.domain.AccountError
-import ar.com.cfbc.cantina.feature.auth.domain.AccountRemoteDataSource
 import ar.com.cfbc.cantina.feature.auth.presentation.account.isConnectionProblem
 import ar.com.cfbc.cantina.feature.auth.presentation.account.toAccountUiText
 import kotlinx.coroutines.NonCancellable

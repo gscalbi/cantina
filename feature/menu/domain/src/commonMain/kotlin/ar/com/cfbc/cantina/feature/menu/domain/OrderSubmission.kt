@@ -17,11 +17,13 @@ data class OrderSubmission(
     val lines: List<OrderLine>,
     val expectedDeliveryFee: Money,
     val payOnline: Boolean = false,
+    val deliveryInstructions: String? = null,
 )
 
 enum class OrderProblem {
     INVALID_PHONE,
     MISSING_ADDRESS,
+    INVALID_DELIVERY_INSTRUCTIONS,
     INVALID_ITEMS,
     INSUFFICIENT_TENDER,
     SHOP_CLOSED,

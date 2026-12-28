@@ -105,9 +105,11 @@ class AccountRoutesTest : PaymentServerTest() {
     fun invalidOrRepeatedDataIsRefusedWithAReason() =
         withServer {
             saveAddress("San Martín 124")
+            saveAddress("San Martín 124", instructions = "Portón verde")
             savePhone("000 000-0001")
             for ((response, problem) in listOf(
                 saveAddress(" san  martín 124 ") to "duplicate",
+                saveAddress("San Martín 124", instructions = "portón  VERDE") to "duplicate",
                 savePhone("(000) 0000001") to "duplicate",
                 saveAddress(" ") to "missing_address",
                 saveAddress("a".repeat(201)) to "missing_address",
@@ -120,7 +122,7 @@ class AccountRoutesTest : PaymentServerTest() {
                 assertThat(response.body<AccountProblemDto>().problem).isEqualTo(problem)
             }
             assertThat(send(HttpMethod.Put, "/me/name", "{}").status).isEqualTo(HttpStatusCode.BadRequest)
-            assertThat(account().streets).containsExactly("San Martín 124")
+            assertThat(account().streets).containsExactly("San Martín 124", "San Martín 124")
         }
 
     @Test

@@ -1,16 +1,16 @@
-package ar.com.cfbc.cantina.feature.auth.data
+package ar.com.cfbc.cantina.core.data.account
 
 import ar.com.cfbc.cantina.core.data.networking.platformSafeCall
 import ar.com.cfbc.cantina.core.data.networking.responseToResult
+import ar.com.cfbc.cantina.core.domain.Account
+import ar.com.cfbc.cantina.core.domain.AccountError
+import ar.com.cfbc.cantina.core.domain.AccountProblem
+import ar.com.cfbc.cantina.core.domain.AccountRemoteDataSource
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.domain.map
-import ar.com.cfbc.cantina.feature.auth.domain.Account
-import ar.com.cfbc.cantina.feature.auth.domain.AccountError
-import ar.com.cfbc.cantina.feature.auth.domain.AccountProblem
-import ar.com.cfbc.cantina.feature.auth.domain.AccountRemoteDataSource
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
-import ar.com.cfbc.cantina.feature.auth.domain.SavedContact
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete

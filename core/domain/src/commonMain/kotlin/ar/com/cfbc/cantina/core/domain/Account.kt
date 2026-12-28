@@ -1,4 +1,4 @@
-package ar.com.cfbc.cantina.feature.auth.domain
+package ar.com.cfbc.cantina.core.domain
 
 /** Los datos que la persona guardó en su cuenta. Las listas empiezan por el predeterminado. */
 data class Account(

@@ -107,15 +107,29 @@ class Screen:
         adb("shell", "input", "swipe", str(width // 2), str(height * 6 // 10),
             str(width // 2), str(height * 3 // 10), "400")
 
-    def fill(self, fields, button):
-        # Con un campo enfocado, uiautomator no vuelca la pantalla: se ubica todo antes de escribir.
+    def swipe_down(self):
+        size = adb("shell", "wm", "size").decode()
+        width, height = map(int, re.findall(r"(\d+)x(\d+)", size)[-1])
+        adb("shell", "input", "swipe", str(width // 2), str(height * 3 // 10),
+            str(width // 2), str(height * 8 // 10), "200")
+        time.sleep(1)
+
+    def fill(self, fields, below, button):
+        # Con un campo enfocado, uiautomator no vuelca la pantalla: se ubica todo antes de escribir. Lo que está más
+        # abajo se escribe primero, y después se vuelve arriba de todo.
         points = [self.center(label) for label, _ in fields]
         submit = self.center(button)
-        for point, (label, value) in zip(points, fields):
-            self.touch(point, label)
-            adb("shell", "input", "text", value.replace(" ", "%s"))
-            self.hide_keyboard()
+        self.swipe_up()
+        self.write(self.center(below[0]), *below)
+        self.swipe_down()
+        for point, field in zip(points, fields):
+            self.write(point, *field)
         self.touch(submit, button)
+
+    def write(self, point, label, value):
+        self.touch(point, label)
+        adb("shell", "input", "text", value.replace(" ", "%s"))
+        self.hide_keyboard()
 
     def hide_keyboard(self):
         # Back sin teclado a la vista cerraría la pantalla.
@@ -136,8 +150,14 @@ def sign_in(screen, role):
 
 
 def select_cash(screen):
-    screen.find("Mercado Pago")
+    # Con el formulario a la vista, en una pantalla chica el pago queda más abajo.
+    try:
+        screen.find("Mercado Pago", 5)
+    except AssertionError:
+        screen.swipe_up()
+        screen.find("Mercado Pago")
     screen.tap("Efectivo")
+    screen.swipe_down()
 
 
 def pay_in_simulator(screen):
@@ -210,7 +230,7 @@ def scenario(server_port):
     s.find("$ 20.800")
     sign_in(s, "cliente")
     select_cash(s)
-    s.fill([("Ej. San Martín 124", "Calle 123"), ("000 000-0000", "0000000000"), ("Monto en pesos", "30000")],
+    s.fill([("Ej. San Martín 124", "Calle 123"), ("000 000-0000", "0000000000")], ("Monto en pesos", "30000"),
            "Confirmar")
     s.find("La cantina lo recibió")
     s.tap("Volver a la carta")
@@ -263,7 +283,9 @@ def scenario(server_port):
     s.tap("Continuar para confirmar")
     s.find("Confirmar pedido")
     select_cash(s)
-    s.fill([("000 000-0000", "0000000000")], "Confirmar")
+    # Del primer pedido quedó guardado el teléfono: no se vuelve a escribir.
+    s.find("0000000000")
+    s.tap("Confirmar")
     s.find("Cambios en tu pedido")
     s.tap("Aceptar cambios y seguir")
     s.tap("Confirmar")
@@ -289,7 +311,7 @@ def scenario(server_port):
     s.tap("Ver mi pedido (1)")
     s.tap("Continuar para confirmar")
     select_cash(s)
-    s.fill([("000 000-0000", "0000000000")], "Confirmar")
+    s.tap("Confirmar")
     s.find("La cantina lo recibió")
     started = time.monotonic()
     advance_from_server(server_port, 3)
@@ -304,7 +326,7 @@ def paid_order(screen):
     screen.tap("Continuar para confirmar")
     screen.find("Confirmar pedido")
     screen.tap("Mercado Pago")
-    screen.fill([("000 000-0000", "0000000000")], "Confirmar")
+    screen.tap("Confirmar")
     pay_in_simulator(screen)
     screen.find("La cantina lo recibió", 60)
     screen.scroll_tracking()
@@ -344,7 +366,7 @@ def paid_scenarios(server_port):
     s.tap("Retiro en sede")
     s.tap("Continuar para confirmar")
     s.tap("Mercado Pago")
-    s.fill([("000 000-0000", "0000000000")], "Confirmar")
+    s.tap("Confirmar")
     pay_in_simulator(s)
     s.find("La cantina lo recibió", 60)
     s.scroll_tracking()

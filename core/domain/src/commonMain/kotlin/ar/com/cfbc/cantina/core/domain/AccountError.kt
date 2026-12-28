@@ -1,7 +1,4 @@
-package ar.com.cfbc.cantina.feature.auth.domain
-
-import ar.com.cfbc.cantina.core.domain.DataError
-import ar.com.cfbc.cantina.core.domain.Error
+package ar.com.cfbc.cantina.core.domain
 
 /** Por qué no se guardó un cambio o no se eliminó la cuenta. */
 sealed interface AccountError : Error {

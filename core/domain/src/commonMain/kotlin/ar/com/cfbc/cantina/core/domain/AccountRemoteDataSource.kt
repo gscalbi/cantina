@@ -1,7 +1,4 @@
-package ar.com.cfbc.cantina.feature.auth.domain
-
-import ar.com.cfbc.cantina.core.domain.EmptyResult
-import ar.com.cfbc.cantina.core.domain.Result
+package ar.com.cfbc.cantina.core.domain
 
 /** Los datos de la cuenta con sesión. Cada cambio devuelve la cuenta como quedó. */
 interface AccountRemoteDataSource {

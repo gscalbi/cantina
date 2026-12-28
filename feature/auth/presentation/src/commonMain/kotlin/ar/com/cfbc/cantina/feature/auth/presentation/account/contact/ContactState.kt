@@ -1,7 +1,8 @@
 package ar.com.cfbc.cantina.feature.auth.presentation.account.contact
 
+import ar.com.cfbc.cantina.core.domain.AddressPlace
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
 
 /**
  * [place] es `null` si es un teléfono, que lleva un nombre libre en [label].

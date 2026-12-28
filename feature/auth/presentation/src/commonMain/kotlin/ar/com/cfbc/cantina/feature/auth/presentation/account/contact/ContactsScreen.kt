@@ -20,14 +20,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.CantinaCard
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
+import ar.com.cfbc.cantina.core.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
-import ar.com.cfbc.cantina.feature.auth.domain.SavedContact
-import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountCard
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountErrorText
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountNotLoaded
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountPage
@@ -114,7 +114,7 @@ private fun ContactsCard(
     onDefaultClick: (SavedContact) -> Unit,
     onEditClick: (SavedContact) -> Unit,
 ) {
-    AccountCard {
+    CantinaCard {
         contacts.forEachIndexed { index, contact ->
             if (index > 0) RowDivider()
             ContactRow(

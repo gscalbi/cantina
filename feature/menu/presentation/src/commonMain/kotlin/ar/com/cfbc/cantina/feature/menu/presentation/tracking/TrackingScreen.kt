@@ -51,6 +51,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderMiniLine
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderScreenHeader
+import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.confirm.CashTenderField
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_delivery_fee
@@ -189,6 +190,7 @@ fun TrackingScreen(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
+                ContactsNotice(state.contactsNotice)
                 when {
                     order == null && checkingOrderId != null && state.isLoading -> {
                         CheckingPayment()
@@ -227,6 +229,13 @@ fun TrackingScreen(
         }
         TrackingCelebration(state.isCelebrating, onFinished = { onAction(TrackingAction.OnCelebrationFinished) })
     }
+}
+
+/** No ocupa lugar si no hay [notice]. */
+@Composable
+private fun ContactsNotice(notice: UiText?) {
+    if (notice == null) return
+    SaveFailedNote(Modifier.padding(horizontal = ScreenPadding), text = notice.asString())
 }
 
 @Composable

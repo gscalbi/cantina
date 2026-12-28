@@ -35,7 +35,9 @@ internal data class SavedAddress(
     val instructions: String?,
     override val isDefault: Boolean,
 ) : SavedItem {
-    override val duplicateKey get() = street.lowercase().replace(Whitespace, " ")
+    /** La misma calle con otras indicaciones es otra dirección. */
+    override val duplicateKey get() =
+        listOf(street, instructions.orEmpty()).joinToString("\n") { it.trim().lowercase().replace(Whitespace, " ") }
 }
 
 internal data class SavedPhone(

@@ -4,11 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.serialization.saved
 import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.AccountError
+import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.auth.domain.AccountError
-import ar.com.cfbc.cantina.feature.auth.presentation.account.CurrentAccount
 import ar.com.cfbc.cantina.feature.auth.presentation.account.isConnectionProblem
 import ar.com.cfbc.cantina.feature.auth.presentation.account.toAccountUiText
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res

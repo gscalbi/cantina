@@ -1,8 +1,11 @@
 package ar.com.cfbc.cantina.core.data.di
 
+import ar.com.cfbc.cantina.core.data.account.KtorAccountRemoteDataSource
 import ar.com.cfbc.cantina.core.data.networking.HttpClientFactory
 import ar.com.cfbc.cantina.core.data.notification.DeviceRegistration
 import ar.com.cfbc.cantina.core.data.session.PersistentSessionStorage
+import ar.com.cfbc.cantina.core.domain.AccountRemoteDataSource
+import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
@@ -18,4 +21,6 @@ val coreDataModule =
         single { PersistentSessionStorage(get()) } bind SessionStorage::class
         single { HttpClientFactory.create(get(), get()) }
         singleOf(::DeviceRegistration)
+        singleOf(::KtorAccountRemoteDataSource) bind AccountRemoteDataSource::class
+        singleOf(::CurrentAccount)
     }

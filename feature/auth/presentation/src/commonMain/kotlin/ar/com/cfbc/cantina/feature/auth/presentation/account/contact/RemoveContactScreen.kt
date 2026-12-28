@@ -9,8 +9,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DangerButton
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountErrorText
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountHeading
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountPage

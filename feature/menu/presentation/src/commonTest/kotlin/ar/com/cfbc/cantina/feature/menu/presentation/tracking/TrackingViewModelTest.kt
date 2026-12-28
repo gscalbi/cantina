@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.tracking
 
+import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.NotificationStatus
@@ -11,6 +12,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.menu.domain.RefundStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.Accounts
+import ar.com.cfbc.cantina.feature.menu.presentation.FakeAccountRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeOrderRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.presentation.FakePushNotifications
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeSessionStorage
@@ -18,6 +20,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryOrderDraftStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
+import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaver
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
 import assertk.assertThat
@@ -58,7 +61,17 @@ class TrackingViewModelTest {
             object : MenuRemoteDataSource {
                 override suspend fun getMenu() = Result.Success(Menu(true, Money.Zero, emptyList()))
             }
-        return TrackingViewModel(7, server, activeOrder, menu, OrderDraft(InMemoryOrderDraftStore()), push, celebration)
+        val sessions = FakeSessionStorage()
+        return TrackingViewModel(
+            7,
+            server,
+            activeOrder,
+            menu,
+            OrderDraft(InMemoryOrderDraftStore()),
+            push,
+            celebration,
+            ContactSaver(CurrentAccount(FakeAccountRemoteDataSource(), sessions), sessions),
+        )
     }
 
     @Test

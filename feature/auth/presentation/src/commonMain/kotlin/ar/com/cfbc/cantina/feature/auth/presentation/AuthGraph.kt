@@ -4,7 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountRoot
 import ar.com.cfbc.cantina.feature.auth.presentation.account.SaveFailedScreen
 import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactRoot

@@ -1,8 +1,8 @@
-package ar.com.cfbc.cantina.feature.auth.data
+package ar.com.cfbc.cantina.core.data.account
 
-import ar.com.cfbc.cantina.feature.auth.domain.Account
-import ar.com.cfbc.cantina.feature.auth.domain.AccountProblem
-import ar.com.cfbc.cantina.feature.auth.domain.SavedContact
+import ar.com.cfbc.cantina.core.domain.Account
+import ar.com.cfbc.cantina.core.domain.AccountProblem
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import kotlinx.serialization.Serializable
 
 @Serializable

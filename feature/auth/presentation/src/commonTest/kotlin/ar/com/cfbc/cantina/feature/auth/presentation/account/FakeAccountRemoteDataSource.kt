@@ -1,12 +1,12 @@
 package ar.com.cfbc.cantina.feature.auth.presentation.account
 
+import ar.com.cfbc.cantina.core.domain.Account
+import ar.com.cfbc.cantina.core.domain.AccountError
+import ar.com.cfbc.cantina.core.domain.AccountRemoteDataSource
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.Result
-import ar.com.cfbc.cantina.feature.auth.domain.Account
-import ar.com.cfbc.cantina.feature.auth.domain.AccountError
-import ar.com.cfbc.cantina.feature.auth.domain.AccountRemoteDataSource
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
-import ar.com.cfbc.cantina.feature.auth.domain.SavedContact
+import ar.com.cfbc.cantina.core.domain.SavedContact
 
 /** Contesta siempre [account]; al guardar o eliminar, lo que diga [saveResult] o la próxima de [deleteResults]. */
 internal class FakeAccountRemoteDataSource : AccountRemoteDataSource {
