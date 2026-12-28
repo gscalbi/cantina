@@ -326,6 +326,47 @@ class NotificationTest : PaymentServerTest() {
             expectPushes(late(unnoticed.id), confirmed(unnoticed.id))
         }
 
+    /** La app cerrada solo despierta si el mensaje no trae un aviso ya armado, ni siquiera para un estado. */
+    @Test
+    fun aPhoneThatDrawsItsOwnNoticeGetsOnlyDataForEachStepWhileAnOlderAppStillGetsNotices() =
+        withPhones {
+            val live = "telefono-nuevo"
+            register(client.devLogin(DevAccount.CUSTOMER), live, appSession = "ingreso-1")
+            val order = createOrder().body<OrderDto>()
+            simulator.pay(order.chargeId)
+            notify(order.chargeId)
+            eventually { fake.messages.size == 2 }
+            changeStatus(order.id, OrderStatusDto.IN_KITCHEN)
+            eventually { fake.messages.size == 4 }
+            changeStatus(order.id, OrderStatusDto.READY_FOR_PICKUP)
+            eventually { fake.messages.size == 6 }
+
+            val (toLive, toOthers) = fake.messages.partition { it.text("token") == live }
+            assertThat(toLive.map { it.getValue("data").jsonObject.text("status") })
+                .containsExactly("received", "in_kitchen", "ready_for_pickup")
+            val placedAt = checkNotNull(order.createdAt).toEpochMilliseconds()
+            for (message in toLive) {
+                assertThat(message.keys).containsExactlyInAnyOrder("token", "data", "android")
+                assertThat(message.getValue("android").jsonObject.keys).containsExactlyInAnyOrder("priority", "ttl")
+                val data = message.getValue("data").jsonObject
+                assertThat(data.text("orderId")).isEqualTo("${order.id}")
+                assertThat(data.text("orderedAt")).isEqualTo("$placedAt")
+                assertThat(data.text("session")).isEqualTo("ingreso-1")
+            }
+            // Al que todavía no actualizó le llegan los de siempre, sin el de recibido.
+            assertThat(toOthers.filter { it.text("token") == Phone.CUSTOMER }.map { "notification" in it })
+                .containsExactly(true, true)
+
+            // La plata no es un paso del pedido: su aviso sigue llegando armado.
+            val rejected = paidOrder()
+            eventually { fake.messages.size == 8 }
+            fake.messages.clear()
+            changeStatus(rejected.id, OrderStatusDto.REJECTED, "Sin stock")
+            eventually { fake.messages.size == 4 }
+            assertThat(fake.messages.filter { it.text("token") == live }.map { "notification" in it })
+                .containsExactlyInAnyOrder(false, true)
+        }
+
     @Test
     fun switchingToCashRingsInTheShop() =
         withPhones {
@@ -493,12 +534,13 @@ class NotificationTest : PaymentServerTest() {
     private suspend fun Api.register(
         session: String,
         phone: String,
+        appSession: String? = null,
     ) {
         val response =
             client.put("/notifications/device") {
                 bearerAuth(session)
                 contentType(ContentType.Application.Json)
-                setBody(DeviceRequest(phone))
+                setBody(DeviceRequest(phone, appSession))
             }
         assertThat(response.status).isEqualTo(HttpStatusCode.NoContent)
     }
@@ -508,7 +550,7 @@ class NotificationTest : PaymentServerTest() {
         simulator.pay(order.chargeId)
         notify(order.chargeId)
         awaitOrder(order.id) { it.payment?.status == PaymentStatusDto.PAID }
-        eventually { fake.pushes.any { it.title == "Pedido nuevo · ${order.id}" } }
+        eventually { fake.messages.any { "Pedido nuevo · ${order.id}" in it.toString() } }
         return order
     }
 

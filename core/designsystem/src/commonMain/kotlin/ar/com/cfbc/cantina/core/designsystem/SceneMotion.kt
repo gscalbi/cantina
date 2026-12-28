@@ -33,12 +33,14 @@ private object CanvasSpec {
 
 /**
  * Lienzo de 320 × 200 unidades. [onDraw] recibe los segundos de la escena y se vuelve a ejecutar en cada cuadro sin
- * recomponer (UI-8). El tiempo se detiene fuera de pantalla; con movimiento reducido queda fijo en [stillAt].
+ * recomponer (UI-8). El tiempo se detiene fuera de pantalla; con movimiento reducido queda fijo en [stillAt]. Con
+ * [frameAt] es un cuadro suelto de ese segundo y puede salirse del lienzo.
  */
 @Composable
 internal fun SceneCanvas(
     stillAt: Float,
     modifier: Modifier = Modifier,
+    frameAt: Float? = null,
     onDraw: DrawScope.(seconds: Float) -> Unit,
 ) {
     var visible by remember { mutableStateOf(false) }
@@ -48,9 +50,9 @@ internal fun SceneCanvas(
             modifier
                 .aspectRatio(CanvasSpec.SCENE_WIDTH / CanvasSpec.SCENE_HEIGHT)
                 .onVisibilityChanged(minFractionVisible = 0f) { visible = it }
-                .clipToBounds(),
+                .then(if (frameAt == null) Modifier.clipToBounds() else Modifier),
     ) {
-        scale(sceneUnit, pivot = Offset.Zero) { onDraw(seconds.floatValue) }
+        scale(sceneUnit, pivot = Offset.Zero) { onDraw(frameAt ?: seconds.floatValue) }
     }
 }
 

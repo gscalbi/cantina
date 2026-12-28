@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Antes de Android 12, la notificación cerrada deja 38,5 dp en Android 8 y 40 dp en 9, 10 y 11. -->
+    <dimen name="notification_small_height">38dp</dimen>
+    <dimen name="notification_small_art">36dp</dimen>
+    <dimen name="notification_small_bottom">4dp</dimen>
+</resources>

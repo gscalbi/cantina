@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La notificación se dibuja fuera de Compose: repite acá los colores del sistema visual que usa. -->
+<resources>
+    <color name="notification_accent">#006780</color>
+    <color name="notification_card">#FFFFFF</color>
+    <color name="notification_title">#102D42</color>
+    <color name="notification_detail">#485E6B</color>
+    <color name="notification_art">#F4FCFF</color>
+    <color name="notification_done">#0785B8</color>
+    <color name="notification_current">#00C8FF</color>
+    <color name="notification_pending">#D7E6EC</color>
+</resources>

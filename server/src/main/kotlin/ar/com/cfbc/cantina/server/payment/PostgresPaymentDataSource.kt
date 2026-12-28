@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
 import ar.com.cfbc.cantina.server.notification.NotificationKind
+import ar.com.cfbc.cantina.server.notification.addNewOrderNotifications
 import ar.com.cfbc.cantina.server.notification.addNotification
 import ar.com.cfbc.cantina.server.order.PaymentWindow
 import java.sql.Connection
@@ -176,7 +177,7 @@ internal class PostgresPaymentDataSource(
                 update("UPDATE customer_order SET payment_status = ? WHERE id = ?", paymentStatus, order.id)
             }
             if (newState == ChargeState.APPROVED) {
-                addNotification(order.id, NotificationKind.NEW_ORDER, clock.now())
+                addNewOrderNotifications(order.id, clock.now())
             } else if (newState == ChargeState.REFUND_DUE && !order.awaitsPayment) {
                 // Si el pedido todavía no se canceló por vencido, el aviso sale al cancelarlo.
                 addNotification(order.id, NotificationKind.LATE_PAYMENT, clock.now(), chargeId)
@@ -245,7 +246,7 @@ internal class PostgresPaymentDataSource(
                 orderId,
             )
             releaseCharges(orderId)
-            addNotification(orderId, NotificationKind.NEW_ORDER, clock.now())
+            addNewOrderNotifications(orderId, clock.now())
             null
         }
 

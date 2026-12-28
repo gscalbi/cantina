@@ -119,20 +119,24 @@ enum class OrderScene {
 /**
  * Dibujo animado de [scene] en proporción 320 × 200, sin fondo propio. [dish] es el plato pedido; sin él queda el
  * plato vacío. Es decorativo: quien lo usa describe el estado para los lectores de pantalla.
+ *
+ * @param frameAt para exportar un cuadro suelto: la escena en ese segundo, sin la calle ni el viento, que no
+ * se repiten con ella.
  */
 @Composable
 fun OrderSceneIllustration(
     scene: OrderScene,
     dish: DishArt?,
     modifier: Modifier = Modifier,
+    frameAt: Float? = null,
 ) {
     key(scene) {
         when (scene) {
-            OrderScene.Received -> ReceivedScene(modifier)
-            OrderScene.Cooking -> CookingScene(dish, modifier)
-            OrderScene.OnTheWay -> OnTheWayScene(modifier)
-            OrderScene.ReadyForPickup -> ReadyForPickupScene(dish, modifier)
-            OrderScene.Delivered -> DeliveredScene(dish, modifier)
+            OrderScene.Received -> ReceivedScene(modifier, frameAt)
+            OrderScene.Cooking -> CookingScene(dish, modifier, frameAt)
+            OrderScene.OnTheWay -> OnTheWayScene(modifier, frameAt)
+            OrderScene.ReadyForPickup -> ReadyForPickupScene(dish, modifier, frameAt)
+            OrderScene.Delivered -> DeliveredScene(dish, modifier, frameAt)
         }
     }
 }
@@ -183,12 +187,15 @@ private val PrinterLight = Offset(78f, 26f)
 private val PrinterLightAlphas = listOf(1f, 0.6f, 0.2f, 0.6f)
 
 @Composable
-private fun ReceivedScene(modifier: Modifier) {
+private fun ReceivedScene(
+    modifier: Modifier,
+    frameAt: Float?,
+) {
     val ticket = painterResource(Res.drawable.scene_ticket)
     val crest = painterResource(Res.drawable.escudo_cfbc)
     val stamp = painterResource(Res.drawable.scene_stamp)
     val printer = painterResource(Res.drawable.scene_printer)
-    SceneCanvas(stillAt = 4f, modifier = modifier) { seconds ->
+    SceneCanvas(stillAt = 4f, modifier = modifier, frameAt = frameAt) { seconds ->
         clipRect(left = 60f, top = 33f, right = 260f, bottom = 203f) {
             posed(TicketLoop.at(seconds)) {
                 art(ticket, x = 98f, y = 18f)
@@ -289,13 +296,14 @@ private val FlameLoop =
 private fun CookingScene(
     dish: DishArt?,
     modifier: Modifier,
+    frameAt: Float?,
 ) {
     val food = dish?.let { painterResource(it.resource) }
     val fry = painterResource(Res.drawable.scene_fry)
     val pan = painterResource(Res.drawable.scene_pan)
     val flames =
         listOf(painterResource(Res.drawable.scene_flame_orange), painterResource(Res.drawable.scene_flame_yellow))
-    SceneCanvas(stillAt = 0.8f, modifier = modifier) { seconds ->
+    SceneCanvas(stillAt = 0.8f, modifier = modifier, frameAt = frameAt) { seconds ->
         steam(seconds, x = 140f, y = 52f, scale = 0.9f)
         FlameXs.forEachIndexed { index, x ->
             posed(FlameLoop.at(seconds + index * SceneSpec.FLAME_DELAY), Offset(x, SceneSpec.FLAME_Y)) {
@@ -371,7 +379,10 @@ private fun bumpLoop(top: Pose) =
     Loop(SceneSpec.BUMP_SECONDS, Key(0f, easing = EaseInOut), Key(0.5f, top, EaseInOut), Key(1f))
 
 @Composable
-private fun OnTheWayScene(modifier: Modifier) {
+private fun OnTheWayScene(
+    modifier: Modifier,
+    frameAt: Float?,
+) {
     val street = painterResource(Res.drawable.scene_street)
     val box = painterResource(Res.drawable.scene_moto_box)
     val crest = painterResource(Res.drawable.escudo_cfbc)
@@ -379,9 +390,11 @@ private fun OnTheWayScene(modifier: Modifier) {
     val spokes = painterResource(Res.drawable.scene_moto_spokes)
     val body = painterResource(Res.drawable.scene_moto_body)
     val rider = painterResource(Res.drawable.scene_moto_rider)
-    SceneCanvas(stillAt = 0.6f, modifier = modifier) { seconds ->
-        road(street, seconds)
-        repeat(SceneSpec.GUST_COUNT) { gust(it, seconds + it * SceneSpec.GUST_DELAY) }
+    SceneCanvas(stillAt = 0.6f, modifier = modifier, frameAt = frameAt) { seconds ->
+        if (frameAt == null) {
+            road(street, seconds)
+            repeat(SceneSpec.GUST_COUNT) { gust(it, seconds + it * SceneSpec.GUST_DELAY) }
+        }
         posed(BikeLoop.at(seconds)) {
             posed(BoxLoop.at(seconds), BoxPivot) {
                 art(box, x = 32f, y = 42f)
@@ -483,13 +496,14 @@ private val SparkleLoop =
 private fun ReadyForPickupScene(
     dish: DishArt?,
     modifier: Modifier,
+    frameAt: Float?,
 ) {
     val table = painterResource(Res.drawable.scene_table)
     val plate = painterResource(Res.drawable.dish_plate)
     val food = foodPainters(dish)
     val cloche = painterResource(Res.drawable.scene_cloche)
     val sparkle = painterResource(Res.drawable.scene_sparkle)
-    SceneCanvas(stillAt = 2.4f, modifier = modifier) { seconds ->
+    SceneCanvas(stillAt = 2.4f, modifier = modifier, frameAt = frameAt) { seconds ->
         art(table, x = 0f, y = 150f)
         art(plate, x = 60f, y = 46f)
         val reveal = RevealLoop.at(seconds).alpha
@@ -516,12 +530,13 @@ private val ServePivot = Offset(160f, 150f)
 private fun DeliveredScene(
     dish: DishArt?,
     modifier: Modifier,
+    frameAt: Float?,
 ) {
     val table = painterResource(Res.drawable.scene_table)
     val cutlery = painterResource(Res.drawable.scene_cutlery)
     val plate = painterResource(Res.drawable.dish_plate)
     val food = foodPainters(dish)
-    SceneCanvas(stillAt = 2f, modifier = modifier) { seconds ->
+    SceneCanvas(stillAt = 2f, modifier = modifier, frameAt = frameAt) { seconds ->
         art(table, x = 0f, y = 150f)
         Confetti.forEach { confetti(it, seconds) }
         val served = ServeEasing.transform((seconds / SceneSpec.SERVE_SECONDS).coerceIn(0f, 1f))
