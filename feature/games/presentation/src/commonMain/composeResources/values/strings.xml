@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_title">Sala de juegos</string>
+    <string name="games_back">Volver</string>
+    <string name="games_more">Más opciones</string>
+    <string name="games_resume">Seguir la partida</string>
+    <string name="games_elapsed">Llevás %1$s</string>
+    <string name="games_sudoku">Sudoku</string>
+    <string name="games_sudoku_text">Uno nuevo cada vez, en cuatro niveles</string>
+    <string name="games_sudoku_easy">Sudoku fácil</string>
+    <string name="games_sudoku_normal">Sudoku normal</string>
+    <string name="games_sudoku_hard">Sudoku difícil</string>
+    <string name="games_sudoku_expert">Sudoku experto</string>
+    <string name="games_help">Cómo se juega</string>
+    <string name="games_back_to_room">Volver a la sala</string>
+
+    <string name="setup_sudoku_title">Elegir sudoku</string>
+    <string name="setup_level">Dificultad</string>
+    <string name="setup_easy">Fácil</string>
+    <string name="setup_normal">Normal</string>
+    <string name="setup_hard">Difícil</string>
+    <string name="setup_expert">Experto</string>
+    <string name="setup_start">Empezar</string>
+
+    <string name="sudoku_undo">Deshacer</string>
+    <string name="sudoku_erase">Borrar</string>
+    <string name="sudoku_notes">Notas</string>
+    <string name="sudoku_notes_list">Notas: %1$s</string>
+    <string name="sudoku_hint">Pista</string>
+    <string name="sudoku_full">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</string>
+    <string name="sudoku_solved">¡Lo resolviste!</string>
+    <string name="sudoku_solved_time">%1$s, en %2$s</string>
+    <string name="sudoku_play_again">Jugar otro</string>
+    <string name="sudoku_start_another">Empezar otro</string>
+    <string name="sudoku_keep_playing">Seguir jugando</string>
+
+    <string name="help_about">De qué se trata</string>
+    <string name="help_about_text">Hay que llenar el tablero con números del 1 al 9. Ninguno se repite en la misma fila, en la misma columna ni en el mismo cuadro de 3 por 3.</string>
+    <string name="help_step_cell">Tocá una casilla vacía.</string>
+    <string name="help_step_digit">Tocá el número.</string>
+    <string name="help_repeated">Si se repite, lo marcamos en rojo y subrayado.</string>
+    <string name="help_aids">Ayudas</string>
+    <string name="help_notes">anota números chiquitos para no olvidarte.</string>
+    <string name="help_undo">vuelve un paso atrás.</string>
+    <string name="help_erase">vacía la casilla.</string>
+    <string name="help_hint">completa una casilla.</string>
+    <string name="help_saved">Todos los tableros tienen una sola solución y salen sin adivinar. Se guarda solo: podés cerrar la app y seguir después.</string>
+</resources>

@@ -4,6 +4,7 @@ import ar.com.cfbc.cantina.core.data.di.coreDataModule
 import ar.com.cfbc.cantina.core.data.notification.DeviceRegistration
 import ar.com.cfbc.cantina.feature.auth.data.di.authDataModule
 import ar.com.cfbc.cantina.feature.auth.presentation.di.authPresentationModule
+import ar.com.cfbc.cantina.feature.games.presentation.di.gamesPresentationModule
 import ar.com.cfbc.cantina.feature.kitchen.data.di.kitchenDataModule
 import ar.com.cfbc.cantina.feature.kitchen.presentation.di.kitchenPresentationModule
 import ar.com.cfbc.cantina.feature.menu.data.di.menuDataModule
@@ -22,6 +23,7 @@ fun initKoin(config: KoinAppDeclaration? = null) {
                 coreDataModule,
                 authDataModule,
                 authPresentationModule,
+                gamesPresentationModule,
                 kitchenDataModule,
                 kitchenPresentationModule,
                 menuDataModule,

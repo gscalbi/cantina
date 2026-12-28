@@ -20,9 +20,12 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_check
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_close
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_comment
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_edit
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_erase
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_fire
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_games
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_home
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_minus
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_more
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_moto
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_next
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_note
@@ -34,6 +37,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_star
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_star_fill
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_store
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_trash
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_undo
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_work
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -67,6 +71,10 @@ enum class Glyph(
     Fire(Res.drawable.ic_fire),
     Moto(Res.drawable.ic_moto),
     Plate(Res.drawable.ic_plate),
+    Games(Res.drawable.ic_games),
+    More(Res.drawable.ic_more),
+    Undo(Res.drawable.ic_undo),
+    Erase(Res.drawable.ic_erase),
 
     /** El relleno de [Star], para marcarla. */
     StarFill(Res.drawable.ic_star_fill),

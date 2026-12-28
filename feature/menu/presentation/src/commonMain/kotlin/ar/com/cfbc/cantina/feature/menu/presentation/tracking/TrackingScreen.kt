@@ -84,6 +84,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_late_amount
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_pending
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_pending_note
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_back
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_back_to_menu
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_collected
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_pending
@@ -128,6 +129,7 @@ private val SceneMinHeight = 226.dp
 // Los pasos sobresalen 10 dp del margen para que el fondo del actual los envuelva.
 private val StepsPadding = 10.dp
 
+/** Con [onBackClick], la flecha vuelve a la pantalla de donde se vino, que no es la carta. */
 @Composable
 fun TrackingRoot(
     orderId: Long,
@@ -137,6 +139,7 @@ fun TrackingRoot(
     onBackToMenuClick: () -> Unit,
     onAskNotifications: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onBackClick: (() -> Unit)? = null,
     viewModel: TrackingViewModel = koinViewModel { parametersOf(orderId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
@@ -161,6 +164,8 @@ fun TrackingRoot(
         onAction = viewModel::onAction,
         checkingOrderId = orderId.takeIf { checkingPayment },
         modifier = modifier,
+        backLabel = if (onBackClick == null) Res.string.tracking_back_to_menu else Res.string.tracking_back,
+        onBackClick = onBackClick ?: onBackToMenuClick,
     )
 }
 
@@ -172,6 +177,8 @@ fun TrackingScreen(
     modifier: Modifier = Modifier,
     onAction: (TrackingAction) -> Unit = {},
     checkingOrderId: Long? = null,
+    backLabel: StringResource = Res.string.tracking_back_to_menu,
+    onBackClick: () -> Unit = onBackToMenuClick,
 ) {
     val order = state.order
     val cash = state.cash
@@ -181,9 +188,10 @@ fun TrackingScreen(
                 orderId = order?.id ?: checkingOrderId,
                 orderedAt = order?.orderedAt,
                 decorated = state.hasDecoratedHeader(checkingPayment = checkingOrderId != null),
+                backLabel = backLabel,
                 isCashForm = cash != null,
                 onBackClick = {
-                    if (cash == null) onBackToMenuClick() else onAction(TrackingAction.OnCashBackClick)
+                    if (cash == null) onBackClick() else onAction(TrackingAction.OnCashBackClick)
                 },
             )
             Column(
@@ -260,6 +268,7 @@ private fun TrackingHeader(
     orderId: Long?,
     orderedAt: String?,
     decorated: Boolean,
+    backLabel: StringResource,
     isCashForm: Boolean,
     onBackClick: () -> Unit,
 ) {
@@ -272,10 +281,7 @@ private fun TrackingHeader(
                 orderId != null -> stringResource(Res.string.tracking_title, orderId)
                 else -> ""
             },
-        backDescription =
-            stringResource(
-                if (isCashForm) Res.string.payment_back_to_order else Res.string.tracking_back_to_menu,
-            ),
+        backDescription = stringResource(if (isCashForm) Res.string.payment_back_to_order else backLabel),
         onBackClick = onBackClick,
     )
 }

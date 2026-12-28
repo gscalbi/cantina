@@ -12,6 +12,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDrafts
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.product.ProductViewModel
+import ar.com.cfbc.cantina.feature.menu.presentation.strip.OrderStripViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.tracking.TrackingViewModel
 import org.koin.core.module.dsl.createdAtStart
 import org.koin.core.module.dsl.singleOf
@@ -34,6 +35,7 @@ val menuPresentationModule =
         viewModelOf(::MenuViewModel)
         viewModel { (productId: String) -> ProductViewModel(productId, get(), get(), get()) }
         viewModelOf(::OrderViewModel)
+        viewModelOf(::OrderStripViewModel)
         viewModelOf(::ConfirmViewModel)
         viewModel { (orderId: Long) -> TrackingViewModel(orderId, get(), get(), get(), get(), get(), get(), get()) }
     }
