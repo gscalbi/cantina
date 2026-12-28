@@ -327,6 +327,8 @@ def scenario(server_port):
     s.find("Se agotó un producto de tu pedido.")
     s.tap("Volver a la carta")
     s.tap("Ver mi pedido (1)")
+    # Al salir, tampoco quedó elegido el retiro del pedido anterior.
+    s.tap("Retiro en sede")
     s.tap("Continuar para confirmar")
     select_cash(s)
     s.tap("Confirmar")
