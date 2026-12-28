@@ -8,7 +8,8 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
 
 /**
  * [order] es lo último que se supo del pedido. [error] es por qué no se pudo cargar la primera vez. [isStale] avisa
- * que la última consulta falló y lo que se ve puede estar atrasado.
+ * que la última consulta falló y lo que se ve puede estar atrasado. [contactsNotice] avisa que el pedido salió sin que
+ * sus datos quedaran guardados para la próxima.
  */
 @Stable
 data class TrackingState(
@@ -20,6 +21,7 @@ data class TrackingState(
     val isChangingPayment: Boolean = false,
     val paymentError: UiText? = null,
     val isCelebrating: Boolean = false,
+    val contactsNotice: UiText? = null,
 )
 
 /**

@@ -2,10 +2,10 @@ package ar.com.cfbc.cantina.feature.auth.presentation.account.contact
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.CurrentAccount
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.domain.onFailure
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
-import ar.com.cfbc.cantina.feature.auth.domain.SavedContact
-import ar.com.cfbc.cantina.feature.auth.presentation.account.CurrentAccount
 import ar.com.cfbc.cantina.feature.auth.presentation.account.isConnectionProblem
 import ar.com.cfbc.cantina.feature.auth.presentation.account.toAccountUiText
 import kotlinx.coroutines.channels.Channel

@@ -1,6 +1,6 @@
 package ar.com.cfbc.cantina.feature.auth.presentation.account.contact
 
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_addresses
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_phones

@@ -1,8 +1,7 @@
 package ar.com.cfbc.cantina.feature.auth.presentation.di
 
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountViewModel
-import ar.com.cfbc.cantina.feature.auth.presentation.account.CurrentAccount
 import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactViewModel
 import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactsViewModel
 import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.RemoveContactViewModel
@@ -21,7 +20,6 @@ internal expect val platformAuthPresentationModule: Module
 val authPresentationModule =
     module {
         includes(platformAuthPresentationModule)
-        singleOf(::CurrentAccount)
         viewModelOf(::SignInViewModel)
         viewModelOf(::AccountViewModel)
         viewModelOf(::AccountNameViewModel)

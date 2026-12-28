@@ -1,13 +1,13 @@
-package ar.com.cfbc.cantina.feature.auth.data
+package ar.com.cfbc.cantina.core.data.account
 
 import ar.com.cfbc.cantina.core.data.networking.HttpClientFactory
+import ar.com.cfbc.cantina.core.domain.AccountError
+import ar.com.cfbc.cantina.core.domain.AccountProblem
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.feature.auth.domain.AccountError
-import ar.com.cfbc.cantina.feature.auth.domain.AccountProblem
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import io.ktor.client.engine.mock.MockEngine

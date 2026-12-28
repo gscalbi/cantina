@@ -1,14 +1,5 @@
-package ar.com.cfbc.cantina.feature.auth.presentation.account
+package ar.com.cfbc.cantina.core.domain
 
-import ar.com.cfbc.cantina.core.domain.AuthSession
-import ar.com.cfbc.cantina.core.domain.EmptyResult
-import ar.com.cfbc.cantina.core.domain.Result
-import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.core.domain.asEmptyResult
-import ar.com.cfbc.cantina.core.domain.onSuccess
-import ar.com.cfbc.cantina.feature.auth.domain.Account
-import ar.com.cfbc.cantina.feature.auth.domain.AccountError
-import ar.com.cfbc.cantina.feature.auth.domain.AccountRemoteDataSource
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,8 +9,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Los datos de la cuenta con sesión, como los dejó la última respuesta del servidor. Los comparten las pantallas de Mi
- * cuenta, solo en memoria: con otra sesión, o sin ella, no hay nada.
+ * Los datos de la cuenta con sesión, como los dejó la última respuesta del servidor. Los comparten Mi cuenta y
+ * Confirmar, solo en memoria: con otra sesión, o sin ella, no hay nada.
  */
 class CurrentAccount(
     private val remote: AccountRemoteDataSource,

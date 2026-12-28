@@ -16,11 +16,14 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_save_failed
 import org.jetbrains.compose.resources.stringResource
 
-/** El teléfono no pudo guardar el pedido: se avisa y el mismo toque sirve para reintentar. */
+/** Algo no se guardó. Sin [text], es el pedido en el teléfono: el mismo toque sirve para reintentar. */
 @Composable
-internal fun SaveFailedNote(modifier: Modifier = Modifier) {
+internal fun SaveFailedNote(
+    modifier: Modifier = Modifier,
+    text: String = stringResource(Res.string.order_save_failed),
+) {
     Text(
-        text = stringResource(Res.string.order_save_failed),
+        text = text,
         modifier =
             modifier
                 .fillMaxWidth()

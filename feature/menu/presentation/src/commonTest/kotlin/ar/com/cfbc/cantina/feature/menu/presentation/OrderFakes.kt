@@ -1,12 +1,17 @@
 package ar.com.cfbc.cantina.feature.menu.presentation
 
+import ar.com.cfbc.cantina.core.domain.Account
+import ar.com.cfbc.cantina.core.domain.AccountError
+import ar.com.cfbc.cantina.core.domain.AccountRemoteDataSource
 import ar.com.cfbc.cantina.core.domain.AuthSession
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.NotificationStatus
 import ar.com.cfbc.cantina.core.domain.PushNotifications
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.Role
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
 import ar.com.cfbc.cantina.feature.menu.domain.OnlinePayment
@@ -176,6 +181,40 @@ internal fun placedOrder(
     payment = payment,
     refund = refund,
 )
+
+/** Guarda como el servidor: suma a la lista y deja como predeterminado al primero. */
+internal class FakeAccountRemoteDataSource : AccountRemoteDataSource {
+    var account = Account("Inés", "Rodríguez", Accounts.EMAIL, emptyList(), emptyList())
+    var getError: AccountError? = null
+    var saveError: AccountError? = null
+
+    override suspend fun get(): Result<Account, AccountError> =
+        getError?.let { Result.Failure(it) } ?: Result.Success(account)
+
+    override suspend fun save(
+        kind: ContactKind,
+        contact: SavedContact,
+    ): Result<Account, AccountError> {
+        saveError?.let { return Result.Failure(it) }
+        val list = account.contacts(kind)
+        val saved = list + contact.copy(id = list.size + 1L, isDefault = list.isEmpty())
+        account =
+            if (kind == ContactKind.ADDRESS) account.copy(addresses = saved) else account.copy(phones = saved)
+        return Result.Success(account)
+    }
+
+    override suspend fun rename(
+        firstName: String,
+        lastName: String,
+    ) = error("no se usa")
+
+    override suspend fun remove(
+        kind: ContactKind,
+        id: Long,
+    ) = error("no se usa")
+
+    override suspend fun delete() = error("no se usa")
+}
 
 internal object Accounts {
     const val CUSTOMER_ID = 1L

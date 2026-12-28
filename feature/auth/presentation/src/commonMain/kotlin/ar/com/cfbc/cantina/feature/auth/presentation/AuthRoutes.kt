@@ -1,6 +1,6 @@
 package ar.com.cfbc.cantina.feature.auth.presentation
 
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import kotlinx.serialization.Serializable
 
 /** NAV-1. El ingreso muestra cuánto suma el pedido que espera: [itemCount] productos por [formattedTotal]. */

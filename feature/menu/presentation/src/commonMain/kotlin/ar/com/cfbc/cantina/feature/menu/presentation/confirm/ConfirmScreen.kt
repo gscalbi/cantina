@@ -23,9 +23,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,14 +46,14 @@ import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
+import ar.com.cfbc.cantina.core.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderMiniLine
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderScreenHeader
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_accept_changes
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_address_label
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_address_placeholder
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_back
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_back_to_menu
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_button
@@ -67,9 +71,6 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_payment_cash
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_payment_online
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_payment_title
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_phone_hint
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_phone_label
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_phone_placeholder
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_pickup_note
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_tender_label
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_tender_placeholder
@@ -132,52 +133,113 @@ fun ConfirmScreen(
             modifier = modifier,
         )
     } else {
-        Column(modifier = modifier.fillMaxSize()) {
-            OrderScreenHeader(
-                title = stringResource(Res.string.confirm_title),
-                backDescription = stringResource(Res.string.confirm_back),
-                onBackClick = onBackClick,
+        FormContent(state, onAction, onBackClick, modifier)
+    }
+}
+
+@Composable
+private fun FormContent(
+    state: ConfirmState,
+    onAction: (ConfirmAction) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        OrderScreenHeader(
+            title = stringResource(Res.string.confirm_title),
+            backDescription = stringResource(Res.string.confirm_back),
+            onBackClick = onBackClick,
+            decorated = false,
+        )
+        Column(
+            modifier = Modifier.weight(1f).confirmationScroll(),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            ContactsSection(state, onAction)
+            PaymentSection(
+                acceptsMercadoPago = state.acceptsMercadoPago,
+                payOnline = state.payOnline,
+                onPaymentSelect = { onAction(ConfirmAction.OnPaymentSelect(it)) },
+                tender = state.tender,
+                tenderHint = state.tenderHint,
+                tenderError = state.tenderError,
+                onTenderChange = { onAction(ConfirmAction.OnTenderChange(it)) },
             )
-            Column(
-                modifier = Modifier.weight(1f).confirmationScroll(),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                DeliverySection(
-                    isPickup = state.isPickup,
-                    address = state.address,
-                    addressError = state.addressError,
-                    phone = state.phone,
-                    phoneError = state.phoneError,
-                    onDeliveryModeSelect = { onAction(ConfirmAction.OnDeliveryModeSelect(it)) },
-                    onAddressChange = { onAction(ConfirmAction.OnAddressChange(it)) },
-                    onPhoneChange = { onAction(ConfirmAction.OnPhoneChange(it)) },
-                )
-                PaymentSection(
-                    acceptsMercadoPago = state.acceptsMercadoPago,
-                    payOnline = state.payOnline,
-                    onPaymentSelect = { onAction(ConfirmAction.OnPaymentSelect(it)) },
-                    tender = state.tender,
-                    tenderHint = state.tenderHint,
-                    tenderError = state.tenderError,
-                    onTenderChange = { onAction(ConfirmAction.OnTenderChange(it)) },
-                )
-                YourOrderSection(
-                    lines = state.lines,
-                    isPickup = state.isPickup,
-                    formattedSubtotal = state.formattedSubtotal,
-                    formattedFee = state.formattedFee,
-                    formattedTotal = state.formattedTotal,
-                    onEditClick = onBackClick,
-                )
-            }
-            ConfirmBar(
-                hasLines = state.lines.isNotEmpty(),
-                isSubmitting = state.isSubmitting,
-                sendError = state.sendError,
+            YourOrderSection(
+                lines = state.lines,
+                isPickup = state.isPickup,
+                formattedSubtotal = state.formattedSubtotal,
+                formattedFee = state.formattedFee,
                 formattedTotal = state.formattedTotal,
-                onConfirmClick = { onAction(ConfirmAction.OnConfirmClick) },
+                onEditClick = onBackClick,
             )
         }
+        ConfirmBar(
+            hasLines = state.lines.isNotEmpty(),
+            isWaiting = state.isSubmitting || state.isLoadingContacts,
+            sendError = state.sendError,
+            formattedTotal = state.formattedTotal,
+            onConfirmClick = { onAction(ConfirmAction.OnConfirmClick) },
+        )
+    }
+}
+
+/** Cómo llega el pedido y con qué datos. */
+@Composable
+private fun ContactsSection(
+    state: ConfirmState,
+    onAction: (ConfirmAction) -> Unit,
+) {
+    // El campo que se acaba de pedir con «Usar otra…» recibe el foco.
+    var focusedKind by remember { mutableStateOf<ContactKind?>(null) }
+    state.picker?.let { kind ->
+        ContactPicker(
+            kind = kind,
+            contacts = (if (kind == ContactKind.ADDRESS) state.addresses else state.phones).orEmpty(),
+            chosen = if (kind == ContactKind.ADDRESS) state.savedAddress else state.savedPhone,
+            onSelect = { onAction(ConfirmAction.OnContactSelect(kind, it)) },
+            onOtherClick = {
+                focusedKind = kind
+                onAction(ConfirmAction.OnOtherContactClick(kind))
+            },
+            onDismiss = { onAction(ConfirmAction.OnContactPickerDismiss) },
+        )
+    }
+    DeliverySection(
+        isPickup = state.isPickup,
+        onDeliveryModeSelect = {
+            focusedKind = null
+            onAction(ConfirmAction.OnDeliveryModeSelect(it))
+        },
+    )
+    if (!state.isLoadingContacts) {
+        ContactsCard(
+            showsAddress = !state.isPickup,
+            chosenAddress = state.savedAddress.takeUnless { state.isTypingAddress },
+            address = state.address,
+            instructions = state.instructions,
+            addressError = state.addressError,
+            canChooseAddress = !state.addresses.isNullOrEmpty(),
+            chosenPhone = state.savedPhone.takeUnless { state.isTypingPhone },
+            phone = state.phone,
+            phoneError = state.phoneError,
+            canChoosePhone = !state.phones.isNullOrEmpty(),
+            focusedKind = focusedKind,
+            onAddressChange = { onAction(ConfirmAction.OnAddressChange(it)) },
+            onInstructionsChange = { onAction(ConfirmAction.OnInstructionsChange(it)) },
+            onPhoneChange = { onAction(ConfirmAction.OnPhoneChange(it)) },
+            onChangeClick = {
+                focusedKind = null
+                onAction(ConfirmAction.OnChangeContactClick(it))
+            },
+        )
+    }
+    state.newContactsText()?.let {
+        SaveForNextRow(
+            text = it.asString(),
+            checked = state.savesForNext,
+            onCheckedChange = { checked -> onAction(ConfirmAction.OnSaveForNextChange(checked)) },
+        )
     }
 }
 
@@ -211,16 +273,14 @@ private fun YourOrderSection(
 @Composable
 private fun DeliverySection(
     isPickup: Boolean,
-    address: String,
-    addressError: UiText?,
-    phone: String,
-    phoneError: UiText?,
     onDeliveryModeSelect: (isPickup: Boolean) -> Unit,
-    onAddressChange: (String) -> Unit,
-    onPhoneChange: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(text = stringResource(Res.string.confirm_delivery_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(Res.string.confirm_delivery_title),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall,
+        )
         SegmentedSelector(
             first = SegmentOption(stringResource(Res.string.menu_delivery), Glyph.Bike),
             second = SegmentOption(stringResource(Res.string.menu_pickup), Glyph.Store),
@@ -232,30 +292,6 @@ private fun DeliverySection(
                 text = stringResource(Res.string.confirm_pickup_note),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
-            )
-        } else {
-            CantinaTextField(
-                value = address,
-                onValueChange = onAddressChange,
-                label = stringResource(Res.string.confirm_address_label),
-                placeholder = stringResource(Res.string.confirm_address_placeholder),
-                errorText = addressError?.asString(),
-            )
-        }
-        Column {
-            CantinaTextField(
-                value = phone,
-                onValueChange = onPhoneChange,
-                label = stringResource(Res.string.confirm_phone_label),
-                placeholder = stringResource(Res.string.confirm_phone_placeholder),
-                errorText = phoneError?.asString(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            )
-            Text(
-                text = stringResource(Res.string.confirm_phone_hint),
-                modifier = Modifier.padding(top = 4.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -339,7 +375,7 @@ internal fun CashTenderField(
 @Composable
 private fun ConfirmBar(
     hasLines: Boolean,
-    isSubmitting: Boolean,
+    isWaiting: Boolean,
     sendError: UiText?,
     formattedTotal: String,
     onConfirmClick: () -> Unit,
@@ -368,7 +404,7 @@ private fun ConfirmBar(
                     },
                 onClick = onConfirmClick,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = hasLines && !isSubmitting,
+                enabled = hasLines && !isWaiting,
                 value = formattedTotal.takeIf { hasLines },
             )
         }
@@ -514,10 +550,20 @@ private val PreviewLine =
         "$ 20.600",
     )
 
+private val PreviewAddresses =
+    listOf(
+        SavedContact(1, "Casa", "San Martín 124", "Portón verde.", isDefault = true),
+        SavedContact(2, "Trabajo", "Belgrano 300", null, isDefault = false),
+    )
+
 private val PreviewState =
     ConfirmState(
         lines = listOf(PreviewLine),
+        isLoadingContacts = false,
+        addresses = PreviewAddresses,
+        phones = listOf(SavedContact(1, "Mi celular", "000 000-0000", null, isDefault = true)),
         address = "San Martín 124",
+        instructions = "Portón verde.",
         phone = "000 000-0000",
         tender = "25000",
         formattedSubtotal = "$ 20.600",
@@ -542,9 +588,30 @@ private fun ConfirmPickupPreview() = ConfirmPreview(PreviewState.copy(isPickup =
 
 @Preview
 @Composable
+private fun ConfirmFirstTimePreview() = ConfirmPreview(PreviewState.copy(addresses = emptyList(), phones = emptyList()))
+
+@Preview
+@Composable
+private fun ContactPickerPreview() {
+    CantinaTheme {
+        Surface {
+            ContactPickerContent(
+                kind = ContactKind.ADDRESS,
+                contacts = PreviewAddresses,
+                chosen = PreviewAddresses.first(),
+                onSelect = {},
+                onOtherClick = {},
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
 private fun ConfirmErrorsPreview() =
     ConfirmPreview(
         PreviewState.copy(
+            isTypingPhone = true,
             phone = "",
             phoneError = UiText.DynamicString("Ingresá un teléfono de contacto."),
             sendError = UiText.DynamicString("No pudimos enviar tu pedido. Guardamos todos los datos."),

@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.confirm.ConfirmViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.menu.MenuViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
+import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaver
 import ar.com.cfbc.cantina.feature.menu.presentation.order.LocalOrderData
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderViewModel
@@ -22,6 +23,7 @@ val menuPresentationModule =
         includes(platformMenuPresentationModule)
         singleOf(::OrderDraft)
         singleOf(::Celebration)
+        singleOf(::ContactSaver)
         singleOf(::ActiveOrder)
         singleOf(::PendingOrder)
         singleOf(::LocalOrderData) bind LocalAccountData::class
@@ -29,5 +31,5 @@ val menuPresentationModule =
         viewModel { (productId: String) -> ProductViewModel(productId, get(), get(), get()) }
         viewModelOf(::OrderViewModel)
         viewModelOf(::ConfirmViewModel)
-        viewModel { (orderId: Long) -> TrackingViewModel(orderId, get(), get(), get(), get(), get(), get()) }
+        viewModel { (orderId: Long) -> TrackingViewModel(orderId, get(), get(), get(), get(), get(), get(), get()) }
     }

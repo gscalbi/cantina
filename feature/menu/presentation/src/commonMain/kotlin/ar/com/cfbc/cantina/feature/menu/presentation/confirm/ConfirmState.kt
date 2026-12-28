@@ -3,19 +3,32 @@ package ar.com.cfbc.cantina.feature.menu.presentation.confirm
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
 
 /**
  * [sendError] es el aviso de que el pedido no salió: los datos cargados siguen ahí. [changes] reemplaza el formulario
  * cuando cambió un precio o se agotó algo.
+ *
+ * [addresses] y [phones] son lo guardado en la cuenta, o `null` si no se sabe. Lo elegido de ahí se ve en un renglón;
+ * con [isTypingAddress] o [isTypingPhone], o sin nada guardado, se escribe. [picker] es la lista abierta.
  */
 @Stable
 data class ConfirmState(
     val lines: List<OrderLineUi> = emptyList(),
     val isPickup: Boolean = false,
+    val isLoadingContacts: Boolean = true,
+    val addresses: List<SavedContact>? = null,
+    val phones: List<SavedContact>? = null,
     val address: String = "",
+    val instructions: String = "",
+    val isTypingAddress: Boolean = false,
     val phone: String = "",
+    val isTypingPhone: Boolean = false,
+    val savesForNext: Boolean = true,
+    val picker: ContactKind? = null,
     val tender: String = "",
     val acceptsMercadoPago: Boolean = false,
     val payOnline: Boolean = false,

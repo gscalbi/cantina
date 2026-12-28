@@ -2,16 +2,17 @@ package ar.com.cfbc.cantina.feature.auth.presentation.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.Account
 import ar.com.cfbc.cantina.core.domain.AuthSession
+import ar.com.cfbc.cantina.core.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.NotificationStatus
 import ar.com.cfbc.cantina.core.domain.PushNotifications
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.auth.domain.Account
 import ar.com.cfbc.cantina.feature.auth.domain.AuthRemoteDataSource
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_no_addresses
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_no_phones

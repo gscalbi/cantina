@@ -26,8 +26,12 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_error_review
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_cash_wait
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_open_failed
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_contacts_full
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_contacts_not_saved
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
+import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaveFailure
+import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaver
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftState
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
@@ -39,7 +43,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -54,6 +60,7 @@ private object TrackingViewModelSpec {
 
 /** Cada vez que Seguimiento vuelve al primer plano, consulta enseguida. Las operaciones de pago se serializan
  * con la consulta para que una respuesta vieja no pise el resultado de una operación. */
+@Suppress("LongParameterList") // Koin arma cada colaborador.
 class TrackingViewModel(
     private val orderId: Long,
     private val orders: OrderRemoteDataSource,
@@ -62,6 +69,7 @@ class TrackingViewModel(
     private val draft: OrderDraft,
     private val push: PushNotifications,
     private val celebration: Celebration,
+    contactSaver: ContactSaver,
 ) : ViewModel() {
     private var latestOrder: PlacedOrder? = null
     private var hasAskedNotifications = false
@@ -72,6 +80,11 @@ class TrackingViewModel(
     val events = eventChannel.receiveAsFlow()
 
     init {
+        contactSaver.failure
+            .onEach { failure ->
+                val notice = failure?.takeIf { it.orderId == orderId }?.toUiText()
+                _state.update { it.copy(contactsNotice = notice) }
+            }.launchIn(viewModelScope)
         viewModelScope.launch {
             _state.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { watching ->
                 if (!watching) return@collectLatest
@@ -274,6 +287,9 @@ class TrackingViewModel(
         _state.update { it.copy(paymentError = error) }
     }
 }
+
+private fun ContactSaveFailure.toUiText() =
+    UiText.Resource(if (isListFull) Res.string.tracking_contacts_full else Res.string.tracking_contacts_not_saved)
 
 private fun PlacedLine.fromCatalog(catalog: Menu): OrderLine? {
     val product =

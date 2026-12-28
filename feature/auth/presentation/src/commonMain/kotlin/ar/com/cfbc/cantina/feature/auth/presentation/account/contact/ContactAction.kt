@@ -1,5 +1,7 @@
 package ar.com.cfbc.cantina.feature.auth.presentation.account.contact
 
+import ar.com.cfbc.cantina.core.domain.AddressPlace
+
 sealed interface ContactAction {
     data class OnPlaceSelect(
         val place: AddressPlace,

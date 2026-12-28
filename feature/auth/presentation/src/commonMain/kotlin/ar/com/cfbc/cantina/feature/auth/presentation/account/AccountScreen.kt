@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,12 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.CantinaCard
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.GlyphTile
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.AuthHeader
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_addresses
@@ -123,7 +124,7 @@ internal fun AccountScreen(
                 ) {
                     Person(state.title, state.email, state.isLoaded, onEditNameClick)
                     if (state.isLoadFailed) AccountNotLoaded(onRetryClick = { onAction(AccountAction.OnRetryClick) })
-                    AccountCard {
+                    CantinaCard {
                         SavedRows(state.addresses, state.phones, onContactsClick)
                         if (state.hasNotifications != null) {
                             NotificationsRow(state.hasNotifications, onNotificationsClick)
@@ -237,7 +238,7 @@ private fun LeaveCard(
     onSignOutClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
 ) {
-    AccountCard {
+    CantinaCard {
         MenuRow(
             glyph = Glyph.Back,
             title = stringResource(Res.string.account_sign_out),
@@ -277,12 +278,7 @@ private fun MenuRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.size(40.dp).background(container, RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            GlyphIcon(glyph = glyph, contentDescription = null, tint = content)
-        }
+        GlyphTile(glyph = glyph, tint = content, container = container)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

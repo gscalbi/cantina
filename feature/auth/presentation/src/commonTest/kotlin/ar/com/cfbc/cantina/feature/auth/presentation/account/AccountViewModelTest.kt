@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.auth.presentation.account
 
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
+import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.NotificationStatus

@@ -121,6 +121,7 @@ internal fun ConfirmState.refusedBy(
         OrderProblem.OUT_OF_STOCK,
         OrderProblem.PRICE_CHANGED,
         OrderProblem.INVALID_ITEMS,
+        OrderProblem.INVALID_DELIVERY_INSTRUCTIONS,
         OrderProblem.IDEMPOTENCY_KEY_REUSED,
         -> {
             copy(sendError = UiText.Resource(Res.string.confirm_error_review))

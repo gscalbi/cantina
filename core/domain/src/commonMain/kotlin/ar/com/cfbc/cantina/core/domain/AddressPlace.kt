@@ -1,4 +1,4 @@
-package ar.com.cfbc.cantina.feature.auth.presentation.account.contact
+package ar.com.cfbc.cantina.core.domain
 
 /** Los lugares de una dirección. [label] es lo que se guarda en el servidor. */
 enum class AddressPlace(

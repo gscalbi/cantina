@@ -1,11 +1,11 @@
 package ar.com.cfbc.cantina.feature.auth.presentation.account
 
+import ar.com.cfbc.cantina.core.domain.AccountError
+import ar.com.cfbc.cantina.core.domain.AccountProblem
+import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.core.presentation.toUiText
-import ar.com.cfbc.cantina.feature.auth.domain.AccountError
-import ar.com.cfbc.cantina.feature.auth.domain.AccountProblem
-import ar.com.cfbc.cantina.feature.auth.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.contact_error_duplicate_address
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.contact_error_duplicate_phone

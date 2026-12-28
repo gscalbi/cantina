@@ -20,6 +20,7 @@ import kotlin.time.Instant
 data class CreateOrderRequestDto(
     val pickup: Boolean,
     val address: String? = null,
+    val deliveryInstructions: String? = null,
     val phone: String,
     val tenderCents: Long? = null,
     val lines: List<OrderLineRequestDto>,
@@ -161,6 +162,9 @@ enum class OrderProblemCode {
     @SerialName("missing_address")
     MISSING_ADDRESS,
 
+    @SerialName("invalid_delivery_instructions")
+    INVALID_DELIVERY_INSTRUCTIONS,
+
     @SerialName("invalid_items")
     INVALID_ITEMS,
 
@@ -199,6 +203,7 @@ fun OrderSubmission.toRequestDto() =
     CreateOrderRequestDto(
         pickup = isPickup,
         address = address.takeUnless { isPickup },
+        deliveryInstructions = deliveryInstructions.takeUnless { isPickup },
         phone = phone,
         tenderCents = tender?.cents,
         lines = lines.map { it.toRequestDto() },

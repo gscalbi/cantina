@@ -1,9 +1,14 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.confirm
 
 import androidx.lifecycle.SavedStateHandle
+import ar.com.cfbc.cantina.core.domain.AccountError
+import ar.com.cfbc.cantina.core.domain.AccountProblem
+import ar.com.cfbc.cantina.core.domain.ContactKind
+import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderProblem
@@ -12,6 +17,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.QuotedLine
 import ar.com.cfbc.cantina.feature.menu.domain.SubmitOrderError
 import ar.com.cfbc.cantina.feature.menu.presentation.Accounts
 import ar.com.cfbc.cantina.feature.menu.presentation.AguaLine
+import ar.com.cfbc.cantina.feature.menu.presentation.FakeAccountRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeOrderRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeSessionStorage
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryActiveOrderStore
@@ -20,6 +26,8 @@ import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryPendingOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.MilanesaLine
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
+import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaveFailure
+import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaver
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
@@ -63,9 +71,39 @@ class ConfirmViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private val accounts = FakeAccountRemoteDataSource()
+    private val currentAccount = CurrentAccount(accounts, sessions)
+    private val contactSaver = ContactSaver(currentAccount, sessions)
+
     private fun viewModel(): ConfirmViewModel {
         draft.add(MilanesaLine, Money(120_000))
-        return ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu, Celebration())
+        return newScreen()
+    }
+
+    private fun newScreen() =
+        ConfirmViewModel(
+            draft,
+            server,
+            activeOrder,
+            pendingOrder,
+            SavedStateHandle(),
+            menu,
+            Celebration(),
+            currentAccount,
+            contactSaver,
+        )
+
+    private val home = SavedContact(1, "Casa", "San Martín 124", "Portón verde", isDefault = true)
+    private val work = SavedContact(2, "Trabajo", "Belgrano 300", null, isDefault = false)
+    private val cell = SavedContact(1, "Mi celular", "000 000-0000", null, isDefault = true)
+
+    private fun saveInAccount() {
+        accounts.account = accounts.account.copy(addresses = listOf(home, work), phones = listOf(cell))
+    }
+
+    private fun ConfirmViewModel.confirm() {
+        server.createResults += Result.Success(placedOrder())
+        onAction(ConfirmAction.OnConfirmClick)
     }
 
     private fun ConfirmViewModel.fill(
@@ -139,8 +177,7 @@ class ConfirmViewModelTest {
             first.onAction(ConfirmAction.OnConfirmClick)
 
             // Sale de Confirmar, vuelve, y cambia el pedido: pantalla nueva con otro teléfono y otro plato.
-            val second =
-                ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu, Celebration())
+            val second = newScreen()
             assertThat(second.state.value.sendError).isNotNull()
             second.fill(phone = "111 111-1111")
             draft.add(AguaLine, Money(120_000))
@@ -338,5 +375,99 @@ class ConfirmViewModelTest {
             viewModel.onAction(ConfirmAction.OnConfirmClick)
 
             assertThat(server.submissions.single().payOnline).isEqualTo(true)
+        }
+
+    @Test
+    fun theFirstOrderSavesItsDataAndTheSecondIsSentWithoutTyping() =
+        runTest {
+            val first = viewModel()
+            first.fill()
+            first.onAction(ConfirmAction.OnInstructionsChange(" Portón verde "))
+            first.confirm()
+
+            val second = viewModel()
+            assertThat(second.state.value.savedAddress).isNotNull()
+            assertThat(second.state.value.isTypingAddress).isEqualTo(false)
+            assertThat(second.state.value.newContactsText()).isNull()
+            second.confirm()
+
+            assertThat(server.submissions).hasSize(2)
+            assertThat(server.submissions[1].copy(idempotencyKey = ""))
+                .isEqualTo(server.submissions[0].copy(idempotencyKey = ""))
+            assertThat(server.submissions[1].deliveryInstructions).isEqualTo("Portón verde")
+            assertThat(accounts.account.addresses.map { it.label }).isEqualTo(listOf("Casa"))
+            assertThat(accounts.account.phones.map { it.label }).isEqualTo(listOf("Mi celular"))
+        }
+
+    @Test
+    fun onlyDataThatIsNotSavedIsOfferedAndSavingAddsWithoutTouchingTheDefault() =
+        runTest {
+            saveInAccount()
+            val viewModel = viewModel()
+            viewModel.onAction(ConfirmAction.OnOtherContactClick(ContactKind.ADDRESS))
+            viewModel.fill(address = " san  MARTÍN 124", phone = "0000000000")
+            viewModel.onAction(ConfirmAction.OnInstructionsChange("PORTÓN verde "))
+            assertThat(viewModel.state.value.newContacts()).isEmpty()
+
+            viewModel.onAction(ConfirmAction.OnInstructionsChange("Tocar timbre"))
+            assertThat(
+                viewModel.state.value
+                    .newContacts()
+                    .keys,
+            ).isEqualTo(setOf(ContactKind.ADDRESS))
+            // Retirando no se usa la dirección: no se ofrece guardarla.
+            viewModel.onAction(ConfirmAction.OnDeliveryModeSelect(isPickup = true))
+            assertThat(viewModel.state.value.newContacts()).isEmpty()
+            viewModel.onAction(ConfirmAction.OnDeliveryModeSelect(isPickup = false))
+            viewModel.confirm()
+
+            assertThat(accounts.account.addresses.take(2)).isEqualTo(listOf(home, work))
+            assertThat(accounts.account.addresses[2].instructions).isEqualTo("Tocar timbre")
+            assertThat(accounts.account.addresses[2].isDefault).isEqualTo(false)
+            assertThat(accounts.account.phones).isEqualTo(listOf(cell))
+        }
+
+    @Test
+    fun withSavingOffTheDataIsOnlyForThatOrder() =
+        runTest {
+            saveInAccount()
+            val before = accounts.account
+            val viewModel = viewModel()
+            viewModel.fill(address = "Mitre 50", phone = "111 111-1111")
+            viewModel.onAction(ConfirmAction.OnSaveForNextChange(false))
+            viewModel.confirm()
+
+            assertThat(server.submissions.single().address).isEqualTo("Mitre 50")
+            assertThat(accounts.account).isEqualTo(before)
+            assertThat(newScreen().state.value.address).isEqualTo(home.value)
+        }
+
+    @Test
+    fun ifSavingFailsTheOrderGoesOutAndTheReasonIsKeptForThatOrder() =
+        runTest {
+            accounts.saveError = AccountError.Refused(AccountProblem.LIMIT_REACHED)
+            val viewModel = viewModel()
+            viewModel.fill()
+            viewModel.confirm()
+
+            assertThat(activeOrderStore.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(7L)
+            assertThat(draft.state.value.lines).isEmpty()
+            assertThat(contactSaver.failure.value).isEqualTo(ContactSaveFailure(7, isListFull = true))
+        }
+
+    @Test
+    fun aLateAccountNeverReplacesWhatWasTyped() =
+        runTest {
+            saveInAccount()
+            accounts.getError = AccountError.Network(DataError.Network.NO_INTERNET)
+            val viewModel = viewModel()
+            assertThat(viewModel.state.value.isLoadingContacts).isEqualTo(false)
+            viewModel.onAction(ConfirmAction.OnAddressChange("Mitre 50"))
+
+            accounts.getError = null
+            currentAccount.refresh()
+
+            assertThat(viewModel.state.value.address).isEqualTo("Mitre 50")
+            assertThat(viewModel.state.value.phone).isEqualTo(cell.value)
         }
 }
