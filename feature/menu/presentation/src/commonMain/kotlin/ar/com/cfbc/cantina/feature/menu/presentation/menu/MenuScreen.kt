@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +51,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.DishParade
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
@@ -60,6 +59,7 @@ import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
+import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
@@ -305,9 +305,7 @@ private fun MenuHeader(
                         )
                     }
                     if (onAccountClick != null) {
-                        IconButton(onClick = onAccountClick) {
-                            GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
-                        }
+                        GlyphButton(Glyph.Account, stringResource(Res.string.menu_account), onAccountClick)
                     }
                 }
                 if (showStatus) ShopStatus(isOpen)
@@ -335,9 +333,12 @@ private fun MenuHeader(
                 }
                 if (showStatus) ShopStatus(isOpen)
                 if (onAccountClick != null) {
-                    IconButton(onClick = onAccountClick, modifier = Modifier.offset(x = 12.dp)) {
-                        GlyphIcon(Glyph.Account, contentDescription = stringResource(Res.string.menu_account))
-                    }
+                    GlyphButton(
+                        glyph = Glyph.Account,
+                        contentDescription = stringResource(Res.string.menu_account),
+                        onClick = onAccountClick,
+                        modifier = Modifier.offset(x = 12.dp),
+                    )
                 }
             }
         }
@@ -405,8 +406,10 @@ private fun MenuItemRow(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = RowMinHeight)
-                    .clickable(enabled = product.inStock, role = Role.Button, onClick = onClick)
-                    .padding(vertical = 12.dp),
+                    // El dibujo sobresale 2 dp de la fila: con 10 también le quedan 8 de marca.
+                    .touchMark(overhang = 10.dp) {
+                        clickable(enabled = product.inStock, role = Role.Button, onClick = onClick)
+                    }.padding(vertical = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.width(if (largeText) 72.dp else 108.dp)) {

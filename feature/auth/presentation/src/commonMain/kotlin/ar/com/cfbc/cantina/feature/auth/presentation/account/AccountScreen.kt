@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,8 +32,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaCard
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.GlyphTile
+import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -172,13 +173,12 @@ private fun Person(
             }
         }
         if (canEdit) {
-            IconButton(onClick = onEditClick) {
-                GlyphIcon(
-                    glyph = Glyph.Edit,
-                    contentDescription = stringResource(Res.string.name_title),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            GlyphButton(
+                glyph = Glyph.Edit,
+                contentDescription = stringResource(Res.string.name_title),
+                onClick = onEditClick,
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -272,7 +272,7 @@ private fun MenuRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .touchMark { clickable(enabled = enabled, role = Role.Button, onClick = onClick) }
                 .heightIn(min = 64.dp)
                 .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

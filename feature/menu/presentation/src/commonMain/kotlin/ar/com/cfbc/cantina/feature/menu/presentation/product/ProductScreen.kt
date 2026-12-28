@@ -19,7 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -42,11 +41,12 @@ import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
+import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
@@ -151,15 +151,14 @@ private fun ProductHeader(
         modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBackClick) {
-            GlyphIcon(
-                Glyph.Back,
-                contentDescription =
-                    stringResource(
-                        if (isEditing) Res.string.product_back_to_order else Res.string.product_back_to_menu,
-                    ),
-            )
-        }
+        GlyphButton(
+            glyph = Glyph.Back,
+            contentDescription =
+                stringResource(
+                    if (isEditing) Res.string.product_back_to_order else Res.string.product_back_to_menu,
+                ),
+            onClick = onBackClick,
+        )
         Text(
             text = stringResource(if (isEditing) Res.string.order_title else Res.string.product_header_title),
             modifier = Modifier.weight(1f),
@@ -239,7 +238,7 @@ private fun OptionRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .selectable(selected = option.isSelected, role = Role.RadioButton, onClick = onClick),
+                .touchMark { selectable(selected = option.isSelected, role = Role.RadioButton, onClick = onClick) },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

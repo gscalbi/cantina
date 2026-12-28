@@ -27,6 +27,7 @@ internal val SegmentBorder = Color(0xFF9DBDC9)
 internal val Placeholder = Color(0xFF526874)
 internal val TabUnderline = Color(0xFF0085AA)
 internal val SwitchOff = Color(0xFF667B86)
+internal val TouchMark = OutlineBorder
 internal val OnPrimaryIcon = Color(0xFF72E1FF)
 
 // Paso del seguimiento que todavía no llegó.

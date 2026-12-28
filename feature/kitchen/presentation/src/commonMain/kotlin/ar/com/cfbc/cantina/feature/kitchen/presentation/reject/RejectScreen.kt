@@ -13,7 +13,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -33,8 +32,9 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaTextField
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DangerButton
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
+import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.kitchen.presentation.SampleTicket
@@ -88,9 +88,7 @@ internal fun RejectScreen(
             modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBackClick) {
-                GlyphIcon(Glyph.Back, contentDescription = stringResource(Res.string.reject_back))
-            }
+            GlyphButton(Glyph.Back, contentDescription = stringResource(Res.string.reject_back), onClick = onBackClick)
             Text(text = stringResource(Res.string.reject_title), style = MaterialTheme.typography.titleLarge)
         }
         val ticket = state.ticket
@@ -152,11 +150,13 @@ private fun ReasonChoices(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .selectable(
-                                selected = state.selectedReason == reason,
-                                onClick = { onAction(RejectAction.OnReasonSelect(reason)) },
-                                role = Role.RadioButton,
-                            ),
+                            .touchMark {
+                                selectable(
+                                    selected = state.selectedReason == reason,
+                                    onClick = { onAction(RejectAction.OnReasonSelect(reason)) },
+                                    role = Role.RadioButton,
+                                )
+                            },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = state.selectedReason == reason, onClick = null)

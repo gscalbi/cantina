@@ -43,7 +43,7 @@ private val ThumbTravel = 18.dp
 
 /**
  * Interruptor con su rótulo a la izquierda, como abrir o cerrar la cantina. Verde si está activado. El color
- * nunca va solo: el rótulo dice el estado en palabras.
+ * nunca va solo: el rótulo dice el estado en palabras. Con [isChanging] se ve apagado mientras se guarda el cambio.
  */
 @Composable
 fun CantinaSwitch(
@@ -53,13 +53,15 @@ fun CantinaSwitch(
     modifier: Modifier = Modifier,
     labelColor: Color = Color.Unspecified,
     enabled: Boolean = true,
+    isChanging: Boolean = false,
 ) {
     Row(
         modifier =
             modifier
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .alpha(if (enabled) 1f else SwitchSpec.DISABLED_ALPHA)
-                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+                .touchMark {
+                    toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                }.alpha(if (enabled && !isChanging) 1f else SwitchSpec.DISABLED_ALPHA),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

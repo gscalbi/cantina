@@ -3,7 +3,6 @@ package ar.com.cfbc.cantina.core.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
@@ -65,9 +64,8 @@ private fun StepButton(
 ) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.glyphTouchSize(),
         enabled = enabled,
-        shape = StepperShape,
         colors =
             IconButtonDefaults.iconButtonColors(
                 contentColor = LocalContentColor.current,

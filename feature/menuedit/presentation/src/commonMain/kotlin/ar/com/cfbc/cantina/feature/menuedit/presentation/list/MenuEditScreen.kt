@@ -203,10 +203,8 @@ private fun MenuEditHeader(
                     checked = isOpen,
                     onCheckedChange = onShopOpenChange,
                     label = stringResource(if (isOpen) Res.string.menuedit_open else Res.string.menuedit_closed),
-                    modifier =
-                        Modifier
-                            .alpha(if (isShopChanging) MenuEditScreenSpec.CHANGING_ALPHA else 1f)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    isChanging = isShopChanging,
                 )
             }
         }
@@ -275,7 +273,7 @@ private fun MenuEditRow(
                             stringResource(
                                 if (product.inStock) Res.string.menuedit_in_stock else Res.string.menuedit_out_of_stock,
                             ),
-                        modifier = Modifier.alpha(if (product.isChanging) MenuEditScreenSpec.CHANGING_ALPHA else 1f),
+                        isChanging = product.isChanging,
                     )
                     LinkButton(
                         text = stringResource(Res.string.menuedit_edit),

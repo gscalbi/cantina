@@ -44,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val UnderlineHeight = 3.dp
 private val TabPadding = 4.dp
+private val TabOverhang = TouchMarkOverhang - TabPadding
 private val SelectedWeight = FontWeight(800)
 
 /** Solapas de categoría: la elegida va en tinta, más gruesa y con una línea celeste debajo. */
@@ -67,7 +68,16 @@ fun CantinaTabs(
             color = MaterialTheme.colorScheme.outlineVariant,
         )
         Row(
-            modifier = if (scroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),
+            modifier =
+                if (scroll) {
+                    // El desplazamiento recorta en sus bordes: así deja lugar a la marca de la primera y la última.
+                    Modifier
+                        .overhang(TabOverhang)
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = TabOverhang)
+                } else {
+                    Modifier.fillMaxWidth()
+                },
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             titles.forEachIndexed { index, title ->
@@ -96,7 +106,6 @@ private fun Tab(
                 .onSizeChanged { width = it.width }
                 .defaultMinSize(minWidth = 48.dp)
                 .heightIn(min = 56.dp)
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
                 .drawBehind {
                     if (selected) {
                         val thickness = UnderlineHeight.toPx()
@@ -107,6 +116,8 @@ private fun Tab(
                             cornerRadius = CornerRadius(thickness / 2),
                         )
                     }
+                }.touchMark(overhang = TabOverhang) {
+                    selectable(selected = selected, role = Role.Tab, onClick = onClick)
                 }.padding(horizontal = TabPadding),
         contentAlignment = Alignment.Center,
     ) {
