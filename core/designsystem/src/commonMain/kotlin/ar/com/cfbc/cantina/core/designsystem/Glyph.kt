@@ -18,6 +18,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_bag
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_bike
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_check
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_close
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_comment
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_edit
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_home
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_minus
@@ -54,6 +55,7 @@ enum class Glyph(
     Edit(Res.drawable.ic_edit),
     Trash(Res.drawable.ic_trash),
     Note(Res.drawable.ic_note),
+    Comment(Res.drawable.ic_comment),
     Pin(Res.drawable.ic_pin),
     Home(Res.drawable.ic_home),
     Work(Res.drawable.ic_work),

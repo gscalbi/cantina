@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.feature.kitchen.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.kitchen.domain.Shop
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 @Serializable
 enum class OrderStatusDto {
@@ -66,6 +67,10 @@ data class KitchenOrderDto(
     val deliveryFeeCents: Long,
     val totalCents: Long,
     val payment: OnlinePaymentDto? = null,
+    val customerFirstName: String? = null,
+    val customerLastName: String? = null,
+    val deliveryInstructions: String? = null,
+    val createdAt: Instant? = null,
 )
 
 /** Solo lo que se lee de las devoluciones: ahí también vienen pedidos cancelados, que la comanda no conoce. */
@@ -121,6 +126,10 @@ fun KitchenOrderDto.toKitchenOrder() =
         deliveryFee = Money(deliveryFeeCents),
         total = Money(totalCents),
         paymentStatus = payment?.status?.let { PaymentStatus.valueOf(it.name) },
+        customerFirstName = customerFirstName,
+        customerLastName = customerLastName,
+        deliveryInstructions = deliveryInstructions,
+        createdAt = createdAt,
     )
 
 fun List<RefundOrderDto>.toFailedRefunds() =

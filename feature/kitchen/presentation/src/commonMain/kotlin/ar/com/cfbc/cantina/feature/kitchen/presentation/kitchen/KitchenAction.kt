@@ -7,6 +7,10 @@ sealed interface KitchenAction {
         val tab: KitchenTab,
     ) : KitchenAction
 
+    data class OnExpandClick(
+        val orderId: Long,
+    ) : KitchenAction
+
     data class OnAdvanceClick(
         val orderId: Long,
     ) : KitchenAction

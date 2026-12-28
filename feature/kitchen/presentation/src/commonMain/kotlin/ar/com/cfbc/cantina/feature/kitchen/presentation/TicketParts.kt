@@ -96,4 +96,8 @@ internal val SampleTicket =
         tender = UiText.DynamicString("Paga con $ 15.000 · Vuelto $ 800"),
         tab = KitchenTab.NEW,
         advanceLabel = UiText.DynamicString("Aceptar pedido"),
+        heading = "23 · Pérez, Juan",
+        placedAt = "27/12 - 20:55",
+        address = "San Martín 124",
+        instructions = "Portón verde al fondo del pasillo",
     )

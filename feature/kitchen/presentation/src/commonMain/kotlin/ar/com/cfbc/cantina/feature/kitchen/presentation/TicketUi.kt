@@ -26,6 +26,9 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_waiting_payment
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_where_delivery
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_where_pickup
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /** Las tres solapas de la cantina: lo que hay que aceptar, lo que se cocina y lo que espera para salir. */
 enum class KitchenTab { NEW, IN_KITCHEN, READY }
@@ -38,7 +41,10 @@ data class TicketLineUi(
     val formattedPrice: String,
 )
 
-/** MVI-8: una comanda lista para dibujar. [callUri] es el enlace `tel:` del teléfono del cliente. */
+/**
+ * MVI-8: una comanda lista para dibujar. [callUri] es el enlace `tel:` del teléfono del cliente.
+ * [heading] es el número y, si se sabe, «Apellido, Nombre». [address] es `null` en retiro.
+ */
 @Stable
 data class TicketUi(
     val id: Long,
@@ -54,6 +60,11 @@ data class TicketUi(
     val advanceLabel: UiText,
     val waitingPayment: Boolean = false,
     val onlinePayment: Boolean = false,
+    val heading: String = id.toString(),
+    val placedAt: String? = null,
+    val isPickup: Boolean = false,
+    val address: String? = null,
+    val instructions: String? = null,
 )
 
 data class FailedRefundUi(
@@ -64,7 +75,7 @@ data class FailedRefundUi(
 internal fun FailedRefund.toFailedRefundUi() = FailedRefundUi(orderId = orderId, formattedTotal = total.format())
 
 /** `null` si el pedido ya no está a cargo de la cantina: entregado o rechazado. */
-internal fun KitchenOrder.toTicketUi(): TicketUi? {
+internal fun KitchenOrder.toTicketUi(timeZone: TimeZone = TimeZone.currentSystemDefault()): TicketUi? {
     val tab =
         when (status) {
             OrderStatus.RECEIVED -> KitchenTab.NEW
@@ -100,7 +111,27 @@ internal fun KitchenOrder.toTicketUi(): TicketUi? {
         advanceLabel = UiText.Resource(advanceLabelRes()),
         waitingPayment = waitingPayment,
         onlinePayment = paymentStatus != null,
+        heading = listOfNotNull(id.toString(), customerName()).joinToString(" · "),
+        placedAt = createdAt?.format(timeZone),
+        isPickup = isPickup,
+        address = address?.takeUnless { isPickup || it.isBlank() },
+        instructions = deliveryInstructions?.takeUnless { isPickup || it.isBlank() },
     )
+}
+
+private fun KitchenOrder.customerName() =
+    listOfNotNull(customerLastName, customerFirstName)
+        .filter { it.isNotBlank() }
+        .joinToString()
+        .ifEmpty { null }
+
+/** `dd/mm - hh:mm` en la hora del teléfono. */
+private fun Instant.format(timeZone: TimeZone): String {
+    val local = toLocalDateTime(timeZone)
+
+    fun Int.twoDigits() = toString().padStart(2, '0')
+    return "${local.day.twoDigits()}/${(local.month.ordinal + 1).twoDigits()} - " +
+        "${local.hour.twoDigits()}:${local.minute.twoDigits()}"
 }
 
 /** El vuelto sale del total que calculó el servidor, no de lo que mostraba la app del cliente. */

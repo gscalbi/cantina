@@ -24,6 +24,9 @@
     <string name="kitchen_order_title">Pedido %1$d</string>
     <string name="kitchen_where_pickup">Retiro en sede</string>
     <string name="kitchen_where_delivery">Delivery · %1$s</string>
+    <string name="kitchen_order_description">Comanda %1$s</string>
+    <string name="kitchen_expand">Ver completo</string>
+    <string name="kitchen_collapse">Ver menos</string>
     <string name="kitchen_call">Llamar al %1$s</string>
     <string name="kitchen_line_quantity">%1$d ×</string>
     <string name="kitchen_delivery_fee">Envío</string>
