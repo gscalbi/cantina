@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vuelve a generar los cuadros de la notificación de Android desde las escenas de la app (OrderScene.kt).
+"""Vuelve a generar los dibujos de la notificación de Android desde las escenas de la app (OrderScene.kt).
 
 Pide un emulador con Android 11 o más nuevo en ANDROID_SERIAL. Instala la app debug y reemplaza en androidApp los
 recursos `notification_*` generados. Los recortes y los tiempos están en NotificationFramesActivity.kt.
@@ -7,7 +7,6 @@ recursos `notification_*` generados. Los recortes y los tiempos están en Notifi
 import io
 import os
 import pathlib
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -33,26 +32,21 @@ def main():
     adb("install", "-r", str(ROOT / "androidApp/build/outputs/apk/debug/androidApp-debug.apk"))
     adb("shell", "run-as", PACKAGE, "rm", "-rf", "files/notification_frames")
     adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.NotificationFramesActivity")
-    deadline = time.monotonic() + 120
+    deadline = time.monotonic() + 300
     while b"done" not in adb("shell", f"run-as {PACKAGE} ls files/notification_frames 2>/dev/null || true"):
         if time.monotonic() > deadline:
             sys.exit("La app no terminó de exportar los cuadros.")
         time.sleep(1)
-    archive = adb("exec-out", "run-as", PACKAGE, "tar", "-c", "-C", "files/notification_frames",
-                  "drawable-nodpi", "values")
-    for old in (RES / "drawable-nodpi").glob("notification_*.webp"):
+    archive = adb("exec-out", "run-as", PACKAGE, "tar", "-c", "-C", "files/notification_frames", ".")
+    drawables = RES / "drawable-nodpi"
+    for old in drawables.glob("notification_*.webp"):
         old.unlink()
-    count = 0
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         for member in tar.getmembers():
-            if not member.isfile():
-                continue
-            target = RES / member.name
-            target.parent.mkdir(exist_ok=True)
-            with tar.extractfile(member) as source, target.open("wb") as output:
-                shutil.copyfileobj(source, output)
-            count += member.name.endswith(".webp")
-    print(f"OK: {count} cuadros en {RES.relative_to(ROOT)}")
+            if member.name.endswith(".webp"):
+                target = drawables / pathlib.PurePosixPath(member.name).name
+                target.write_bytes(tar.extractfile(member).read())
+                print(f"{target.name}: {target.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

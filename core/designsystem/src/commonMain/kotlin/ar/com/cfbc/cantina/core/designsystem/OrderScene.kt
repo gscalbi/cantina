@@ -154,7 +154,7 @@ private val TicketLoop =
         Key(0.19f, Pose(y = -50f), TicketEasing),
         Key(0.27f, easing = TicketEasing),
         Key(0.92f, easing = TicketEasing),
-        Key(1f, Pose(y = 170f)),
+        Key(1f, Pose(y = 225f)),
     )
 private val StampHidden = Pose(rotation = -30f, scaleX = 2.4f, scaleY = 2.4f, alpha = 0f)
 private val StampLoop =
@@ -196,7 +196,8 @@ private fun ReceivedScene(
     val stamp = painterResource(Res.drawable.scene_stamp)
     val printer = painterResource(Res.drawable.scene_printer)
     SceneCanvas(stillAt = 4f, modifier = modifier, frameAt = frameAt) { seconds ->
-        clipRect(left = 60f, top = 33f, right = 260f, bottom = 203f) {
+        val floor = if (frameAt == null) 203f else Float.MAX_VALUE
+        clipRect(left = 60f, top = 33f, right = 260f, bottom = floor) {
             posed(TicketLoop.at(seconds)) {
                 art(ticket, x = 98f, y = 18f)
                 art(crest, x = 144f, y = 57f, artSize = Size(32f, 32f))
@@ -449,7 +450,7 @@ private fun DrawScope.gust(
 // Tapa
 
 private val ClochePivot = Offset(160f, 128f)
-private val ClocheAway = Pose(x = 68f, y = -200f, rotation = 28f)
+private val ClocheAway = Pose(x = 80f, y = -250f, rotation = 28f)
 private val ClocheLifted = Pose(x = 3f, y = -36f, rotation = 4f)
 private val ClocheLoop =
     Loop(

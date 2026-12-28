@@ -20,13 +20,14 @@
             android:max="100"
             android:progressDrawable="@drawable/notification_ring" />
 
-        <!-- Los cuadros se agregan al armarla: cambian con el estado. -->
-        <ViewFlipper
+        <!-- Un dibujo animado, que Android reproduce de a un cuadro. -->
+        <ImageView
             android:id="@+id/art"
             android:layout_width="80dp"
             android:layout_height="80dp"
             android:layout_gravity="center"
-            android:autoStart="true" />
+            android:importantForAccessibility="no"
+            android:layerType="@integer/notification_art_layer" />
     </FrameLayout>
 
     <LinearLayout

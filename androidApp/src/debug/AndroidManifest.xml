@@ -15,11 +15,15 @@
             android:name=".DesignSampleActivity"
             android:exported="true"
             android:label="@string/design_sample_title" />
-        <!-- Solo en debug: exporta los cuadros de la notificación. Lo abre scripts/notification_frames.py. -->
+        <!-- Solo en debug: exporta los dibujos de la notificación. Lo abre scripts/notification_frames.py. -->
         <activity
             android:name=".NotificationFramesActivity"
             android:exported="true"
             tools:targetApi="r" />
+        <!-- Solo en debug: muestra la notificación de un estado sin hacer un pedido. -->
+        <activity
+            android:name=".NotificationSampleActivity"
+            android:exported="true" />
     </application>
 
 </manifest>
