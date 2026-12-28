@@ -20,4 +20,6 @@
     <string name="sample_closed">Cerrada</string>
     <string name="sample_ticket_title">23 · Inés</string>
     <string name="sample_ticket_detail">Delivery · San Martín 124</string>
+    <string name="sample_celebration">¡Marchando!</string>
+    <string name="sample_loading">Trayendo la carta…</string>
 </resources>

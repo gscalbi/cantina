@@ -17,6 +17,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.FakeSessionStorage
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryOrderDraftStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
+import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
 import assertk.assertThat
@@ -46,6 +47,7 @@ class TrackingViewModelTest {
     private val activeOrder = ActiveOrder(store, FakeSessionStorage())
 
     private val push = FakePushNotifications()
+    private val celebration = Celebration()
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
@@ -56,8 +58,31 @@ class TrackingViewModelTest {
             object : MenuRemoteDataSource {
                 override suspend fun getMenu() = Result.Success(Menu(true, Money.Zero, emptyList()))
             }
-        return TrackingViewModel(7, server, activeOrder, menu, OrderDraft(InMemoryOrderDraftStore()), push)
+        return TrackingViewModel(7, server, activeOrder, menu, OrderDraft(InMemoryOrderDraftStore()), push, celebration)
     }
+
+    @Test
+    fun celebratesOnlyOnceTheNewOrderIsPaidAndNotAgainOnReopening() =
+        runTest {
+            celebration.expect(7)
+            val expiresAt = Instant.parse("2026-12-27T12:00:00Z")
+            server.getResults +=
+                Result.Success(placedOrder(payment = OnlinePayment(PaymentStatus.PENDING, expiresAt, null)))
+            server.getResults +=
+                Result.Success(placedOrder(payment = OnlinePayment(PaymentStatus.PAID, expiresAt, null)))
+            val viewModel = viewModel()
+            viewModel.state.launchIn(backgroundScope)
+
+            runCurrent()
+            assertThat(viewModel.state.value.isCelebrating).isEqualTo(false)
+            advanceTimeBy(5_001)
+            assertThat(viewModel.state.value.isCelebrating).isEqualTo(true)
+
+            val reopened = viewModel()
+            reopened.state.launchIn(backgroundScope)
+            runCurrent()
+            assertThat(reopened.state.value.isCelebrating).isEqualTo(false)
+        }
 
     @Test
     fun asksEveryFiveSecondsOnlyWhileSomeoneWatches() =

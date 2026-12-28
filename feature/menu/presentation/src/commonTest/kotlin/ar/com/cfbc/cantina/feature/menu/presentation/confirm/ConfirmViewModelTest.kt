@@ -19,6 +19,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryOrderDraftStore
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryPendingOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.MilanesaLine
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
+import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
@@ -64,7 +65,7 @@ class ConfirmViewModelTest {
 
     private fun viewModel(): ConfirmViewModel {
         draft.add(MilanesaLine, Money(120_000))
-        return ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu)
+        return ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu, Celebration())
     }
 
     private fun ConfirmViewModel.fill(
@@ -138,7 +139,8 @@ class ConfirmViewModelTest {
             first.onAction(ConfirmAction.OnConfirmClick)
 
             // Sale de Confirmar, vuelve, y cambia el pedido: pantalla nueva con otro teléfono y otro plato.
-            val second = ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu)
+            val second =
+                ConfirmViewModel(draft, server, activeOrder, pendingOrder, SavedStateHandle(), menu, Celebration())
             assertThat(second.state.value.sendError).isNotNull()
             second.fill(phone = "111 111-1111")
             draft.add(AguaLine, Money(120_000))

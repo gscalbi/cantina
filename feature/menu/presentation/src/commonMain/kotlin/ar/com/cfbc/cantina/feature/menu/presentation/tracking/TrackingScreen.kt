@@ -5,6 +5,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.tracking
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.CelebrationOverlay
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
@@ -84,6 +86,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_back_to_menu
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_collected
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_pending
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_celebration
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_delivery_to
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_chicken
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_empanadas
@@ -171,56 +174,72 @@ fun TrackingScreen(
 ) {
     val order = state.order
     val cash = state.cash
-    Column(modifier = modifier.fillMaxSize()) {
-        TrackingHeader(
-            orderId = order?.id ?: checkingOrderId,
-            orderedAt = order?.orderedAt,
-            decorated = state.hasDecoratedHeader(checkingPayment = checkingOrderId != null),
-            isCashForm = cash != null,
-            onBackClick = {
-                if (cash == null) onBackToMenuClick() else onAction(TrackingAction.OnCashBackClick)
-            },
-        )
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            when {
-                order == null && checkingOrderId != null && state.isLoading -> {
-                    CheckingPayment()
-                }
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TrackingHeader(
+                orderId = order?.id ?: checkingOrderId,
+                orderedAt = order?.orderedAt,
+                decorated = state.hasDecoratedHeader(checkingPayment = checkingOrderId != null),
+                isCashForm = cash != null,
+                onBackClick = {
+                    if (cash == null) onBackToMenuClick() else onAction(TrackingAction.OnCashBackClick)
+                },
+            )
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                when {
+                    order == null && checkingOrderId != null && state.isLoading -> {
+                        CheckingPayment()
+                    }
 
-                order == null -> {
-                    WaitingOrder(state.error)
-                }
+                    order == null -> {
+                        WaitingOrder(state.error)
+                    }
 
-                cash != null -> {
-                    CashPayment(
-                        order,
-                        cash,
-                        onTenderChange = { onAction(TrackingAction.OnTenderChange(it)) },
-                    )
-                }
+                    cash != null -> {
+                        CashPayment(
+                            order,
+                            cash,
+                            onTenderChange = { onAction(TrackingAction.OnTenderChange(it)) },
+                        )
+                    }
 
-                order.isRejected -> {
-                    RejectedOrder(order)
-                }
+                    order.isRejected -> {
+                        RejectedOrder(order)
+                    }
 
-                order.needsPaymentScreen -> {
-                    PaymentOrder(order)
-                }
+                    order.needsPaymentScreen -> {
+                        PaymentOrder(order)
+                    }
 
-                else -> {
-                    ActiveOrder(order, state.isStale)
+                    else -> {
+                        ActiveOrder(order, state.isStale)
+                    }
                 }
+                if (state.isStale && order?.needsStaleNote == true) {
+                    PaymentError(stringResource(Res.string.tracking_stale))
+                }
+                state.paymentError?.let { PaymentError(it.asString()) }
             }
-            if (state.isStale && order?.needsStaleNote == true) {
-                PaymentError(stringResource(Res.string.tracking_stale))
-            }
-            state.paymentError?.let { PaymentError(it.asString()) }
+            TrackingFooter(state, onBackToMenuClick, onAction)
         }
-        TrackingFooter(state, onBackToMenuClick, onAction)
+        TrackingCelebration(state.isCelebrating, onFinished = { onAction(TrackingAction.OnCelebrationFinished) })
     }
+}
+
+@Composable
+private fun BoxScope.TrackingCelebration(
+    isCelebrating: Boolean,
+    onFinished: () -> Unit,
+) {
+    if (!isCelebrating) return
+    CelebrationOverlay(
+        text = stringResource(Res.string.tracking_celebration),
+        onFinished = onFinished,
+        modifier = Modifier.matchParentSize(),
+    )
 }
 
 /** Como en el diseño, el seguimiento de un pedido en curso no lleva escudo ni mantel. */
