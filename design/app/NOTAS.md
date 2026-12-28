@@ -115,7 +115,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 | `#juegos`, `#juegos-retomar`, `#juegos-sin-mesas`, `#juegos-sin-conexion` | La sala. Abajo va una sola cosa: seguir la partida empezada o, si no hay, la primera mesa que espera |
 | `#armar-truco`, `#armar-chinchon`, `#armar-sudoku`, `#armar-gente` | Rival, nivel y reglas. Con «Gente del club» el nivel deja lugar a mesa abierta o con código |
 | `#mesas`, `#mesas-vacias`, `#mesa-completa`, `#mesas-sin-conexion` | Mesas abiertas |
-| `#mesa-codigo`, `#mesa-codigo-error`, `#esperar-rival`, `#esperar-codigo`, `#juegos-ingreso` | Entrar con código, esperar y jugar sin sesión |
+| `#mesa-codigo`, `#mesa-codigo-error`, `#esperar-rival`, `#esperar-codigo`, `#juegos-ingreso` | Entrar con código, esperar y jugar sin sesión. La espera, abierta o con código, es del juego que se armó, con su límite y sus lugares; los enlaces abren una de truco y una de chinchón |
 | `#truco`, `#truco-pedido`, `#truco-persona` | La mesa. Se juega tocando las cartas. Con pedido en curso, la franja lo abre, también si el pago se está confirmando, y al volver la mano sigue igual |
 | `#truco-envido`, `#truco-real-envido`, `#truco-falta-envido`, `#truco-tantos`, `#truco-canto`, `#truco-retruco`, `#truco-vale-cuatro`, `#truco-mi-canto` | Cantos, sus respuestas y la espera |
 | `#truco-mi-flor`, `#truco-flor`, `#truco-flor-rival`, `#truco-achico`, `#truco-contraflor`, `#truco-contraflor-resto` | Flor, solo si la mesa se armó con flor |
