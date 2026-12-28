@@ -121,16 +121,20 @@ internal fun TicketContact(
                     text = ticket.phone,
                     onClick = onCallClick,
                     // El botón trae 4 dp de margen propio: así el número queda en la columna de los otros datos.
-                    // Reemplaza la semántica del botón: si se le suma, el lector dice el número dos veces.
+                    // Reemplaza la semántica del botón: si se le suma, el lector dice el número dos veces. Borrarla
+                    // también lo deja sin ser un nodo aparte de la comanda: por eso se vuelve a marcar.
                     modifier =
-                        Modifier.offset(x = (-4).dp).clearAndSetSemantics {
-                            contentDescription = callLabel
-                            role = Role.Button
-                            onClick {
-                                onCallClick()
-                                true
-                            }
-                        },
+                        Modifier
+                            .offset(x = (-4).dp)
+                            .semantics(mergeDescendants = true) {}
+                            .clearAndSetSemantics {
+                                contentDescription = callLabel
+                                role = Role.Button
+                                onClick {
+                                    onCallClick()
+                                    true
+                                }
+                            },
                 )
             }
         }
