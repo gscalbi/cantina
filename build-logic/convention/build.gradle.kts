@@ -19,6 +19,10 @@ gradlePlugin {
             id = libs.plugins.cantina.kmp.library.get().pluginId
             implementationClass = "KmpLibraryConventionPlugin"
         }
+        register("kmpJvmLibrary") {
+            id = libs.plugins.cantina.kmp.jvm.library.get().pluginId
+            implementationClass = "KmpJvmLibraryConventionPlugin"
+        }
         register("cmpLibrary") {
             id = libs.plugins.cantina.cmp.library.get().pluginId
             implementationClass = "CmpLibraryConventionPlugin"

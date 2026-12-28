@@ -102,6 +102,7 @@ detekt = { id = "dev.detekt", version.ref = "detekt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
 
 cantina-kmp-library = { id = "cantina.kmp.library" }
+cantina-kmp-jvm-library = { id = "cantina.kmp.jvm.library" }
 cantina-cmp-library = { id = "cantina.cmp.library" }
 cantina-cmp-application = { id = "cantina.cmp.application" }
 cantina-android-application = { id = "cantina.android.application" }
