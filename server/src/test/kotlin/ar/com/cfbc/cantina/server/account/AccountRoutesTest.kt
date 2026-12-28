@@ -4,8 +4,11 @@ import ar.com.cfbc.cantina.server.auth.AuthConfig
 import ar.com.cfbc.cantina.server.auth.DevAccount
 import ar.com.cfbc.cantina.server.auth.MeDto
 import ar.com.cfbc.cantina.server.auth.RoleDto
+import ar.com.cfbc.cantina.server.awaitBlocked
 import ar.com.cfbc.cantina.server.database.query
 import ar.com.cfbc.cantina.server.database.transaction
+import ar.com.cfbc.cantina.server.execute
+import ar.com.cfbc.cantina.server.holding
 import ar.com.cfbc.cantina.server.notification.DeviceRequest
 import ar.com.cfbc.cantina.server.order.CreateOrderRequest
 import ar.com.cfbc.cantina.server.order.OrderDto
@@ -15,8 +18,10 @@ import ar.com.cfbc.cantina.server.order.RefundStatusDto
 import ar.com.cfbc.cantina.server.payment.Api
 import ar.com.cfbc.cantina.server.payment.PaymentServerTest
 import ar.com.cfbc.cantina.server.payment.Polling
+import ar.com.cfbc.cantina.server.payment.PostgresPaymentDataSource
 import ar.com.cfbc.cantina.server.payment.chargeId
 import ar.com.cfbc.cantina.server.payment.devLogin
+import ar.com.cfbc.cantina.server.payment.eventually
 import ar.com.cfbc.cantina.server.payment.launchAll
 import assertk.assertThat
 import assertk.assertions.contains
@@ -37,9 +42,14 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 class AccountRoutesTest : PaymentServerTest() {
     @Test
@@ -155,7 +165,7 @@ class AccountRoutesTest : PaymentServerTest() {
             awaitOrder(paid.id) { it.payment?.status?.name == "PAID" }
             assertThat(deletionProblem()).isEqualTo("order_in_progress")
             refundError = "insufficient_funds"
-            changeStatus(paid.id, OrderStatusDto.REJECTED, "Sin stock")
+            changeStatus(paid.id, OrderStatusDto.REJECTED, REJECT_REASON)
             assertThat(deletionProblem()).isEqualTo("refund_pending")
             awaitOrder(paid.id) { it.refund == RefundStatusDto.FAILED }
             assertThat(deletionProblem()).isEqualTo("refund_pending")
@@ -209,6 +219,72 @@ class AccountRoutesTest : PaymentServerTest() {
         }
 
     @Test
+    fun deletingWhileALatePaymentIsAccreditedWaitsForItAndIsRefused() =
+        withServer(Polling) {
+            val order = createExpiredOrder()
+            val refund = CompletableDeferred<Unit>().also { refundGate = it }
+            coroutineScope {
+                lateinit var deletion: Deferred<HttpResponse>
+                // El pago queda con su último paso sin guardar.
+                dataSource.holding("LOCK TABLE notification IN SHARE MODE") {
+                    simulator.pay(order.chargeId)
+                    notify(order.chargeId)
+                    dataSource.awaitBlocked(1)
+                    deletion = async { send(HttpMethod.Delete, "/me") }
+                    dataSource.awaitBlocked(2)
+                }
+                assertThat(deletion.await().status).isEqualTo(HttpStatusCode.Conflict)
+            }
+            assertThat(deletionProblem()).isEqualTo("refund_pending")
+
+            refund.complete(Unit)
+            awaitOrder(order.id) { it.refund == RefundStatusDto.CONFIRMED }
+            assertThat(send(HttpMethod.Delete, "/me").status).isEqualTo(HttpStatusCode.NoContent)
+        }
+
+    @Test
+    fun aLatePaymentAccreditedWhileDeletingWaitsForItAndIsRefundedByItself() =
+        withServer(Polling) {
+            val order = createExpiredOrder()
+            coroutineScope {
+                lateinit var deletion: Deferred<HttpResponse>
+                // La eliminación ya revisó los pedidos y todavía no los cambió.
+                dataSource.holding("LOCK TABLE order_line IN SHARE MODE") {
+                    deletion = async { send(HttpMethod.Delete, "/me") }
+                    dataSource.awaitBlocked(1)
+                    simulator.pay(order.chargeId)
+                    notify(order.chargeId)
+                    dataSource.awaitBlocked(2)
+                }
+                assertThat(deletion.await().status).isEqualTo(HttpStatusCode.NoContent)
+            }
+            eventually { staffRefunds().singleOrNull()?.refund == RefundStatusDto.CONFIRMED }
+            assertThat(rows("SELECT id::text FROM customer_order WHERE user_id IS NOT NULL")).isEmpty()
+        }
+
+    @Test
+    fun deletingWhileSeveralOrdersExpireNeverDeadlocks() =
+        withServer {
+            val (first, second) = List(2) { createOrder().body<OrderDto>().id }
+            clock.advance(31.minutes)
+            dataSource.execute("UPDATE payment_charge SET state = 'closed'")
+            // Deja el primero después del segundo en la tabla: sin un orden, el vencimiento los recorre al revés.
+            dataSource.execute("UPDATE customer_order SET phone = phone WHERE id = $first")
+            coroutineScope {
+                lateinit var expiration: Deferred<Int>
+                lateinit var deletion: Deferred<HttpResponse>
+                dataSource.holding("SELECT 1 FROM customer_order WHERE id = $second FOR UPDATE") {
+                    expiration = async { PostgresPaymentDataSource(dataSource, clock).cancelExpired() }
+                    dataSource.awaitBlocked(1)
+                    deletion = async { send(HttpMethod.Delete, "/me") }
+                    dataSource.awaitBlocked(2)
+                }
+                assertThat(expiration.await()).isEqualTo(2)
+                assertThat(deletion.await().status).isEqualTo(HttpStatusCode.NoContent)
+            }
+        }
+
+    @Test
     fun staffKeepsItsRoleAfterEditingOrDeletingItsAccount() =
         withServer {
             val staffAccount = copy(customer = staff)
@@ -218,6 +294,15 @@ class AccountRoutesTest : PaymentServerTest() {
             val again = copy(customer = client.devLogin(DevAccount.STAFF))
             assertThat(again.send(HttpMethod.Get, "/me").body<MeDto>().role).isEqualTo(RoleDto.STAFF)
         }
+
+    /** Cancelado sin pagar, con un cobro que Mercado Pago está revisando y todavía se puede acreditar. */
+    private suspend fun Api.createExpiredOrder(): OrderDto {
+        val order = createOrder().body<OrderDto>()
+        simulator.leavePending(order.chargeId)
+        clock.advance(31.minutes)
+        awaitOrder(order.id) { it.status == OrderStatusDto.CANCELLED }
+        return order
+    }
 
     private suspend fun rows(sql: String): List<String> = dataSource.transaction { query(sql) { getString(1) } }
 
@@ -237,6 +322,7 @@ class AccountRoutesTest : PaymentServerTest() {
         const val PHONE = "000 111-2223"
         const val NOTE = "Nota única"
         const val DEVICE = "telefono-unico"
+        const val REJECT_REASON = "Motivo único"
         val REFUND_RETRY = 2.hours
         val PersonalData =
             listOf(
@@ -247,6 +333,7 @@ class AccountRoutesTest : PaymentServerTest() {
                 PHONE,
                 NOTE,
                 DEVICE,
+                REJECT_REASON,
                 AuthConfig.DEV_CUSTOMER_EMAIL,
                 "dev:customer",
             )

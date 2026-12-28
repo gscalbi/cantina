@@ -6,8 +6,10 @@ import ar.com.cfbc.cantina.server.auth.DevAccount
 import ar.com.cfbc.cantina.server.auth.DevLoginRequest
 import ar.com.cfbc.cantina.server.auth.PostgresSessionDataSource
 import ar.com.cfbc.cantina.server.auth.SessionDto
+import ar.com.cfbc.cantina.server.awaitBlocked
 import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.execute
+import ar.com.cfbc.cantina.server.holding
 import ar.com.cfbc.cantina.server.module
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -30,6 +32,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -202,11 +205,43 @@ class OrderRoutesTest {
         }
 
     @Test
+    fun lookingUpAKeyWhileItsOrderIsBeingSavedWaitsAndReturnsIt() =
+        withServer {
+            coroutineScope {
+                lateinit var creation: Deferred<HttpResponse>
+                lateinit var lookup: Deferred<HttpResponse>
+                // El pedido queda esperando la carta, sin guardarse.
+                dataSource.holding("UPDATE shop SET is_open = is_open") {
+                    creation = async { createOrder(pickup(), key = "en-curso") }
+                    dataSource.awaitBlocked(1)
+                    lookup = async { getOrderByKey("en-curso") }
+                    dataSource.awaitBlocked(2)
+                }
+                assertThat(creation.await().status).isEqualTo(HttpStatusCode.Created)
+                assertThat(lookup.await().body<OrderDto>()).isEqualTo(creation.await().body<OrderDto>())
+            }
+            assertThat(orderCount()).isEqualTo(1)
+        }
+
+    @Test
+    fun anOrderThatArrivesAfterItsKeyWasReportedMissingIsNotCreated() =
+        withServer {
+            repeat(2) { assertThat(getOrderByKey("tarde").status).isEqualTo(HttpStatusCode.NotFound) }
+
+            val late = createOrder(pickup(), key = "tarde")
+
+            assertThat(late.status).isEqualTo(HttpStatusCode.UnprocessableEntity)
+            assertThat(late.body<OrderProblemDto>().problem).isEqualTo(OrderProblemCode.IDEMPOTENCY_KEY_REUSED)
+            assertThat(getOrderByKey("tarde").status).isEqualTo(HttpStatusCode.NotFound)
+            assertThat(orderCount()).isEqualTo(0)
+            // La clave se cierra solo para esa cuenta.
+            assertThat(copy(customer = staff).createOrder(pickup(), key = "tarde").status)
+                .isEqualTo(HttpStatusCode.Created)
+        }
+
+    @Test
     fun anAttemptCanBeLookedUpByItsKeyWithoutCreatingAnything() =
         withServer {
-            assertThat(getOrderByKey("nunca-llego").status).isEqualTo(HttpStatusCode.NotFound)
-            assertThat(orderCount()).isEqualTo(0)
-
             val original = createOrder(pickup(), key = "llego").body<OrderDto>()
 
             assertThat(getOrderByKey("llego").body<OrderDto>()).isEqualTo(original)
