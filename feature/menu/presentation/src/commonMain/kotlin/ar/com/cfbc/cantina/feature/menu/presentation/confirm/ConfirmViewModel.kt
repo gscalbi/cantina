@@ -70,7 +70,7 @@ class ConfirmViewModel(
             ConfirmState(
                 // Un envío sin respuesta de antes: la persona tiene que saber que hay que reintentarlo.
                 sendError = UiText.Resource(Res.string.confirm_send_failed).takeIf { pendingOrder.current() != null },
-            ).showing(form).withDraft(orderDraft.state.value),
+            ).showing(form).withDraft(orderDraft.value),
         )
     val state: StateFlow<ConfirmState> = _state.asStateFlow()
 
@@ -182,7 +182,7 @@ class ConfirmViewModel(
         }
     }
 
-    private val draft: OrderDraftState get() = orderDraft.state.value
+    private val draft: OrderDraftState get() = orderDraft.value
 
     private fun confirm() {
         if (_state.value.isSubmitting) return

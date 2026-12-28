@@ -130,10 +130,13 @@ internal fun SignInScreen(
                 )
                 if (state.isFailed) FailedNotice()
                 GoogleButton(state, onGoogleClick = { onAction(SignInAction.OnGoogleClick) })
-                CenteredText(
-                    text = pluralStringResource(Res.plurals.signin_order, itemCount, itemCount, formattedTotal),
-                    modifier = Modifier.padding(top = 28.dp),
-                )
+                // Sin productos se vuelve a ingresar después de que venció la sesión.
+                if (itemCount > 0) {
+                    CenteredText(
+                        text = pluralStringResource(Res.plurals.signin_order, itemCount, itemCount, formattedTotal),
+                        modifier = Modifier.padding(top = 28.dp),
+                    )
+                }
                 if (state.isDevLoginAvailable) {
                     DevLogin(
                         enabled = !state.isSigningIn,

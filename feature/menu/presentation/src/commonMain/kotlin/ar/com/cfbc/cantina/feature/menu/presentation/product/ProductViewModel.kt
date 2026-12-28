@@ -51,8 +51,8 @@ class ProductViewModel(
 ) : ViewModel() {
     // Al editar, la línea del pedido es el punto de partida; después manda lo que el cliente cambió.
     private val editLineIndex =
-        savedStateHandle.toRoute<ProductRoute>().editLineIndex?.takeIf { it in orderDraft.state.value.lines.indices }
-    private val editedLine = editLineIndex?.let { orderDraft.state.value.lines[it] }
+        savedStateHandle.toRoute<ProductRoute>().editLineIndex?.takeIf { it in orderDraft.value.lines.indices }
+    private val editedLine = editLineIndex?.let { orderDraft.value.lines[it] }
 
     private var choice by savedStateHandle.saved {
         editedLine?.let { ProductChoice(it.selectedOptions, it.note, it.quantity) } ?: ProductChoice()

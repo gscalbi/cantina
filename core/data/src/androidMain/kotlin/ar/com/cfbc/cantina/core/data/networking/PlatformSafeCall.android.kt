@@ -42,6 +42,10 @@ private fun Exception.toNetworkError(): DataError.Network =
             DataError.Network.SERIALIZATION
         }
 
+        is SessionEndedException -> {
+            DataError.Network.UNAUTHORIZED
+        }
+
         else -> {
             DataError.Network.UNKNOWN
         }

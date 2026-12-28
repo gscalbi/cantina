@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.EmptyResult
+import ar.com.cfbc.cantina.core.domain.LocalAccountData
 import ar.com.cfbc.cantina.core.domain.NotificationStatus
 import ar.com.cfbc.cantina.core.domain.PushNotifications
 import ar.com.cfbc.cantina.core.domain.Result
@@ -45,14 +46,16 @@ class AccountViewModelTest {
         override val session = MutableStateFlow(initial)
 
         override suspend fun set(session: AuthSession?) {
-            released.await()
             this.session.value = session
         }
 
         override suspend fun replace(
             expected: AuthSession,
             new: AuthSession?,
-        ): Boolean = error("no se usa")
+        ): Boolean {
+            released.await()
+            return session.compareAndSet(expected, new)
+        }
     }
 
     /** Sin conexión, anotando con qué sesión guardada se avisó la salida. */
@@ -60,6 +63,7 @@ class AccountViewModelTest {
         private val storage: SessionStorage,
     ) : AuthRemoteDataSource {
         val signedOutSessions = mutableListOf<AuthSession?>()
+        var onSignOut: suspend () -> Unit = {}
 
         override suspend fun createNonce(): Result<String, DataError.Network> = error("no se usa")
 
@@ -69,16 +73,33 @@ class AccountViewModelTest {
         override suspend fun signInForDevelopment(account: DevAccount): Result<AuthSession, DataError.Network> =
             error("no se usa")
 
-        override suspend fun signOut(): EmptyResult<DataError.Network> {
+        override suspend fun signOut(sessionId: String): EmptyResult<DataError.Network> {
             signedOutSessions += storage.session.value
+            onSignOut()
             return Result.Failure(DataError.Network.NO_INTERNET)
         }
     }
 
+    private val signedOutUsers = mutableListOf<Long>()
+
     private fun viewModel(
         storage: SessionStorage,
         auth: AuthRemoteDataSource,
-    ) = AccountViewModel(storage, auth, CurrentAccount(FakeAccountRemoteDataSource(), storage), FakePushNotifications())
+    ) = AccountViewModel(
+        storage,
+        auth,
+        CurrentAccount(FakeAccountRemoteDataSource(), storage),
+        object : LocalAccountData {
+            override fun signIn(userId: Long) = error("no se usa")
+
+            override fun signOut(userId: Long) {
+                signedOutUsers += userId
+            }
+
+            override fun clear(userId: Long) = error("no se usa")
+        },
+        FakePushNotifications(),
+    )
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -117,6 +138,22 @@ class AccountViewModelTest {
             // El servidor se entera mientras la sesión todavía sirve, y sin conexión se sale igual.
             assertThat(auth.signedOutSessions).isEqualTo(listOf<AuthSession?>(signedIn))
             collecting.cancel()
+        }
+
+    @Test
+    fun aLateSignOutClosesOnlyTheSessionThatAskedForIt() =
+        runTest {
+            val renewed = signedIn.copy(accessToken = "renovado")
+            val other = signedIn.copy(id = "ingreso-2", userId = 2)
+            for ((meanwhile, left) in listOf(renewed to null, other to other)) {
+                val storage = BusyStorage(signedIn).apply { released.complete(Unit) }
+                val auth = OfflineAuth(storage).apply { onSignOut = { storage.set(meanwhile) } }
+
+                viewModel(storage, auth).onAction(AccountAction.OnSignOutClick)
+
+                assertThat(storage.session.value).isEqualTo(left)
+            }
+            assertThat(signedOutUsers).isEqualTo(listOf(1L, 1L))
         }
 }
 

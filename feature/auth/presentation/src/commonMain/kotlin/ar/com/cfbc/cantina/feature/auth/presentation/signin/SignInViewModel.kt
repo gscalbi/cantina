@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.LocalAccountData
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.onFailure
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 class SignInViewModel(
     private val authRemoteDataSource: AuthRemoteDataSource,
     private val sessionStorage: SessionStorage,
+    private val localAccountData: LocalAccountData,
     options: SignInOptions,
 ) : ViewModel() {
     private val _state =
@@ -72,6 +74,7 @@ class SignInViewModel(
             request()
                 .onSuccess { session ->
                     sessionStorage.set(session)
+                    localAccountData.signIn(session.userId)
                     eventChannel.send(SignInEvent.SignedIn)
                 }.onFailure { showFailure() }
         }

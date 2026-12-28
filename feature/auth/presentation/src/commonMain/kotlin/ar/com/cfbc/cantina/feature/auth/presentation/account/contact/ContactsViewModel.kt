@@ -54,7 +54,7 @@ class ContactsViewModel(
         if (contact.isDefault || _state.value.isSaving) return
         _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
-            val result = currentAccount.change { save(kind, contact.copy(isDefault = true)) }
+            val result = currentAccount.change { save(it, kind, contact.copy(isDefault = true)) }
             _state.update { it.copy(isSaving = false) }
             result.onFailure { error ->
                 if (error.isConnectionProblem()) {

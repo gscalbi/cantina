@@ -188,10 +188,11 @@ internal class FakeAccountRemoteDataSource : AccountRemoteDataSource {
     var getError: AccountError? = null
     var saveError: AccountError? = null
 
-    override suspend fun get(): Result<Account, AccountError> =
+    override suspend fun get(sessionId: String): Result<Account, AccountError> =
         getError?.let { Result.Failure(it) } ?: Result.Success(account)
 
     override suspend fun save(
+        sessionId: String,
         kind: ContactKind,
         contact: SavedContact,
     ): Result<Account, AccountError> {
@@ -204,16 +205,18 @@ internal class FakeAccountRemoteDataSource : AccountRemoteDataSource {
     }
 
     override suspend fun rename(
+        sessionId: String,
         firstName: String,
         lastName: String,
     ) = error("no se usa")
 
     override suspend fun remove(
+        sessionId: String,
         kind: ContactKind,
         id: Long,
     ) = error("no se usa")
 
-    override suspend fun delete() = error("no se usa")
+    override suspend fun delete(sessionId: String) = error("no se usa")
 }
 
 internal object Accounts {

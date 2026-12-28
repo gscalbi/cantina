@@ -49,7 +49,7 @@ class RemoveContactViewModel(
         _state.update { it.copy(isRemoving = true, error = null) }
         viewModelScope.launch {
             currentAccount
-                .change { remove(kind, id) }
+                .change { remove(it, kind, id) }
                 .onSuccess { eventChannel.send(RemoveContactEvent.Removed) }
                 .onFailure { showFailure(it) }
         }

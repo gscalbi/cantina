@@ -8,10 +8,12 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaver
 import ar.com.cfbc.cantina.feature.menu.presentation.order.LocalOrderData
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
+import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDrafts
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.product.ProductViewModel
 import ar.com.cfbc.cantina.feature.menu.presentation.tracking.TrackingViewModel
+import org.koin.core.module.dsl.createdAtStart
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -21,6 +23,8 @@ import org.koin.dsl.module
 val menuPresentationModule =
     module {
         includes(platformMenuPresentationModule)
+        // Al abrir la app, antes de que un pedido pueda vencer la sesión: ahí se sabe de quién es lo guardado.
+        singleOf(::OrderDrafts) { createdAtStart() }
         singleOf(::OrderDraft)
         singleOf(::Celebration)
         singleOf(::ContactSaver)

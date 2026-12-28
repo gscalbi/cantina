@@ -142,7 +142,7 @@ class ContactViewModel(
         _state.update { it.copy(isSaving = true, valueError = null, error = null) }
         viewModelScope.launch {
             currentAccount
-                .change { save(kind, contact) }
+                .change { save(it, kind, contact) }
                 .onSuccess { eventChannel.send(ContactEvent.Saved) }
                 .onFailure { showFailure(it) }
         }

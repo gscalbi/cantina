@@ -34,3 +34,10 @@ interface SessionStorage {
         new: AuthSession?,
     ): Boolean
 }
+
+/** Cierra la sesión [id], renovada o no. La de quien haya ingresado después queda abierta. */
+suspend fun SessionStorage.close(id: String) {
+    do {
+        val current = session.value?.takeIf { it.id == id } ?: return
+    } while (!replace(current, null))
+}

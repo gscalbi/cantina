@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.core.data.account
 
 import ar.com.cfbc.cantina.core.data.networking.platformSafeCall
+import ar.com.cfbc.cantina.core.data.networking.requireSession
 import ar.com.cfbc.cantina.core.data.networking.responseToResult
 import ar.com.cfbc.cantina.core.domain.Account
 import ar.com.cfbc.cantina.core.domain.AccountError
@@ -27,20 +28,29 @@ import kotlinx.serialization.json.Json
 class KtorAccountRemoteDataSource(
     private val httpClient: HttpClient,
 ) : AccountRemoteDataSource {
-    override suspend fun get(): Result<Account, AccountError> = account { httpClient.get("/me/account") }
+    override suspend fun get(sessionId: String): Result<Account, AccountError> =
+        account { httpClient.get("/me/account") { requireSession(sessionId) } }
 
     override suspend fun rename(
+        sessionId: String,
         firstName: String,
         lastName: String,
     ): Result<Account, AccountError> =
-        account { httpClient.put("/me/name") { setBody(NameRequest(firstName, lastName)) } }
+        account {
+            httpClient.put("/me/name") {
+                requireSession(sessionId)
+                setBody(NameRequest(firstName, lastName))
+            }
+        }
 
     override suspend fun save(
+        sessionId: String,
         kind: ContactKind,
         contact: SavedContact,
     ): Result<Account, AccountError> =
         account {
             val body: HttpRequestBuilder.() -> Unit = {
+                requireSession(sessionId)
                 when (kind) {
                     ContactKind.ADDRESS -> setBody(contact.toAddressRequest())
                     ContactKind.PHONE -> setBody(contact.toPhoneRequest())
@@ -54,11 +64,13 @@ class KtorAccountRemoteDataSource(
         }
 
     override suspend fun remove(
+        sessionId: String,
         kind: ContactKind,
         id: Long,
-    ): Result<Account, AccountError> = account { httpClient.delete("${kind.path}/$id") }
+    ): Result<Account, AccountError> = account { httpClient.delete("${kind.path}/$id") { requireSession(sessionId) } }
 
-    override suspend fun delete(): EmptyResult<AccountError> = call<Unit> { httpClient.delete("/me") }
+    override suspend fun delete(sessionId: String): EmptyResult<AccountError> =
+        call<Unit> { httpClient.delete("/me") { requireSession(sessionId) } }
 
     private suspend fun account(request: suspend () -> HttpResponse): Result<Account, AccountError> =
         call<AccountDto>(request).map { it.toAccount() }

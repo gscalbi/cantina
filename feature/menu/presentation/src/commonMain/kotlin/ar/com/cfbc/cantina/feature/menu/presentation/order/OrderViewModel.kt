@@ -36,11 +36,11 @@ class OrderViewModel(
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(OrderViewModelSpec.STOP_TIMEOUT_MILLIS),
-            orderDraft.state.value.toOrderState(isSaveFailed.value, sessionStorage.session.value != null),
+            orderDraft.value.toOrderState(isSaveFailed.value, sessionStorage.session.value != null),
         )
 
     fun onAction(action: OrderAction) {
-        val lines = orderDraft.state.value.lines
+        val lines = orderDraft.value.lines
         val saved =
             when (action) {
                 is OrderAction.OnDecreaseClick -> {
@@ -83,6 +83,7 @@ class OrderViewModel(
         formattedTotal = (subtotal + fee).format(),
         itemCount = itemCount,
         isSignedIn = isSignedIn,
+        isHidingOrder = orderDraft.isHidingOrder,
     )
 }
 
