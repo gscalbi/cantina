@@ -39,6 +39,8 @@ def port():
 
 
 class Screen:
+    nodes = ()  # Lo que había en pantalla cuando apareció lo último que se buscó.
+
     def dump(self):
         result = adb("shell", "uiautomator", "dump", "/sdcard/cantina-e2e.xml")
         if b"dumped to" not in result:
@@ -60,6 +62,7 @@ class Screen:
             for node in root.iter("node"):
                 if any(value == text or value.startswith(text + " ·")
                        for value in (node.get("text", ""), node.get("content-desc", ""))):
+                    self.nodes = list(root.iter("node"))
                     return node
             if dismiss_chrome:
                 first_run_ids = {"com.android.chrome:id/terms_accept", "com.android.chrome:id/negative_button",
@@ -179,6 +182,40 @@ def sign_out(screen):
     screen.wait_gone("Ver mi pedido (1)")
 
 
+def edit_name(screen, first, last):
+    screen.tap("Mi cuenta")
+    screen.tap("Editar nombre")
+    # Con un campo enfocado no se puede volcar la pantalla: se ubica todo antes de escribir.
+    points = [screen.center(label) for label in ("Nombre", "Apellido", "Guardar nombre")]
+    screen.write(points[0], "Nombre", first)
+    screen.write(points[1], "Apellido", last)
+    screen.touch(points[2], "Guardar nombre")
+    screen.find(first + " " + last)
+    screen.tap("Volver a La carta")
+
+
+def check_step_times(screen, reached, pending=()):
+    """Cada paso que ocurrió dice su hora; los que faltan, no."""
+    screen.scroll_tracking()
+    screen.find((*reached, *pending)[-1])
+    texts = [node.get("text") or node.get("content-desc") for node in screen.nodes]
+    for step in (*reached, *pending):
+        following = texts[texts.index(step) + 1:][:1]
+        has_time = bool(following and re.fullmatch(r"\d\d:\d\d", following[0] or ""))
+        assert has_time == (step in reached), f"Hora de {step!r}: {following}"
+    print("Pasos con hora:", ", ".join(reached), flush=True)
+
+
+def delete_account(screen):
+    screen.tap("Mi cuenta")
+    screen.find("Juan Perez")
+    screen.tap("Eliminar mi cuenta")
+    screen.find("¿Seguro que querés eliminarla?")
+    # El título dice lo mismo que el botón, que está al pie.
+    buttons = [node for node in screen.nodes if node.get("text") == "Eliminar mi cuenta"]
+    screen.touch(screen.node_center(buttons[-1]), "Eliminar mi cuenta (botón)")
+
+
 def add_item(screen, quantity=1):
     screen.tap("Milanesa napolitana")
     screen.find("Guarnición")
@@ -246,16 +283,26 @@ def scenario(server_port):
     s.find("Ensalada mixta · Individual")
     s.find("$ 20.800")
     sign_in(s, "cliente")
+    back_to_menu(s)
+    edit_name(s, "Juan", "Perez")
+    s.tap("Ver mi pedido (2)")
+    s.tap("Continuar para confirmar")
+    s.find("Confirmar pedido")
     select_cash(s)
-    s.fill([("Ej. San Martín 124", "Calle 123"), ("000 000-0000", "0000000000")], ("Monto en pesos", "30000"),
-           "Confirmar")
+    # «Guardar para la próxima» viene prendido.
+    s.fill([("Ej. San Martín 124", "Calle 123"), ("Indicaciones (opcional)", "Porton verde"),
+            ("000 000-0000", "0000000000")], ("Monto en pesos", "30000"), "Confirmar")
     s.find("La cantina lo recibió")
+    check_step_times(s, ["Recibido"], ["En cocina", "En camino", "Entregado"])
     s.tap("Volver a la carta")
     sign_out(s)
     add_item(s)
     sign_in(s, "cantina")
     back_to_menu(s)
     s.tap("Pedidos")
+    s.find("Comanda 1 · Perez, Juan")
+    s.find("Calle 123")
+    s.find("Porton verde")
     s.find("$ 20.800")
     s.find("Paga con $ 30.000 · Vuelto $ 9.200")
     s.tap("Aceptar pedido")
@@ -297,11 +344,11 @@ def scenario(server_port):
     s.find("$ 9.900")
     change_price_from_server(server_port, 995000)
     s.tap("Ver mi pedido (1)")
-    s.tap("Retiro en sede")
     s.tap("Continuar para confirmar")
     s.find("Confirmar pedido")
     select_cash(s)
-    # Del primer pedido quedó guardado el teléfono: no se vuelve a escribir.
+    # Del primer pedido quedaron guardados la dirección y el teléfono: no se vuelve a escribir nada.
+    s.find("Calle 123")
     s.find("0000000000")
     s.tap("Confirmar")
     s.find("Cambios en tu pedido")
@@ -314,6 +361,9 @@ def scenario(server_port):
     sign_in(s, "cantina")
     back_to_menu(s)
     s.tap("Pedidos")
+    s.find("Comanda 2 · Perez, Juan")
+    s.find("Calle 123")
+    s.find("Porton verde")
     s.tap("Rechazar")
     s.tap("Sin stock")
     s.tap("Rechazar pedido 2")
@@ -327,7 +377,6 @@ def scenario(server_port):
     s.find("Se agotó un producto de tu pedido.")
     s.tap("Volver a la carta")
     s.tap("Ver mi pedido (1)")
-    # Al salir, tampoco quedó elegido el retiro del pedido anterior.
     s.tap("Retiro en sede")
     s.tap("Continuar para confirmar")
     select_cash(s)
@@ -337,12 +386,13 @@ def scenario(server_port):
     advance_from_server(server_port, 3)
     s.find("Ya está en cocina", timeout=10)
     assert time.monotonic() - started <= 10, "La actualización tardó más de 10 segundos"
-    print("OK: delivery entregado, retiro rechazado, carta actualizada y seguimiento en menos de 10 s", flush=True)
+    check_step_times(s, ["Recibido", "En cocina"], ["Listo para retirar", "Retirado"])
+    print("OK: delivery entregado, segundo pedido sin escribir y rechazado, carta actualizada y seguimiento en menos de 10 s", flush=True)
 
 
 def paid_order(screen):
     add_item(screen)
-    screen.tap("Retiro en sede")
+    screen.tap("Delivery")
     screen.tap("Continuar para confirmar")
     screen.find("Confirmar pedido")
     screen.tap("Mercado Pago")
@@ -359,8 +409,15 @@ def paid_scenarios(server_port):
     s.tap("Volver a la carta")
     # La franja del inicio sigue al pedido sin salir de la carta y se va al terminar.
     s.find("Ya está en cocina")
+    delete_account(s)
+    s.find("Tenés un pedido en curso o una devolución pendiente. Esperá a que termine para eliminar tu cuenta.")
+    s.tap("Volver a Mi cuenta")
+    s.tap("Volver a La carta")
     advance_from_server(server_port, 3, "ready_for_pickup")
     s.find("¡Ya podés pasar!")
+    s.tap("Pedido 3")
+    check_step_times(s, ["Recibido", "En cocina", "Listo para retirar"], ["Retirado"])
+    s.tap("Volver a la carta")
     advance_from_server(server_port, 3, "delivered")
     s.wait_gone("¡Ya podés pasar!")
     paid_order(s)
@@ -372,7 +429,7 @@ def paid_scenarios(server_port):
     s.tap("Pedidos")
     s.find("Pagado · Mercado Pago")
     s.tap("Aceptar pedido")
-    s.tap("Listo para retirar")
+    s.tap("Enviar a domicilio")
     s.tap("Ver carta")
     sign_out(s)
     add_item(s)
@@ -381,6 +438,7 @@ def paid_scenarios(server_port):
     s.tap("Pedido 4")
     advance_from_server(server_port, 4, "delivered")
     s.find("¡Que lo disfrutes!")
+    check_step_times(s, ["Recibido", "En cocina", "En camino", "Entregado"])
     s.tap("Volver a la carta")
     s.tap("Ver mi pedido (1)")
     s.tap("Retiro en sede")
@@ -413,6 +471,25 @@ def paid_scenarios(server_port):
     s.scroll_tracking()
     s.find("Devolución confirmada", 60)
     print("OK: pago entregado y pago rechazado con devolución confirmada", flush=True)
+
+
+def deletion_scenario():
+    s = Screen()
+    s.tap("Volver a la carta")
+    delete_account(s)
+    s.find("La cantina")
+    s.wait_gone("Ver mi pedido (1)")
+    # La misma persona vuelve a ingresar y empieza sin nombre, dirección, teléfono ni pedido.
+    add_item(s)
+    sign_in(s, "cliente")
+    s.find("Ej. San Martín 124")
+    s.find("000 000-0000")
+    back_to_menu(s)
+    s.tap("Mi cuenta")
+    s.find("Sin direcciones")
+    s.find("Sin teléfonos")
+    s.wait_gone("Juan Perez")
+    print("OK: cuenta eliminada con sus datos", flush=True)
 
 
 def main():
@@ -475,6 +552,7 @@ def main():
                 adb("shell", "monkey", "-p", PACKAGE, "1")
                 scenario(server_port)
                 paid_scenarios(server_port)
+                deletion_scenario()
             finally:
                 if animator_scale is not None:
                     restore = ["delete", "global", "animator_duration_scale"] if animator_scale == "null" else \
