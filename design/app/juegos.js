@@ -1,0 +1,452 @@
+// Sala de juegos. Pantallas y estados con datos de ejemplo; las reglas están en docs/juegos.md.
+function createJuegos({btn,goBtn,icon,plainTop,footer,google,apple,crest,app,big,route,navigate,draw,announce,warn,reduce,pedido,sesion}){
+const {INK,card,joker,back,matches}=createNaipes(crest);
+
+// Fondo de la mesa: es el único lugar donde se define. Para cambiarlo, asignar otro SVG de 390 × 700 que se repita a lo ancho.
+const madera=()=>{
+ let s='';
+ ['#d9a066','#d39658','#dda870','#d0924f','#d8a168'].forEach((color,i)=>{
+  const x=i*78;
+  s+=`<rect x="${x}" width="78" height="700" fill="${color}"/><path d="M${x} 0V700" stroke="#7a4b22" stroke-width="2.4"/>`;
+  for(let j=0;j<3;j++)s+=`<path d="M${x+14+j*20} ${(i*97+j*150)%260}q7 70-2 ${120+j*40}" stroke="#b97b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+ });
+ s+=[[118,395,9,17],[352,118,8,14]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#b97b3c" stroke="#a0672e" stroke-width="2"/>`).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="390" height="700">${s}</svg>`;
+};
+document.documentElement.style.setProperty('--mesa',`url("data:image/svg+xml,${encodeURIComponent(madera())}")`);
+
+const vaso=`<svg class="objeto vaso" viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="47" r="38" fill="#00000022"/><circle cx="43" cy="43" r="37" fill="#e6f8fe" stroke="${INK}" stroke-width="3"/><circle cx="43" cy="43" r="29" fill="#8c3b2e" stroke="${INK}" stroke-width="2.4"/><rect x="28" y="30" width="16" height="16" rx="3" transform="rotate(-18 36 38)" fill="#dff4fb" stroke="${INK}" stroke-width="2"/><rect x="45" y="42" width="14" height="14" rx="3" transform="rotate(24 52 49)" fill="#dff4fb" stroke="${INK}" stroke-width="2"/><path d="M14 36a31 31 0 0112-19" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+const mani=`<svg class="objeto mani" viewBox="0 0 100 80" aria-hidden="true"><ellipse cx="52" cy="44" rx="44" ry="32" fill="#00000022"/><ellipse cx="49" cy="40" rx="44" ry="32" fill="#fff" stroke="${INK}" stroke-width="3"/><ellipse cx="49" cy="40" rx="34" ry="23" fill="#e6f8fe" stroke="#0785b8" stroke-width="2"/>${[[36,34,20],[52,28,-30],[62,42,50],[42,48,-10],[56,53,15],[30,44,70]].map(([x,y,r])=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-9 0C-9-6-3-6 0-3 3-6 9-6 9 0S3 6 0 3C-3 6-9 6-9 0Z" fill="#e0ab62" stroke="${INK}" stroke-width="1.8"/></g>`).join('')}</svg>`;
+const mini=`<svg viewBox="0 0 92 92" width="92" aria-hidden="true"><rect x="2" y="2" width="88" height="88" rx="8" fill="#fff"/><path d="M31 2h30v88H31zM2 31h88v30H2z" fill="#d9f4fd"/><path d="M31 31h30v30H31z" fill="#8fdcf5"/><path d="M31 2V90M61 2V90M2 31H90M2 61H90" stroke="${INK}" stroke-width="2.4"/><rect x="2" y="2" width="88" height="88" rx="8" fill="none" stroke="${INK}" stroke-width="2.6"/>${[[16,23,5],[46,53,1],[76,23,9],[16,83,3],[76,53,7],[46,83,8]].map(([x,y,n])=>`<text x="${x}" y="${y}" font-size="20" font-weight="800" text-anchor="middle" fill="${INK}" font-family="DM Sans">${n}</text>`).join('')}</svg>`;
+
+// Una carta es «7-espada», «C» (comodín) o «» (boca abajo).
+const partes=c=>{const [n,palo]=c.split('-');return [Number(n),palo]};
+const nombre=c=>c==='C'?'comodín':c.replace('-',' de ');
+const dibujo=c=>!c?back():c==='C'?joker():card(...partes(c));
+const naipe=(c,{giro=0,y=0,cls='',act='',attrs='',extra=''}={})=>{
+ const cuerpo=`<span class="giro" style="--g:${giro}deg${y?`;--y:${y}px`:''}"><span class="cara">${dibujo(c)}</span>${extra}</span>`;
+ return act?`<button type="button" class="naipe ${cls}" data-act="${act}" ${attrs}>${cuerpo}</button>`:`<span class="naipe ${cls}">${cuerpo}</span>`;
+};
+const abanico=(cartas,w,paso,apertura=11)=>`<div class="abanico" style="--w:${w}px;--p:${paso}px">${cartas.map((c,i)=>{const k=i-(cartas.length-1)/2;return naipe(c,{giro:k*apertura,y:Math.abs(k)*6})}).join('')}</div>`;
+const banner=(cartas,cls='')=>`<div class="mesa banner ${cls}" aria-hidden="true">${abanico(cartas,cls==='alto'?108:84,cls==='alto'?(cartas.length>3?54:70):60,9)}</div>`;
+
+const cabecera=(titulo,vuelta='juegos',menu='')=>plainTop(titulo,vuelta).replace('</header>',(menu?btn('go:'+menu,icon('more'),'mas','aria-label="Más opciones"'):'')+'</header>');
+const franja=()=>{const p=pedido();return p?btn('go:seguimiento',`<i></i>${p.estado}<span>Pedido ${p.number}</span>${icon('next')}`,'enCurso'):''};
+const acciones=body=>footer(body).replace('<footer>','<footer class="acciones">');
+const fila=(botones,cls='')=>`<div class="fila ${cls}">${botones.map(([texto,a,clase='soft',attrs=''])=>btn(a.includes(':')?a:'go:'+a,texto,clase,attrs)).join('')}</div>`;
+const reloj=s=>`<div class="reloj ${s<=10?'poco':''}" style="--queda:${s/60*100}%">${s<=10?`<span>Te quedan ${s} segundos para jugar</span>`:'<span class="sr">Tenés 60 segundos por jugada</span>'}<i></i></div>`;
+const hoja=(titulo,body)=>`<div class="hoja"><div role="dialog" aria-modal="true" aria-labelledby="hojaTitulo"><h2 id="hojaTitulo">${titulo}</h2>${body}</div></div>`;
+
+let mesaActual='truco',guardada='',pendiente='mesas',ayudaVuelta='juegos',version=0;
+
+/* ---------- Truco ---------- */
+const MIAS=['6-espada','12-copa','7-espada'],SUYAS=['1-basto','4-copa','3-oro'],FLOR=['7-espada','6-espada','3-espada'];
+const nuevaMano=()=>({mias:['7-espada','6-espada','12-copa'],suyas:[...SUYAS],bazas:[],ocupado:false});
+let T=nuevaMano();
+const fuerza=c=>{
+ const bravas=['7-oro','7-espada','1-basto','1-espada'].indexOf(c);
+ return bravas>=0?20+bravas:[4,5,6,7,10,11,12,1,2,3].indexOf(partes(c)[0]);
+};
+// 1 gana quien usa la app, -1 el rival, 0 parda.
+const quienBaza=([suya,mia])=>Math.sign(fuerza(mia)-fuerza(suya));
+function quienMano(bazas){
+ const [a,b,c]=bazas.map(quienBaza);
+ if(b===undefined)return null;
+ if(a===0)return b||(c===undefined?null:c||1);
+ if(b===0||b===a)return a;
+ return c===undefined?null:c||a;
+}
+const TANTO='<p>Tenés <b>33</b> de envido</p>';
+const Q=(a='truco')=>['Quiero',a,'primary'],NO=(a='truco')=>['No quiero',a,'outline'];
+const ENVIDOS=[['Envido','truco-tantos'],['Real envido','truco-tantos'],['Falta envido','truco-tantos']];
+const RESPUESTA=[[Q('truco-tantos'),NO()]],MANO_CORRIDA={bazas:[['4-copa','6-espada']],mias:['7-espada','12-copa'],dorsos:2};
+// Cada estado dice qué se canta, qué se lee y qué se puede tocar. `libre`: se juega tocando las cartas.
+const TRUCO={
+ truco:{libre:true},
+ 'truco-pedido':{libre:true},
+ 'truco-persona':{libre:true,persona:true,tiempo:48},
+ 'truco-envido':{canto:'¡Envido!',texto:TANTO,filas:[...RESPUESTA,ENVIDOS]},
+ 'truco-real-envido':{canto:'¡Real envido!',texto:TANTO,filas:[...RESPUESTA,[ENVIDOS[2]]]},
+ 'truco-falta-envido':{canto:'¡Falta envido!',texto:TANTO,filas:RESPUESTA},
+ 'truco-tantos':{canto:'Son buenas',texto:'<h2>Ganaste el envido</h2><p>Tenés 33 y la máquina 4. Sumás 2.</p>',filas:[[['Seguir la mano','truco','primary']]],puntos:[14,9]},
+ 'truco-canto':{canto:'¡Truco!',texto:'<p>Tenés <b>33</b>. El envido está primero.</p>',filas:[[Q(),['Quiero retruco','truco-mi-canto'],NO('truco-fin-mano')],ENVIDOS]},
+ 'truco-mi-canto':{mio:'¡Truco!',texto:'<p role="status">Esperando que conteste la máquina…</p>',filas:[]},
+ 'truco-retruco':{canto:'¡Quiero retruco!',...MANO_CORRIDA,texto:'<p>Si querés, la mano vale 3.</p>',filas:[[Q(),NO('truco-fin-mano')],[['Quiero vale cuatro','truco-mi-canto']]]},
+ 'truco-vale-cuatro':{canto:'¡Quiero vale cuatro!',...MANO_CORRIDA,texto:'<p>Si querés, la mano vale 4.</p>',filas:[[Q(),NO('truco-fin-mano')]]},
+ 'truco-mi-flor':{mias:FLOR,texto:'<p>Te toca. Tenés <b>flor de 36</b>.</p>',filas:[[['¡Flor!','truco-contraflor','primary']],[['Truco','truco-mi-canto'],['Irme al mazo','truco-fin-mano']]]},
+ 'truco-flor':{canto:'¡Flor!',mias:FLOR,texto:'<p>Vos también tenés <b>flor, de 36</b>.</p>',filas:[[['Con flor me achico','truco','outline']],[['Contraflor','truco-mi-canto','primary'],['Contraflor al resto','truco-mi-canto']]]},
+ 'truco-flor-rival':{canto:'¡Flor!',texto:'<h2>La máquina suma 3</h2><p>No tenés flor. En esta mano no hay envido.</p>',filas:[[['Seguir la mano','truco','primary']]],puntos:[12,12]},
+ 'truco-achico':{canto:'Con flor me achico',mias:FLOR,texto:'<h2>Sumás 4</h2><p>La máquina no quiso comparar las flores.</p>',filas:[[['Seguir la mano','truco','primary']]],puntos:[16,9]},
+ 'truco-contraflor':{canto:'¡Contraflor!',mias:FLOR,texto:'<p>Tenés <b>flor de 36</b>. Si querés, vale 6. Si no, la máquina suma 4.</p>',filas:[[Q(),NO()]]},
+ 'truco-contraflor-resto':{canto:'¡Contraflor al resto!',mias:FLOR,texto:'<p>Tenés <b>flor de 36</b>. Si querés, la mejor flor gana el partido. Si no, la máquina suma 4.</p>',filas:[[Q('truco-ganado'),NO()]]},
+ 'truco-tiempo':{persona:true,tiempo:10,canto:'¡Truco!',texto:'',filas:[[Q('truco-persona'),NO('truco-fin-mano')],[['Quiero retruco','truco-mi-canto']]]},
+ 'truco-maquina':{persona:true,...MANO_CORRIDA,texto:'<h2>La máquina jugó por vos</h2><p>Se terminó tu tiempo. Si pasa dos veces más seguidas, perdés el partido.</p>',filas:[[['Seguir jugando','truco-persona','primary']]]},
+ 'truco-maquina-rival':{persona:true,...MANO_CORRIDA,texto:'<h2>La máquina jugó por Rubén</h2><p>Se terminó su tiempo. Ahora te toca a vos.</p>',filas:[[['Seguir jugando','truco-persona','primary']]]},
+ 'truco-sin-conexion':{persona:true,...MANO_CORRIDA,quieta:true,texto:'<h2>Sin conexión</h2><p>La partida sigue en la mesa. Si se termina tu tiempo, la máquina juega por vos.</p>',filas:[[['Reintentar','truco-reconectando','primary']]]},
+ 'truco-reconectando':{persona:true,...MANO_CORRIDA,quieta:true,texto:'<h2 role="status">Volviendo a la mesa…</h2><p>Enseguida te mostramos cómo sigue la partida.</p>',filas:[]}
+};
+const LIBRE=[[['Truco','truco-mi-canto','primary'],['Irme al mazo','truco-fin-mano','outline']],ENVIDOS];
+const rivalDe=e=>e.persona?'Rubén':'La máquina';
+function tanteo(yo,otro,rival){
+ if(big())return `<div class="marcador"><div>Vos<br>${yo}</div><div>${rival==='La máquina'?'Máquina':rival}<br>${otro}</div></div>`;
+ const k=Math.max(yo,otro)>15?20:24,linea=(quien,n)=>`<div>${quien} ${n}</div><div class="fosforos">${matches(n,k)}</div>`;
+ return `<div class="papel-tanteo">${linea('Vos',yo)}${linea(rival==='La máquina'?'Máquina':rival,otro)}</div>`;
+}
+const mazoTruco=dorsos=>`<div class="dorsos" aria-hidden="true">${Array.from({length:dorsos},(_,i)=>naipe('',{giro:(i-(dorsos-1)/2)*8})).join('')}</div>`;
+const bazasDe=bazas=>`<div class="bazas" role="group" aria-label="Cartas jugadas">${bazas.map(([suya,mia])=>`<div class="baza">${suya?naipe(suya,{giro:-4,cls:'suya'}):''}${mia?naipe(mia,{giro:4,cls:'mia'}):''}</div>`).join('')}</div>`;
+function truco(id){
+ const e=TRUCO[id],rival=rivalDe(e),mias=e.libre?T.mias:e.mias||nuevaMano().mias,bazas=e.libre?T.bazas:e.bazas||[];
+ const dorsos=e.libre?T.suyas.length:e.dorsos??3,[yo,otro]=e.puntos||[12,9],n=mias.length;
+ const primera=!bazas.some(b=>b[1]),toca=!T.ocupado;
+ const texto=e.libre?`<p role="status">${toca?`Te toca. ${primera?'Tenés <b>33</b> de envido.':'Tocá una carta para jugarla.'}`:`Le toca a ${rival==='Rubén'?rival:'la máquina'}`}</p>`:e.texto;
+ const filas=(e.libre?primera?LIBRE:[LIBRE[0]]:e.filas).map(f=>f.map(([t,a,c,x])=>[t,a,c,e.libre&&!toca?'disabled':x]));
+ return cabecera('Truco a 30','juegos','juego-menu')+franja()+`<main class="mesa truco">${big()?'':vaso+mani+mazoTruco(dorsos)}
+ ${tanteo(yo,otro,rival)}<div class="rival">${big()?'':`<div class="rotulo">${rival}${e.persona?'':'<small>Difícil</small>'}</div>`}${e.canto?`<div class="globo" role="status">${e.canto}</div>`:''}</div>
+ ${bazasDe(bazas)}${e.mio?`<div class="canto-mio"><div class="globo mio">${e.mio}</div></div>`:''}
+ <div class="mano" role="group" aria-label="Tus cartas">${mias.map((c,i)=>naipe(c,{giro:(i-(n-1)/2)*6,y:Math.abs(i-(n-1)/2)*5,act:'jugar:'+i,attrs:`aria-label="${nombre(c)}" ${e.libre?'':'aria-disabled="true"'}`})).join('')}</div>
+ </main>`+acciones(`${e.tiempo?reloj(e.tiempo):''}<div>${texto}</div>${filas.map(f=>fila(f,f.length>2?'chica':'')).join('')}`);
+}
+function trucoFinMano(){
+ const jugada=quienMano(T.bazas)!==null&&T.bazas,bazas=jugada||MIAS.map((c,i)=>[SUYAS[i],c]),gane=quienMano(bazas)===1;
+ const col=(lado,resto)=>[...bazas.map(b=>{const w=quienBaza(b)===(lado?1:-1);return naipe(b[lado],{cls:w?'gano':'',extra:w?`<span class="marca" role="img" aria-label="ganó">${icon('check')}</span>`:''})}),...resto.map(c=>naipe(c))].join('');
+ const cuentas=jugada?[['Mano, sin cantar truco',1]]:[['Envido, 33 a 4',2],['Truco querido',2]],suma=cuentas.reduce((s,c)=>s+c[1],0);
+ return cabecera('Fin de la mano','juegos','juego-menu')+franja()+`<main class="mesa"><div class="vista"><b class="rotulo">La máquina</b><div>${col(0,jugada?T.suyas:[])}</div><div>${col(1,jugada?T.mias:[])}</div><b class="rotulo">Vos</b></div></main>`
+ +acciones(`<h2>${gane?'Ganaste la mano':'Ganó la máquina'}</h2><div class="cuentas">${cuentas.map(([t,n])=>`<div class="between"><span>${t}</span><b>+${n}</b></div>`).join('')}</div><p><b>Vos ${gane?12+suma:12} · Máquina ${gane?9:9+suma}</b></p>${btn('otraMano','Siguiente mano','primary')}`);
+}
+const FINALES={
+ 'truco-ganado':['Truco','¡Ganaste!','Le ganaste a la máquina 30 a 22.',['1-espada','1-basto','7-espada'],1],
+ 'truco-perdido':['Truco','Ganó la máquina','Terminaron 30 a 26. Otra vez será.',['4-copa','5-basto','4-oro'],1],
+ 'truco-rival-retirado':['Truco','¡Ganaste!','Rubén se retiró de la mesa.',['1-espada','1-basto','7-espada']],
+ 'truco-perdido-tiempo':['Truco','Ganó Rubén','Se terminó tu tiempo tres veces seguidas.',['4-copa','5-basto','4-oro']],
+ 'truco-retirado':['Truco','Te retiraste','Ganó Rubén.',['4-copa','5-basto','4-oro']],
+ 'chinchon-ganado':['Chinchón','¡Ganaste!','Los demás pasaron los 100.',['4-oro','5-oro','6-oro','7-oro'],1,[['Vos',64],['Tito',103],['Marta',108],['Rubén',117]]],
+ 'chinchon-perdido':['Chinchón','Quedaste afuera','Te pasaste de 100. Ganó Tito.',['12-copa','11-basto','10-oro'],1,[['Tito',58],['Marta',101],['Vos',106],['Rubén',112]]]
+};
+function final(id){
+ const [juego,titulo,texto,cartas,otra,tabla]=FINALES[id];
+ return cabecera(juego)+franja()+`<main>${banner(cartas,'alto')}<div class="content stack"><div class="intro"><h1>${titulo}</h1><p>${texto}</p></div>${tabla?`<div class="cuentas">${tabla.map(([n,p])=>`<div class="between"><span>${n==='Vos'?'<b>Vos</b>':n}</span><b>${p} puntos</b></div>`).join('')}</div>`:''}</div></main>`
+ +acciones(`${otra?goBtn(juego==='Truco'?'armar-truco':'armar-chinchon','Jugar otra','primary'):''}${goBtn('juegos','Volver a la sala',otra?'link':'primary')}`);
+}
+
+/* ---------- Chinchón ---------- */
+const POSIBLES=[['4-oro','5-oro','6-oro'],['11-copa','11-espada','11-basto']];
+const nuevoChinchon=()=>({mano:[...POSIBLES.flat(),'2-copa'],pozo:['9-basto','3-espada'],robada:'',delPozo:false,sel:''});
+let C=nuevoChinchon(),corte=null;
+const juegosDe=mano=>POSIBLES.filter(g=>g.every(c=>mano.includes(c)));
+const sueltasDe=mano=>mano.filter(c=>!juegosDe(mano).flat().includes(c));
+const puntosDe=cartas=>cartas.reduce((s,c)=>s+partes(c)[0],0);
+const lista=cartas=>cartas.map(nombre).join(', ').replace(/, ([^,]*)$/,' y $1');
+const dosFilas=()=>big()||app.clientWidth<380;
+const silla=(donde,n,p,toca)=>`<div class="silla rotulo ${donde} ${toca?'toca':''}">${n}<small>${p} puntos</small></div>`;
+const lomo=(donde,cantidad,giro)=>`<div class="lomo ${donde}" aria-hidden="true">${Array.from({length:cantidad},(_,i)=>naipe('',{giro:giro+(i-(cantidad-1)/2)*(giro>0?5:-5)})).join('')}</div>`;
+function chinchon(id){
+ const robar=id==='chinchon-robar',espera=id==='chinchon',mano=C.robada?[...C.mano,C.robada]:C.mano;
+ const grupos=juegosDe(C.mano),queda=mano.filter(c=>c!==C.sel),sueltas=sueltasDe(queda),puntos=puntosDe(sueltas),puede=!!C.sel&&juegosDe(queda).length>0&&puntos<=5;
+ const texto=espera?(puntosDe(sueltasDe(C.mano))<=5?`Te queda suelto el ${lista(sueltasDe(C.mano))}, podés cortar en tu turno`:'Mirá tus cartas mientras juegan los demás')
+  :robar?`Robá del mazo o llevate el ${nombre(C.pozo.at(-1))}`
+  :!C.sel?(C.delPozo?`Tirá una carta. El ${nombre(C.robada)} recién salió del pozo: te lo quedás en este turno.`:`Robaste el ${nombre(C.robada)}. Tocá la carta que querés tirar.`)
+  :puede?(sueltas.length?`Podés cortar con ${puntos} ${puntos===1?'punto':'puntos'}: queda suelto el ${lista(sueltas)}`:'Podés cortar con todo ligado: restás 10'):`Vas a tirar el ${nombre(C.sel)}`;
+ const turno=espera?'Le toca a Marta':robar?'Te toca robar':'Te toca tirar';
+ const carta=c=>{
+  const g=grupos.find(g=>g.includes(c)),cls=[g?'junta':'',g?.[0]===c?'primera':'',g?.at(-1)===c?'ultima':'',c===C.robada?'robada':'',c===C.sel?'elegida':''].join(' ');
+  return naipe(c,{cls,act:'tocar:'+c,giro:dosFilas()||c===C.robada?0:(C.mano.indexOf(c)-3)*1.6,attrs:`aria-label="${nombre(c)}${g?', en un juego':''}${c===C.robada?', recién robada':''}" aria-pressed="${c===C.sel}" ${C.delPozo&&c===C.robada?'disabled':''}`});
+ };
+ const mazo=robar?naipe('',{act:'robar:mazo',attrs:'aria-label="Robar del mazo"'}):naipe('');
+ const tapa=C.pozo.at(-1),pozo=tapa?(robar?naipe(tapa,{act:'robar:pozo',giro:-3,attrs:`aria-label="Llevarte el ${nombre(tapa)}"`}):naipe(tapa,{giro:-3,cls:'tapa-pozo'})):'';
+ const botones=robar?[['Del mazo','robar:mazo','primary'],['Del pozo','robar:pozo']]
+  :espera?[['Cortar','cortar','primary','disabled'],['Ordenar','ordenar:']]
+  :[['Cortar','cortar:',puede?'primary':'outline',puede?'':'disabled'],['Tirar','tirar:',puede?'outline':'primary',C.sel?'':'disabled']];
+ return cabecera('Chinchón a 100','juegos','juego-menu')+franja()+`<main class="mesa chinchon ${dosFilas()?'dos':''}">
+ ${big()?`<div class="marcador">${[['Marta',61,espera],['Rubén',38],['Tito',12]].map(([n,p,t])=>`<div class="${t?'toca':''}">${n}<br>${p}<span class="sr"> puntos</span></div>`).join('')}</div>`
+ :lomo('arriba',7,0)+lomo('izq',4,90)+lomo('der',4,-90)+silla('arriba','Rubén',38)+silla('izq','Marta',61,espera)+silla('der','Tito',12)}
+ <div class="montones"><div class="monton">${mazo}</div><div class="monton">${C.pozo.length>1?naipe(C.pozo.at(-2),{giro:5}):''}${pozo}</div></div>
+ ${big()?'':`<div class="turno"><span class="cartel">${turno}</span></div>`}
+ <div class="siete" role="group" aria-label="Tus cartas">${mano.map(carta).join('')}</div>
+ </main>`+acciones(`<p role="status">${big()?`<b>${turno}.</b> `:''}${texto}</p>${fila(botones)}`);
+}
+function chinchonFinMano(){
+ const mano=corte||nuevoChinchon().mano,sueltas=sueltasDe(mano),puntos=puntosDe(sueltas),sigue=juegosDe(mano)[0]?.includes('4-oro');
+ const jugadores=[
+  ['Vos',24,sueltas.length?puntos:-10,'Cortaste',juegosDe(mano).map(g=>g[0]==='4-oro'?[...g,'7-oro*']:g),sueltas],
+  ['Tito',12,31,'',[['3-oro','3-copa','3-basto']],['6-espada','6-basto','9-oro','10-oro']],
+  ['Rubén',38,30,'',[['5-copa','6-copa','7-copa']],['12-oro','12-copa','4-basto','2-basto']],
+  sigue?['Marta',61,0,'Acomodó el 7 de oro en tu escalera',[['8-espada','9-espada','10-espada'],['1-oro','1-copa','1-basto']],[]]
+   :['Marta',61,7,'',[['8-espada','9-espada','10-espada'],['1-oro','1-copa','1-basto']],['7-oro']]
+ ];
+ const [w,p]=big()?[84,48]:app.clientWidth<366?[52,20]:[58,30];
+ const grupo=(g,suelta)=>`<div class="abanico" style="--w:${w}px;--p:${p}px">${g.map(c=>naipe(c.replace('*',''),{cls:suelta?'suelta':c.endsWith('*')?'ajena':''})).join('')}</div>`;
+ return cabecera('Fin de la mano','juegos','juego-menu')+franja()+`<main class="mesa lista">${jugadores.map(([n,antes,suma,nota,grupos,sueltas])=>`<section class="bajada"><div class="between"><b>${n}</b><span>${antes} ${suma<0?'−':'+'} ${Math.abs(suma)} = <b>${antes+suma}</b></span></div><p>${nota?nota+'. ':''}${sueltas.length?(sueltas.length===1?'Suelta: ':'Sueltas: ')+lista(sueltas):'Sin cartas sueltas'}</p><div class="grupos">${grupos.map(g=>grupo(g)).join('')}${sueltas.length?grupo(sueltas,true):''}</div></section>`).join('')}</main>`
+ +acciones(`<p><b>${sueltas.length?`Cortaste con ${puntos}`:'Cortaste con todo ligado'}.</b> Nadie pasó los 100, sigue el partido.</p>${btn('otraMano','Siguiente mano','primary')}`);
+}
+
+/* ---------- Sudoku ---------- */
+const SOLUCION='534678912672195348198342567859761423426853791713924856961537284287419635345286179',FIJOS='530070000600195000098000060800060003400803001700020006060000280000419005000080079';
+const nuevoSudoku=()=>({n:[...FIJOS].map((d,i)=>Number(d)||{2:4,3:6,10:7,22:3,29:9}[i]||0),notas:{42:[2,7,9]},sel:40,lapiz:false,pasos:[]});
+let S=nuevoSudoku();
+const vecinas=(a,b)=>a!==b&&((a/9|0)===(b/9|0)||a%9===b%9||((a/27|0)===(b/27|0)&&(a%9/3|0)===(b%9/3|0)));
+const repetida=i=>!!S.n[i]&&S.n.some((v,j)=>v===S.n[i]&&vecinas(i,j));
+const tablero=fijo=>`<div class="tablero" role="group" aria-label="Tablero">${S.n.map((v,i)=>{
+ const f=i/9|0,c=i%9,mal=repetida(i),notas=S.notas[i]||[];
+ return btn('casilla:'+i,v||(notas.length?`<span class="notas">${[1,2,3,4,5,6,7,8,9].map(k=>`<i style="font-style:normal">${notas.includes(k)?k:''}</i>`).join('')}</span>`:''),`celda f${f} c${c} ${FIJOS[i]!=='0'?'fija':''} ${!fijo&&i===S.sel?'sel':!fijo&&vecinas(i,S.sel)?'par':''} ${mal?'mal':''}`,`aria-label="Fila ${f+1}, columna ${c+1}, ${v?v+(mal?', repetido':''):notas.length?'notas '+notas.join(', '):'vacía'}" ${pulsada(!fijo&&i===S.sel)} ${fijo?'disabled':''}`);
+}).join('')}</div>`;
+const pulsada=si=>`aria-pressed="${si}"`;
+function sudoku(){
+ const completo=S.n.every(Boolean),notas=S.notas[S.sel]||[];
+ return cabecera('Sudoku','juegos','sudoku-menu')+franja()+`<main class="pad sudoku"><div class="between"><b>Difícil</b><span>08:42</span></div>${tablero()}
+ ${completo?'<p class="note" role="alert" style="margin-top:12px">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</p>':big()&&notas.length?`<p>Notas: ${notas.join(', ')}</p>`:''}
+ <div class="fila tres">${btn('deshacer',icon('undo')+'Deshacer','soft',S.pasos.length?'':'disabled')}${btn('borrar',icon('era')+'Borrar','soft')}${btn('lapiz',icon('edit')+'Notas',S.lapiz?'primary':'soft',pulsada(S.lapiz))}</div>
+ <div class="teclado">${[1,2,3,4,5,6,7,8,9].map(n=>btn('numero:'+n,n,'tecla')).join('')}${btn('pista','Pista','link')}</div></main>`;
+}
+function sudokuResuelto(){
+ return cabecera('Sudoku')+franja()+`<main class="pad sudoku">${tablero(true)}<div class="intro" style="margin-top:20px"><h1>¡Lo resolviste!</h1><p>Difícil, en 12:08</p></div></main>`+acciones(goBtn('armar-sudoku','Jugar otro','primary')+goBtn('juegos','Volver a la sala'));
+}
+function cambiar(fn){
+ S.pasos.push(JSON.stringify([S.n,S.notas]));fn();
+ if(S.n.join('')===SOLUCION){S.sel=-1;return navigate('sudoku-resuelto')}
+ draw(true);
+}
+
+/* ---------- Sala, armar la mesa y mesas entre personas ---------- */
+const guardadas={truco:['Truco a 30','Vas 12 a 9'],chinchon:['Chinchón a 100','Tenés 24 puntos'],sudoku:['Sudoku difícil','Llevás 08:42']};
+function sala(id){
+ const ruta=id==='juegos-retomar'?guardada||'truco':guardada,g=guardadas[ruta.split('-')[0]];
+ const item=(a,arte,titulo,texto)=>btn('go:'+a,`<span class="dibujo" aria-hidden="true">${arte}</span><span class="texto"><h2>${titulo}</h2><p>${texto}</p></span>${icon('next')}`,'juego');
+ const pie=g?`<div><b>${g[0]}</b><p class="menor">${g[1]}</p></div>${goBtn(ruta,'Seguir la partida','primary')}`
+  :id==='juegos-sin-mesas'?`<div><b>No hay mesas esperando</b><p class="menor">Podés abrir una para que se siente alguien.</p></div>${btn('conCuenta:mesas-vacias','Jugar con gente del club','soft')}`
+  :id==='juegos-sin-conexion'?'<div><b>Sin conexión</b><p class="menor">Contra la máquina y el sudoku se juegan igual.</p></div>'+goBtn('juegos','Reintentar','soft')
+  :`<div><b>Rubén espera rival para el truco</b><p class="menor">A 30, sin flor</p></div>${btn('conCuenta:truco-persona','Sentarme a jugar','primary')}${btn('conCuenta:mesas','Ver todas las mesas','link')}`;
+ return cabecera('Sala de juegos','inicio')+franja()+`<main>${banner(['11-oro','1-espada','12-copa','4-basto'])}<div class="pad">
+ ${item('armar-chinchon',abanico(['4-oro','5-oro','6-oro'],54,25),'Chinchón','De 2 a 4, a 50 o a 100')}${item('armar-truco',abanico(['1-espada','7-oro'],58,42),'Truco','Mano a mano, a 15 o a 30')}${item('armar-sudoku',mini,'Sudoku','Uno nuevo cada vez, en cuatro niveles')}</div></main>`+acciones(pie);
+}
+const A={contra:0,nivel:1,jugadores:2,tope:1,puntos:1,comodines:true,flor:false,quien:0};
+const opcion=(titulo,campo,lista)=>`<div class="opcion ${lista.length>3?'cuatro':''}" role="group" aria-label="${titulo}"><b>${titulo}</b><div class="fila">${lista.map((t,i)=>btn(`opcion:${campo}-${i}`,t,A[campo]===i?'primary':'outline',pulsada(A[campo]===i))).join('')}</div></div>`;
+const interruptor=(campo,titulo,texto)=>btn('alternar:'+campo,`<span>${titulo}<small>${texto}</small></span><i class="tog"></i>`,'interruptor',pulsada(A[campo]));
+function armar(id){
+ const juego=id==='armar-sudoku'?'sudoku':id==='armar-chinchon'?'chinchon':'truco',gente=juego!=='sudoku'&&A.contra===1;
+ const niveles=['Fácil','Normal','Difícil'];
+ const contra=opcion('Contra quién','contra',['La máquina','Gente del club'])+(gente?opcion('Quién se puede sentar','quien',['Cualquiera','Con código']):opcion('Dificultad','nivel',niveles));
+ const [titulo,cartas,cuerpo]={
+  sudoku:['Sudoku',null,opcion('Dificultad','nivel',[...niveles,'Experto'])],
+  chinchon:['Chinchón',['4-oro','5-oro','6-oro','7-oro'],contra+opcion('Jugadores','jugadores',['2','3','4'])+opcion('Hasta','tope',['50','100'])+interruptor('comodines','Con comodines','50 cartas en vez de 48')],
+  truco:['Truco',['1-espada','1-basto','7-espada','7-oro'],contra+opcion('Hasta','puntos',['15','30'])+interruptor('flor','Con flor','Tres del mismo palo valen 3')]
+ }[juego];
+ return cabecera(juego==='sudoku'?'Elegir sudoku':'Armar la mesa')+franja()+`<main>${cartas?banner(cartas,'bajo'):`<div class="mesa banner bajo" style="display:grid;justify-items:center" aria-hidden="true">${mini}</div>`}<div class="content"><div class="between"><h1>${titulo}</h1>${goBtn('ayuda-'+juego,'Cómo se juega')}</div>${cuerpo}</div></main>`
+ +acciones(gente?btn('conCuenta:'+(A.quien?'esperar-codigo':'esperar-rival'),'Abrir la mesa','primary'):btn('empezar:'+juego,'Empezar','primary'));
+}
+function mesas(id){
+ const vacia=id==='mesas-vacias',fallo=id==='mesas-sin-conexion';
+ const libre=(quien,que,a)=>`<div class="mesaLibre"><div class="grow"><b>${quien}</b><small>${que}</small></div>${btn('go:'+a,'Sentarme','soft',`aria-label="Sentarme con ${quien}"`)}</div>`;
+ return cabecera('Mesas del club')+franja()+`<main>${vacia||fallo?banner(['','',''],'alto'):''}<div class="content">${fallo?'<h2>Sin conexión</h2><p>No pudimos traer las mesas. Contra la máquina podés jugar igual.</p>'
+ :vacia?'<h2>No hay mesas esperando</h2><p>Abrí una y esperá a que se siente alguien, o pasale el código a quien quieras.</p>'
+ :`${id==='mesa-completa'?'<div class="notice note" role="alert">Esa mesa ya se completó. Elegí otra.</div>':''}${id==='mesa-completa'?'':libre('Rubén','Truco a 30, sin flor','truco-persona')}${libre('Marta','Chinchón a 100 · falta 1 de 3','chinchon')}`}</div></main>`
+ +acciones(fallo?goBtn('mesas','Reintentar','primary')+goBtn('juegos','Volver a la sala'):btn('abrirMesa','Abrir una mesa','primary')+goBtn('mesa-codigo','Tengo un código'));
+}
+const mesaCodigo=()=>cabecera('Tengo un código','mesas')+franja()+`<main class="content stack"><label class="field">Código de la mesa<input id="codigo" class="campo-codigo" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="000 000" aria-describedby="warning"></label><p>Te lo pasa quien abrió la mesa.</p><p id="warning" class="bad" role="alert">${route()==='mesa-codigo-error'?'No encontramos esa mesa. Revisá el código.':''}</p></main>`+acciones(btn('entrarCodigo','Sentarme a jugar','primary'));
+function esperar(id){
+ const codigo=id==='esperar-codigo';
+ return cabecera(codigo?'Chinchón a 100':'Truco a 30')+franja()+`<main class="mesa"><div class="sillas">${codigo?'<b class="rotulo">Código de la mesa</b><div class="codigo" aria-label="4 8 2 1 6 3">482 163</div>':abanico(['','',''],84,56)}
+ <div class="lugares"><span class="rotulo">Vos</span>${codigo?'<span class="rotulo">Rubén</span>':''}<span class="rotulo libre">Lugar libre</span></div></div></main>`
+ +acciones(`<h2 role="status">${codigo?'Falta 1 de 3':'Esperando rival…'}</h2><p>${codigo?'Pasale el código a quien quieras que se siente.':'Cualquiera del club con cuenta puede sentarse.'}</p>${codigo?btn('compartir','Compartir el código','primary'):''}${goBtn('juegos','Cerrar la mesa',codigo?'link':'outline')}`);
+}
+const ingreso=()=>cabecera('Ingresar')+`<main class="login" style="padding-top:0">${banner(['12-oro','11-copa','10-espada'],'alto')}<div class="pad" style="padding-top:24px"><h2>Para jugar con otros, ingresá</h2><p>En la mesa se ve solo tu nombre de pila. Contra la máquina podés jugar sin cuenta.</p><div class="gap">${btn('login:google',google+'Ingresar con Google','outline')}${btn('login:apple',apple+'Ingresar con Apple','primary')}</div></div></main>`;
+
+/* ---------- Ayuda y hojas ---------- */
+const muestra=cartas=>`<div class="muestra">${cartas.map(c=>naipe(c)).join('')}</div>`;
+const AYUDA={
+ truco:`<h2>De qué se trata</h2><p>Cada uno recibe tres cartas. Se juegan de a una y la más alta gana la vuelta. Quien gana dos vueltas gana la mano. El partido es a 15 o a 30.</p>
+ <h2>Qué carta gana</h2><p>Estas cuatro son las mejores, en este orden:</p>${muestra(['1-espada','1-basto','7-espada','7-oro'])}<p>Después vienen los 3, los 2, los 1 de copa y oro, los 12, los 11, los 10, los 7 de copa y basto, los 6, los 5 y los 4.</p>
+ <h2>Si empatan</h2><p>Se llama parda. Si la primera vuelta es parda, gana quien hace la siguiente. Si empatan más adelante, gana quien hizo la primera. Si las tres son pardas, gana la mano: quien jugó primero.</p>
+ <h2>Truco</h2><p>Sirve para que la mano valga más. Se puede querer, no querer o subir.</p><ul><li>Sin cantar: 1</li><li>Truco: 2</li><li>Retruco: 3</li><li>Vale cuatro: 4</li></ul><p>Si no lo quieren, sumás lo que valía antes.</p>
+ <h2>Envido</h2><p>Se canta en la primera vuelta, antes de tirar tu carta. Dos del mismo palo valen 20 más sus números. El 10, el 11 y el 12 suman cero. Acá, 20 + 7 + 6 da 33:</p>${muestra(['7-espada','6-espada'])}<ul><li>Envido: 2</li><li>Real envido: 3</li><li>Falta envido: si los dos están en la primera mitad, gana el partido. Si no, lo que le falta a quien va ganando.</li></ul><p>Si empatan, gana la mano. La app canta tus tantos: no te podés equivocar.</p>
+ <h2>Flor</h2><p>Solo si la mesa se armó con flor. Tres cartas del mismo palo valen 3 y no hay envido.</p>
+ <h2>Irse al mazo</h2><p>Dejás la mano y el otro suma. Si te vas antes de jugar y de cantar, suma 2.</p>`,
+ chinchon:`<h2>De qué se trata</h2><p>Tenés siete cartas y hay que juntarlas en juegos. Las que quedan sueltas suman puntos en contra. Quien se pasa del límite queda afuera y gana el último.</p>
+ <h2>Los juegos</h2><p>Tres o cuatro cartas del mismo número:</p>${muestra(['11-copa','11-espada','11-basto'])}<p>O una escalera de tres o más del mismo palo:</p>${muestra(['4-oro','5-oro','6-oro'])}
+ <h2>Tu turno</h2><ol><li>Robá una carta del mazo o la última del pozo.</li><li>Tirá una. Si robaste del pozo, esa no la podés tirar en el mismo turno.</li></ol>
+ <h2>Cortar</h2><p>Con al menos un juego y hasta 5 puntos sueltos, podés cortar al tirar. Los demás muestran sus juegos y acomodan cartas sueltas en los de la mesa. La app lo hace sola.</p>
+ <h2>Los puntos</h2><ul><li>Cada carta suelta vale su número.</li><li>El comodín suelto vale 20.</li><li>Si cortás con todo ligado, restás 10.</li><li>Una escalera de siete es chinchón: gana el partido. Con comodín, resta 10.</li></ul>
+ <h2>El comodín</h2>${muestra(['C'])}<p>Reemplaza a cualquier carta. Va uno solo por juego y no se puede tirar.</p>`,
+ sudoku:`<h2>De qué se trata</h2><p>Hay que llenar el tablero con números del 1 al 9. Ninguno se repite en la misma fila, en la misma columna ni en el mismo cuadro de 3 por 3.</p>
+ <h2>Cómo se juega</h2><ol><li>Tocá una casilla vacía.</li><li>Tocá el número.</li></ol><p>Si se repite, lo marcamos en rojo y subrayado.</p>
+ <h2>Ayudas</h2><ul><li><b>Notas</b> anota números chiquitos para no olvidarte.</li><li><b>Deshacer</b> vuelve un paso atrás.</li><li><b>Borrar</b> vacía la casilla.</li><li><b>Pista</b> completa una casilla.</li></ul><p>Todos los tableros tienen una sola solución y salen sin adivinar. Se guarda solo: podés cerrar la app y seguir después.</p>`
+};
+const ayuda=id=>cabecera('Cómo se juega',ayudaVuelta)+franja()+`<main class="reglas">${AYUDA[id.slice(6)]}</main>`;
+const juegoDe=ruta=>ruta.split('-')[0];
+const conPersonas=ruta=>!!TRUCO[ruta]?.persona||juegoDe(ruta)==='chinchon';
+const cierre=(clase='outline')=>goBtn(mesaActual,'Seguir jugando',clase);
+const filaMenu=(a,ic,texto,cls='')=>btn(a,`<span class="ico">${icon(ic)}</span><span><b>${texto}</b></span>`,'fil '+cls);
+function menuJuego(id){
+ const esSudoku=id==='sudoku-menu',base=esSudoku?'sudoku':mesaActual;
+ return views[base](base)+hoja(esSudoku?'Sudoku':juegoDe(base)==='truco'?'Truco':'Chinchón',filaMenu('go:ayuda-'+juegoDe(base),'note','Cómo se juega')+(esSudoku?filaMenu('go:armar-sudoku','plus','Empezar otro'):filaMenu('go:juego-retirarse','x','Retirarme','rojo'))+`<div class="gap">${goBtn(base,'Seguir jugando','primary')}</div>`);
+}
+function retirarse(){
+ const truco=juegoDe(mesaActual)==='truco',persona=conPersonas(mesaActual);
+ return views[mesaActual](mesaActual)+hoja('¿Te retirás?',`<p>${truco?`Se termina el partido y gana ${persona?'Rubén':'la máquina'}.`:'Quedás afuera y los demás siguen jugando.'}</p><div class="gap">${cierre('primary')}${btn('retirarme','Retirarme','outline bad')}</div>`);
+}
+
+const views={
+ juegos:sala,'juegos-retomar':sala,'juegos-sin-mesas':sala,'juegos-sin-conexion':sala,
+ 'armar-truco':armar,'armar-chinchon':armar,'armar-sudoku':armar,'armar-gente':armar,
+ mesas,'mesas-vacias':mesas,'mesa-completa':mesas,'mesas-sin-conexion':mesas,'mesa-codigo':mesaCodigo,'mesa-codigo-error':mesaCodigo,'esperar-rival':esperar,'esperar-codigo':esperar,'juegos-ingreso':ingreso,
+ ...Object.fromEntries(Object.keys(TRUCO).map(k=>[k,truco])),'truco-fin-mano':trucoFinMano,
+ chinchon,'chinchon-robar':chinchon,'chinchon-descarte':chinchon,'chinchon-pozo':chinchon,'chinchon-cortar':chinchon,'chinchon-fin-mano':chinchonFinMano,
+ ...Object.fromEntries(Object.keys(FINALES).map(k=>[k,final])),
+ sudoku,'sudoku-repetido':sudoku,'sudoku-completo':sudoku,'sudoku-resuelto':sudokuResuelto,'sudoku-menu':menuJuego,
+ 'juego-menu':menuJuego,'juego-retirarse':retirarse,'ayuda-truco':ayuda,'ayuda-chinchon':ayuda,'ayuda-sudoku':ayuda
+};
+const pages={juegos:'Sala de juegos','juegos-retomar':'Sala · seguir una partida','juegos-sin-mesas':'Sala · sin mesas','juegos-sin-conexion':'Sala · sin conexión',
+ 'armar-truco':'Armar truco','armar-chinchon':'Armar chinchón','armar-sudoku':'Elegir sudoku','armar-gente':'Armar con gente del club',
+ mesas:'Mesas del club','mesas-vacias':'Mesas · vacías','mesa-completa':'Mesas · ya se completó','mesas-sin-conexion':'Mesas · sin conexión','mesa-codigo':'Tengo un código','mesa-codigo-error':'Código equivocado','esperar-rival':'Esperando rival','esperar-codigo':'Esperando con código','juegos-ingreso':'Jugar sin sesión',
+ truco:'Truco','truco-pedido':'Truco con pedido en curso','truco-persona':'Truco contra una persona','truco-envido':'Canto · envido','truco-real-envido':'Canto · real envido','truco-falta-envido':'Canto · falta envido','truco-tantos':'Envido ganado','truco-canto':'Canto · truco','truco-mi-canto':'Esperando respuesta','truco-retruco':'Canto · retruco','truco-vale-cuatro':'Canto · vale cuatro','truco-mi-flor':'Tenés flor','truco-flor':'Canto · flor','truco-flor-rival':'Flor del rival','truco-achico':'Con flor me achico','truco-contraflor':'Canto · contraflor','truco-contraflor-resto':'Canto · contraflor al resto',
+ 'truco-tiempo':'Tiempo por vencer','truco-maquina':'Jugó la máquina por vos','truco-maquina-rival':'Jugó la máquina por el rival','truco-sin-conexion':'Truco sin conexión','truco-reconectando':'Truco reconectando','truco-fin-mano':'Truco · fin de mano','truco-ganado':'Truco ganado','truco-perdido':'Truco perdido','truco-rival-retirado':'El rival se retiró','truco-perdido-tiempo':'Perdido por tiempo','truco-retirado':'Te retiraste',
+ chinchon:'Chinchón','chinchon-robar':'Chinchón · robar','chinchon-descarte':'Chinchón · descarte','chinchon-pozo':'Chinchón · del pozo','chinchon-cortar':'Chinchón · cortar','chinchon-fin-mano':'Chinchón · fin de mano','chinchon-ganado':'Chinchón ganado','chinchon-perdido':'Chinchón perdido',
+ sudoku:'Sudoku','sudoku-repetido':'Sudoku · repetido','sudoku-completo':'Sudoku · completo con error','sudoku-resuelto':'Sudoku resuelto','sudoku-menu':'Menú del sudoku','juego-menu':'Menú del juego','juego-retirarse':'Retirarse','ayuda-truco':'Ayuda del truco','ayuda-chinchon':'Ayuda del chinchón','ayuda-sudoku':'Ayuda del sudoku'};
+const outcomes={
+ truco:[['truco','Repartir de nuevo']],'truco-mi-canto':[['truco','Quiere'],['truco-retruco','Sube a retruco'],['truco-fin-mano','No quiere']],
+ 'truco-tiempo':[['truco-maquina','Se termina el tiempo']],'truco-reconectando':[['truco-persona','Vuelve la conexión']],'truco-persona':[['truco-sin-conexion','Se corta la red'],['truco-tiempo','Queda poco tiempo'],['truco-rival-retirado','Rubén se retira']],
+ 'esperar-rival':[['truco-persona','Se sienta Rubén']],'esperar-codigo':[['chinchon','Se sienta Marta']],chinchon:[['chinchon-robar','Te toca']]
+};
+
+/* ---------- Movimiento. Duraciones y curva en NOTAS.md ---------- */
+const curva='cubic-bezier(.2,0,0,1)',$=s=>app.querySelector(s),$$=s=>[...app.querySelectorAll(s)];
+const caja=el=>el.getBoundingClientRect();
+const salto=(el,de)=>{const a=caja(el);return `translate(${de.x+de.width/2-a.x-a.width/2}px,${de.y+de.height/2-a.y-a.height/2}px) scale(${de.width/a.width})`};
+function mover(el,de,ms,delay=0){
+ if(!el||reduce.matches)return;
+ el.style.zIndex=8;
+ el.animate([{transform:salto(el,de)},{transform:'none'}],{duration:ms,delay,easing:curva,fill:'backwards'}).onfinish=()=>el.style.zIndex='';
+}
+function voltear(el,delay=0){
+ if(!el||reduce.matches)return;
+ const tapa=document.createElement('span');tapa.className='reverso';tapa.innerHTML=back();
+ el.querySelector('.giro').append(tapa);
+ tapa.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:110,delay,easing:'ease-in',fill:'both'}).onfinish=()=>tapa.remove();
+ el.querySelector('.cara').animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:110,delay:delay+110,easing:'ease-out',fill:'backwards'});
+}
+// Las cartas salen y vuelven al borde de arriba de la mesa, donde está quien reparte.
+const reparte=()=>{const m=caja($('main'));return {x:m.x+m.width/2-28,y:m.y-60,width:56,height:86}};
+function repartir(){$$('.mano .naipe,.siete .naipe').forEach((el,i)=>{mover(el,reparte(),240,i*70);voltear(el,i*70+200)})}
+function juntar(fin){
+ const cartas=$$('main .naipe'),de=reparte();
+ if(reduce.matches)return fin();
+ cartas.forEach((el,i)=>{const giro=i*Math.min(30,240/cartas.length);el.animate([{transform:'none',opacity:1},{opacity:1,offset:.7},{transform:salto(el,de),opacity:0}],{duration:300,delay:giro,easing:curva,fill:'both'})});
+ luego(560,fin);
+}
+// Un cambio de pantalla cancela lo que estaba por pasar en la mesa.
+const luego=(ms,fn)=>{const v=version;setTimeout(()=>v===version&&fn(),ms)};
+
+function trasBaza(){
+ if(quienMano(T.bazas)!==null)return luego(900,()=>navigate('truco-fin-mano'));
+ // Sale quien ganó la baza; en la parda sale la mano, que en el ejemplo es quien usa la app.
+ if(quienBaza(T.bazas.at(-1))<0)return luego(700,()=>jugarRival(true));
+ T.ocupado=false;draw(true);
+}
+function jugarRival(sale){
+ const de=$$('.dorsos .naipe').at(-1),origen=de?caja(de):reparte(),c=T.suyas.shift();
+ if(sale)T.bazas.push([c,'']);else T.bazas.at(-1)[0]=c;
+ if(sale)T.ocupado=false;
+ draw(true);
+ const el=$$('.baza').at(-1).querySelector('.suya');
+ mover(el,origen,260);voltear(el,260);announce(`${rivalDe(TRUCO[route()])} jugó ${nombre(c)}`);
+ if(!sale)trasBaza();
+}
+function jugar(i){
+ if(!TRUCO[route()]?.libre||T.ocupado)return;
+ const de=caja($$('.mano .naipe')[i]),c=T.mias.splice(i,1)[0],responde=T.bazas.at(-1)&&!T.bazas.at(-1)[1];
+ if(responde)T.bazas.at(-1)[1]=c;else T.bazas.push(['',c]);
+ T.ocupado=true;draw(true);
+ mover($$('.baza').at(-1).querySelector('.mia'),de,260);announce('Jugaste '+nombre(c));
+ if(responde)trasBaza();else luego(600,()=>jugarRival(false));
+}
+function robar(donde){
+ const de=caja($$('.monton')[donde==='pozo'?1:0]);
+ C.delPozo=donde==='pozo';C.robada=C.delPozo?C.pozo.pop():'12-basto';C.sel='';
+ navigate(C.delPozo?'chinchon-pozo':'chinchon-descarte');
+ mover($('.robada'),de,260);if(!C.delPozo)voltear($('.robada'),260);
+}
+function sacarElegida(){
+ C.mano=[...C.mano,C.robada].filter(c=>c!==C.sel);C.pozo.push(C.sel);C.robada=C.sel='';
+ C.mano=[...juegosDe(C.mano).flat(),...sueltasDe(C.mano)];
+}
+
+const mesa=id=>!!TRUCO[id]||['chinchon','chinchon-robar','chinchon-descarte','chinchon-pozo','chinchon-cortar','sudoku'].includes(id);
+const deCuenta=id=>!!TRUCO[id]?.persona||['mesas','mesas-vacias','mesa-completa','mesa-codigo','mesa-codigo-error','esperar-rival','esperar-codigo','truco-rival-retirado','truco-perdido-tiempo','truco-retirado'].includes(id);
+// Prepara los datos de ejemplo antes de dibujar. `externa`: se llegó con el selector o con el enlace.
+function preparar(id,externa){
+ const antes=ultima;ultima=id;version++;
+ if(id.startsWith('ayuda-')){if(!antes.startsWith('ayuda-'))ayudaVuelta=externa?'juegos':antes==='sudoku-menu'?'sudoku':antes==='juego-menu'?mesaActual:antes}
+ if(id==='juegos'&&mesa(antes)&&!externa)guardada=antes==='sudoku-repetido'?'sudoku':antes;
+ else if(externa||mesa(id)||FINALES[id])guardada='';
+ if(id==='armar-gente')A.contra=1;else if(externa&&id.startsWith('armar-'))A.contra=0;
+ if(id!=='armar-sudoku'&&A.nivel===3)A.nivel=1;
+ if(mesa(id)&&id!=='sudoku')mesaActual=id;
+ if(TRUCO[id]?.libre&&(externa||antes===id||id!=='truco'&&antes==='mesas'))T=nuevaMano();
+ if(id==='truco'&&antes==='truco-canto')T.ocupado=false;
+ if(id==='juego-retirarse'&&externa)mesaActual='truco-persona';
+ if(externa&&id==='juego-menu')mesaActual='truco';
+ if(externa&&id.startsWith('chinchon')){C=nuevoChinchon();corte=null}
+ if(['chinchon-descarte','chinchon-cortar'].includes(id)&&!C.robada)C.robada='12-basto';
+ if(id==='chinchon-pozo'&&!C.robada){C.robada=C.pozo.pop();C.delPozo=true}
+ if(id==='chinchon-cortar'&&!C.sel)C.sel=C.robada;
+ if(externa&&id.startsWith('sudoku')){
+  S=nuevoSudoku();
+  if(id==='sudoku'){S.lapiz=true}
+  if(id==='sudoku-repetido')S.n[40]=8;
+  if(id==='sudoku-completo'){S.n=[...SOLUCION].map(Number);S.notas={};S.n[40]=8}
+  if(id==='sudoku-resuelto'){S.n=[...SOLUCION].map(Number);S.notas={}}
+ }
+}
+let ultima='juegos',alEntrar=null;
+function entrar(id,externa){
+ if($('.hoja')){[...app.children].forEach(el=>el.inert=!el.matches('.hoja'));$('.hoja button').focus({preventScroll:true});if(!reduce.matches){$('.hoja').animate([{opacity:0},{opacity:1}],220);$('.hoja>div').animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:300,easing:curva})}}
+ if(alEntrar==='repartir'||id==='truco'&&externa)repartir();
+ alEntrar=null;
+}
+function actuar(act,arg){
+ switch(act){
+ case 'conCuenta':if(sesion())navigate(arg);else{pendiente=arg;navigate('juegos-ingreso')}return true;
+ case 'abrirMesa':A.contra=1;navigate('armar-gente');return true;
+ case 'opcion':{const [campo,i]=arg.split('-');A[campo]=Number(i);draw(true);return true}
+ case 'alternar':A[arg]=!A[arg];draw(true);return true;
+ case 'empezar':
+  T=nuevaMano();C=nuevoChinchon();S=nuevoSudoku();
+  if(arg!=='sudoku')alEntrar='repartir';
+  navigate(arg==='chinchon'?'chinchon-robar':arg);return true;
+ case 'otraMano':
+  alEntrar='repartir';
+  juntar(()=>{if(route()==='chinchon-fin-mano'){C=nuevoChinchon();navigate('chinchon-robar')}else{T=nuevaMano();navigate('truco')}});return true;
+ case 'jugar':jugar(Number(arg));return true;
+ case 'robar':robar(arg);return true;
+ case 'tocar':if(!C.robada)return true;C.sel=C.sel===arg?'':arg;draw(true);return true;
+ case 'tirar':{const de=caja($('.elegida'));sacarElegida();navigate('chinchon');mover($('.tapa-pozo'),de,260);announce('Tiraste '+nombre(C.pozo.at(-1)));return true}
+ case 'cortar':sacarElegida();corte=C.mano;navigate('chinchon-fin-mano');return true;
+ case 'ordenar':announce('Tus cartas ya están ordenadas');return true;
+ case 'retirarme':navigate(juegoDe(mesaActual)==='chinchon'||!conPersonas(mesaActual)?'juegos':'truco-retirado');guardada='';draw();return true;
+ case 'compartir':announce('Se abre el menú para compartir del teléfono');return true;
+ case 'entrarCodigo':{
+  const v=app.querySelector('#codigo').value.replace(/\D/g,'');
+  if(v==='482163')navigate('truco-persona');else warn('codigo',v.length===6?'No encontramos esa mesa. Revisá el código.':'Escribí los 6 números del código.');return true;
+ }
+ case 'casilla':S.sel=Number(arg);draw(true);return true;
+ case 'numero':case 'borrar':{
+  const i=S.sel,n=Number(arg)||0;
+  if(i<0||FIJOS[i]!=='0'){announce('Ese número viene con el tablero');return true}
+  if(!n&&!S.n[i]&&!S.notas[i])return true;
+  cambiar(()=>{if(n&&S.lapiz){const a=S.notas[i]||[];S.n[i]=0;S.notas[i]=a.includes(n)?a.filter(x=>x!==n):[...a,n].sort()}else{S.n[i]=n;delete S.notas[i]}});return true;
+ }
+ case 'lapiz':S.lapiz=!S.lapiz;draw(true);return true;
+ case 'deshacer':[S.n,S.notas]=JSON.parse(S.pasos.pop());draw(true);return true;
+ case 'pista':{
+  const mal=i=>FIJOS[i]==='0'&&S.n[i]!==Number(SOLUCION[i]),i=S.sel>=0&&mal(S.sel)?S.sel:S.n.findIndex((_,i)=>mal(i));
+  S.sel=i;cambiar(()=>{S.n[i]=Number(SOLUCION[i]);delete S.notas[i]});announce('Pista: '+SOLUCION[i]);return true;
+ }
+ }
+ return false;
+}
+// Tocar afuera de la hoja o Escape vuelve a la partida.
+function cerrar(){
+ if(!['juego-menu','juego-retirarse','sudoku-menu'].includes(route()))return false;
+ navigate(route()==='sudoku-menu'?'sudoku':mesaActual);return true;
+}
+return {views,pages,outcomes,preparar,entrar,actuar,cerrar,mesa,deCuenta,pendiente:()=>pendiente};
+}

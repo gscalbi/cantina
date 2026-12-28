@@ -389,6 +389,7 @@ footer .gap .link{width:100%}
 .push p{margin-top:4px}
 .outcomes{flex-basis:100%;display:grid;color:var(--teal)}
 .outcomes:empty{display:none}
+#letra{color:var(--teal);padding:0 8px}#letra[hidden]{display:none}#letra[aria-pressed=true]{background:var(--ink);color:white;border-radius:10px}
 .segment.stacked{grid-template-columns:1fr;grid-auto-rows:1fr}
 .segment.stacked:before{width:auto;right:4px;bottom:auto;height:calc((100% - 8px)/2);transform:none}
 .segment.stacked.right:before{transform:translateY(100%)}
@@ -446,11 +447,14 @@ footer>.primary+.link{width:100%;margin-top:4px}
 
 </style>
 <link rel="stylesheet" href="esc.css">
+<link rel="stylesheet" href="juegos.css">
 </head>
 <body>
 <div id="phone"><div id="app"></div><span id="live" class="sr" role="status"></span></div>
-<div id="demo"><span>Prototipo · menú y precios de ejemplo</span><select id="jump" aria-label="Ver pantalla"></select><button id="simulate" hidden></button><div id="outcomes" class="outcomes"></div></div>
+<div id="demo"><span>Prototipo · menú y precios de ejemplo</span><select id="jump" aria-label="Ver pantalla"></select><button id="simulate" hidden></button><button id="letra" aria-pressed="false" hidden>Letra al 200 %</button><div id="outcomes" class="outcomes"></div></div>
 <script src="esc.js"></script>
+<script src="naipes.js"></script>
+<script src="juegos.js"></script>
 <script>
 'use strict';
 (()=>{
@@ -517,6 +521,7 @@ const paths={
  store:'M3 10v11h18V10M2 7l2-5h16l2 5v1a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-2zM8 21v-6h5v6',
  bike:'M8 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm15 0a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM4.5 17l4-9 4 9h-8m8 0 4-10M14 4h2l3.5 13M6 8h10M6 5h4',
  edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',trash:'M3 6h18M9 6V3h6v3m-10 0 1.5 15h11L19 6m-9 4v7m4-7v7',
+ naipes:'M10 5l8-2 4 14-8 2ZM8 8L3 9.5l3.5 11.5 5-1.5',more:'M12 5.5v.01M12 12v.01M12 18.5v.01',undo:'M9 7h6a5 5 0 0 1 0 10H8M9 7l4-4M9 7l4 4',era:'M8 19h12M5 14l8-9 7 6-8 8H8z',
  note:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h5',
 };
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
@@ -560,14 +565,14 @@ const goBtn=(id,label,cls='link')=>btn('go:'+id,label,cls);
 const top=(text,back='inicio',ribbon=true,title=true)=>`<header class="header row">${btn('go:'+back,icon('back'),'back',`aria-label="Volver a ${pages[back]}"`)}${title?`<h1 class="grow">${text}</h1>`:`<span class="grow"><b>${text}</b></span>`}${text==="Ingresar"?"":shield}</header>${ribbon?'<div class="cloth ribbon"></div>':''}`;
 const footer=body=>`<footer>${body}</footer>`;
 const tabs=(items,idx,act,label)=>`<nav class="tabs" aria-label="${label}">${items.map((t,i)=>btn(act+':'+i,t,'',pressed(i===idx))).join('')}</nav>`;
-const segment=()=>`<div role="group" aria-label="Forma de entrega" class="segment ${pickup?'right':''} ${route()==='letra-grande'?'stacked':''}">${btn('mode:0',icon('bike')+'Delivery','',pressed(!pickup))}${btn('mode:1',icon('store')+'Retiro en sede','',pressed(pickup))}</div>`;
+const segment=()=>`<div role="group" aria-label="Forma de entrega" class="segment ${pickup?'right':''} ${route()==='letra-grande'||bigLetter&&route()==='inicio'?'stacked':''}">${btn('mode:0',icon('bike')+'Delivery','',pressed(!pickup))}${btn('mode:1',icon('store')+'Retiro en sede','',pressed(pickup))}</div>`;
 const num=n=>`<span class="num">${money(n)}</span>`;
 const priceRow=(label,n,cls='')=>`<div class="between ${cls}"><span>${label}</span>${num(n)}</div>`;
 const available=()=>opened&&cart.every(l=>product(l.id).stock);
 const count=()=>cart.reduce((s,l)=>s+l.qty,0);
 const summary=()=>`<div class="receipt spread">${priceRow('Subtotal',subtotal(cart))}${priceRow(pickup?'Retiro en sede':'Envío en Conesa',fee(pickup))}${priceRow('Total',total(cart,pickup),'total')}</div>`;
 const status=()=>`<span class="status ${opened?'':'bad'}">${opened?'Abierta':'Cerrada'}</span>`;
-const brand=(state=status())=>`<header class="brand row">${shield}<div class="grow"><h1>La cantina</h1><p>Conesa Foot Ball Club</p></div>${state}${provider?btn('go:cuenta',icon('account'),'account link','aria-label="Mi cuenta"'):''}</header>`;
+const brand=(state=status())=>`<header class="brand row">${shield}<div class="grow"><h1>La cantina</h1><p>Conesa Foot Ball Club</p>${state}</div>${btn('go:juegos',icon('naipes')+'Juegos','aJuegos link')}${provider?btn('go:cuenta',icon('account'),'account link','aria-label="Mi cuenta"'):''}</header>`;
 function loading(){
  return brand('')+`<div class="mode cloth">${segment()}</div><main class="pad" aria-busy="true"><div class="parade" role="status"><span>Trayendo la carta…</span>${['mila','ravioli','nape'].map((d,i)=>`<span class="parade-dish" style="animation-delay:${i*1.6}s">${dish(d)}</span>`).join('')}</div>
  ${Array.from({length:4},()=>`<div class="loading" aria-hidden="true">${dish('blank')}<div class="gap grow"><i></i><i></i><i></i></div></div>`).join('')}</main>`;
@@ -581,9 +586,11 @@ function quick(d){
  const n=inCart(d.id),add=btn('quickAdd:'+d.id,icon('plus'),'',`aria-label="Sumar ${esc(d.name)}"`);
  return n?`<div class="quick open" role="group" aria-label="Cantidad de ${esc(d.name)}">${btn('quickLess:'+d.id,icon('minus'),'',`aria-label="Restar ${esc(d.name)}"`)}<b>${n}</b>${add}</div>`:`<div class="quick">${add}</div>`;
 }
+const following=()=>active&&!active.reason&&!closedPays.includes(active.pay)&&active.stage<3;
+const followLabel=()=>payLabels[active.pay]||['La cantina lo recibió','Ya está en cocina',active.pickup?'¡Ya podés pasar!':'¡Ya salió!'][active.stage];
 function home(){
  const access=btn('go:pedido',`<span class="row">${icon('bag')}Ver mi pedido${count()?' ('+count()+')':''}</span><span class="row">${count()?num(subtotal(cart)):'<small>Vacío</small>'}${icon('next')}</span>`,'primary between');
- const follow=active&&!active.reason&&!closedPays.includes(active.pay)&&active.stage<3?btn('go:seguimiento',`${propia(active.stage,active.lines[0].id,active.pickup)}<span><b>${payLabels[active.pay]||['La cantina lo recibió','Ya está en cocina',active.pickup?'¡Ya podés pasar!':'¡Ya salió!'][active.stage]}</b><small>Pedido ${active.number} · ${clockTime(active.created)}</small></span>${icon('next')}`,'franja'):'';
+ const follow=following()?btn('go:seguimiento',`${propia(active.stage,active.lines[0].id,active.pickup)}<span><b>${followLabel()}</b><small>Pedido ${active.number} · ${clockTime(active.created)}</small></span>${icon('next')}`,'franja'):'';
  const work=staff?goBtn('cantina',icon('note')+'Pedidos'):'';
  return `${brand()}${follow}
  <div class="mode cloth">${segment()}</div>
@@ -721,14 +728,16 @@ const stages=o=>['Recibido','En cocina',o.pickup?'Listo para retirar':'En camino
 const paid=o=>o.cash?(o.stage===3?'Cobrado en efectivo':'A cobrar en efectivo'):'Pagado · Mercado Pago';
 const where=o=>o.pickup?'Retiro en sede':'Delivery · '+esc(o.address);
 const dishWords={mila:'tu milanesa',ravioli:'tus ravioles',pollo:'tu pollo',bife:'tu bife',pizza:'tu pizza',nape:'tu pizza',emp:'tus empanadas',fritas:'tus papas'};
+// Desde una partida se vuelve a la partida.
+let trackingBack='inicio';
 function tracking(){
  const o=active||orders.find(o=>o.number===22),labels=stages(o);
- return plainTop('Pedido '+o.number).replace('</h1>',`<small class="order-time">${clockTime(o.created)}</small></h1>`)+`<main class="progress"><div class="scene ${o.stage===2&&!o.pickup?'cam':''}">${propia(o.stage,o.lines[0].id,o.pickup)}</div><div class="stack content">
+ return plainTop('Pedido '+o.number,trackingBack).replace('</h1>',`<small class="order-time">${clockTime(o.created)}</small></h1>`)+`<main class="progress"><div class="scene ${o.stage===2&&!o.pickup?'cam':''}">${propia(o.stage,o.lines[0].id,o.pickup)}</div><div class="stack content">
  <div class="intro"><h2>${['La cantina lo recibió','Ya está en cocina',o.pickup?'¡Está listo!':'¡Ya salió!','¡Que lo disfrutes!'][o.stage]}</h2>
  <p>${['Enseguida lo empiezan a preparar.','Están preparando '+(dishWords[o.lines[0].id]||'tu pedido')+'.',o.pickup?'Te esperamos en la sede.':'Va en camino a '+esc(o.address)+'.',o.pickup?'Ya retiraste tu pedido.':'Tu pedido llegó.'][o.stage]}</p></div>
  <ol class="tracker">${labels.map((s,i)=>`<li class="${i<o.stage||o.stage===3?'done':i===o.stage?'current':''}" ${i===o.stage?'aria-current="step"':''}><span>${i<o.stage||o.stage===3?icon('check'):icon(['note','fire',o.pickup?'bag':'moto','plateIcon'][i])}</span><span class="stage-label">${s}</span><time>${i<=o.stage&&o.times?.[i]?clockTime(o.times[i]):''}</time></li>`).join('')}</ol>
  <div class="slim spread"><b>${where(o)}</b><p>${paid(o)}</p>${priceRow('Total',total(o.lines,o.pickup),'total')}</div>
- <div>${mini(o.lines)}</div></div></main>`+footer(goBtn('inicio','Volver a la carta','primary'));
+ <div>${mini(o.lines)}</div></div></main>`+footer(goBtn(trackingBack,trackingBack==='inicio'?'Volver a la carta':'Volver a la partida','primary'));
 }
 const clockTime=ms=>new Date(ms||Date.now()).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
 const orderSummary=o=>`<div class="slim">${mini(o.lines)}</div><div class="spread">${o.pickup?'':priceRow('Envío en Conesa',fee(false))}${priceRow('Total',total(o.lines,o.pickup),'total')}</div>`;
@@ -837,6 +846,11 @@ const views={inicio:home,producto:detail,pedido:basket,ingreso:signIn,confirmar:
  'ingreso-error':signIn,'cambio-precio':changes,'cantina-vacia':seller,
  pagando:payment,'pago-pendiente':payment,'pago-rechazado':payment,'pago-vencido':payment,'pago-tarde':payment,'pago-tarde-devuelto':payment,'pago-efectivo':toCash,'seguimiento-pagado':tracking,'cantina-esperando':seller,
  devolucion:rejected,'devolucion-confirmada':rejected,'devolucion-tarde':rejected,avisos:askNotices,'avisos-cantina':askNotices,'cuenta-avisos':account,'cantina-sin-avisos':seller,notificaciones:pushes,'letra-grande':checkout};
+let bigLetter=new URLSearchParams(location.search).get('letra')==='200';
+const juegos=createJuegos({btn,goBtn,icon,plainTop,footer,google,apple,crest,app,big:()=>bigLetter,route:()=>route(),navigate:id=>navigate(id),draw:keep=>draw(keep),announce,warn,reduce:matchMedia('(prefers-reduced-motion: reduce)'),
+ pedido:()=>following()?{number:active.number,estado:followLabel()}:null,sesion:()=>!!provider});
+Object.assign(views,juegos.views);Object.assign(pages,juegos.pages);
+jump.innerHTML+=`<optgroup label="Sala de juegos">${Object.entries(juegos.pages).map(([k,label])=>`<option value="${k}">${label}</option>`).join('')}</optgroup>`;
 const route=()=>Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'inicio';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function animate(el,from,ms=220){
@@ -848,7 +862,7 @@ let updatedIndex=0;
 function enlarge(){
  const steps=[[8,16],[10,20],[12,24],[14,26],[18,30],[20,34],[24,36],[30,38],[100,100]];
  const scale=n=>{const i=Math.max(1,steps.findIndex(s=>n<=s[0])),[a,b]=steps[i-1],[c,d]=steps[i];return b+(n-a)*(d-b)/(c-a)};
- [...app.querySelectorAll('*')].map(el=>[el,parseFloat(getComputedStyle(el).fontSize)]).forEach(([el,n])=>el.style.fontSize=scale(n)+'px');
+ [...app.querySelectorAll('*:not(svg *,.celda,.celda *)')].map(el=>[el,parseFloat(getComputedStyle(el).fontSize)]).forEach(([el,n])=>el.style.fontSize=scale(n)+'px');
 }
 const outcomes={
  pagando:[['','Pago acreditado'],['pago-pendiente','Todavía sin acreditar'],['pago-rechazado','Pago no aprobado']],
@@ -864,17 +878,19 @@ const outcomes={
 function draw(keep=false,effect=''){
  const pos=keep?$('main')?.scrollTop||0:0,focus=keep?document.activeElement?.dataset?.act:null;
  const id=route();
- app.innerHTML=views[id]();
+ app.innerHTML=views[id](id);
  jump.value=id;
  const preview=active||orders.find(o=>o.number===22);
  const sim=$('#simulate');
- sim.hidden=id!=='cargando'&&(id!=='seguimiento'||preview.stage===3);
+ sim.hidden=id!=='cargando'&&(id!=='seguimiento'||preview.stage===3)&&!(juegos.mesa(id)&&following());
  if(!sim.hidden)sim.textContent=id==='cargando'?'Simular llegada de la carta':'Simular avance · '+stages(preview)[preview.stage+1];
  // Rechazado sin pagar es el único rechazo que puede recibir un pago tarde.
- const results=id==='rechazado'&&!(active?.reason?active:lastRejected).unpaid?[]:outcomes[id]||[];
+ const results=id==='rechazado'&&!(active?.reason?active:lastRejected).unpaid?[]:outcomes[id]||juegos.outcomes[id]||[];
  $('#outcomes').innerHTML=results.map(([to,label])=>`<button type="button" data-to="${to}">Simular · ${label}</button>`).join('');
- app.classList.toggle('bigText',id==='letra-grande');
- if(id==='letra-grande')enlarge();
+ const canEnlarge=id==='inicio'||!!juegos.views[id],large=id==='letra-grande'||canEnlarge&&bigLetter;
+ $('#letra').hidden=!canEnlarge;$('#letra').setAttribute('aria-pressed',bigLetter);
+ app.classList.toggle('bigText',large);
+ if(large)enlarge();
  const main=$('main');
  requestAnimationFrame(()=>app.querySelectorAll('.ticket[data-ticket]').forEach(card=>{const button=card.querySelector('.expand-ticket');if(button&&!card.classList.contains('expanded'))button.hidden=![...card.querySelectorAll('.clipped')].some(el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)}));
  main.tabIndex=-1;
@@ -963,6 +979,8 @@ function previewPage(id){
    }
  }
 }
+// Un resultado simulado que vuelve a la misma mesa la reparte de nuevo.
+function openGame(id){if(id===route())openPage(id,true);else navigate(id)}
 function openPage(id,external=false,effect=''){
  checkoutPicker='';
  if(external)previewPage(id);
@@ -979,15 +997,22 @@ function openPage(id,external=false,effect=''){
  if(id==='rechazado')id=(active?.reason?active:lastRejected)?.refund||id;
  if(id==='confirmar'&&hasChanges())id='cambio-precio';
  if(id==='cantina'&&queue===0&&!groupOrders(0).length)id='cantina-vacia';
+ if(external)trackingBack='inicio';
+ if(juegos.views[id]&&juegos.deCuenta(id))provider||='google';
+ if(id==='juegos-ingreso'&&external)provider='';
+ if(id==='truco-pedido'&&external){clientOrder();nextStage(active)}
+ juegos.preparar(id,external);
  history.replaceState({screen:id},'',route()===id?location.href:'#'+id);
  draw(false,effect);
  if(id==='inicio')$('main').scrollTop=returnScroll;
  if(id==='seguimiento')animate($('.current span'),{opacity:0,transform:'scale(.7)'},220);
  if(!external||document.activeElement===jump)$('main').focus({preventScroll:true});
+ juegos.entrar(id,external);
  document.title=pages[id]+' · La cantina del Conesa Foot Ball Club';
 }
 function navigate(id,effect=''){
  if(route()==='inicio')returnScroll=$('main').scrollTop;
+ if(id==='seguimiento')trackingBack=juegos.mesa(route())?route():'inicio';
  if(id==='cantina-menu')editor=null;
  if(id==='cantina'){
    if(!notices&&['inicio','cuenta','cuenta-avisos'].includes(route()))id='avisos-cantina';
@@ -1005,9 +1030,11 @@ $('#simulate').onclick=()=>{
 };
 // El permiso se pide una sola vez, con el primer pedido ya confirmado.
 const afterConfirm=()=>notices?'seguimiento':'avisos';
+$('#letra').onclick=()=>{bigLetter=!bigLetter;draw()};
 $('#outcomes').onclick=event=>{
  const to=event.target.closest('button')?.dataset.to;
  if(to==null)return;
+ if(juegos.views[route()])return openGame(to);
  if(['rechazado','devolucion','devolucion-tarde'].includes(route())){
    const o=active?.reason?active:lastRejected;
    o.refund=to;o.unpaid=o.sample=false;
@@ -1133,13 +1160,14 @@ app.addEventListener('change',({target:t})=>{
    if(reason===3)animate($('#other').parentNode,{opacity:.25,transform:'translateY(6px)'},200);
  }
 });
-app.addEventListener('keydown',event=>{if(event.key==='Escape'&&checkoutPicker)return closeSheet();const card=event.target.closest('.ticket[data-ticket]');if(card&&event.target===card&&['Enter',' '].includes(event.key)&&!card.querySelector('.expand-ticket')?.hidden){event.preventDefault();expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true)}});
+app.addEventListener('keydown',event=>{if(event.key==='Escape'&&juegos.cerrar())return;if(event.key==='Escape'&&checkoutPicker)return closeSheet();const card=event.target.closest('.ticket[data-ticket]');if(card&&event.target===card&&['Enter',' '].includes(event.key)&&!card.querySelector('.expand-ticket')?.hidden){event.preventDefault();expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true)}});
 app.addEventListener('click',event=>{
- if(event.target.matches('.hoja'))return closeSheet();
+ if(event.target.matches('.hoja'))return juegos.cerrar()||closeSheet();
  const card=event.target.closest('.ticket[data-ticket]');if(card&&!event.target.closest('button,a')&&!card.querySelector('.expand-ticket')?.hidden){expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true);return}
  const b=event.target.closest('button[data-act]');
  if(!b||b.disabled)return;
  const [act,arg]=b.dataset.act.split(':'),i=Number(arg);
+ if(juegos.actuar(act,arg))return;
  switch(act){
  case 'go':return navigate(arg);
  case 'notification':if(arg==='advance')notificationStage=(notificationStage+1)%4;else notificationPickup=!notificationPickup;draw(true);return;
@@ -1219,7 +1247,8 @@ app.addEventListener('click',event=>{
  case 'continue':if(provider)useDefaults();return navigate(hasChanges()?'cambio-precio':provider?'confirmar':'ingreso');
  case 'login':
    if(!navigator.onLine)return navigate('ingreso-error');
-   provider=arg;staff=false;useDefaults();return navigate('confirmar');
+   provider=arg;staff=false;if(route()==='juegos-ingreso')return navigate(juegos.pendiente());
+   useDefaults();return navigate('confirmar');
  case 'logout':
    provider='';staff=false;address=phone=tender='';cash=false;active=lastRejected=null;
    return navigate('inicio');

@@ -97,3 +97,52 @@ La comanda muestra apellido y nombre, dirección, indicaciones y teléfono, cada
 La notificación de Android muestra la escena, el estado, el número y la hora; se actualiza con la app cerrada y desaparece al terminar. El selector permite recorrer envío y retiro. No incluye datos personales. No se diseña una notificación viva para iOS. La implementación Android debe contemplar las versiones del sistema, el permiso y movimiento reducido.
 
 En la carta, restar saca una unidad de la última línea de ese plato; en cero vuelve el «+». Sumar desde la carta, confirmar y esperar la carta tienen animación sin impedir los toques. Con movimiento reducido las escenas quedan quietas.
+
+## Sala de juegos
+
+Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cualquier ejemplo de acá. El mazo propio está en `naipes.js` y las pantallas en `juegos.js` y `juegos.css`. Nombres, puntos, manos y códigos son de ejemplo. En el selector, los estados están en el grupo «Sala de juegos»; «Letra al 200 %» (o `?letra=200` antes del `#`) agranda cualquiera, y debajo del teléfono se simula lo que hace el rival o la red.
+
+**Entrada.** «Juegos» va a la derecha del encabezado del inicio, con el ícono de naipes, y «Abierta» o «Cerrada» pasa debajo del nombre. El encabezado mide lo mismo que antes, así que la carta de comidas no se corre. Con letra al 200 %, «Juegos» baja a un renglón propio.
+
+**Fondo de la mesa.** Se define en un solo lugar: `madera()` en `juegos.js`, que carga la variable CSS `--mesa`. Lo usan la mesa, los encabezados y las esperas. En Compose, un solo componente de fondo.
+
+### Pantallas
+
+| Hash | Qué resuelve |
+| --- | --- |
+| `#juegos`, `#juegos-retomar`, `#juegos-sin-mesas`, `#juegos-sin-conexion` | La sala. Abajo va una sola cosa: seguir la partida empezada o, si no hay, la primera mesa que espera |
+| `#armar-truco`, `#armar-chinchon`, `#armar-sudoku`, `#armar-gente` | Rival, nivel y reglas. Con «Gente del club» el nivel deja lugar a mesa abierta o con código |
+| `#mesas`, `#mesas-vacias`, `#mesa-completa`, `#mesas-sin-conexion` | Mesas abiertas |
+| `#mesa-codigo`, `#mesa-codigo-error`, `#esperar-rival`, `#esperar-codigo`, `#juegos-ingreso` | Entrar con código, esperar y jugar sin sesión |
+| `#truco`, `#truco-pedido`, `#truco-persona` | La mesa. Se juega tocando las cartas. Con pedido en curso, la franja lo abre y al volver la mano sigue igual |
+| `#truco-envido`, `#truco-real-envido`, `#truco-falta-envido`, `#truco-tantos`, `#truco-canto`, `#truco-retruco`, `#truco-vale-cuatro`, `#truco-mi-canto` | Cantos, sus respuestas y la espera |
+| `#truco-mi-flor`, `#truco-flor`, `#truco-flor-rival`, `#truco-achico`, `#truco-contraflor`, `#truco-contraflor-resto` | Flor, solo si la mesa se armó con flor |
+| `#truco-tiempo`, `#truco-maquina`, `#truco-maquina-rival`, `#truco-sin-conexion`, `#truco-reconectando` | Tiempo y red. En chinchón va lo mismo en el mismo lugar |
+| `#truco-fin-mano`, `#truco-ganado`, `#truco-perdido`, `#truco-rival-retirado`, `#truco-perdido-tiempo`, `#truco-retirado` | Finales. En el de mano, borde verde y tilde en la carta que ganó |
+| `#chinchon`, `#chinchon-robar`, `#chinchon-descarte`, `#chinchon-pozo`, `#chinchon-cortar`, `#chinchon-fin-mano`, `#chinchon-ganado`, `#chinchon-perdido` | El turno completo. La carta que se tomó del pozo queda apagada: no se puede tirar |
+| `#sudoku`, `#sudoku-repetido`, `#sudoku-completo`, `#sudoku-resuelto`, `#sudoku-menu` | El tablero. Lo repetido va en rojo y subrayado |
+| `#juego-menu`, `#juego-retirarse`, `#ayuda-truco`, `#ayuda-chinchon`, `#ayuda-sudoku` | Menú «⋮», retirarse y reglas en palabras simples |
+
+### Medidas
+
+- **Truco.** Carta de la mano: el menor entre 112 dp, 30 % del ancho y 20 % del alto de la mesa. Las jugadas miden 0,6 de esa. La zona de botones mide 202 dp como mínimo, para que las cartas no cambien de lugar entre un canto y otro.
+- **Chinchón, desde 380 dp.** Las siete en una fila, con carta de hasta 82 dp y 48 dp visibles de cada una. La octava, recién robada, queda aparte arriba a la derecha hasta tirar. Una raya verde une cada juego.
+- **Chinchón, menos de 380 dp o letra grande.** Dos filas de hasta cuatro. La de atrás muestra 0,64 del ancho de la carta, lo justo para el número y el palo, y la elegida no se levanta para no taparla. La raya del juego va arriba de la carta.
+- **Letra grande.** Los nombres y puntos pasan a una franja arriba de la mesa. Se van los fósforos, los dorsos, el vaso y el maní, que son adorno. Los botones que no entran bajan de renglón.
+- **Sudoku.** La casilla mide 39 dp en 390 y 32 dp en 320: nueve columnas de 48 dp no entran en un teléfono. Todo lo demás mide 48 dp o más. Con letra grande, las notas de la casilla elegida se leen debajo del tablero.
+- **Lector de pantalla.** Cada carta dice número y palo, y si está en un juego o recién robada. La casilla dice fila, columna, número y si está repetido. Los dorsos y adornos no se leen.
+
+### Movimiento de las cartas
+
+Misma curva que el resto, `CubicBezierEasing(.2f, 0f, 0f, 1f)`, con `translation` y `scale` de `graphicsLayer`. Con movimiento reducido las cartas aparecen en su lugar.
+
+| Gesto | Duración | Implementación |
+| --- | ---: | --- |
+| Repartir | 240 ms por carta, una cada 70 ms | Sale boca abajo del borde de arriba, a 56 dp de ancho, y crece hasta su lugar. Se da vuelta 200 ms después de salir |
+| Jugar, robar y tirar | 260 ms | De donde estaba a donde queda, con posición y escala. La del rival viaja boca abajo y se da vuelta al llegar |
+| Dar vuelta | 220 ms | El dorso achica `scaleX` de 1 a 0 en 110 ms (`EaseIn`) y la cara crece de 0 a 1 en 110 ms (`EaseOut`), desde el centro |
+| Juntar | 300 ms por carta, una cada 30 ms y no más de 240 ms en total | Vuelven al borde de arriba y el alfa baja a 0 en el último 30 % |
+| Elegir una carta | 200 ms | Sube 16 dp, con borde celeste |
+| Abrir el menú | 300 ms | La misma hoja de los datos guardados, con el fondo en 220 ms |
+
+El rival contesta 600 ms después de tu carta. Entre una baza y la siguiente hay 700 ms, y 900 ms antes de mostrar el fin de la mano.

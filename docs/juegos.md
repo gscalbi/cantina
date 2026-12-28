@@ -1,0 +1,40 @@
+# Reglas de los juegos
+
+Base: reglamentos 2026 de los [Juegos Bonaerenses](https://juegos.gba.gob.ar) para personas mayores, de la provincia de Buenos Aires: [chinchón](https://juegos.gba.gob.ar/wp-content/uploads/2026/reglamentos/especificos/deportes_adultos_mayores/chin_chon.pdf) y [truco](https://juegos.gba.gob.ar/wp-content/uploads/2026/reglamentos/especificos/deportes_adultos_mayores/truco.pdf). Acá está lo que se programa; donde se aparta del reglamento lo dice.
+
+## Truco, mano a mano
+
+- 40 cartas (sin 8, 9 ni comodines). Tres por jugador. La mano alterna en cada reparto.
+- Mesa: a 15 o a 30 (por defecto 30; el reglamento dice 40). Malas es la primera mitad y buenas la segunda. Flor sí o no (por defecto, sin flor).
+- Orden: 1 de espada, 1 de basto, 7 de espada, 7 de oro, los 3, los 2, los 1 de copa y oro, los 12, los 11, los 10, los 7 de copa y basto, los 6, los 5, los 4.
+- Gana quien hace dos de tres bazas. Parda la primera: decide la segunda; parda también: decide la tercera; las tres pardas: gana la mano. Parda la segunda o la tercera: gana quien hizo la primera. Quien gana la baza sale; en la parda sale la mano.
+- Truco 2, retruco 3, vale cuatro 4; no querido vale el escalón anterior (1, 2, 3). Sin cantar, 1. Solo sube quien tiene el quiero.
+- Envido: solo en la primera baza y antes de jugar la carta propia. Responder con envido a un truco sin contestar está permitido («el envido está primero»). Valores queridos: envido 2, real envido 3; se suman. No querido: lo acumulado antes del último canto, mínimo 1. Tabla del reglamento, punto 10.
+- Falta envido querido: si los dos están en malas, gana el partido; si alguno está en buenas, lo que le falta al que va ganando para terminar. No querido, como el resto.
+- Tanto: dos del mismo palo, 20 más sus números (figuras 0); sin par, la carta más alta. Empate: gana la mano. La app canta el tanto real: no se puede mentir al cantarlo ni equivocarse. Si se ganó sin mostrar las cartas, al final de la mano se muestran.
+- Irse al mazo antes de jugar y sin cantos: 2 para el rival (6.1). Después, lo que valga el truco en ese momento.
+- Con flor: 3 tantos y anula el envido. Si los dos tienen: «con flor me achico» 4 para quien cantó primero; contraflor 6, no querida 4; contraflor al resto gana el partido, no querida 4. Valor: 20 más los tres números.
+- El partido termina apenas alguien llega: el envido se anota antes que el truco.
+
+## Chinchón, de 2 a 4
+
+- 50 cartas: 48 más dos comodines; la mesa puede sacar los comodines. Siete por jugador y una vista para el pozo. Empieza el jugador siguiente a quien reparte; el reparto rota.
+- Turno: robar del mazo o la última del pozo, y descartar una. Lo que se tomó del pozo no se puede descartar en ese turno. El comodín no se descarta.
+- Juegos: tres o cuatro del mismo número, o escalera de tres o más del mismo palo, con 8 y 9 entre el 7 y el 10. El 1 va solo antes del 2. Un comodín por juego, como máximo.
+- Cortar: al descartar (esa carta va tapada), con al menos un juego y hasta 5 puntos sueltos.
+- Al cortar, los demás bajan sus juegos y, en orden desde el siguiente a quien cortó, acomodan sueltas en cualquier juego de la mesa. La app acomoda sola de la mejor manera. Los comodines no se acomodan en juegos ajenos.
+- Puntos sueltos: el número de la carta (10, 11 y 12 valen eso); comodín, 20. Cortar con todo ligado, −10. Chinchón (escalera de siete) con comodín, −10; sin comodín gana el partido.
+- Mesa: hasta 50 o hasta 100 (por defecto 100). Quien se pasa queda afuera, sin reenganche. Gana el último. Si se pasan todos en la misma mano, gana el de menos puntos; si empatan, quien cortó, y si no, la mano.
+- Si se termina el mazo se mezcla el pozo una vez, dejando la última a la vista. Si se vuelve a terminar, se cierra la mano: cada uno anota sus sueltas, sin acomodar en juegos ajenos.
+
+## Sudoku
+
+- 9 × 9, una sola solución. Fácil, Normal, Difícil y Experto, según las técnicas que hacen falta y no solo por cantidad de números. Todos se resuelven sin adivinar.
+- Notas, borrar, deshacer y pista (completa una casilla). Se guarda solo. Se marca un número repetido en fila, columna o cuadro; no se avisa si está mal puesto hasta completarlo.
+
+## Entre personas
+
+- Hay que ingresar con la cuenta. Se ve solo el nombre de pila. Sin chat, ranking, plata, premios ni consumiciones.
+- Mesa abierta (la ve cualquiera con sesión) o con código para compartir. Una mesa por persona a la vez.
+- 60 segundos por jugada; al vencer, juega sola la máquina en nivel fácil. A la tercera seguida, o si se retira, pierde (truco) o queda afuera (chinchón).
+- El servidor decide todo y a cada uno le manda solo lo que puede ver.
