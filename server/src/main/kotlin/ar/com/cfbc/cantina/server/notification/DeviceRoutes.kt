@@ -15,17 +15,21 @@ import javax.sql.DataSource
 
 private object DeviceLimits {
     const val TOKEN_LENGTH = 4096
+    const val SESSION_LENGTH = 64
 }
 
 /** Los de Firebase son ASCII visible. Un NUL o un sustituto suelto no entran en la base. */
-private fun String.isDeviceToken() = length in 1..DeviceLimits.TOKEN_LENGTH && all { it in '!'..'~' }
+private fun String.isDeviceToken() = isVisibleAscii(DeviceLimits.TOKEN_LENGTH)
+
+private fun String.isVisibleAscii(maxLength: Int) = length in 1..maxLength && all { it in '!'..'~' }
 
 internal fun Route.deviceRoutes(dataSource: DataSource) {
     authenticate {
         put("/notifications/device") {
             val user = checkNotNull(call.principal<AuthenticatedUser>())
-            val token = call.receive<DeviceRequest>().token
-            if (!token.isDeviceToken()) {
+            val request = call.receive<DeviceRequest>()
+            val token = request.token
+            if (!token.isDeviceToken() || request.session?.isVisibleAscii(DeviceLimits.SESSION_LENGTH) == false) {
                 call.respond(HttpStatusCode.BadRequest)
                 return@put
             }
@@ -35,10 +39,12 @@ internal fun Route.deviceRoutes(dataSource: DataSource) {
                 // Si el teléfono era de otra sesión, con él se borra lo que tenía pendiente de enviar.
                 update("DELETE FROM notification_device WHERE token = ? AND session_id <> ?", token, user.sessionId)
                 update(
-                    "INSERT INTO notification_device (token, session_id) VALUES (?, ?) " +
-                        "ON CONFLICT (token) DO UPDATE SET session_id = excluded.session_id",
+                    "INSERT INTO notification_device (token, session_id, app_session) VALUES (?, ?, ?) " +
+                        "ON CONFLICT (token) DO UPDATE " +
+                        "SET session_id = excluded.session_id, app_session = excluded.app_session",
                     token,
                     user.sessionId,
+                    request.session,
                 )
             }
             call.respond(HttpStatusCode.NoContent)

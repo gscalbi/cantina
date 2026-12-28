@@ -17,6 +17,9 @@ internal enum class NotificationKind(
     val isForStaff: Boolean = false,
 ) {
     NEW_ORDER(isForStaff = true),
+
+    /** Abre el seguimiento en la notificación. Solo va a los teléfonos que la arman: los demás no tienen este aviso. */
+    RECEIVED,
     IN_KITCHEN,
     ON_THE_WAY,
     READY_FOR_PICKUP,
@@ -34,6 +37,15 @@ private class NotifiedOrder(
     val total: Money,
     val isRefunding: Boolean,
 )
+
+/** El pedido ya es de la cantina: suena en sus teléfonos y empieza el seguimiento en los del cliente. */
+internal fun Connection.addNewOrderNotifications(
+    orderId: Long,
+    now: Instant,
+) {
+    addNotification(orderId, NotificationKind.NEW_ORDER, now)
+    addNotification(orderId, NotificationKind.RECEIVED, now)
+}
 
 /**
  * Anota el aviso en la transacción del cambio: se guardan los dos o ninguno. Lo envía [Notifier] aparte. Va después del
@@ -85,6 +97,10 @@ private fun NotificationKind.text(order: NotifiedOrder): Pair<String, String> {
             val delivery = if (order.pickup) "Retiro en sede" else "Delivery"
             val products = if (order.products == 1) "1 producto" else "${order.products} productos"
             "Pedido nuevo · $number" to "$delivery · $products · $total"
+        }
+
+        NotificationKind.RECEIVED -> {
+            "La cantina lo recibió" to "Enseguida lo empiezan a preparar."
         }
 
         NotificationKind.IN_KITCHEN -> {

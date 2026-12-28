@@ -21,11 +21,15 @@ internal data class SendRequestDto(
     val message: MessageDto,
 )
 
-/** @property data lo que la app lee al tocar el aviso para abrir el pedido. */
+/**
+ * @property notification falta en el seguimiento del pedido: con solo `data`, la app lo recibe aunque esté cerrada y
+ * arma ella la notificación.
+ * @property data lo que la app lee al tocar el aviso para abrir el pedido.
+ */
 @Serializable
 internal data class MessageDto(
     val token: String,
-    val notification: NotificationDto,
+    val notification: NotificationDto? = null,
     val data: Map<String, String>,
     val android: AndroidDto,
 )
@@ -40,7 +44,7 @@ internal data class NotificationDto(
 internal data class AndroidDto(
     val priority: String,
     val ttl: String,
-    val notification: AndroidNotificationDto,
+    val notification: AndroidNotificationDto? = null,
 )
 
 /** @property tag si un envío se repite porque se perdió la respuesta, reemplaza al anterior en vez de sumarse. */
@@ -67,12 +71,17 @@ internal data class FirebaseErrorDetailDto(
     val errorCode: String? = null,
 )
 
-internal fun Delivery.toRequest() =
-    SendRequestDto(
+internal fun Delivery.toRequest(): SendRequestDto {
+    val target =
+        mapOf("orderId" to orderId.toString(), "audience" to if (kind.isForStaff) "staff" else "customer") +
+            // Un mensaje en camino puede llegar cuando en el teléfono ya entró otra cuenta: la app lo descarta.
+            appSession?.let { mapOf("session" to it) }.orEmpty()
+    val isLive = appSession != null && kind.channel == Channel.CUSTOMER
+    return SendRequestDto(
         MessageDto(
             token = token,
-            notification = NotificationDto(title, body),
-            data = mapOf("orderId" to orderId.toString(), "audience" to if (kind.isForStaff) "staff" else "customer"),
+            notification = NotificationDto(title, body).takeUnless { isLive },
+            data = if (isLive) target + liveData() else target,
             android =
                 AndroidDto(
                     priority = "HIGH",
@@ -82,9 +91,18 @@ internal fun Delivery.toRequest() =
                             tag = "order-$orderId-${kind.name.lowercase()}",
                             channelId = kind.channel,
                             sound = "default".takeIf { kind.isForStaff },
-                        ),
+                        ).takeUnless { isLive },
                 ),
         ),
+    )
+}
+
+private fun Delivery.liveData() =
+    mapOf(
+        "status" to kind.name.lowercase(),
+        "title" to title,
+        "body" to body,
+        "orderedAt" to orderedAt.toEpochMilliseconds().toString(),
     )
 
 private val NotificationKind.channel: String
@@ -98,6 +116,7 @@ private val NotificationKind.channel: String
                 Channel.REFUNDS
             }
 
+            NotificationKind.RECEIVED,
             NotificationKind.IN_KITCHEN,
             NotificationKind.ON_THE_WAY,
             NotificationKind.READY_FOR_PICKUP,
