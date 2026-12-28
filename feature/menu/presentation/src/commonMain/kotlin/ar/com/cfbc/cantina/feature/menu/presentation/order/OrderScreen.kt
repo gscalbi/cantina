@@ -100,7 +100,8 @@ fun OrderRoot(
 
 /**
  * Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. «Editar» abre el plato con lo que se eligió.
- * Continuar lleva a confirmar, pasando antes por el ingreso si hace falta.
+ * Continuar lleva a confirmar, pasando antes por el ingreso si hace falta. También aparece sin líneas cuando la sesión
+ * venció con un pedido armado.
  */
 @Composable
 fun OrderScreen(
@@ -138,8 +139,8 @@ fun OrderScreen(
                 }
                 OrderSummary(state, onAction, onBackClick)
             }
-            ContinueBar(onContinueClick)
         }
+        if (state.lines.isNotEmpty() || state.isHidingOrder) ContinueBar(onContinueClick)
     }
 }
 
@@ -396,3 +397,7 @@ private fun OrderPickupPreview() =
 @Preview
 @Composable
 private fun OrderEmptyPreview() = OrderPreview(OrderState())
+
+@Preview
+@Composable
+private fun OrderHiddenPreview() = OrderPreview(OrderState(isHidingOrder = true))

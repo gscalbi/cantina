@@ -32,6 +32,7 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenGraph
 import ar.com.cfbc.cantina.feature.menu.presentation.ConfirmRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.MenuRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.OrderRoute
+import ar.com.cfbc.cantina.feature.menu.presentation.ProductRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.TrackingRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
 import ar.com.cfbc.cantina.feature.menuedit.presentation.MenuEditRoute
@@ -146,8 +147,8 @@ private fun CantinaNavHost(
 }
 
 /**
- * Al terminar la sesión no quedan a la vista, ni para volver, Seguimiento ni Mi pedido con lo que se abre encima:
- * editar un plato y Confirmar. Muestran la dirección, el teléfono y las aclaraciones. Quien arma un pedido sin
+ * Al terminar la sesión no quedan a la vista, ni para volver, Seguimiento, un plato a medio elegir ni Mi pedido con lo
+ * que se abre encima, como Confirmar. Muestran la dirección, el teléfono y las aclaraciones. Quien arma un pedido sin
  * ingresar sigue donde estaba.
  */
 @Composable
@@ -160,6 +161,7 @@ private fun ObserveSessionEnd(navController: NavHostController) {
             if (wasSignedIn && session == null) {
                 val wasOpen =
                     navController.popBackStack<OrderRoute>(inclusive = true) ||
+                        navController.popBackStack<ProductRoute>(inclusive = true) ||
                         navController.popBackStack<TrackingRoute>(inclusive = true)
                 if (wasOpen) navController.popBackStack<MenuRoute>(inclusive = false)
             }

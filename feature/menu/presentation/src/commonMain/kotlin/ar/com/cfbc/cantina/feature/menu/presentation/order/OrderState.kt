@@ -5,7 +5,10 @@ import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 
-/** [addedLineIndex] es la línea recién agregada: entra con movimiento. Sin [isSignedIn], continuar pide ingresar. */
+/**
+ * [addedLineIndex] es la línea recién agregada: entra con movimiento. Sin [isSignedIn], continuar pide ingresar. Con
+ * [isHidingOrder] se puede continuar aunque no haya líneas: al ingresar, su dueño recupera el pedido.
+ */
 @Stable
 data class OrderState(
     val lines: List<OrderLineUi> = emptyList(),
@@ -17,6 +20,7 @@ data class OrderState(
     val formattedTotal: String = "",
     val itemCount: Int = 0,
     val isSignedIn: Boolean = false,
+    val isHidingOrder: Boolean = false,
 )
 
 /** [options] son las opciones elegidas, separadas por « · ». */

@@ -21,6 +21,7 @@ class OrderDraft(
 ) {
     val value: OrderDraftState get() = drafts.value
     val state: Flow<OrderDraftState> get() = drafts.state
+    val isHidingOrder: Boolean get() = drafts.isHidingOrder
 
     /** [deliveryFee] es el envío de la carta del plato. Devuelve su posición, o `null` si no se pudo guardar. */
     fun add(

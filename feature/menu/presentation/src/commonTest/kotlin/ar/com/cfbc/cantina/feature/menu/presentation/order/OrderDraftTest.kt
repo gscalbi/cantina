@@ -188,6 +188,7 @@ class OrderDraftTest {
                         .first()
                         .lines,
                 ).isEmpty()
+                assertThat(phone.draft.isHidingOrder).isEqualTo(true)
 
                 Phone(store).draft.add(guestLine, Money.Zero)
                 val reopened = Phone(store)
@@ -195,6 +196,7 @@ class OrderDraftTest {
                 reopened.signIn(next)
 
                 assertThat(reopened.lines).isEqualTo(expected)
+                assertThat(reopened.draft.isHidingOrder).isEqualTo(false)
                 assertThat(Phone(store).lines).isEqualTo(expected)
                 // Lo de la primera cuenta no queda guardado para nadie más.
                 assertThat(store.value.orEmpty().contains("Sin sal")).isEqualTo(next == Accounts.CUSTOMER_ID)

@@ -31,6 +31,13 @@ class OrderDrafts(
 
     val value: OrderDraftState get() = saved.value.of(sessionStorage.session.value)
 
+    /** Sin sesión, si espera el pedido de una que venció. No dice de quién es ni qué tiene. */
+    val isHidingOrder: Boolean
+        get() =
+            sessionStorage.session.value == null &&
+                saved.value.owned.lines
+                    .isNotEmpty()
+
     val state: Flow<OrderDraftState> =
         combine(saved, sessionStorage.session) { saved, session -> saved.of(session) }.distinctUntilChanged()
 

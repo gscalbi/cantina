@@ -83,6 +83,7 @@ class OrderViewModel(
         formattedTotal = (subtotal + fee).format(),
         itemCount = itemCount,
         isSignedIn = isSignedIn,
+        isHidingOrder = orderDraft.isHidingOrder,
     )
 }
 
