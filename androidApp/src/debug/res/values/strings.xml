@@ -73,4 +73,11 @@
     <string name="design_sample_scene_on_the_way">En camino</string>
     <string name="design_sample_scene_ready">Listo para retirar</string>
     <string name="design_sample_scene_delivered">Entregado</string>
+    <string name="card_sample_title">Muestra del mazo</string>
+    <string name="card_sample_deal">Repartir</string>
+    <string name="card_sample_play">Jugar</string>
+    <string name="card_sample_answer">Rival</string>
+    <string name="card_sample_gather">Juntar</string>
+    <string name="card_sample_you">Vos</string>
+    <string name="card_sample_rival">Máquina</string>
 </resources>
