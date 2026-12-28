@@ -1,7 +1,7 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.order
 
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
+import ar.com.cfbc.cantina.feature.menu.domain.PlacedOrder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,7 +26,7 @@ interface ActiveOrderStore {
 /** El pedido que se ofrece seguir y lo último que se supo de su estado en esta sesión. */
 data class FollowedOrder(
     val id: Long,
-    val status: OrderStatus?,
+    val order: PlacedOrder?,
 )
 
 /**
@@ -50,9 +50,7 @@ class ActiveOrder(
             id?.let {
                 FollowedOrder(
                     it,
-                    reported?.status?.takeIf { _ ->
-                        reported.owner == owner && reported.id == it
-                    },
+                    reported?.order?.takeIf { _ -> reported.owner == owner && reported.order.id == it },
                 )
             }
         }
@@ -80,12 +78,9 @@ class ActiveOrder(
         version.update { it + 1 }
     }
 
-    fun report(
-        orderId: Long,
-        status: OrderStatus?,
-    ) {
+    fun report(order: PlacedOrder) {
         val owner = currentOwner() ?: return
-        if (store.read(owner) == orderId) reported.value = Reported(owner, orderId, status)
+        if (store.read(owner) == order.id) reported.value = Reported(owner, order)
     }
 
     private fun currentOwner() =
@@ -95,7 +90,6 @@ class ActiveOrder(
 
     private class Reported(
         val owner: String,
-        val id: Long,
-        val status: OrderStatus?,
+        val order: PlacedOrder,
     )
 }

@@ -22,6 +22,7 @@ private val CantinaColorScheme =
         onBackground = Ink,
         surface = Dish,
         onSurface = Ink,
+        surfaceContainerLow = ClothBase,
         surfaceVariant = Control,
         onSurfaceVariant = Muted,
         surfaceContainerHighest = Disabled,
