@@ -46,6 +46,9 @@ class MenuViewModel(
     private val _state = MutableStateFlow(MenuState())
     val state: StateFlow<MenuState> = _state.asStateFlow()
 
+    /** La última carta recibida: de ahí salen el plato y el envío de lo que se suma desde la carta. */
+    private var menu: Menu? = null
+
     init {
         orderDraft.state
             .onEach { draft ->
@@ -53,6 +56,7 @@ class MenuViewModel(
                     it.copy(
                         isPickup = draft.isPickup,
                         orderItemCount = draft.itemCount,
+                        orderQuantities = draft.quantities,
                         formattedOrderSubtotal = draft.subtotal.format(),
                     )
                 }
@@ -80,11 +84,30 @@ class MenuViewModel(
                 loadMenu()
             }
 
+            is MenuAction.OnQuickAddClick -> {
+                quickAdd(action.productId)
+            }
+
+            is MenuAction.OnQuickRemoveClick -> {
+                val saved = orderDraft.quickRemove(action.productId)
+                _state.update { it.copy(isSaveFailed = !saved) }
+            }
+
             // Sin carta todavía, la carga inicial o el reintento ya están a cargo.
             MenuAction.OnResume -> {
                 if (_state.value.categories.isNotEmpty()) refreshMenu()
             }
         }
+    }
+
+    private fun quickAdd(productId: String) {
+        val current = menu?.takeIf { it.isOpen } ?: return
+        val product =
+            current.categories
+                .flatMap { it.products }
+                .firstOrNull { it.id == productId && it.inStock && it.optionGroups.isEmpty() } ?: return
+        val saved = orderDraft.quickAdd(product, current.deliveryFee)
+        _state.update { it.copy(isSaveFailed = !saved) }
     }
 
     /**
@@ -149,6 +172,7 @@ class MenuViewModel(
     }
 
     private fun MenuState.showing(menu: Menu): MenuState {
+        this@MenuViewModel.menu = menu
         val categories = menu.categories.map { it.toCategoryUi() }
         return copy(
             isLoading = false,

@@ -16,4 +16,6 @@ sealed interface TrackingAction {
     data object OnOrderAgainClick : TrackingAction
 
     data object OnCheckoutUnavailable : TrackingAction
+
+    data object OnCelebrationFinished : TrackingAction
 }

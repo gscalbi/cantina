@@ -49,6 +49,7 @@ data class ProductUi(
     val inStock: Boolean,
     val dish: DishArt?,
     val garnish: Garnish?,
+    val hasOptions: Boolean = false,
 )
 
 internal fun Category.toCategoryUi() = CategoryUi(id, name, products.map { it.toProductUi() })
@@ -68,6 +69,7 @@ internal fun Product.toProductUi() =
                 ?.firstOrNull()
                 ?.id
                 ?.toGarnish(),
+        hasOptions = optionGroups.isNotEmpty(),
     )
 
 internal fun FollowedOrder.toActiveOrderUi(timeZone: TimeZone): ActiveOrderUi {

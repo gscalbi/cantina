@@ -3,15 +3,28 @@
 
 package ar.com.cfbc.cantina.core.designsystem
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Ease
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.keyframes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -25,13 +38,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.dish_garnish_fries
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.dish_plate
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.escudo_cfbc
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_celebration
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.scene_cloche
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.scene_cutlery
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.scene_flame_orange
@@ -49,7 +65,9 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.scene_stamp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.scene_street
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.scene_table
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.scene_ticket
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private object SceneSpec {
     const val TICKET_SECONDS = 6f
@@ -72,6 +90,12 @@ private object SceneSpec {
     const val PAPER_Y = -12f
     const val STEAM_COUNT = 3
     const val STEAM_DELAY = 0.8f
+    const val CELEBRATION_MILLIS = 1600
+    const val CELEBRATION_IN_MILLIS = 160
+    const val CELEBRATION_OUT_MILLIS = 1280
+    const val CELEBRATION_BACKDROP = 0.79f
+    const val RING_SECONDS = 0.6f
+    const val RINGS = 2
 }
 
 /** Las escenas del seguimiento, con el dibujo y el movimiento de design/app/esc.js y esc.css. */
@@ -511,6 +535,81 @@ private fun DeliveredScene(
     }
 }
 
+// Pedido recibido
+
+private val BellPivot = Offset(160f, 140f)
+private val BellOutline = Stroke(4f)
+private val BellDome =
+    Path().apply {
+        moveTo(115f, 130f)
+        quadraticTo(115f, 65f, 160f, 65f)
+        quadraticTo(205f, 65f, 205f, 130f)
+        close()
+    }
+private val RingLoop =
+    Loop(
+        SceneSpec.RING_SECONDS,
+        Key(0f, easing = EaseInOut),
+        Key(0.25f, Pose(rotation = -8f), EaseInOut),
+        Key(0.75f, Pose(rotation = 8f), EaseInOut),
+        Key(1f),
+    )
+
+/**
+ * La campana con papelitos sobre la pantalla, una vez: avisa [onFinished] al irse. No recibe toques. Con movimiento
+ * reducido el dibujo queda quieto el mismo tiempo.
+ */
+@Composable
+fun CelebrationOverlay(
+    text: String,
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val reducedMotion = rememberReducedMotion()
+    val visibility = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    val finish by rememberUpdatedState(onFinished)
+    LaunchedEffect(Unit) {
+        if (reducedMotion) {
+            delay(SceneSpec.CELEBRATION_MILLIS.toLong())
+        } else {
+            visibility.animateTo(
+                targetValue = 0f,
+                animationSpec =
+                    keyframes {
+                        durationMillis = SceneSpec.CELEBRATION_MILLIS
+                        1f at SceneSpec.CELEBRATION_IN_MILLIS
+                        1f at SceneSpec.CELEBRATION_OUT_MILLIS
+                    },
+            )
+        }
+        finish()
+    }
+    Column(
+        modifier =
+            modifier
+                .graphicsLayer { alpha = visibility.value }
+                .background(MaterialTheme.colorScheme.background.copy(alpha = SceneSpec.CELEBRATION_BACKDROP)),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SceneCanvas(stillAt = 0f, modifier = Modifier.width(230.dp)) { seconds ->
+            Confetti.forEach { confetti(it, seconds) }
+            val ringing = seconds < SceneSpec.RING_SECONDS * SceneSpec.RINGS
+            posed(if (ringing) RingLoop.at(seconds) else Pose(), BellPivot) { bell() }
+        }
+        Text(text = text, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineMedium)
+    }
+}
+
+private fun DrawScope.bell() {
+    drawPath(BellDome, SceneSky)
+    drawPath(BellDome, SceneInk, style = BellOutline)
+    val corner = Offset(105f, 130f)
+    val base = Size(110f, 12f)
+    drawRect(SceneBell, corner, base)
+    drawRect(SceneInk, corner, base, style = BellOutline)
+}
+
 private class Paper(
     val x: Float,
     val size: Size,
@@ -616,5 +715,17 @@ private fun DeliveredScenePreview() = ScenePreview(OrderScene.Delivered)
 private fun ScenePreview(scene: OrderScene) {
     CantinaTheme {
         OrderSceneIllustration(scene = scene, dish = DishArt.Milanesa, modifier = Modifier.width(320.dp))
+    }
+}
+
+@Preview
+@Composable
+private fun CelebrationOverlayPreview() {
+    CantinaTheme {
+        CelebrationOverlay(
+            text = stringResource(Res.string.sample_celebration),
+            onFinished = {},
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }

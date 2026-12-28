@@ -15,6 +15,7 @@ data class MenuState(
     val isPickup: Boolean = false,
     val orderItemCount: Int = 0,
     val formattedOrderSubtotal: String = "",
+    val orderQuantities: Map<String, Int> = emptyMap(),
     val error: UiText? = null,
     val isOffline: Boolean = false,
     val isSaveFailed: Boolean = false,
