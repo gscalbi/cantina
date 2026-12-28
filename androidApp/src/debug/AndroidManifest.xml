@@ -15,6 +15,11 @@
             android:name=".DesignSampleActivity"
             android:exported="true"
             android:label="@string/design_sample_title" />
+        <!-- Solo en debug: el mazo y la mesa. Se abre con `adb shell am start -n ar.com.cfbc.cantina/.CardSampleActivity`. -->
+        <activity
+            android:name=".CardSampleActivity"
+            android:exported="true"
+            android:label="@string/card_sample_title" />
         <!-- Solo en debug: exporta los dibujos de la notificación. Lo abre scripts/notification_frames.py. -->
         <activity
             android:name=".NotificationFramesActivity"

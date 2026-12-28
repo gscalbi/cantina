@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Lo que dice el lector de pantalla de cada naipe. -->
+    <string name="card_coins">%1$d de oro</string>
+    <string name="card_cups">%1$d de copa</string>
+    <string name="card_swords">%1$d de espada</string>
+    <string name="card_clubs">%1$d de basto</string>
+    <string name="card_joker">Comodín</string>
+    <string name="card_face_down">Carta tapada</string>
+
     <!-- Textos de ejemplo que solo usan los previews del sistema visual. -->
     <string name="sample_button_primary">Continuar para confirmar</string>
     <string name="sample_button_secondary">Sumar algo más</string>
@@ -22,4 +30,6 @@
     <string name="sample_ticket_detail">Delivery · San Martín 124</string>
     <string name="sample_celebration">¡Marchando!</string>
     <string name="sample_loading">Trayendo la carta…</string>
+    <string name="sample_you">Vos</string>
+    <string name="sample_rival">Máquina</string>
 </resources>
