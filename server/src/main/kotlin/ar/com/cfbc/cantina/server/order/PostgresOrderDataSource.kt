@@ -79,6 +79,9 @@ class PostgresOrderDataSource(
             // Una repetición devuelve lo que se creó, aunque después haya cambiado la carta.
             val now = clock.now()
             findStored(userId, idempotencyKey, now)?.let { return@transaction OrderCreation.Saved(it, created = false) }
+            if (isClosedKey(userId, idempotencyKey)) {
+                return@transaction OrderCreation.Refused(Pricing.Refused(OrderProblem.IDEMPOTENCY_KEY_REUSED))
+            }
             val productIds =
                 createArrayOf(
                     "text",
@@ -118,11 +121,28 @@ class PostgresOrderDataSource(
             OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey, now)), created = true)
         }
 
-    /** El pedido que esa persona creó con esa clave, sin crear nada: dice si un envío sin respuesta llegó. */
+    /**
+     * El pedido que esa persona creó con esa clave: dice si un envío sin respuesta llegó. Espera a los que se están
+     * guardando. Si no existe, cierra la clave: quien recibe esa respuesta envía otra, y el primer envío puede llegar
+     * después (PAY-5).
+     */
     suspend fun findByKey(
         userId: Long,
         idempotencyKey: String,
-    ): Order? = dataSource.transaction { findStored(userId, idempotencyKey, clock.now())?.order }
+    ): Order? =
+        dataSource.transaction {
+            val account = query("SELECT 1 FROM app_user WHERE id = ? FOR UPDATE", userId) { }
+            if (account.isEmpty()) return@transaction null
+            val stored = findStored(userId, idempotencyKey, clock.now())
+            if (stored == null) {
+                update(
+                    "INSERT INTO closed_order_key (user_id, idempotency_key) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                    userId,
+                    idempotencyKey,
+                )
+            }
+            stored?.order
+        }
 
     /** Solo si es de esa persona: un pedido ajeno es lo mismo que uno que no existe. */
     suspend fun findOwn(
@@ -268,6 +288,16 @@ private fun Connection.findStored(
         ) { getLong(1) to getString(2) }.singleOrNull() ?: return null
     return StoredOrder(loadOrders(now, "id = ?", orderId).single(), hash)
 }
+
+private fun Connection.isClosedKey(
+    userId: Long,
+    idempotencyKey: String,
+): Boolean =
+    query(
+        "SELECT 1 FROM closed_order_key WHERE user_id = ? AND idempotency_key = ?",
+        userId,
+        idempotencyKey,
+    ) { }.isNotEmpty()
 
 private fun Connection.insertLine(
     orderId: Long,
