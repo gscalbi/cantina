@@ -55,7 +55,7 @@ internal fun SceneCanvas(
 }
 
 @Composable
-private fun rememberSceneSeconds(
+internal fun rememberSceneSeconds(
     visible: Boolean,
     stillAt: Float,
 ): FloatState {

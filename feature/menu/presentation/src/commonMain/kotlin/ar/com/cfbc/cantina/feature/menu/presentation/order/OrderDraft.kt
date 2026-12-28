@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation.order
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
+import ar.com.cfbc.cantina.feature.menu.domain.Product
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,6 +60,26 @@ class OrderDraft(
         )
     }
 
+    /** El «+» de la carta, para un plato sin opciones: suma a su línea sin aclaración o la crea. */
+    fun quickAdd(
+        product: Product,
+        deliveryFee: Money,
+    ): Boolean {
+        val lines = _state.value.lines
+        val index =
+            lines.indexOfLast { it.product.id == product.id && it.note.isEmpty() && it.selectedOptions.isEmpty() }
+        if (index < 0) return add(OrderLine(product, emptyMap(), "", 1), deliveryFee) != null
+        return changeQuantity(index, (lines[index].quantity + 1).coerceAtMost(OrderLineSpec.MAX_QUANTITY))
+    }
+
+    /** El «−» de la carta: saca una unidad de la última línea de ese plato. */
+    fun quickRemove(productId: String): Boolean {
+        val index = _state.value.lines.indexOfLast { it.product.id == productId }
+        if (index < 0) return true
+        val quantity = _state.value.lines[index].quantity
+        return if (quantity > 1) changeQuantity(index, quantity - 1) else remove(index)
+    }
+
     fun remove(index: Int) = change { draft -> draft.copy(lines = draft.lines.filterIndexed { i, _ -> i != index }) }
 
     fun selectPickup(isPickup: Boolean) = change { it.copy(isPickup = isPickup) }
@@ -106,6 +127,8 @@ data class OrderDraftState(
     val deliveryFee: Money = Money.Zero,
 ) {
     val itemCount: Int get() = lines.sumOf { it.quantity }
+    val quantities: Map<String, Int>
+        get() = lines.groupBy { it.product.id }.mapValues { (_, own) -> own.sumOf { it.quantity } }
     val subtotal: Money get() = lines.fold(Money.Zero) { total, line -> total + line.price }
     val fee: Money get() = if (isPickup) Money.Zero else deliveryFee
 }

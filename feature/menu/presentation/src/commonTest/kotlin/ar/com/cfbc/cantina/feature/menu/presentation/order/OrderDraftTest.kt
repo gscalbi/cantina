@@ -114,4 +114,21 @@ class OrderDraftTest {
         assertThat(draft.state.value.lines).isEqualTo(listOf(line))
         assertThat(OrderDraft(store).state.value.lines).isEqualTo(listOf(line))
     }
+
+    @Test
+    fun quickButtonsNeverTouchTheNoteAndRemoveFromTheLastLine() {
+        val drink = Product("agua", "Agua", "", Money(190_000), true, emptyList())
+        val draft = OrderDraft(InMemoryOrderDraftStore())
+        draft.add(OrderLine(drink, emptyMap(), "Fría", 1), Money.Zero)
+
+        draft.quickAdd(drink, Money.Zero)
+        draft.quickAdd(drink, Money.Zero)
+        assertThat(
+            draft.state.value.lines
+                .map { it.note to it.quantity },
+        ).isEqualTo(listOf("Fría" to 1, "" to 2))
+
+        repeat(3) { draft.quickRemove("agua") }
+        assertThat(draft.state.value.lines).isEmpty()
+    }
 }

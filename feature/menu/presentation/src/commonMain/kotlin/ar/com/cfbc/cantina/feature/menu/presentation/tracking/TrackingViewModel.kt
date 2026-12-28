@@ -27,6 +27,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_cash_wait
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.payment_open_failed
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
+import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftState
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
@@ -60,6 +61,7 @@ class TrackingViewModel(
     private val menu: MenuRemoteDataSource,
     private val draft: OrderDraft,
     private val push: PushNotifications,
+    private val celebration: Celebration,
 ) : ViewModel() {
     private var latestOrder: PlacedOrder? = null
     private var hasAskedNotifications = false
@@ -115,6 +117,11 @@ class TrackingViewModel(
                 reorder()
             }
 
+            TrackingAction.OnCelebrationFinished -> {
+                _state.update { it.copy(isCelebrating = false) }
+                latestOrder?.let(::askNotifications)
+            }
+
             TrackingAction.OnCheckoutUnavailable -> {
                 showError(UiText.Resource(Res.string.payment_open_failed))
             }
@@ -161,12 +168,20 @@ class TrackingViewModel(
         } else if (tracked.isClosed) {
             activeOrder.clear(orderId)
         }
-        // Después del primer pedido confirmado: en efectivo, al entrar; con Mercado Pago, al acreditarse.
-        val isUnderWay = order.confirmedStatus != null && !tracked.isClosed
-        if (isUnderWay && !hasAskedNotifications && push.status.value == NotificationStatus.NOT_ASKED) {
-            hasAskedNotifications = true
-            viewModelScope.launch { eventChannel.send(TrackingEvent.AskNotifications) }
-        }
+        if (celebration.consume(order)) _state.update { it.copy(isCelebrating = true) }
+        askNotifications(order)
+    }
+
+    /**
+     * Después del primer pedido confirmado: en efectivo, al entrar; con Mercado Pago, al acreditarse. Espera a que
+     * termine el festejo para no taparlo.
+     */
+    private fun askNotifications(order: PlacedOrder) {
+        val isUnderWay = order.confirmedStatus != null && _state.value.order?.isClosed == false
+        if (!isUnderWay || _state.value.isCelebrating || hasAskedNotifications) return
+        if (push.status.value != NotificationStatus.NOT_ASKED) return
+        hasAskedNotifications = true
+        viewModelScope.launch { eventChannel.send(TrackingEvent.AskNotifications) }
     }
 
     private fun updateTender(value: String) {
@@ -195,13 +210,13 @@ class TrackingViewModel(
         openBrowser: Boolean = true,
         request: suspend () -> Result<PlacedOrder, DataError.Network>,
     ) {
-        if (!canChoosePayment() || _state.value.isChangingPayment) return
+        if (!canChoosePayment || _state.value.isChangingPayment) return
         performPaymentAction {
-            if (!canChoosePayment()) return@performPaymentAction
+            if (!canChoosePayment) return@performPaymentAction
             request()
                 .onSuccess { order ->
                     applyOrder(order)
-                    if (canChoosePayment()) {
+                    if (canChoosePayment) {
                         if (openBrowser) {
                             launchCheckout(order.payment?.takeIf { it.status == PaymentStatus.PENDING }?.checkoutUrl)
                         } else {
@@ -215,7 +230,7 @@ class TrackingViewModel(
         }
     }
 
-    private fun canChoosePayment() = _state.value.order?.canChoosePayment == true
+    private val canChoosePayment get() = _state.value.order?.canChoosePayment == true
 
     private suspend fun launchCheckout(url: String?) {
         if (url == null) {

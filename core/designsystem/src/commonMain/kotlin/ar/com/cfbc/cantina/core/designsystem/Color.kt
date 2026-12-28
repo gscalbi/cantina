@@ -40,6 +40,7 @@ internal val ClothStripe = Color(0xFF00BDEA).copy(alpha = 0.18f)
 // Escenas del pedido (design/app/esc.js). El resto de sus colores está en los vectores `scene_*`.
 internal val SceneInk = Color(0xFF192F3B)
 internal val SceneSky = Color(0xFF35C8F0)
+internal val SceneBell = Color(0xFF2C5570)
 internal val ScenePale = Color(0xFFD7F4FD)
 internal val SceneGold = Color(0xFFFFBD49)
 internal val SceneText = Color(0xFF8AA7B5)

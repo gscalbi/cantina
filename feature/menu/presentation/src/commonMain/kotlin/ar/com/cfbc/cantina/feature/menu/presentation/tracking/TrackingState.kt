@@ -19,6 +19,7 @@ data class TrackingState(
     val cash: CashPaymentUi? = null,
     val isChangingPayment: Boolean = false,
     val paymentError: UiText? = null,
+    val isCelebrating: Boolean = false,
 )
 
 /**

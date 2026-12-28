@@ -22,6 +22,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_save_failed
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_send_failed
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
+import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftState
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
@@ -64,6 +65,7 @@ class ConfirmViewModel(
     private val pendingOrder: PendingOrder,
     savedStateHandle: SavedStateHandle,
     private val menu: MenuRemoteDataSource,
+    private val celebration: Celebration,
 ) : ViewModel() {
     private var form by savedStateHandle.saved { ConfirmForm() }
 
@@ -256,6 +258,7 @@ class ConfirmViewModel(
         // Ya existe en el servidor: seguirlo y soltar el envío pendiente no se puede quedar a medias.
         withContext(NonCancellable) {
             activeOrder.set(order.id)
+            celebration.expect(order.id)
             if (clearDraft) orderDraft.clear()
             pendingOrder.clear()
         }
