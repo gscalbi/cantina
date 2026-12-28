@@ -18,7 +18,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -117,7 +121,16 @@ internal fun TicketContact(
                     text = ticket.phone,
                     onClick = onCallClick,
                     // El botón trae 4 dp de margen propio: así el número queda en la columna de los otros datos.
-                    modifier = Modifier.offset(x = (-4).dp).semantics { contentDescription = callLabel },
+                    // Reemplaza la semántica del botón: si se le suma, el lector dice el número dos veces.
+                    modifier =
+                        Modifier.offset(x = (-4).dp).clearAndSetSemantics {
+                            contentDescription = callLabel
+                            role = Role.Button
+                            onClick {
+                                onCallClick()
+                                true
+                            }
+                        },
                 )
             }
         }
