@@ -104,7 +104,9 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 
 **Entrada.** «Juegos» va a la derecha del encabezado del inicio, con el ícono de naipes, y «Abierta» o «Cerrada» pasa debajo del nombre. El encabezado mide lo mismo que antes, así que la carta de comidas no se corre. Con letra al 200 %, «Juegos» baja a un renglón propio.
 
-**Fondo de la mesa.** Se define en un solo lugar: `madera()` en `juegos.js`, que carga la variable CSS `--mesa`. Lo usan la mesa, los encabezados y las esperas. En Compose, un solo componente de fondo.
+**Fondo de la mesa.** El mantel a cuadros celeste y blanco, el mismo de la carta. Se define en un solo lugar: la variable CSS `--mesa`, al principio de `juegos.css`. La usan la mesa, los encabezados y las esperas. En Compose, un solo componente de fondo. Sobre el mantel van solo las cartas, los nombres y el papel blanco con los fósforos.
+
+**La mano de truco.** Los cantos cambian lo que sigue: el truco querido sube lo que vale la mano y solo quien tiene el quiero puede subirlo; el envido se canta una vez y suma en el momento. Irse al mazo y no querer anotan los puntos del rival. Una partida nueva empieza 0 a 0; los enlaces de abajo abren una de ejemplo, 12 a 9. La mesa se arma sin flor, salvo que se active.
 
 ### Pantallas
 
@@ -114,7 +116,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 | `#armar-truco`, `#armar-chinchon`, `#armar-sudoku`, `#armar-gente` | Rival, nivel y reglas. Con «Gente del club» el nivel deja lugar a mesa abierta o con código |
 | `#mesas`, `#mesas-vacias`, `#mesa-completa`, `#mesas-sin-conexion` | Mesas abiertas |
 | `#mesa-codigo`, `#mesa-codigo-error`, `#esperar-rival`, `#esperar-codigo`, `#juegos-ingreso` | Entrar con código, esperar y jugar sin sesión |
-| `#truco`, `#truco-pedido`, `#truco-persona` | La mesa. Se juega tocando las cartas. Con pedido en curso, la franja lo abre y al volver la mano sigue igual |
+| `#truco`, `#truco-pedido`, `#truco-persona` | La mesa. Se juega tocando las cartas. Con pedido en curso, la franja lo abre, también si el pago se está confirmando, y al volver la mano sigue igual |
 | `#truco-envido`, `#truco-real-envido`, `#truco-falta-envido`, `#truco-tantos`, `#truco-canto`, `#truco-retruco`, `#truco-vale-cuatro`, `#truco-mi-canto` | Cantos, sus respuestas y la espera |
 | `#truco-mi-flor`, `#truco-flor`, `#truco-flor-rival`, `#truco-achico`, `#truco-contraflor`, `#truco-contraflor-resto` | Flor, solo si la mesa se armó con flor |
 | `#truco-tiempo`, `#truco-maquina`, `#truco-maquina-rival`, `#truco-sin-conexion`, `#truco-reconectando` | Tiempo y red. En chinchón va lo mismo en el mismo lugar |
@@ -128,7 +130,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 - **Truco.** Carta de la mano: el menor entre 112 dp, 30 % del ancho y 20 % del alto de la mesa. Las jugadas miden 0,6 de esa. La zona de botones mide 202 dp como mínimo, para que las cartas no cambien de lugar entre un canto y otro.
 - **Chinchón, desde 380 dp.** Las siete en una fila, con carta de hasta 82 dp y 48 dp visibles de cada una. La octava, recién robada, queda aparte arriba a la derecha hasta tirar. Una raya verde une cada juego.
 - **Chinchón, menos de 380 dp o letra grande.** Dos filas de hasta cuatro. La de atrás muestra 0,64 del ancho de la carta, lo justo para el número y el palo, y la elegida no se levanta para no taparla. La raya del juego va arriba de la carta.
-- **Letra grande.** Los nombres y puntos pasan a una franja arriba de la mesa. Se van los fósforos, los dorsos, el vaso y el maní, que son adorno. Los botones que no entran bajan de renglón.
+- **Letra grande.** Los nombres y puntos pasan a una franja arriba de la mesa. Se van los fósforos y los dorsos, que son adorno. Los botones que no entran bajan de renglón.
 - **Sudoku.** La casilla mide 39 dp en 390 y 32 dp en 320: nueve columnas de 48 dp no entran en un teléfono. Todo lo demás mide 48 dp o más. Con letra grande, las notas de la casilla elegida se leen debajo del tablero.
 - **Lector de pantalla.** Cada carta dice número y palo, y si está en un juego o recién robada. La casilla dice fila, columna, número y si está repetido. Los dorsos y adornos no se leen.
 

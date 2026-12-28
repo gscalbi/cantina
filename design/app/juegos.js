@@ -2,21 +2,6 @@
 function createJuegos({btn,goBtn,icon,plainTop,footer,google,apple,crest,app,big,route,navigate,draw,announce,warn,reduce,pedido,sesion}){
 const {INK,card,joker,back,matches}=createNaipes(crest);
 
-// Fondo de la mesa: es el único lugar donde se define. Para cambiarlo, asignar otro SVG de 390 × 700 que se repita a lo ancho.
-const madera=()=>{
- let s='';
- ['#d9a066','#d39658','#dda870','#d0924f','#d8a168'].forEach((color,i)=>{
-  const x=i*78;
-  s+=`<rect x="${x}" width="78" height="700" fill="${color}"/><path d="M${x} 0V700" stroke="#7a4b22" stroke-width="2.4"/>`;
-  for(let j=0;j<3;j++)s+=`<path d="M${x+14+j*20} ${(i*97+j*150)%260}q7 70-2 ${120+j*40}" stroke="#b97b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
- });
- s+=[[118,395,9,17],[352,118,8,14]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#b97b3c" stroke="#a0672e" stroke-width="2"/>`).join('');
- return `<svg xmlns="http://www.w3.org/2000/svg" width="390" height="700">${s}</svg>`;
-};
-document.documentElement.style.setProperty('--mesa',`url("data:image/svg+xml,${encodeURIComponent(madera())}")`);
-
-const vaso=`<svg class="objeto vaso" viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="47" r="38" fill="#00000022"/><circle cx="43" cy="43" r="37" fill="#e6f8fe" stroke="${INK}" stroke-width="3"/><circle cx="43" cy="43" r="29" fill="#8c3b2e" stroke="${INK}" stroke-width="2.4"/><rect x="28" y="30" width="16" height="16" rx="3" transform="rotate(-18 36 38)" fill="#dff4fb" stroke="${INK}" stroke-width="2"/><rect x="45" y="42" width="14" height="14" rx="3" transform="rotate(24 52 49)" fill="#dff4fb" stroke="${INK}" stroke-width="2"/><path d="M14 36a31 31 0 0112-19" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
-const mani=`<svg class="objeto mani" viewBox="0 0 100 80" aria-hidden="true"><ellipse cx="52" cy="44" rx="44" ry="32" fill="#00000022"/><ellipse cx="49" cy="40" rx="44" ry="32" fill="#fff" stroke="${INK}" stroke-width="3"/><ellipse cx="49" cy="40" rx="34" ry="23" fill="#e6f8fe" stroke="#0785b8" stroke-width="2"/>${[[36,34,20],[52,28,-30],[62,42,50],[42,48,-10],[56,53,15],[30,44,70]].map(([x,y,r])=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-9 0C-9-6-3-6 0-3 3-6 9-6 9 0S3 6 0 3C-3 6-9 6-9 0Z" fill="#e0ab62" stroke="${INK}" stroke-width="1.8"/></g>`).join('')}</svg>`;
 const mini=`<svg viewBox="0 0 92 92" width="92" aria-hidden="true"><rect x="2" y="2" width="88" height="88" rx="8" fill="#fff"/><path d="M31 2h30v88H31zM2 31h88v30H2z" fill="#d9f4fd"/><path d="M31 31h30v30H31z" fill="#8fdcf5"/><path d="M31 2V90M61 2V90M2 31H90M2 61H90" stroke="${INK}" stroke-width="2.4"/><rect x="2" y="2" width="88" height="88" rx="8" fill="none" stroke="${INK}" stroke-width="2.6"/>${[[16,23,5],[46,53,1],[76,23,9],[16,83,3],[76,53,7],[46,83,8]].map(([x,y,n])=>`<text x="${x}" y="${y}" font-size="20" font-weight="800" text-anchor="middle" fill="${INK}" font-family="DM Sans">${n}</text>`).join('')}</svg>`;
 
 // Una carta es «7-espada», «C» (comodín) o «» (boca abajo).
@@ -40,8 +25,12 @@ const hoja=(titulo,body)=>`<div class="hoja"><div role="dialog" aria-modal="true
 let mesaActual='truco',guardada='',pendiente='mesas',ayudaVuelta='juegos',version=0;
 
 /* ---------- Truco ---------- */
-const MIAS=['6-espada','12-copa','7-espada'],SUYAS=['1-basto','4-copa','3-oro'],FLOR=['7-espada','6-espada','3-espada'];
-const nuevaMano=()=>({mias:['7-espada','6-espada','12-copa'],suyas:[...SUYAS],bazas:[],ocupado:false});
+const FLOR=['7-espada','6-espada','3-espada'],SUYAS_FLOR=['12-copa','4-copa','5-copa'];
+// `vale`: lo que vale el truco querido; `quiero`: quién puede subirlo; `envido`: ya no se puede cantar;
+// `canto`: el que espera respuesta; `cuentas`: lo que se anotó en la mano, con 0 para quien usa la app y 1 para el rival.
+const nuevaMano=({puntos=[12,9],hasta=30,mesa='truco',flor=false}={})=>({puntos:[...puntos],hasta,mesa,flor,
+ mias:flor?[...FLOR]:['7-espada','6-espada','12-copa'],suyas:flor?[...SUYAS_FLOR]:['1-basto','4-copa','3-oro'],
+ bazas:[],ocupado:false,vale:1,quiero:'',envido:false,canto:'',pide:2,cuentas:[],tanto:null,fin:null});
 let T=nuevaMano();
 const fuerza=c=>{
  const bravas=['7-oro','7-espada','1-basto','1-espada'].indexOf(c);
@@ -56,66 +45,126 @@ function quienMano(bazas){
  if(b===0||b===a)return a;
  return c===undefined?null:c||a;
 }
-const TANTO='<p>Tenés <b>33</b> de envido</p>';
-const Q=(a='truco')=>['Quiero',a,'primary'],NO=(a='truco')=>['No quiero',a,'outline'];
-const ENVIDOS=[['Envido','truco-tantos'],['Real envido','truco-tantos'],['Falta envido','truco-tantos']];
-const RESPUESTA=[[Q('truco-tantos'),NO()]],MANO_CORRIDA={bazas:[['4-copa','6-espada']],mias:['7-espada','12-copa'],dorsos:2};
-// Cada estado dice qué se canta, qué se lee y qué se puede tocar. `libre`: se juega tocando las cartas.
+const conRuben=()=>T.mesa==='truco-persona',rival=()=>conRuben()?'Rubén':'La máquina',corto=()=>conRuben()?'Rubén':'Máquina',enFrase=()=>conRuben()?'Rubén':'la máquina';
+const ESCALA=['','','Truco','Retruco','Vale cuatro'],pedir=v=>v===2?'Truco':'Quiero '+ESCALA[v].toLowerCase();
+const TANTO='<p>Tenés <b>33</b> de envido</p>',FLOR36='Tenés <b>flor de 36</b>.';
+const Q=['Quiero','contestar:si','primary'],NO=['No quiero','contestar:no','outline'],SUBIR=v=>[pedir(v),'cantar:truco'],SEGUIR=[[['Seguir la mano','seguir:','primary']]];
+const ENVIDOS=[['Envido','cantar:envido'],['Real envido','cantar:real'],['Falta envido','cantar:falta']];
+const PERSONA={mesa:'truco-persona'},CORRIDA={bazas:[['4-copa','6-espada']],mias:['7-espada','12-copa'],suyas:['1-basto','3-oro'],envido:true};
+// Lo que canta el rival: a cuánto lleva el truco, o cuánto suma el envido si se quiere.
+const PIDE={'truco-canto':2,'truco-tiempo':2,'truco-retruco':3,'truco-vale-cuatro':4},SUMA={'truco-envido':2,'truco-real-envido':3};
+// Cada estado dice qué se canta, qué se lee y qué se puede tocar. `libre`: se juega tocando las cartas. `ej`: el ejemplo del selector.
 const TRUCO={
  truco:{libre:true},
- 'truco-pedido':{libre:true},
- 'truco-persona':{libre:true,persona:true,tiempo:48},
- 'truco-envido':{canto:'¡Envido!',texto:TANTO,filas:[...RESPUESTA,ENVIDOS]},
- 'truco-real-envido':{canto:'¡Real envido!',texto:TANTO,filas:[...RESPUESTA,[ENVIDOS[2]]]},
- 'truco-falta-envido':{canto:'¡Falta envido!',texto:TANTO,filas:RESPUESTA},
- 'truco-tantos':{canto:'Son buenas',texto:'<h2>Ganaste el envido</h2><p>Tenés 33 y la máquina 4. Sumás 2.</p>',filas:[[['Seguir la mano','truco','primary']]],puntos:[14,9]},
- 'truco-canto':{canto:'¡Truco!',texto:'<p>Tenés <b>33</b>. El envido está primero.</p>',filas:[[Q(),['Quiero retruco','truco-mi-canto'],NO('truco-fin-mano')],ENVIDOS]},
- 'truco-mi-canto':{mio:'¡Truco!',texto:'<p role="status">Esperando que conteste la máquina…</p>',filas:[]},
- 'truco-retruco':{canto:'¡Quiero retruco!',...MANO_CORRIDA,texto:'<p>Si querés, la mano vale 3.</p>',filas:[[Q(),NO('truco-fin-mano')],[['Quiero vale cuatro','truco-mi-canto']]]},
- 'truco-vale-cuatro':{canto:'¡Quiero vale cuatro!',...MANO_CORRIDA,texto:'<p>Si querés, la mano vale 4.</p>',filas:[[Q(),NO('truco-fin-mano')]]},
- 'truco-mi-flor':{mias:FLOR,texto:'<p>Te toca. Tenés <b>flor de 36</b>.</p>',filas:[[['¡Flor!','truco-contraflor','primary']],[['Truco','truco-mi-canto'],['Irme al mazo','truco-fin-mano']]]},
- 'truco-flor':{canto:'¡Flor!',mias:FLOR,texto:'<p>Vos también tenés <b>flor, de 36</b>.</p>',filas:[[['Con flor me achico','truco','outline']],[['Contraflor','truco-mi-canto','primary'],['Contraflor al resto','truco-mi-canto']]]},
- 'truco-flor-rival':{canto:'¡Flor!',texto:'<h2>La máquina suma 3</h2><p>No tenés flor. En esta mano no hay envido.</p>',filas:[[['Seguir la mano','truco','primary']]],puntos:[12,12]},
- 'truco-achico':{canto:'Con flor me achico',mias:FLOR,texto:'<h2>Sumás 4</h2><p>La máquina no quiso comparar las flores.</p>',filas:[[['Seguir la mano','truco','primary']]],puntos:[16,9]},
- 'truco-contraflor':{canto:'¡Contraflor!',mias:FLOR,texto:'<p>Tenés <b>flor de 36</b>. Si querés, vale 6. Si no, la máquina suma 4.</p>',filas:[[Q(),NO()]]},
- 'truco-contraflor-resto':{canto:'¡Contraflor al resto!',mias:FLOR,texto:'<p>Tenés <b>flor de 36</b>. Si querés, la mejor flor gana el partido. Si no, la máquina suma 4.</p>',filas:[[Q('truco-ganado'),NO()]]},
- 'truco-tiempo':{persona:true,tiempo:10,canto:'¡Truco!',texto:'',filas:[[Q('truco-persona'),NO('truco-fin-mano')],[['Quiero retruco','truco-mi-canto']]]},
- 'truco-maquina':{persona:true,...MANO_CORRIDA,texto:'<h2>La máquina jugó por vos</h2><p>Se terminó tu tiempo. Si pasa dos veces más seguidas, perdés el partido.</p>',filas:[[['Seguir jugando','truco-persona','primary']]]},
- 'truco-maquina-rival':{persona:true,...MANO_CORRIDA,texto:'<h2>La máquina jugó por Rubén</h2><p>Se terminó su tiempo. Ahora te toca a vos.</p>',filas:[[['Seguir jugando','truco-persona','primary']]]},
- 'truco-sin-conexion':{persona:true,...MANO_CORRIDA,quieta:true,texto:'<h2>Sin conexión</h2><p>La partida sigue en la mesa. Si se termina tu tiempo, la máquina juega por vos.</p>',filas:[[['Reintentar','truco-reconectando','primary']]]},
- 'truco-reconectando':{persona:true,...MANO_CORRIDA,quieta:true,texto:'<h2 role="status">Volviendo a la mesa…</h2><p>Enseguida te mostramos cómo sigue la partida.</p>',filas:[]}
+ 'truco-pedido':{libre:true,ej:{mesa:'truco-pedido'}},
+ 'truco-persona':{libre:true,ej:PERSONA,tiempo:48},
+ 'truco-envido':{canto:'¡Envido!',texto:TANTO,filas:()=>[[Q,NO],ENVIDOS]},
+ 'truco-real-envido':{canto:'¡Real envido!',texto:TANTO,filas:()=>[[Q,NO],[ENVIDOS[2]]]},
+ 'truco-falta-envido':{canto:'¡Falta envido!',texto:TANTO,filas:()=>[[Q,NO]]},
+ 'truco-tantos':{ej:{puntos:[14,9],envido:true,cuentas:[['Envido, 33 a 4',0,2]],tanto:['Son buenas','Ganaste el envido','Tenés 33 y la máquina 4. Sumás 2.']},filas:()=>SEGUIR},
+ 'truco-canto':{canto:'¡Truco!',filas:()=>[[Q,SUBIR(3),NO],...T.envido?[]:[ENVIDOS]]},
+ 'truco-mi-canto':{filas:()=>[]},
+ 'truco-retruco':{canto:'¡Quiero retruco!',ej:{...CORRIDA,vale:2},texto:'<p>Si querés, la mano vale 3.</p>',filas:()=>[[Q,NO],[SUBIR(4)]]},
+ 'truco-vale-cuatro':{canto:'¡Quiero vale cuatro!',ej:{...CORRIDA,vale:3},texto:'<p>Si querés, la mano vale 4.</p>',filas:()=>[[Q,NO]]},
+ 'truco-mi-flor':{libre:true,ej:{flor:true}},
+ 'truco-flor':{canto:'¡Flor!',ej:{flor:true},texto:'<p>Vos también tenés <b>flor, de 36</b>.</p>',filas:()=>[[['Con flor me achico','contestar:no','outline']],[['Contraflor','cantar:contraflor','primary'],['Contraflor al resto','cantar:resto']]]},
+ 'truco-flor-rival':{canto:'¡Flor!',ej:{suyas:SUYAS_FLOR,puntos:[12,12],envido:true,cuentas:[['Flor',1,3]]},texto:'<h2>La máquina suma 3</h2><p>No tenés flor. En esta mano no hay envido.</p>',filas:()=>SEGUIR},
+ 'truco-achico':{canto:'Con flor me achico',ej:{flor:true,puntos:[16,9],envido:true,cuentas:[['Flor achicada',0,4]]},texto:'<h2>Sumás 4</h2><p>La máquina no quiso comparar las flores.</p>',filas:()=>SEGUIR},
+ 'truco-contraflor':{canto:'¡Contraflor!',ej:{flor:true},texto:`<p>${FLOR36} Si querés, vale 6. Si no, el rival suma 4.</p>`,filas:()=>[[Q,NO]]},
+ 'truco-contraflor-resto':{canto:'¡Contraflor al resto!',ej:{flor:true},texto:`<p>${FLOR36} Si querés, la mejor flor gana el partido. Si no, el rival suma 4.</p>`,filas:()=>[[Q,NO]]},
+ 'truco-tiempo':{ej:PERSONA,tiempo:10,canto:'¡Truco!',texto:'',filas:()=>[[Q,NO],[SUBIR(3)]]},
+ 'truco-maquina':{ej:{...PERSONA,...CORRIDA},texto:'<h2>La máquina jugó por vos</h2><p>Se terminó tu tiempo. Si pasa dos veces más seguidas, perdés el partido.</p>',filas:()=>[[['Seguir jugando','truco-persona','primary']]]},
+ 'truco-maquina-rival':{ej:{...PERSONA,...CORRIDA},texto:'<h2>La máquina jugó por Rubén</h2><p>Se terminó su tiempo. Ahora te toca a vos.</p>',filas:()=>[[['Seguir jugando','truco-persona','primary']]]},
+ 'truco-sin-conexion':{ej:{...PERSONA,...CORRIDA},texto:'<h2>Sin conexión</h2><p>La partida sigue en la mesa. Si se termina tu tiempo, la máquina juega por vos.</p>',filas:()=>[[['Reintentar','truco-reconectando','primary']]]},
+ 'truco-reconectando':{ej:{...PERSONA,...CORRIDA},texto:'<h2 role="status">Volviendo a la mesa…</h2><p>Enseguida te mostramos cómo sigue la partida.</p>',filas:()=>[]}
 };
-const LIBRE=[[['Truco','truco-mi-canto','primary'],['Irme al mazo','truco-fin-mano','outline']],ENVIDOS];
-const rivalDe=e=>e.persona?'Rubén':'La máquina';
-function tanteo(yo,otro,rival){
- if(big())return `<div class="marcador"><div>Vos<br>${yo}</div><div>${rival==='La máquina'?'Máquina':rival}<br>${otro}</div></div>`;
+// Ejemplos de las pantallas que no son la mesa.
+const EJEMPLOS={
+ 'truco-fin-mano':{mias:[],suyas:[],bazas:[['1-basto','6-espada'],['4-copa','12-copa'],['3-oro','7-espada']],puntos:[16,9],fin:0,cuentas:[['Envido, 33 a 4',0,2],['Truco querido',0,2]]},
+ 'truco-ganado':{puntos:[30,22]},'truco-perdido':{puntos:[26,30]},'juego-retirarse':PERSONA
+};
+const ejemplo=id=>{const ej=structuredClone(TRUCO[id]?.ej||EJEMPLOS[id]||{});return {...nuevaMano(ej),canto:TRUCO[id]?.canto||id==='truco-mi-canto'?id:'',...ej}};
+// Quien tiene el quiero puede subir el truco; el envido se canta antes de jugar la primera carta.
+function turnoLibre(){
+ const toca=!T.ocupado,primera=!T.bazas.some(b=>b[1]),tantos=primera&&!T.envido,sube=T.vale<4&&T.quiero!=='rival';
+ const aviso=T.vale>1?`${ESCALA[T.vale]} querido: la mano vale ${T.vale}.`:tantos?(T.flor?FLOR36:'Tenés <b>33</b> de envido.'):'Tocá una carta para jugarla.';
+ const truco=[...sube?[[...SUBIR(T.vale+1),tantos&&T.flor?'soft':'primary']]:[],['Irme al mazo','mazo:','outline']];
+ const filas=!tantos?[truco]:T.flor?[[['¡Flor!','cantar:flor','primary']],truco]:[truco,ENVIDOS];
+ return [`<p role="status">${toca?'Te toca. '+aviso:'Le toca a '+enFrase()}</p>`,filas.map(f=>f.map(([t,a,c])=>[t,a,c,toca?'':'disabled']))];
+}
+function textoCanto(id,e){
+ if(id==='truco-tantos')return `<h2>${T.tanto[1]}</h2><p>${T.tanto[2]}</p>`;
+ if(id==='truco-mi-canto')return `<p role="status">Esperando que conteste ${enFrase()}…</p>`;
+ if(id==='truco-canto')return T.envido?'<p>Si querés, la mano vale 2.</p>':'<p>Tenés <b>33</b>. El envido está primero.</p>';
+ return e.texto;
+}
+function tanteo(){
+ const [yo,otro]=T.puntos;
+ if(big())return `<div class="marcador"><div>Vos<br>${yo}</div><div>${corto()}<br>${otro}</div></div>`;
  const k=Math.max(yo,otro)>15?20:24,linea=(quien,n)=>`<div>${quien} ${n}</div><div class="fosforos">${matches(n,k)}</div>`;
- return `<div class="papel-tanteo">${linea('Vos',yo)}${linea(rival==='La máquina'?'Máquina':rival,otro)}</div>`;
+ return `<div class="papel-tanteo">${linea('Vos',yo)}${linea(corto(),otro)}</div>`;
 }
 const mazoTruco=dorsos=>`<div class="dorsos" aria-hidden="true">${Array.from({length:dorsos},(_,i)=>naipe('',{giro:(i-(dorsos-1)/2)*8})).join('')}</div>`;
 const bazasDe=bazas=>`<div class="bazas" role="group" aria-label="Cartas jugadas">${bazas.map(([suya,mia])=>`<div class="baza">${suya?naipe(suya,{giro:-4,cls:'suya'}):''}${mia?naipe(mia,{giro:4,cls:'mia'}):''}</div>`).join('')}</div>`;
 function truco(id){
- const e=TRUCO[id],rival=rivalDe(e),mias=e.libre?T.mias:e.mias||nuevaMano().mias,bazas=e.libre?T.bazas:e.bazas||[];
- const dorsos=e.libre?T.suyas.length:e.dorsos??3,[yo,otro]=e.puntos||[12,9],n=mias.length;
- const primera=!bazas.some(b=>b[1]),toca=!T.ocupado;
- const texto=e.libre?`<p role="status">${toca?`Te toca. ${primera?'Tenés <b>33</b> de envido.':'Tocá una carta para jugarla.'}`:`Le toca a ${rival==='Rubén'?rival:'la máquina'}`}</p>`:e.texto;
- const filas=(e.libre?primera?LIBRE:[LIBRE[0]]:e.filas).map(f=>f.map(([t,a,c,x])=>[t,a,c,e.libre&&!toca?'disabled':x]));
- return cabecera('Truco a 30','juegos','juego-menu')+franja()+`<main class="mesa truco">${big()?'':vaso+mani+mazoTruco(dorsos)}
- ${tanteo(yo,otro,rival)}<div class="rival">${big()?'':`<div class="rotulo">${rival}${e.persona?'':'<small>Difícil</small>'}</div>`}${e.canto?`<div class="globo" role="status">${e.canto}</div>`:''}</div>
- ${bazasDe(bazas)}${e.mio?`<div class="canto-mio"><div class="globo mio">${e.mio}</div></div>`:''}
- <div class="mano" role="group" aria-label="Tus cartas">${mias.map((c,i)=>naipe(c,{giro:(i-(n-1)/2)*6,y:Math.abs(i-(n-1)/2)*5,act:'jugar:'+i,attrs:`aria-label="${nombre(c)}" ${e.libre?'':'aria-disabled="true"'}`})).join('')}</div>
+ const e=TRUCO[id],n=T.mias.length,[texto,filas]=e.libre?turnoLibre():[textoCanto(id,e),e.filas()],canto=id==='truco-tantos'?T.tanto[0]:e.canto;
+ return cabecera('Truco a '+T.hasta,'juegos','juego-menu')+franja()+`<main class="mesa truco">${big()?'':mazoTruco(T.suyas.length)}
+ ${tanteo()}<div class="rival">${big()?'':`<div class="rotulo">${rival()}${conRuben()?'':'<small>Difícil</small>'}</div>`}${canto?`<div class="globo" role="status">${canto}</div>`:''}</div>
+ ${bazasDe(T.bazas)}${id==='truco-mi-canto'?`<div class="canto-mio"><div class="globo mio">¡${pedir(T.pide)}!</div></div>`:''}
+ <div class="mano" role="group" aria-label="Tus cartas">${T.mias.map((c,i)=>naipe(c,{giro:(i-(n-1)/2)*6,y:Math.abs(i-(n-1)/2)*5,act:'jugar:'+i,attrs:`aria-label="${nombre(c)}" ${e.libre?'':'aria-disabled="true"'}`})).join('')}</div>
  </main>`+acciones(`${e.tiempo?reloj(e.tiempo):''}<div>${texto}</div>${filas.map(f=>fila(f,f.length>2?'chica':'')).join('')}`);
 }
 function trucoFinMano(){
- const jugada=quienMano(T.bazas)!==null&&T.bazas,bazas=jugada||MIAS.map((c,i)=>[SUYAS[i],c]),gane=quienMano(bazas)===1;
- const col=(lado,resto)=>[...bazas.map(b=>{const w=quienBaza(b)===(lado?1:-1);return naipe(b[lado],{cls:w?'gano':'',extra:w?`<span class="marca" role="img" aria-label="ganó">${icon('check')}</span>`:''})}),...resto.map(c=>naipe(c))].join('');
- const cuentas=jugada?[['Mano, sin cantar truco',1]]:[['Envido, 33 a 4',2],['Truco querido',2]],suma=cuentas.reduce((s,c)=>s+c[1],0);
- return cabecera('Fin de la mano','juegos','juego-menu')+franja()+`<main class="mesa"><div class="vista"><b class="rotulo">La máquina</b><div>${col(0,jugada?T.suyas:[])}</div><div>${col(1,jugada?T.mias:[])}</div><b class="rotulo">Vos</b></div></main>`
- +acciones(`<h2>${gane?'Ganaste la mano':'Ganó la máquina'}</h2><div class="cuentas">${cuentas.map(([t,n])=>`<div class="between"><span>${t}</span><b>+${n}</b></div>`).join('')}</div><p><b>Vos ${gane?12+suma:12} · Máquina ${gane?9:9+suma}</b></p>${btn('otraMano','Siguiente mano','primary')}`);
+ const col=(lado,resto)=>[...T.bazas.filter(b=>b[lado]).map(b=>{const w=b[0]&&b[1]&&quienBaza(b)===(lado?1:-1);return naipe(b[lado],{cls:w?'gano':'',extra:w?`<span class="marca" role="img" aria-label="ganó">${icon('check')}</span>`:''})}),...resto.map(c=>naipe(c))].join('');
+ return cabecera('Fin de la mano','juegos','juego-menu')+franja()+`<main class="mesa"><div class="vista"><b class="rotulo">${rival()}</b><div>${col(0,T.suyas)}</div><div>${col(1,T.mias)}</div><b class="rotulo">Vos</b></div></main>`
+ +acciones(`<h2>${T.fin===0?'Ganaste la mano':'Ganó '+enFrase()}</h2><div class="cuentas">${T.cuentas.map(([t,quien,n])=>`<div class="between"><span>${t}</span><b>${quien?corto():'Vos'} +${n}</b></div>`).join('')}</div><p><b>Vos ${T.puntos[0]} · ${corto()} ${T.puntos[1]}</b></p>${btn('otraMano','Siguiente mano','primary')}`);
 }
+
+// Los cantos. Cuánto vale cada respuesta sale de docs/juegos.md.
+function anotar(quien,n,cuenta){
+ T.puntos[quien]=Math.min(T.hasta,T.puntos[quien]+n);T.cuentas.push([cuenta,quien,n]);
+ if(T.puntos[quien]<T.hasta)return false;
+ navigate(quien?'truco-perdido':'truco-ganado');return true;
+}
+function terminar(quien,cuenta,n){T.fin=quien;T.canto='';if(!anotar(quien,n,cuenta))navigate('truco-fin-mano')}
+// Se resuelve el envido o la flor. Si había un truco sin contestar, después se contesta.
+function tantos(quien,n,cuenta,tanto){
+ T.envido=true;T.tanto=tanto;if(!PIDE[T.canto])T.canto='';
+ if(anotar(quien,n,cuenta))return;
+ navigate(tanto?'truco-tantos':T.canto||T.mesa);if(quien)announce(`${rival()} suma ${n}`);
+}
+const gano=(que,mio,suyo,n)=>tantos(0,n,`${que[0].toUpperCase()+que.slice(1)}, ${mio} a ${suyo}`,['Son buenas',`Ganaste ${que==='envido'?'el':'la'} ${que}`,`Tenés ${mio} y ${enFrase()} ${suyo}. Sumás ${n}.`]);
+const noQuiso=(que,n)=>tantos(0,n,que+' no querida',['No quiero',`${rival()} no quiso`,`Sumás ${n}.`]);
+const querido=(vale,quiero)=>{Object.assign(T,{vale,quiero,envido:true,canto:''});navigate(T.mesa)};
+function cantar(tipo){
+ const id=route(),antes=SUMA[id]||0;
+ if(TRUCO[id]?.libre?T.ocupado:T.canto!==id)return navigate(T.mesa);
+ if(tipo==='truco'){if(PIDE[id])T.vale=PIDE[id];T.pide=T.vale+1;T.canto='truco-mi-canto';return navigate(T.canto)}
+ if(tipo==='flor'){T.canto='truco-contraflor';return navigate(T.canto)}
+ if(tipo==='contraflor')return gano('contraflor',36,29,6);
+ if(tipo==='resto')return noQuiso('Contraflor al resto',4);
+ if(tipo==='falta')return noQuiso('Falta envido',Math.max(1,antes));
+ gano('envido',33,4,antes+(tipo==='real'?3:2));
+}
+function contestar(si){
+ const id=route(),flor=id.includes('flor'),[yo,otro]=T.puntos,mayor=Math.max(yo,otro);
+ if(T.canto!==id)return navigate(T.mesa);
+ if(PIDE[id])return si?querido(PIDE[id],'yo'):terminar(1,ESCALA[PIDE[id]]+' no querido',T.vale);
+ if(!si)return tantos(1,flor?4:1,id==='truco-flor'?'Flor achicada':flor?'Contraflor no querida':'Envido no querido');
+ if(flor)return gano('contraflor',36,29,id==='truco-contraflor'?6:T.hasta-yo);
+ gano('envido',33,4,SUMA[id]||T.hasta-(mayor*2>T.hasta?mayor:yo));
+}
+// Lo que contesta el rival a un truco propio, desde los botones de simular.
+function contestaRival(que){
+ if(T.canto!=='truco-mi-canto')return navigate(T.mesa);
+ if(que==='quiere')return querido(T.pide,'rival');
+ if(que==='no')return terminar(0,ESCALA[T.pide]+' no querido',T.vale);
+ Object.assign(T,{vale:T.pide,envido:true,canto:T.pide===2?'truco-retruco':'truco-vale-cuatro'});navigate(T.canto);
+}
+const irseAlMazo=()=>terminar(1,'Te fuiste al mazo',T.vale===1&&!T.cuentas.length&&!T.bazas.some(b=>b[1])?2:T.vale);
 const FINALES={
- 'truco-ganado':['Truco','¡Ganaste!','Le ganaste a la máquina 30 a 22.',['1-espada','1-basto','7-espada'],1],
- 'truco-perdido':['Truco','Ganó la máquina','Terminaron 30 a 26. Otra vez será.',['4-copa','5-basto','4-oro'],1],
+ 'truco-ganado':['Truco','¡Ganaste!',()=>`Le ganaste a ${enFrase()} ${T.puntos.join(' a ')}.`,['1-espada','1-basto','7-espada'],1],
+ 'truco-perdido':['Truco',()=>'Ganó '+enFrase(),()=>`Terminaron ${T.puntos[1]} a ${T.puntos[0]}. Otra vez será.`,['4-copa','5-basto','4-oro'],1],
  'truco-rival-retirado':['Truco','¡Ganaste!','Rubén se retiró de la mesa.',['1-espada','1-basto','7-espada']],
  'truco-perdido-tiempo':['Truco','Ganó Rubén','Se terminó tu tiempo tres veces seguidas.',['4-copa','5-basto','4-oro']],
  'truco-retirado':['Truco','Te retiraste','Ganó Rubén.',['4-copa','5-basto','4-oro']],
@@ -123,7 +172,7 @@ const FINALES={
  'chinchon-perdido':['Chinchón','Quedaste afuera','Te pasaste de 100. Ganó Tito.',['12-copa','11-basto','10-oro'],1,[['Tito',58],['Marta',101],['Vos',106],['Rubén',112]]]
 };
 function final(id){
- const [juego,titulo,texto,cartas,otra,tabla]=FINALES[id];
+ const [juego,titulo,texto,cartas,otra,tabla]=FINALES[id].map(x=>typeof x==='function'?x():x);
  return cabecera(juego)+franja()+`<main>${banner(cartas,'alto')}<div class="content stack"><div class="intro"><h1>${titulo}</h1><p>${texto}</p></div>${tabla?`<div class="cuentas">${tabla.map(([n,p])=>`<div class="between"><span>${n==='Vos'?'<b>Vos</b>':n}</span><b>${p} puntos</b></div>`).join('')}</div>`:''}</div></main>`
  +acciones(`${otra?goBtn(juego==='Truco'?'armar-truco':'armar-chinchon','Jugar otra','primary'):''}${goBtn('juegos','Volver a la sala',otra?'link':'primary')}`);
 }
@@ -207,9 +256,9 @@ function cambiar(fn){
 }
 
 /* ---------- Sala, armar la mesa y mesas entre personas ---------- */
-const guardadas={truco:['Truco a 30','Vas 12 a 9'],chinchon:['Chinchón a 100','Tenés 24 puntos'],sudoku:['Sudoku difícil','Llevás 08:42']};
+const guardadas=()=>({truco:['Truco a '+T.hasta,`Vas ${T.puntos.join(' a ')}`],chinchon:['Chinchón a 100','Tenés 24 puntos'],sudoku:['Sudoku difícil','Llevás 08:42']});
 function sala(id){
- const ruta=id==='juegos-retomar'?guardada||'truco':guardada,g=guardadas[ruta.split('-')[0]];
+ const ruta=id==='juegos-retomar'?guardada||'truco':guardada,g=guardadas()[ruta.split('-')[0]];
  const item=(a,arte,titulo,texto)=>btn('go:'+a,`<span class="dibujo" aria-hidden="true">${arte}</span><span class="texto"><h2>${titulo}</h2><p>${texto}</p></span>${icon('next')}`,'juego');
  const pie=g?`<div><b>${g[0]}</b><p class="menor">${g[1]}</p></div>${goBtn(ruta,'Seguir la partida','primary')}`
   :id==='juegos-sin-mesas'?`<div><b>No hay mesas esperando</b><p class="menor">Podés abrir una para que se siente alguien.</p></div>${btn('conCuenta:mesas-vacias','Jugar con gente del club','soft')}`
@@ -219,6 +268,7 @@ function sala(id){
  ${item('armar-chinchon',abanico(['4-oro','5-oro','6-oro'],54,25),'Chinchón','De 2 a 4, a 50 o a 100')}${item('armar-truco',abanico(['1-espada','7-oro'],58,42),'Truco','Mano a mano, a 15 o a 30')}${item('armar-sudoku',mini,'Sudoku','Uno nuevo cada vez, en cuatro niveles')}</div></main>`+acciones(pie);
 }
 const A={contra:0,nivel:1,jugadores:2,tope:1,puntos:1,comodines:true,flor:false,quien:0};
+const hastaArmado=()=>A.puntos?30:15;
 const opcion=(titulo,campo,lista)=>`<div class="opcion ${lista.length>3?'cuatro':''}" role="group" aria-label="${titulo}"><b>${titulo}</b><div class="fila">${lista.map((t,i)=>btn(`opcion:${campo}-${i}`,t,A[campo]===i?'primary':'outline',pulsada(A[campo]===i))).join('')}</div></div>`;
 const interruptor=(campo,titulo,texto)=>btn('alternar:'+campo,`<span>${titulo}<small>${texto}</small></span><i class="tog"></i>`,'interruptor',pulsada(A[campo]));
 function armar(id){
@@ -244,7 +294,7 @@ function mesas(id){
 const mesaCodigo=()=>cabecera('Tengo un código','mesas')+franja()+`<main class="content stack"><label class="field">Código de la mesa<input id="codigo" class="campo-codigo" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="000 000" aria-describedby="warning"></label><p>Te lo pasa quien abrió la mesa.</p><p id="warning" class="bad" role="alert">${route()==='mesa-codigo-error'?'No encontramos esa mesa. Revisá el código.':''}</p></main>`+acciones(btn('entrarCodigo','Sentarme a jugar','primary'));
 function esperar(id){
  const codigo=id==='esperar-codigo';
- return cabecera(codigo?'Chinchón a 100':'Truco a 30')+franja()+`<main class="mesa"><div class="sillas">${codigo?'<b class="rotulo">Código de la mesa</b><div class="codigo" aria-label="4 8 2 1 6 3">482 163</div>':abanico(['','',''],84,56)}
+ return cabecera(codigo?'Chinchón a 100':'Truco a '+hastaArmado())+franja()+`<main class="mesa"><div class="sillas">${codigo?'<b class="rotulo">Código de la mesa</b><div class="codigo" aria-label="4 8 2 1 6 3">482 163</div>':abanico(['','',''],84,56)}
  <div class="lugares"><span class="rotulo">Vos</span>${codigo?'<span class="rotulo">Rubén</span>':''}<span class="rotulo libre">Lugar libre</span></div></div></main>`
  +acciones(`<h2 role="status">${codigo?'Falta 1 de 3':'Esperando rival…'}</h2><p>${codigo?'Pasale el código a quien quieras que se siente.':'Cualquiera del club con cuenta puede sentarse.'}</p>${codigo?btn('compartir','Compartir el código','primary'):''}${goBtn('juegos','Cerrar la mesa',codigo?'link':'outline')}`);
 }
@@ -272,7 +322,7 @@ const AYUDA={
 };
 const ayuda=id=>cabecera('Cómo se juega',ayudaVuelta)+franja()+`<main class="reglas">${AYUDA[id.slice(6)]}</main>`;
 const juegoDe=ruta=>ruta.split('-')[0];
-const conPersonas=ruta=>!!TRUCO[ruta]?.persona||juegoDe(ruta)==='chinchon';
+const conPersonas=ruta=>juegoDe(ruta)==='chinchon'||conRuben();
 const cierre=(clase='outline')=>goBtn(mesaActual,'Seguir jugando',clase);
 const filaMenu=(a,ic,texto,cls='')=>btn(a,`<span class="ico">${icon(ic)}</span><span><b>${texto}</b></span>`,'fil '+cls);
 function menuJuego(id){
@@ -302,8 +352,8 @@ const pages={juegos:'Sala de juegos','juegos-retomar':'Sala · seguir una partid
  chinchon:'Chinchón','chinchon-robar':'Chinchón · robar','chinchon-descarte':'Chinchón · descarte','chinchon-pozo':'Chinchón · del pozo','chinchon-cortar':'Chinchón · cortar','chinchon-fin-mano':'Chinchón · fin de mano','chinchon-ganado':'Chinchón ganado','chinchon-perdido':'Chinchón perdido',
  sudoku:'Sudoku','sudoku-repetido':'Sudoku · repetido','sudoku-completo':'Sudoku · completo con error','sudoku-resuelto':'Sudoku resuelto','sudoku-menu':'Menú del sudoku','juego-menu':'Menú del juego','juego-retirarse':'Retirarse','ayuda-truco':'Ayuda del truco','ayuda-chinchon':'Ayuda del chinchón','ayuda-sudoku':'Ayuda del sudoku'};
 const outcomes={
- truco:[['truco','Repartir de nuevo']],'truco-mi-canto':[['truco','Quiere'],['truco-retruco','Sube a retruco'],['truco-fin-mano','No quiere']],
- 'truco-tiempo':[['truco-maquina','Se termina el tiempo']],'truco-reconectando':[['truco-persona','Vuelve la conexión']],'truco-persona':[['truco-sin-conexion','Se corta la red'],['truco-tiempo','Queda poco tiempo'],['truco-rival-retirado','Rubén se retira']],
+ truco:[['truco','Repartir de nuevo']],get 'truco-mi-canto'(){return [['rival:quiere','Quiere'],...T.pide<4?[['rival:sube','Sube a '+ESCALA[T.pide+1].toLowerCase()]]:[],['rival:no','No quiere']]},
+ 'truco-tiempo':[['truco-maquina','Se termina el tiempo']],'truco-reconectando':[['truco-persona','Vuelve la conexión']],get 'truco-persona'(){return [['truco-sin-conexion','Se corta la red'],...T.vale===1&&!T.ocupado?[['truco-tiempo','Queda poco tiempo']]:[],['truco-rival-retirado','Rubén se retira']]},
  'esperar-rival':[['truco-persona','Se sienta Rubén']],'esperar-codigo':[['chinchon','Se sienta Marta']],chinchon:[['chinchon-robar','Te toca']]
 };
 
@@ -336,7 +386,8 @@ function juntar(fin){
 const luego=(ms,fn)=>{const v=version;setTimeout(()=>v===version&&fn(),ms)};
 
 function trasBaza(){
- if(quienMano(T.bazas)!==null)return luego(900,()=>navigate('truco-fin-mano'));
+ const gana=quienMano(T.bazas);
+ if(gana!==null)return luego(900,()=>terminar(gana>0?0:1,T.vale>1?ESCALA[T.vale]+' querido':'Mano, sin cantar truco',T.vale));
  // Sale quien ganó la baza; en la parda sale la mano, que en el ejemplo es quien usa la app.
  if(quienBaza(T.bazas.at(-1))<0)return luego(700,()=>jugarRival(true));
  T.ocupado=false;draw(true);
@@ -347,7 +398,7 @@ function jugarRival(sale){
  if(sale)T.ocupado=false;
  draw(true);
  const el=$$('.baza').at(-1).querySelector('.suya');
- mover(el,origen,260);voltear(el,260);announce(`${rivalDe(TRUCO[route()])} jugó ${nombre(c)}`);
+ mover(el,origen,260);voltear(el,260);announce(`${rival()} jugó ${nombre(c)}`);
  if(!sale)trasBaza();
 }
 function jugar(i){
@@ -370,21 +421,29 @@ function sacarElegida(){
 }
 
 const mesa=id=>!!TRUCO[id]||['chinchon','chinchon-robar','chinchon-descarte','chinchon-pozo','chinchon-cortar','sudoku'].includes(id);
-const deCuenta=id=>!!TRUCO[id]?.persona||['mesas','mesas-vacias','mesa-completa','mesa-codigo','mesa-codigo-error','esperar-rival','esperar-codigo','truco-rival-retirado','truco-perdido-tiempo','truco-retirado'].includes(id);
+const deCuenta=id=>TRUCO[id]?.ej?.mesa==='truco-persona'||['mesas','mesas-vacias','mesa-completa','mesa-codigo','mesa-codigo-error','esperar-rival','esperar-codigo','truco-rival-retirado','truco-perdido-tiempo','truco-retirado'].includes(id);
 // Prepara los datos de ejemplo antes de dibujar. `externa`: se llegó con el selector o con el enlace.
 function preparar(id,externa){
  const antes=ultima;ultima=id;version++;
  if(id.startsWith('ayuda-')){if(!antes.startsWith('ayuda-'))ayudaVuelta=externa?'juegos':antes==='sudoku-menu'?'sudoku':antes==='juego-menu'?mesaActual:antes}
- if(id==='juegos'&&mesa(antes)&&!externa)guardada=antes==='sudoku-repetido'?'sudoku':antes;
- else if(externa||mesa(id)||FINALES[id])guardada='';
+ const nueva=id==='truco-persona'&&!guardada&&/^(mesa|juegos|esperar)/.test(antes);
+ // La partida queda guardada al salir por cualquier lado: la sala, el pedido o su pago.
+ if(externa||mesa(id)||FINALES[id])guardada='';
+ else if(mesa(antes))guardada=antes==='sudoku-repetido'?'sudoku':antes;
  if(id==='armar-gente')A.contra=1;else if(externa&&id.startsWith('armar-'))A.contra=0;
  if(id!=='armar-sudoku'&&A.nivel===3)A.nivel=1;
  if(mesa(id)&&id!=='sudoku')mesaActual=id;
- if(TRUCO[id]?.libre&&(externa||antes===id||id!=='truco'&&antes==='mesas'))T=nuevaMano();
- if(id==='truco'&&antes==='truco-canto')T.ocupado=false;
+ if(externa)T=ejemplo(id);
+ else if(nueva)T=nuevaMano({...PERSONA,puntos:[0,0],...antes==='esperar-rival'?{hasta:hastaArmado(),flor:A.flor}:{}});
+ else if(id==='truco-maquina')T={...ejemplo(id),puntos:T.puntos};
+ else if(id==='truco-tiempo'&&antes==='truco-persona')T.canto=id;
+ // Atrás no vuelve a jugar una mano que ya se anotó.
+ else if(TRUCO[id]&&T.fin!==null)T=nuevaMano(T.puntos.some(p=>p>=T.hasta)?{mesa:T.mesa}:T);
+ if(id==='truco-fin-mano'&&T.fin===null||id==='truco-tantos'&&!T.tanto)T=ejemplo(id);
  if(id==='juego-retirarse'&&externa)mesaActual='truco-persona';
  if(externa&&id==='juego-menu')mesaActual='truco';
  if(externa&&id.startsWith('chinchon')){C=nuevoChinchon();corte=null}
+ else if(corte&&mesa(id)&&id.startsWith('chinchon')){C=nuevoChinchon();corte=null}
  if(['chinchon-descarte','chinchon-cortar'].includes(id)&&!C.robada)C.robada='12-basto';
  if(id==='chinchon-pozo'&&!C.robada){C.robada=C.pozo.pop();C.delPozo=true}
  if(id==='chinchon-cortar'&&!C.sel)C.sel=C.robada;
@@ -401,6 +460,8 @@ function entrar(id,externa){
  if($('.hoja')){[...app.children].forEach(el=>el.inert=!el.matches('.hoja'));$('.hoja button').focus({preventScroll:true});if(!reduce.matches){$('.hoja').animate([{opacity:0},{opacity:1}],220);$('.hoja>div').animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:300,easing:curva})}}
  if(alEntrar==='repartir'||id==='truco'&&externa)repartir();
  alEntrar=null;
+ // Si se salió mientras jugaba el rival, la mano sigue al volver.
+ if(TRUCO[id]?.libre&&T.ocupado){if(T.bazas.at(-1)[0])trasBaza();else luego(600,()=>jugarRival(false))}
 }
 function actuar(act,arg){
  switch(act){
@@ -409,12 +470,17 @@ function actuar(act,arg){
  case 'opcion':{const [campo,i]=arg.split('-');A[campo]=Number(i);draw(true);return true}
  case 'alternar':A[arg]=!A[arg];draw(true);return true;
  case 'empezar':
-  T=nuevaMano();C=nuevoChinchon();S=nuevoSudoku();
+  T=nuevaMano({puntos:[0,0],hasta:hastaArmado(),flor:A.flor});C=nuevoChinchon();S=nuevoSudoku();
   if(arg!=='sudoku')alEntrar='repartir';
   navigate(arg==='chinchon'?'chinchon-robar':arg);return true;
  case 'otraMano':
   alEntrar='repartir';
-  juntar(()=>{if(route()==='chinchon-fin-mano'){C=nuevoChinchon();navigate('chinchon-robar')}else{T=nuevaMano();navigate('truco')}});return true;
+  juntar(()=>{if(route()==='chinchon-fin-mano'){C=nuevoChinchon();navigate('chinchon-robar')}else{T=nuevaMano(T);navigate(T.mesa)}});return true;
+ case 'cantar':cantar(arg);return true;
+ case 'contestar':contestar(arg==='si');return true;
+ case 'rival':contestaRival(arg);return true;
+ case 'seguir':navigate(T.canto&&T.canto!==route()?T.canto:T.mesa);return true;
+ case 'mazo':irseAlMazo();return true;
  case 'jugar':jugar(Number(arg));return true;
  case 'robar':robar(arg);return true;
  case 'tocar':if(!C.robada)return true;C.sel=C.sel===arg?'':arg;draw(true);return true;
