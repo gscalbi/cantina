@@ -192,6 +192,12 @@ internal class PostgresPaymentDataSource(
     suspend fun cancelExpired(): Int =
         dataSource.transaction {
             val now = clock.now()
+            // En el mismo orden que al eliminar una cuenta: el UPDATE solo no lo asegura y se podrían trabar entre sí.
+            query(
+                "SELECT 1 FROM customer_order WHERE status = 'received' " +
+                    "AND payment_status IN ('pending', 'declined') AND payment_expires_at <= ? ORDER BY id FOR UPDATE",
+                now.timestamp(),
+            ) { }
             val expired =
                 query(
                     "UPDATE customer_order o SET status = 'cancelled', payment_status = 'unpaid', cancelled_at = ? " +

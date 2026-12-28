@@ -96,8 +96,10 @@ internal class PostgresAccountDataSource(
      */
     suspend fun delete(userId: Long): AccountDeletion =
         dataSource.transaction {
-            // Con la cuenta bloqueada no se crean pedidos ni se renuevan sesiones. Un pedido terminado no cambia más.
+            // Con la cuenta bloqueada no se crean pedidos ni se renuevan sesiones.
             query("SELECT 1 FROM app_user WHERE id = ? FOR UPDATE", userId) { }
+            // Un pago tardío todavía cambia un pedido terminado: se guarda antes de revisar o después de eliminar.
+            query("SELECT 1 FROM customer_order WHERE user_id = ? ORDER BY id FOR UPDATE", userId) { }
             deletionProblem(userId)?.let { return@transaction AccountDeletion.Refused(it) }
             update(
                 "UPDATE order_line SET note = NULL WHERE note IS NOT NULL " +
@@ -108,7 +110,8 @@ internal class PostgresAccountDataSource(
             update(
                 "UPDATE customer_order SET user_id = NULL, request_hash = '', phone = '', " +
                     "address = CASE WHEN pickup THEN NULL ELSE '' END, delivery_instructions = NULL, " +
-                    "customer_first_name = NULL, customer_last_name = NULL WHERE user_id = ?",
+                    "customer_first_name = NULL, customer_last_name = NULL, " +
+                    "reject_reason = CASE WHEN status = 'rejected' THEN '' END WHERE user_id = ?",
                 userId,
             )
             for (table in listOf("notification_device", "access_token", "refresh_token")) {

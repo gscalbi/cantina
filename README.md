@@ -132,8 +132,14 @@ el mismo número, aunque estén escritos distinto) o `limit_reached` con `409`.
 
 Eliminar borra nombre, correo, identificador de Google, direcciones, teléfonos, sesiones y teléfonos para avisos. Los
 pedidos quedan con sus productos, importes y referencias de pago, sin cuenta, nombre, dirección, indicaciones, teléfono
-ni notas. Con un pedido sin terminar contesta `409` con `order_in_progress` y con una devolución sin confirmar,
-`refund_pending`. Volver a ingresar crea una cuenta nueva; el rol de cantina sigue saliendo del correo.
+ni notas, y sin el motivo de los rechazados. Con un pedido sin terminar contesta `409` con `order_in_progress` y con una
+devolución sin confirmar, `refund_pending`. Volver a ingresar crea una cuenta nueva; el rol de cantina sigue saliendo del correo.
+
+### Pedidos sin respuesta
+
+`POST /orders` lleva una clave en `Idempotency-Key`: repetirla con el mismo pedido devuelve el ya creado. Si se perdió la
+respuesta, `GET /orders/by-key/{clave}` dice si llegó. Espera a los que se están guardando y, si contesta `404`, esa clave
+queda cerrada: un envío que llegue después contesta `422` con `idempotency_key_reused` y no crea nada.
 
 ### Mercado Pago
 
