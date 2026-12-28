@@ -36,6 +36,7 @@ iosApp/                        cáscara SwiftUI: muestra la app e inicia Koin
 | `MOD-6` | Configuración de Gradle en convention plugins y versiones en `libs.versions.toml`. Nada de versiones escritas en un `build.gradle.kts`. |
 | `MOD-7` | `:composeApp` es una biblioteca KMP y `:androidApp` una app Android aparte. AGP 9 no deja unirlas. |
 | `MOD-8` | Un módulo o dependencia nueva se justifica en el PR. Para una sola clase no se crea un módulo. |
+| `MOD-9` | **(CFBC)** Excepción: `:feature:games:domain` usa `cantina.kmp.jvm.library` y también compila para la JVM, porque el servidor reparte y valida con las mismas reglas que la app. Escritas dos veces, una jugada podría valer en el teléfono y no en el servidor. `:server` depende solo de ese `domain`, que sigue siendo Kotlin puro. `:core:domain` también compila para la JVM, porque de ahí sale nuestro `Result`. |
 
 ## Pantallas (MVI)
 

@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.cantina.kmp.library)
+    alias(libs.plugins.cantina.kmp.jvm.library)
 }
 
 kotlin {
