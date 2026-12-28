@@ -24,6 +24,7 @@ data class KitchenState(
     val failedRefunds: List<FailedRefundUi> = emptyList(),
     val focusOrderId: Long? = null,
     val areNotificationsMuted: Boolean = false,
+    val expandedOrderId: Long? = null,
 ) {
     fun ordersIn(tab: KitchenTab) = orders.filter { it.tab == tab }
 }

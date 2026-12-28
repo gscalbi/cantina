@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.kitchen.domain
 
 import ar.com.cfbc.cantina.core.domain.Money
+import kotlin.time.Instant
 
 enum class OrderStatus {
     RECEIVED,
@@ -25,6 +26,10 @@ data class KitchenOrder(
     val deliveryFee: Money,
     val total: Money,
     val paymentStatus: PaymentStatus? = null,
+    val customerFirstName: String? = null,
+    val customerLastName: String? = null,
+    val deliveryInstructions: String? = null,
+    val createdAt: Instant? = null,
 ) {
     /** El estado al que sigue avanzando, o `null` si no queda nada por hacer. */
     val nextStatus: OrderStatus?

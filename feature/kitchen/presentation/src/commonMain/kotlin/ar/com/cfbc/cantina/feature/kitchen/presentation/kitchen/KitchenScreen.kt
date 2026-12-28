@@ -29,7 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,17 +64,21 @@ import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.kitchen.presentation.DashedDivider
 import ar.com.cfbc.cantina.feature.kitchen.presentation.FailedRefundUi
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenTab
 import ar.com.cfbc.cantina.feature.kitchen.presentation.PriceRow
 import ar.com.cfbc.cantina.feature.kitchen.presentation.SampleTicket
+import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketContact
+import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketField
+import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketHeading
 import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketLines
 import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketUi
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_back_to_menu
-import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_call
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_cash_due
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_closed
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_collapse
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_delivery_fee
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_edit_menu
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_empty_in_kitchen
@@ -80,6 +86,7 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_empty_new_title
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_empty_ready
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_error_title
+import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_expand
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_loading
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_notifications_activate
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_notifications_off
@@ -353,6 +360,8 @@ private fun Board(
                 Ticket(
                     ticket = ticket,
                     isBusy = state.busyOrderId != null,
+                    isExpanded = state.expandedOrderId == ticket.id,
+                    onExpandClick = { onAction(KitchenAction.OnExpandClick(ticket.id)) },
                     onAdvanceClick = { onAction(KitchenAction.OnAdvanceClick(ticket.id)) },
                     onRejectClick = { onRejectClick(ticket.id) },
                     onCallClick = { onCallClick(ticket.callUri) },
@@ -385,10 +394,16 @@ private fun ScrollToFocusedTicket(
 private fun Ticket(
     ticket: TicketUi,
     isBusy: Boolean,
+    isExpanded: Boolean,
+    onExpandClick: () -> Unit,
     onAdvanceClick: () -> Unit,
     onRejectClick: () -> Unit,
     onCallClick: () -> Unit,
 ) {
+    // Qué datos quedaron cortados lo sabe recién el dibujo. Sin nada cortado, la comanda no se abre.
+    val clipped = remember { mutableStateMapOf<TicketField, Boolean>() }
+    val canExpand = isExpanded || clipped.values.any { it }
+    val expandLabel = stringResource(if (isExpanded) Res.string.kitchen_collapse else Res.string.kitchen_expand)
     OrderTicket(
         isWaiting = ticket.waitingPayment,
         modifier =
@@ -398,23 +413,25 @@ private fun Ticket(
                 fromAlpha = KitchenScreenSpec.TICKET_FROM_ALPHA,
                 millis = KitchenScreenSpec.TAB_MILLIS,
             ),
+        onClick = onExpandClick.takeIf { canExpand },
+        onClickLabel = expandLabel,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = ticket.title.asString(), style = MaterialTheme.typography.headlineSmall)
+            TicketHeading(ticket, isExpanded, onClippedChange = { clipped[TicketField.HEADING] = it })
             if (ticket.waitingPayment) {
                 PaymentStatusLabel(ticket.tender.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(
-                text = ticket.where.asString(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge,
+            TicketContact(
+                ticket = ticket,
+                isExpanded = isExpanded,
+                onClippedChange = { field, isClipped -> clipped[field] = isClipped },
+                onCallClick = onCallClick,
             )
-            LinkButton(
-                text = stringResource(Res.string.kitchen_call, ticket.phone),
-                onClick = onCallClick,
-                leadingGlyph = Glyph.Phone,
-            )
+            if (canExpand) {
+                LinkButton(text = expandLabel, onClick = onExpandClick, modifier = Modifier.padding(start = 30.dp))
+            }
         }
+        DashedDivider()
         TicketLines(ticket.lines)
         TicketPayment(ticket)
         Column(

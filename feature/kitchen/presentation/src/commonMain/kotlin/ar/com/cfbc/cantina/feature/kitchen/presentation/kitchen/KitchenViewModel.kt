@@ -78,10 +78,15 @@ class KitchenViewModel(
     fun onAction(action: KitchenAction) {
         when (action) {
             is KitchenAction.OnTabSelect -> _state.update { it.copy(selectedTab = action.tab) }
+            is KitchenAction.OnExpandClick -> toggleExpanded(action.orderId)
             is KitchenAction.OnAdvanceClick -> advance(action.orderId)
             is KitchenAction.OnShopOpenChange -> setOpen(action.isOpen)
             KitchenAction.OnRetryClick, KitchenAction.OnShopRetryClick -> viewModelScope.launch { refresh() }
         }
+    }
+
+    private fun toggleExpanded(orderId: Long) {
+        _state.update { it.copy(expandedOrderId = orderId.takeUnless { id -> id == it.expandedOrderId }) }
     }
 
     private suspend fun refresh() = mutex.withLock { load() }

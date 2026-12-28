@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.core.designsystem
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,11 +22,16 @@ import org.jetbrains.compose.resources.stringResource
 
 private val TicketShape = RoundedCornerShape(16.dp)
 
-/** Comanda: la hoja con borde fino y 16 dp de radio donde la cantina lee un pedido. Blanca, salvo si espera el pago. */
+/**
+ * Comanda: la hoja con borde fino y 16 dp de radio donde la cantina lee un pedido. Blanca, salvo si espera el pago.
+ * Con [onClick] se toca toda la hoja; lo que tiene su propia acción adentro la conserva.
+ */
 @Composable
 fun OrderTicket(
     modifier: Modifier = Modifier,
     isWaiting: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -34,8 +40,10 @@ fun OrderTicket(
         color = if (isWaiting) Notice else Dish,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
+        val click =
+            if (onClick == null) Modifier else Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick)
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+            modifier = click.padding(horizontal = 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
             content = content,
         )

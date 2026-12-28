@@ -22,6 +22,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.time.Instant
 
 class KtorKitchenRemoteDataSourceTest {
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
@@ -79,6 +80,21 @@ class KtorKitchenRemoteDataSourceTest {
                     ""","payment":{"status":"pending","expiresAt":"2026-12-26T12:00:00Z","checkoutUrl":null}}"""
             val result = dataSource(HttpStatusCode.OK, "[$json]").getOrders()
             assertThat((result as Result.Success).data.single().paymentStatus).isEqualTo(PaymentStatus.PENDING)
+        }
+
+    @Test
+    fun customerDetailsAreReadWhenTheServerSendsThem() =
+        runTest {
+            val json =
+                orderJson.dropLast(1) +
+                    ""","customerFirstName":"Ana","customerLastName":"Pérez","deliveryInstructions":"Timbre 2",""" +
+                    """"createdAt":"2026-12-27T23:55:00Z"}"""
+            val order = (dataSource(HttpStatusCode.OK, "[$json]").getOrders() as Result.Success).data.single()
+
+            assertThat(order.customerFirstName).isEqualTo("Ana")
+            assertThat(order.customerLastName).isEqualTo("Pérez")
+            assertThat(order.deliveryInstructions).isEqualTo("Timbre 2")
+            assertThat(order.createdAt).isEqualTo(Instant.parse("2026-12-27T23:55:00Z"))
         }
 
     @Test
