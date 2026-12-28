@@ -19,7 +19,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
@@ -30,10 +33,11 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_field_va
 import org.jetbrains.compose.resources.stringResource
 
 private val FieldShape = RoundedCornerShape(10.dp)
+private val HintWeight = FontWeight(450)
 
 /**
  * Campo de texto con su rótulo arriba. Con [errorText] el borde se vuelve rojo de 2 dp y el motivo se lee debajo,
- * siempre con palabras.
+ * siempre con palabras. [hint] sigue al rótulo con menos peso, como «(opcional)».
  */
 @Composable
 fun CantinaTextField(
@@ -45,17 +49,13 @@ fun CantinaTextField(
     errorText: String? = null,
     enabled: Boolean = true,
     singleLine: Boolean = true,
+    minLines: Int = 1,
+    hint: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     val isError = errorText != null
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            modifier =
-                Modifier.clearAndSetSemantics {
-                },
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-        )
+        FieldLabel(label, hint)
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -66,11 +66,12 @@ fun CantinaTextField(
                     .fillMaxWidth()
                     // TalkBack anuncia el nombre y el error del campo, no solo su texto.
                     .semantics {
-                        contentDescription = label
+                        contentDescription = listOfNotNull(label, hint).joinToString(" ")
                         if (errorText != null) error(errorText)
                     },
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
             singleLine = singleLine,
+            minLines = minLines,
             keyboardOptions = keyboardOptions,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
             decorationBox = { inner ->
@@ -104,6 +105,26 @@ fun CantinaTextField(
             )
         }
     }
+}
+
+@Composable
+private fun FieldLabel(
+    label: String,
+    hint: String?,
+) {
+    Text(
+        text =
+            buildAnnotatedString {
+                append(label)
+                if (hint != null) {
+                    withStyle(SpanStyle(MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = HintWeight)) {
+                        append(" $hint")
+                    }
+                }
+            },
+        modifier = Modifier.clearAndSetSemantics {},
+        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+    )
 }
 
 @Composable

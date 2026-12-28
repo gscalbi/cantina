@@ -25,6 +25,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftState
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
+import ar.com.cfbc.cantina.feature.menu.presentation.order.UnresolvedOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.toOrderLineUi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -193,7 +194,7 @@ class ConfirmViewModel(
      * Consulta [pending] por su clave. `true` si el servidor nunca lo recibió y se puede enviar lo que hay en pantalla
      * (con una clave nueva); `false` si ya se resolvió: el pedido existe, o no se pudo averiguar y se reintenta.
      */
-    private suspend fun settle(pending: OrderSubmission): Boolean =
+    private suspend fun settle(pending: UnresolvedOrder): Boolean =
         when (val result = orders.findByKey(pending.idempotencyKey)) {
             is Result.Success -> {
                 val saved = result.data

@@ -88,6 +88,7 @@ fun OutlineButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: Painter? = null,
+    leadingGlyph: Glyph? = null,
 ) {
     ActionButton(
         text = text,
@@ -98,6 +99,7 @@ fun OutlineButton(
         enabled = enabled,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         leadingIcon = leadingIcon,
+        leadingGlyph = leadingGlyph,
     )
 }
 
@@ -139,7 +141,7 @@ fun SoftButton(
     )
 }
 
-/** Acción de texto, en verde azulado. */
+/** Acción de texto, en verde azulado; en rojo si no se deshace. */
 @Composable
 fun LinkButton(
     text: String,
@@ -148,12 +150,14 @@ fun LinkButton(
     enabled: Boolean = true,
     leadingGlyph: Glyph? = null,
     trailingGlyph: Glyph? = null,
+    isDanger: Boolean = false,
 ) {
+    val color = if (isDanger) Bad else Teal
     ActionButton(
         text = text,
         onClick = onClick,
         container = Color.Transparent,
-        content = if (enabled) Teal else OnDisabled,
+        content = if (enabled) color else OnDisabled,
         modifier = modifier,
         enabled = enabled,
         leadingGlyph = leadingGlyph,
