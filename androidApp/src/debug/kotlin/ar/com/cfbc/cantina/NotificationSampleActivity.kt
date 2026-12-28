@@ -16,7 +16,8 @@ private const val STAY_MILLIS = 600_000L
 class NotificationSampleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val status = OrderNoticeStatus.valueOf(intent.getStringExtra("status") ?: OrderNoticeStatus.RECEIVED.name)
+        finish()
+        val status = OrderNoticeStatus.entries.find { it.name == intent.getStringExtra("status") } ?: return
         val now = System.currentTimeMillis()
         val notice =
             OrderNotice(
@@ -29,6 +30,5 @@ class NotificationSampleActivity : ComponentActivity() {
                 receivedAt = now,
             )
         getSystemService(NotificationManager::class.java).notify(TAG, 0, orderNotification(notice, TAG, STAY_MILLIS))
-        finish()
     }
 }
