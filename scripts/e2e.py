@@ -144,13 +144,6 @@ def pay_in_simulator(screen):
     button = screen.find("Pagar", 60, dismiss_chrome=True)
     screen.touch(screen.node_center(button), "Pagar")
     screen.wait_gone("Pagar", 60)
-    # Chrome no siempre expone el enlace de regreso de la página al servicio de accesibilidad.
-    for node in screen.dump().iter("node"):
-        if node.get("resource-id") == "com.android.chrome:id/close_button":
-            screen.touch(screen.node_center(node), "Cerrar pestaña")
-            return
-    screen.tap("Volver a la app", 60)
-
 
 def back_to_menu(screen):
     screen.tap("Volver a Mi pedido")
