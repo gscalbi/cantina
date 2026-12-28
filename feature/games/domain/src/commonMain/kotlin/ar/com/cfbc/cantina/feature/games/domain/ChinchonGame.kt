@@ -98,7 +98,12 @@ data class ChinchonGame(
         val next =
             hand
                 .without(player, card)
-                .copy(pile = hand.pile + card, turn = hand.playerAfter(player), takenFromPile = null)
+                .copy(
+                    pile = hand.pile + card,
+                    turn = hand.playerAfter(player),
+                    takenFromPile = null,
+                    pileMoves = hand.pileMoves + ChinchonPileMove(player, card, isTaken = false),
+                )
         return when {
             next.stock.isNotEmpty() -> copy(hand = next)
             next.reshuffleOrder != null -> copy(hand = next.reshuffled(next.reshuffleOrder))

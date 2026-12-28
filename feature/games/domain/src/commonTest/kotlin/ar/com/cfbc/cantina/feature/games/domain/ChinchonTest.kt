@@ -188,13 +188,18 @@ class ChinchonTest {
     fun `the pile is shuffled once when the stock runs out`() {
         val order = Deck.FIFTY.shuffled(Random(3))
         val start = game(linked, junk, order = order)
-        val shortStock = start.copy(hand = start.hand.copy(stock = listOf(spare), pile = run(CLUBS, 3, 4, 5)))
+        val taken = ChinchonPileMove(TWO, junk.first(), isTaken = true)
+        val seen = listOf(taken) + run(CLUBS, 3, 4, 5).map { ChinchonPileMove(TWO, it, isTaken = false) }
+        val shortStock =
+            start.copy(hand = start.hand.copy(stock = listOf(spare), pile = run(CLUBS, 3, 4, 5), pileMoves = seen))
 
         val game = shortStock.then(DrawFromStock, Discard(spare))
 
         assertThat(game.turn).isEqualTo(TWO)
         assertThat(game.hand.pile).isEqualTo(listOf<Card>(spare))
         assertThat(game.hand.stock).isEqualTo(order.filter { it in run(CLUBS, 3, 4, 5) })
+        // Lo descartado puede volver a salir, pero quien tomó una carta la sigue teniendo.
+        assertThat(game.hand.pileMoves).isEqualTo(listOf(taken))
     }
 
     @Test

@@ -10,6 +10,13 @@ data class ChinchonHandResult(
     val points: Map<ChinchonPlayer, Int>,
 )
 
+/** Lo que pasó con una carta del pozo a la vista de todos: [player] la tomó o, si no, la dejó ahí. */
+data class ChinchonPileMove(
+    val player: ChinchonPlayer,
+    val card: Card,
+    val isTaken: Boolean,
+)
+
 /**
  * Una mano, con las cartas de todos y el mazo: a cada jugador se le muestra solo su [ChinchonView]. [players] son los
  * que siguen en el partido, en orden de juego: el primero es la mano y el último, quien reparte.
@@ -27,6 +34,8 @@ data class ChinchonHand(
     val turn: ChinchonPlayer?,
     /** La que tomó del pozo quien está jugando: no la puede tirar en este turno. */
     val takenFromPile: Card? = null,
+    /** Lo que pasó por el pozo, en orden. No va en la vista: acordarse es parte del juego. */
+    val pileMoves: List<ChinchonPileMove> = emptyList(),
     val result: ChinchonHandResult? = null,
 ) {
     internal fun playerAfter(player: ChinchonPlayer): ChinchonPlayer =
@@ -42,6 +51,7 @@ data class ChinchonHand(
             cards = cards + (player to cards.getValue(player) + pile.last()),
             pile = pile.dropLast(1),
             takenFromPile = pile.last(),
+            pileMoves = pileMoves + ChinchonPileMove(player, pile.last(), isTaken = true),
         )
 
     internal fun without(
@@ -49,10 +59,18 @@ data class ChinchonHand(
         card: Card,
     ): ChinchonHand = copy(cards = cards + (player to cards.getValue(player) - card))
 
-    /** Mezcla el pozo y lo pone de mazo, dejando la última a la vista. */
+    /**
+     * Mezcla el pozo y lo pone de mazo, dejando la última a la vista. Lo descartado puede volver a salir; de lo que
+     * pasó por el pozo solo queda saber qué cartas tomó cada uno y todavía tiene.
+     */
     internal fun reshuffled(order: List<Card>): ChinchonHand {
         val covered = pile.dropLast(1).toSet()
-        return copy(stock = order.filter { it in covered }, pile = pile.takeLast(1), reshuffleOrder = null)
+        return copy(
+            stock = order.filter { it in covered },
+            pile = pile.takeLast(1),
+            reshuffleOrder = null,
+            pileMoves = pileMoves.filter { it.isTaken && it.card in cards.getValue(it.player) },
+        )
     }
 
     /** Lo que queda en la mesa. Si alguien cortó, los demás acomodan en orden desde el siguiente. */
