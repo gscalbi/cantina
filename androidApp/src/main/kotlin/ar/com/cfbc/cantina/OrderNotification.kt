@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Typeface
+import android.os.Build
 import android.provider.Settings
 import android.text.Layout
 import android.text.StaticLayout
@@ -15,9 +16,7 @@ import android.text.TextPaint
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.widget.RemoteViews
-import androidx.annotation.ArrayRes
 import androidx.annotation.DrawableRes
-import androidx.annotation.IntegerRes
 import androidx.annotation.StringRes
 import androidx.core.graphics.createBitmap
 import ar.com.cfbc.cantina.core.data.notification.OrderNotice
@@ -60,38 +59,32 @@ private val Steps = listOf(R.id.step_received, R.id.step_kitchen, R.id.step_read
 private enum class Scene(
     @StringRes val title: Int,
     @DrawableRes val still: Int,
-    @ArrayRes val frames: Int,
-    @IntegerRes val millis: Int,
+    @DrawableRes val motion: Int,
 ) {
     RECEIVED(
         R.string.notification_received,
         R.drawable.notification_received_still,
-        R.array.notification_received_frames,
-        R.integer.notification_received_millis,
+        R.drawable.notification_received_motion,
     ),
     COOKING(
         R.string.notification_in_kitchen,
         R.drawable.notification_cooking_still,
-        R.array.notification_cooking_frames,
-        R.integer.notification_cooking_millis,
+        R.drawable.notification_cooking_motion,
     ),
     ON_THE_WAY(
         R.string.notification_on_the_way,
         R.drawable.notification_on_the_way_still,
-        R.array.notification_on_the_way_frames,
-        R.integer.notification_on_the_way_millis,
+        R.drawable.notification_on_the_way_motion,
     ),
     READY_FOR_PICKUP(
         R.string.notification_ready_for_pickup,
         R.drawable.notification_ready_for_pickup_still,
-        R.array.notification_ready_for_pickup_frames,
-        R.integer.notification_ready_for_pickup_millis,
+        R.drawable.notification_ready_for_pickup_motion,
     ),
     DELIVERED(
         R.string.notification_delivered,
         R.drawable.notification_delivered_still,
-        R.array.notification_delivered_frames,
-        R.integer.notification_delivered_millis,
+        R.drawable.notification_delivered_motion,
     ),
 }
 
@@ -132,7 +125,7 @@ internal fun Context.showPendingOrders(
 }
 
 /** La única notificación de un pedido: cada estado reemplaza al anterior y se va sola en [left] milisegundos. */
-private fun Context.orderNotification(
+internal fun Context.orderNotification(
     notice: OrderNotice,
     tag: String,
     left: Long,
@@ -232,14 +225,7 @@ private fun Context.largeView(
 ) = RemoteViews(packageName, R.layout.notification_order_large).apply {
     val progress = (step + 1) * OrderNotificationSpec.PERCENT / Steps.size
     setProgressBar(R.id.ring, OrderNotificationSpec.PERCENT, progress, false)
-    // Si Android reusa la vista del estado anterior, los cuadros nuevos no se suman a los viejos.
-    removeAllViews(R.id.art)
-    frames(scene).forEach { frame ->
-        val view = RemoteViews(packageName, R.layout.notification_frame)
-        view.setImageViewResource(R.id.frame, frame)
-        addView(R.id.art, view)
-    }
-    setInt(R.id.art, "setFlipInterval", resources.getInteger(scene.millis))
+    setImageViewResource(R.id.art, if (canAnimate()) scene.motion else scene.still)
     setImageViewBitmap(R.id.title, drawTitle(title))
     setInt(R.id.title, "setColorFilter", getColor(R.color.notification_title))
     setContentDescription(R.id.title, title)
@@ -263,16 +249,12 @@ private fun RemoteViews.setStep(
     setContentDescription(R.id.steps, context.getString(R.string.notification_step, current + 1, Steps.size))
 }
 
-/** Con las animaciones del teléfono apagadas queda un solo cuadro, quieto. */
-private fun Context.frames(scene: Scene): List<Int> {
-    if (Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) {
-        return listOf(scene.still)
-    }
-    val array = resources.obtainTypedArray(scene.frames)
-    return List(array.length()) { array.getResourceId(it, 0) }.also { array.recycle() }
-}
+/** Android 8 no reproduce WebP animados. Con las animaciones del teléfono apagadas, el dibujo también queda quieto. */
+private fun Context.canAnimate() =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
-/** Solo la forma de las letras: ocupa la cuarta parte y deja lugar a los cuadros en los 5 MB que admite Android. */
+/** Solo la forma de las letras: ocupa la cuarta parte de memoria. */
 private fun Context.drawTitle(title: String): Bitmap {
     val metrics = resources.displayMetrics
     val size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, OrderNotificationSpec.TITLE_SP, metrics)

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LAYER_TYPE_NONE: sin aceleración gráfica, Android 15 deja el dibujo quieto. -->
+    <integer name="notification_art_layer">0</integer>
+</resources>

@@ -191,12 +191,17 @@ servidor les manda cada estado como datos, sin aviso hecho: además de lo anteri
 `session` vuelve en cada mensaje, y la app descarta los de otro ingreso. A los demás teléfonos les siguen llegando los
 avisos de siempre. Un servidor anterior a `session` rechaza el registro de esta app: se actualiza primero el servidor.
 
-Los cuadros del dibujo salen de las escenas de la app. Si cambian las escenas, volvé a generarlos con un emulador con
-Android 11 o más nuevo en `ANDROID_SERIAL`. Todos los de un estado tienen que entrar en 5 MB de memoria: si se pasan,
-Android 16 descarta la notificación.
+El dibujo de cada estado es un WebP animado que sale de las escenas de la app. Si cambian las escenas, volvé a generarlos
+con un teléfono o emulador con Android 11 o más nuevo en `ANDROID_SERIAL`:
 
 ```sh
 python scripts/notification_frames.py
+```
+
+Después miralos en un teléfono, sin hacer un pedido. Los estados son los de `OrderNoticeStatus`:
+
+```sh
+adb shell am start -n ar.com.cfbc.cantina/.NotificationSampleActivity --es status ON_THE_WAY
 ```
 
 La app recibe avisos solo en Android, y solo si al compilarla están estos datos de la app de Firebase en
