@@ -1,6 +1,5 @@
 package ar.com.cfbc.cantina.server.payment
 
-import io.ktor.http.URLBuilder
 import kotlinx.coroutines.future.await
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -60,10 +59,7 @@ internal class MercadoPagoClient(
         payerEmail: String,
     ): ChargeCreation {
         val amount = charge.total.toAmount()
-        val returnUrl =
-            config.returnUrl?.let { url ->
-                URLBuilder(url).apply { parameters.set("order_id", charge.orderId.toString()) }.buildString()
-            }
+        val returnUrl = "cantina-cfbc://payment/return/${charge.orderId}"
         val body =
             CreateChargeRequest(
                 type = "online",
@@ -75,7 +71,7 @@ internal class MercadoPagoClient(
                 items = listOf(ItemDto("Pedido ${charge.orderId} - Cantina CFBC", amount, quantity = 1)),
                 config =
                     ChargeConfigDto(
-                        online = returnUrl?.let { OnlineConfigDto(it, it, it, autoReturn = "approved") },
+                        online = OnlineConfigDto(returnUrl, returnUrl, returnUrl, autoReturn = "approved"),
                         // `ticket` es Rapipago, Pago Fácil y similares: se acreditan días después.
                         paymentMethod = PaymentMethodConfigDto(notAllowedTypes = listOf("ticket")),
                     ),

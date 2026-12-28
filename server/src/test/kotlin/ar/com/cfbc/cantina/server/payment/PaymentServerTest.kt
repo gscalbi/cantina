@@ -142,7 +142,7 @@ abstract class PaymentServerTest {
                         .resolvedConnectors()
                         .single()
                         .port
-                val config = MercadoPagoConfig("http://127.0.0.1:$port", "test-token", SECRET, "cantina://pago")
+                val config = MercadoPagoConfig("http://127.0.0.1:$port", "test-token", SECRET)
                 application {
                     module(
                         dataSource,

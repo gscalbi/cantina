@@ -16,7 +16,6 @@ internal class MercadoPagoConfig(
     val apiUrl: String,
     val accessToken: String,
     val webhookSecret: String,
-    val returnUrl: String? = null,
     val testPayerEmail: String? = null,
     val simulatedCheckoutUrl: String? = null,
 ) {
@@ -24,7 +23,6 @@ internal class MercadoPagoConfig(
         private const val API_URL = "https://api.mercadopago.com"
         private const val TOKEN = "CANTINA_MERCADOPAGO_ACCESS_TOKEN"
         private const val SECRET = "CANTINA_MERCADOPAGO_WEBHOOK_SECRET"
-        private const val RETURN_URL = "CANTINA_MERCADOPAGO_RETURN_URL"
         private const val TEST_PAYER = "CANTINA_MERCADOPAGO_TEST_PAYER_EMAIL"
         private const val TEST_PAYER_DOMAIN = "@testuser.com"
         private const val SIMULATED_URL = "CANTINA_MERCADOPAGO_SIMULATED_URL"
@@ -37,7 +35,6 @@ internal class MercadoPagoConfig(
         ): MercadoPagoConfig? {
             val token = env.setting(TOKEN)?.trim()
             val secret = env.setting(SECRET)?.trim()
-            val returnUrl = env.setting(RETURN_URL)?.trim()
             val simulatedUrl = env.setting(SIMULATED_URL)?.trim()?.trimEnd('/')
             val testPayer = env.setting(TEST_PAYER)?.trim()
             require(testPayer == null || testPayer.endsWith(TEST_PAYER_DOMAIN)) {
@@ -52,13 +49,12 @@ internal class MercadoPagoConfig(
                         apiUrl = "http://127.0.0.1:$port${MercadoPagoPath.SIMULATOR}",
                         accessToken = "simulated",
                         webhookSecret = UUID.randomUUID().toString(),
-                        returnUrl = returnUrl ?: simulatedUrl + MercadoPagoPath.RETURN,
                         simulatedCheckoutUrl = simulatedUrl,
                     )
                 }
 
                 token != null && secret != null -> {
-                    MercadoPagoConfig(API_URL, token, secret, returnUrl, testPayer)
+                    MercadoPagoConfig(API_URL, token, secret, testPayer)
                 }
 
                 else -> {
