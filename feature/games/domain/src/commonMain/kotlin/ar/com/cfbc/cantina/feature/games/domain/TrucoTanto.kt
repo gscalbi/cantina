@@ -24,6 +24,36 @@ internal object TrucoTanto {
     private val Card.Numbered.tantoValue: Int get() = if (number < FIRST_FIGURE) number else 0
 }
 
+/** Lo que está en juego en el tanto: todo lo cantado del envido, en orden, o el último canto de la flor. */
+internal data class TantoStake(
+    val envido: List<EnvidoCall>,
+    val flor: FlorCall?,
+) {
+    /** Lo que vale no querer el último canto: lo que ya estaba querido antes, y al menos 1. */
+    val declinedPoints: Int
+        get() = if (flor != null) FlorCall.DECLINED_POINTS else envido.dropLast(1).sumOf { it.points }.coerceAtLeast(1)
+
+    /** Lo que suma [winner] si se quiere. */
+    fun acceptedPoints(
+        winner: TrucoPlayer,
+        scores: Map<TrucoPlayer, Int>,
+        rules: TrucoRules,
+    ): Int {
+        val leaderScore = scores.values.max()
+        val isAnyoneInBuenas = leaderScore * 2 > rules.target
+        val pointsToWin = rules.target - scores.getValue(winner)
+        return when {
+            flor == FlorCall.CONTRAFLOR -> FlorCall.CONTRAFLOR.points
+            flor != null -> pointsToWin
+            EnvidoCall.FALTA_ENVIDO !in envido -> envido.sumOf { it.points }
+            isAnyoneInBuenas -> rules.target - leaderScore
+            else -> pointsToWin
+        }
+    }
+}
+
+private val TrucoHand.tantoStake: TantoStake get() = TantoStake(envido?.calls.orEmpty(), flor?.call)
+
 /** El envido o la contraflor que quiso el rival: se comparan los tantos y, si empatan, gana la mano. */
 internal fun TrucoGame.acceptedTanto(): TantoResult {
     val score = if (hand.flor != null) TrucoTanto::florScore else TrucoTanto::envidoScore
@@ -33,33 +63,12 @@ internal fun TrucoGame.acceptedTanto(): TantoResult {
     val winner = if (pieScore > manoScore) mano.rival else mano
     return TantoResult(
         winner = winner,
-        points = acceptedTantoPoints(winner),
+        points = hand.tantoStake.acceptedPoints(winner, scores, rules),
         manoScore = manoScore,
         pieScore = pieScore.takeIf { winner != mano },
     )
 }
 
-private fun TrucoGame.acceptedTantoPoints(winner: TrucoPlayer): Int {
-    val calls = hand.envido?.calls.orEmpty()
-    val leaderScore = scores.values.max()
-    val isAnyoneInBuenas = leaderScore * 2 > rules.target
-    val pointsToWin = rules.target - scores.getValue(winner)
-    return when {
-        hand.flor?.call == FlorCall.CONTRAFLOR -> FlorCall.CONTRAFLOR.points
-        hand.flor != null -> pointsToWin
-        EnvidoCall.FALTA_ENVIDO !in calls -> calls.sumOf { it.points }
-        isAnyoneInBuenas -> rules.target - leaderScore
-        else -> pointsToWin
-    }
-}
-
-/** Lo que no quiso [player]: vale lo que ya estaba querido antes del último canto, y al menos 1. */
-internal fun TrucoGame.declinedTanto(player: TrucoPlayer): TantoResult {
-    val acceptedCalls =
-        hand.envido
-            ?.calls
-            .orEmpty()
-            .dropLast(1)
-    val points = if (hand.flor != null) FlorCall.DECLINED_POINTS else acceptedCalls.sumOf { it.points }.coerceAtLeast(1)
-    return TantoResult(player.rival, points)
-}
+/** Lo que no quiso [player]. */
+internal fun TrucoGame.declinedTanto(player: TrucoPlayer): TantoResult =
+    TantoResult(player.rival, hand.tantoStake.declinedPoints)
