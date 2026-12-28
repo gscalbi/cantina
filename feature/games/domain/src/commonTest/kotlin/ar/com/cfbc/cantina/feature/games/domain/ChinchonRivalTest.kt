@@ -95,6 +95,26 @@ class ChinchonRivalTest {
     }
 
     @Test
+    fun `hard leaves in the pile a card it would only want to throw back`() {
+        // Las que le sirven ya salieron, y del mazo puede venir el otro comodín, que suma 20. Pero si toma el 9 no lo
+        // puede tirar en ese turno: se lo queda y tira el 3.
+        val hand = run(CUPS, 3, 7, 9, 10) + Card.Joker(2) + run(CLUBS, 2) + run(COINS, 1)
+        val buried = (run(CUPS, 1, 2, 6, 8, 11) + run(CLUBS, 1)).map { ChinchonPileMove(TWO, it, isTaken = false) }
+
+        assertThat(turn(hand, top = 9 of SWORDS).remembering(buried).choose(HARD)).isEqualTo(DrawFromStock)
+    }
+
+    @Test
+    fun `hard keeps its melds when it has seen every card`() {
+        val hand = run(COINS, 4, 5, 6) + group(9, CUPS, CLUBS, SWORDS) + run(CLUBS, 11)
+        val game = turn(hand, next = 12 of CUPS).then(DrawFromStock)
+        val (own, theirs) = listOf(ONE, TWO).map { game.hand.cards.getValue(it) }
+        val seen = (Deck.FIFTY.cards - own.toSet()).map { ChinchonPileMove(TWO, it, isTaken = it in theirs) }
+
+        assertThat(game.remembering(seen).choose(HARD)).isEqualTo(Discard(12 of CUPS))
+    }
+
+    @Test
     fun `only hard cuts with loose cards and not when that puts it out alone`() {
         val oneLoose = run(COINS, 4, 5, 6) + run(CUPS, 9, 10, 11) + run(CLUBS, 4)
 

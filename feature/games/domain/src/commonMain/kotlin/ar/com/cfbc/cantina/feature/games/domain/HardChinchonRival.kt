@@ -17,8 +17,12 @@ internal class HardChinchonRival(
     /** Con qué chances tiene el siguiente una carta que no se vio. */
     private val chanceOfUnseen = (ChinchonHand.SIZE - cardsOfNext.size).toDouble() / unseen.size
 
-    override fun wants(card: Card.Numbered): Boolean =
-        ChinchonOutlook(view.cards).let { it.pointsAfterDrawing(card) < it.averagePoints(drawing = unseen) }
+    /** La que toma del pozo no la puede tirar en el mismo turno: se la compara tirando otra. */
+    override fun wants(card: Card.Numbered): Boolean {
+        val pointsTakingIt =
+            view.cards.filterIsInstance<Card.Numbered>().minOf { ChinchonLayout.bestOf(view.cards + card - it).points }
+        return pointsTakingIt < ChinchonOutlook(view.cards).averagePoints(drawing = unseen)
+    }
 
     /**
      * Esperar el −10 casi nunca paga lo que se arriesga: conviene solo si cortar lo deja afuera. Y aun así corta si
@@ -31,8 +35,13 @@ internal class HardChinchonRival(
             rivals.all { view.scores.getValue(it) > view.rules.target / 2 }
     }
 
+    /** Si ya vio todas las cartas, el mazo se terminó y la mano se cierra al tirar: no hay próxima carta. */
     override fun costOfThrowing(card: Card.Numbered): Double =
-        ChinchonOutlook(view.cards - card).averagePoints(drawing = unseen) + chanceToHelpNext(card) * HELP_POINTS
+        if (unseen.isEmpty()) {
+            view.pointsWithout(card).toDouble()
+        } else {
+            ChinchonOutlook(view.cards - card).averagePoints(drawing = unseen) + chanceToHelpNext(card) * HELP_POINTS
+        }
 
     /** Con qué chances [card] le arma un juego al que sigue. */
     private fun chanceToHelpNext(card: Card.Numbered): Double =
