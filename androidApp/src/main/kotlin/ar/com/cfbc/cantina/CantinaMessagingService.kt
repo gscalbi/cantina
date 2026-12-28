@@ -25,16 +25,17 @@ class CantinaMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        // Si ya se salió de la cuenta, el aviso es de otra persona.
-        if (sessionStorage.session.value == null) return
+        val sessionId = sessionStorage.session.value?.id ?: return
+        // El mensaje pudo salir antes de que en este teléfono entrara otra persona.
+        val recipient = message.data[NotificationExtras.SESSION]
+        if (recipient != null && recipient != sessionId) return
         val content = message.notification
         if (content != null) {
             show(content, message.data)
-        } else {
-            message.data.toOrderNotice()?.let { if (orderNotices.advance(it)) showOrder(it) }
+        } else if (recipient != null) {
+            message.data.toOrderNotice(recipient)?.let(orderNotices::record)
+            showPendingOrders(orderNotices, sessionStorage)
         }
-        // La sesión se pudo cerrar mientras se armaba, después de que se quitaran las que había.
-        if (sessionStorage.session.value == null) push.dismissAll()
     }
 
     private fun show(
@@ -44,18 +45,19 @@ class CantinaMessagingService : FirebaseMessagingService() {
         val channel = content.channelId
         val tag = content.tag
         if (channel == null || tag == null) return
-        val notification = plainNotification(channel, content.title, content.body, openOrder(tag, data))
+        val notification = plainNotification(channel, content.title, content.body, openOrder(tag, data)).build()
         getSystemService(NotificationManager::class.java).notify(tag, 0, notification)
     }
 }
 
 /** `null` si falta algo o el estado es de una versión más nueva. */
-private fun Map<String, String>.toOrderNotice(): OrderNotice? {
+private fun Map<String, String>.toOrderNotice(session: String): OrderNotice? {
     val orderId = get(NotificationExtras.ORDER_ID)?.toLongOrNull()
     val status = OrderNoticeStatus.entries.find { it.name.lowercase() == get("status") }
     val orderedAt = get("orderedAt")?.toLongOrNull()
     if (orderId == null || status == null || orderedAt == null) return null
     return OrderNotice(
+        session = session,
         orderId = orderId,
         status = status,
         title = get("title").orEmpty(),
@@ -69,4 +71,5 @@ private fun Map<String, String>.toOrderNotice(): OrderNotice? {
 internal object NotificationExtras {
     const val ORDER_ID = "orderId"
     const val AUDIENCE = "audience"
+    const val SESSION = "session"
 }

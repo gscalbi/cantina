@@ -15,21 +15,29 @@ class OrderNoticeStorage(
 ) {
     private val preferences = context.getSharedPreferences(NoticePreferences.NAME, Context.MODE_PRIVATE)
 
+    /** Lo que llegó y todavía no se mostró. */
     @Synchronized
-    fun all(): List<OrderNotice> {
+    fun pending(): List<OrderNotice> = read().filterNot { it.isShown }
+
+    /** Un mensaje repetido o que llegó tarde no cambia nada. */
+    @Synchronized
+    fun record(notice: OrderNotice) {
+        read().advancedBy(notice)?.let(::write)
+    }
+
+    @Synchronized
+    fun markShown(notice: OrderNotice) = write(read().map { if (it == notice) it.copy(isShown = true) else it })
+
+    @Synchronized
+    fun clear() = preferences.edit().clear().apply()
+
+    private fun read(): List<OrderNotice> {
         val stored = preferences.getString(NoticePreferences.KEY, null) ?: return emptyList()
         return Json.decodeFromString(stored)
     }
 
-    /** `false` si el mensaje es repetido o llegó tarde: no hay nada que mostrar. */
     @SuppressLint("ApplySharedPref") // Android puede cerrar la app apenas se atiende el mensaje.
-    @Synchronized
-    fun advance(notice: OrderNotice): Boolean {
-        val notices = all().advancedBy(notice) ?: return false
+    private fun write(notices: List<OrderNotice>) {
         preferences.edit().putString(NoticePreferences.KEY, Json.encodeToString(notices)).commit()
-        return true
     }
-
-    @Synchronized
-    fun clear() = preferences.edit().clear().apply()
 }

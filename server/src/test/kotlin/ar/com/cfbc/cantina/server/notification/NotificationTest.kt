@@ -331,7 +331,7 @@ class NotificationTest : PaymentServerTest() {
     fun aPhoneThatDrawsItsOwnNoticeGetsOnlyDataForEachStepWhileAnOlderAppStillGetsNotices() =
         withPhones {
             val live = "telefono-nuevo"
-            register(client.devLogin(DevAccount.CUSTOMER), live, liveOrders = true)
+            register(client.devLogin(DevAccount.CUSTOMER), live, appSession = "ingreso-1")
             val order = createOrder().body<OrderDto>()
             simulator.pay(order.chargeId)
             notify(order.chargeId)
@@ -351,6 +351,7 @@ class NotificationTest : PaymentServerTest() {
                 val data = message.getValue("data").jsonObject
                 assertThat(data.text("orderId")).isEqualTo("${order.id}")
                 assertThat(data.text("orderedAt")).isEqualTo("$placedAt")
+                assertThat(data.text("session")).isEqualTo("ingreso-1")
             }
             // Al que todavía no actualizó le llegan los de siempre, sin el de recibido.
             assertThat(toOthers.filter { it.text("token") == Phone.CUSTOMER }.map { "notification" in it })
@@ -533,13 +534,13 @@ class NotificationTest : PaymentServerTest() {
     private suspend fun Api.register(
         session: String,
         phone: String,
-        liveOrders: Boolean = false,
+        appSession: String? = null,
     ) {
         val response =
             client.put("/notifications/device") {
                 bearerAuth(session)
                 contentType(ContentType.Application.Json)
-                setBody(DeviceRequest(phone, liveOrders))
+                setBody(DeviceRequest(phone, appSession))
             }
         assertThat(response.status).isEqualTo(HttpStatusCode.NoContent)
     }

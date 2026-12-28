@@ -168,7 +168,7 @@ se envían avisos y todo lo demás funciona igual.
 
 | Ruta | Qué hace |
 |---|---|
-| `PUT /notifications/device` | Con `{"token":"…"}`, ese teléfono recibe los avisos de la sesión y deja de recibir los de otra. `"liveOrders":true` avisa que la app arma la notificación del pedido. |
+| `PUT /notifications/device` | Con `{"token":"…"}`, ese teléfono recibe los avisos de la sesión y deja de recibir los de otra. `session` es opcional: un texto de hasta 64 caracteres que la app elige en cada ingreso, y que indica que arma ella la notificación del pedido. |
 | `DELETE /notifications/device` | Con el mismo cuerpo, deja de recibirlos. |
 | `POST /auth/logout` | Cierra la sesión y da de baja su teléfono. |
 
@@ -177,11 +177,11 @@ Cada mensaje trae en `data` el `orderId` y `audience` (`staff` o `customer`). La
 pedido y se envían aparte: si Firebase falla se reintentan durante una hora. Los textos están en
 [las notas del diseño](design/app/NOTAS.md#textos-de-los-avisos).
 
-El pedido en curso tiene una sola notificación, que arma la app aunque esté cerrada. A los teléfonos con `liveOrders`, el
+El pedido en curso tiene una sola notificación, que arma la app aunque esté cerrada. A los teléfonos con `session`, el
 servidor les manda cada estado como datos, sin aviso hecho: además de lo anterior, `status` (`received`, `in_kitchen`,
-`on_the_way`, `ready_for_pickup`, `delivered`, `rejected` o `expired`), `title`, `body` y `orderedAt` en milisegundos. A los
-demás les siguen llegando los avisos de siempre. Un servidor anterior a `liveOrders` rechaza el registro de esta app: se
-actualiza primero el servidor.
+`on_the_way`, `ready_for_pickup`, `delivered`, `rejected` o `expired`), `title`, `body` y `orderedAt` en milisegundos.
+`session` vuelve en cada mensaje, y la app descarta los de otro ingreso. A los demás teléfonos les siguen llegando los
+avisos de siempre. Un servidor anterior a `session` rechaza el registro de esta app: se actualiza primero el servidor.
 
 Los cuadros del dibujo salen de las escenas de la app. Si cambian las escenas, volvé a generarlos con un emulador con
 Android 11 o más nuevo en `ANDROID_SERIAL`. Todos los de un estado tienen que entrar en 5 MB de memoria: si se pasan,

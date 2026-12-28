@@ -9,7 +9,7 @@ class OrderNoticeTest {
     private fun notice(
         orderId: Long,
         status: OrderNoticeStatus,
-    ) = OrderNotice(orderId, status, title = "", body = "", orderedAt = 0, receivedAt = 0)
+    ) = OrderNotice("ingreso-1", orderId, status, title = "", body = "", orderedAt = 0, receivedAt = 0)
 
     /** Firebase puede entregar dos veces el mismo mensaje, o desordenados después de estar sin conexión. */
     @Test

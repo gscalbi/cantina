@@ -22,8 +22,11 @@ import androidx.annotation.StringRes
 import androidx.core.graphics.createBitmap
 import ar.com.cfbc.cantina.core.data.notification.OrderNotice
 import ar.com.cfbc.cantina.core.data.notification.OrderNoticeStatus
+import ar.com.cfbc.cantina.core.data.notification.OrderNoticeStorage
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import java.util.Date
 import kotlin.math.ceil
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
@@ -104,30 +107,55 @@ private val OrderNoticeStatus.scene: Scene?
             OrderNoticeStatus.REJECTED, OrderNoticeStatus.EXPIRED -> null
         }
 
-/** La única notificación de un pedido: cada estado reemplaza al anterior. */
-internal fun Context.showOrder(notice: OrderNotice) {
-    val tag = "order-${notice.orderId}"
+/**
+ * Muestra los estados que llegaron y todavía no se vieron, si el teléfono lo deja: lo llaman cada mensaje y la app al
+ * volver. Uno por vez, para que un estado viejo no tape a uno nuevo.
+ */
+internal fun Context.showPendingOrders(
+    notices: OrderNoticeStorage,
+    sessions: SessionStorage,
+) {
+    val manager = getSystemService(NotificationManager::class.java)
+    val channel = manager.getNotificationChannel(OrderNotificationSpec.CHANNEL)
+    if (!manager.areNotificationsEnabled() || channel.importance == NotificationManager.IMPORTANCE_NONE) return
+    synchronized(notices) {
+        for (notice in notices.pending()) {
+            val left = notice.receivedAt + notice.status.stay.inWholeMilliseconds - System.currentTimeMillis()
+            if (notice.session != sessions.session.value?.id || left <= 0) continue
+            val tag = "order-${notice.orderId}"
+            manager.notify(tag, 0, orderNotification(notice, tag, left))
+            notices.markShown(notice)
+            // La sesión se pudo cerrar en el medio, después de que se quitaran las que había.
+            if (notice.session != sessions.session.value?.id) manager.cancel(tag, 0)
+        }
+    }
+}
+
+/** La única notificación de un pedido: cada estado reemplaza al anterior y se va sola en [left] milisegundos. */
+private fun Context.orderNotification(
+    notice: OrderNotice,
+    tag: String,
+    left: Long,
+): Notification {
     val target =
         mapOf(NotificationExtras.ORDER_ID to "${notice.orderId}", NotificationExtras.AUDIENCE to "customer")
     val open = openOrder(tag, target)
-    val notification =
+    val builder =
         notice.status.scene?.let { liveNotification(notice, it, open) }
             ?: plainNotification(OrderNotificationSpec.CHANNEL, notice.title, notice.body, open)
-    getSystemService(NotificationManager::class.java).notify(tag, 0, notification)
+    return builder.setTimeoutAfter(left).build()
 }
 
-/** Los pedidos en curso de [notices], cuando los avisos se activan después de que llegaron. */
-internal fun Context.showOrdersInProgress(notices: List<OrderNotice>) {
-    val oldest = System.currentTimeMillis() - OrderNotificationSpec.LongestStep.inWholeMilliseconds
-    notices.filter { !it.status.isFinal && it.receivedAt > oldest }.forEach(::showOrder)
-}
+/** Cuánto queda a la vista desde que llega. */
+private val OrderNoticeStatus.stay: Duration
+    get() = if (isFinal) OrderNotificationSpec.FinishedStay else OrderNotificationSpec.LongestStep
 
 internal fun Context.plainNotification(
     channel: String,
     title: String?,
     body: String?,
     open: PendingIntent,
-): Notification =
+): Notification.Builder =
     Notification
         .Builder(this, channel)
         .setSmallIcon(R.drawable.ic_notification)
@@ -136,7 +164,6 @@ internal fun Context.plainNotification(
         .setStyle(Notification.BigTextStyle().bigText(body))
         .setContentIntent(open)
         .setAutoCancel(true)
-        .build()
 
 /** Abre la app con [data], lo mismo que recibe cuando el aviso lo muestra Firebase. */
 internal fun Context.openOrder(
@@ -157,12 +184,11 @@ private fun Context.liveNotification(
     notice: OrderNotice,
     scene: Scene,
     open: PendingIntent,
-): Notification {
+): Notification.Builder {
     val title = getString(scene.title)
     val time = DateFormat.format("HH:mm", Date(notice.orderedAt))
     val detail = getString(R.string.notification_detail, notice.orderId, time)
     val isFinal = notice.status.isFinal
-    val stay = if (isFinal) OrderNotificationSpec.FinishedStay else OrderNotificationSpec.LongestStep
     val builder =
         Notification
             .Builder(this, OrderNotificationSpec.CHANNEL)
@@ -176,14 +202,13 @@ private fun Context.liveNotification(
             .setContentIntent(open)
             .setOngoing(!isFinal)
             .setAutoCancel(isFinal)
-            .setTimeoutAfter(stay.inWholeMilliseconds)
             // No tiene datos personales: se ve entera con el teléfono bloqueado.
             .setVisibility(Notification.VISIBILITY_PUBLIC)
     if (notice.status == OrderNoticeStatus.RECEIVED) {
         // Quien acaba de confirmar ya lo sabe: aparece sin sonar. En un grupo que solo suena por su resumen, calla.
         builder.setGroup("received").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
     }
-    return builder.build()
+    return builder
 }
 
 private fun Context.smallView(

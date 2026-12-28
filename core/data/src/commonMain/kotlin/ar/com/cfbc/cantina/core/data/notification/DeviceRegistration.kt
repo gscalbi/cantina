@@ -17,11 +17,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-/** @property liveOrders esta versión arma la notificación del pedido: el servidor le manda datos y no avisos hechos. */
+/**
+ * @property session vuelve en cada mensaje, para descartar los de otro ingreso. Con ella el servidor sabe que esta
+ * versión arma la notificación del pedido, y le manda datos y no avisos hechos.
+ */
 @Serializable
 private data class DeviceRequest(
     val token: String,
-    val liveOrders: Boolean,
+    val session: String,
 )
 
 /**
@@ -40,25 +43,25 @@ class DeviceRegistration(
     /** No termina, salvo que no haya avisos. */
     suspend fun run() {
         if (push.status.value == NotificationStatus.UNAVAILABLE) return
-        combine(sessionStorage.session.map { it?.id }.distinctUntilChanged(), push.newToken) { id, _ -> id != null }
-            .collectLatest { isSignedIn ->
-                while (!sync(isSignedIn)) delay(RETRY_MILLIS)
+        combine(sessionStorage.session.map { it?.id }.distinctUntilChanged(), push.newToken) { id, _ -> id }
+            .collectLatest { sessionId ->
+                while (!sync(sessionId)) delay(RETRY_MILLIS)
             }
     }
 
-    private suspend fun sync(isSignedIn: Boolean): Boolean =
-        if (isSignedIn) {
-            register()
+    private suspend fun sync(sessionId: String?): Boolean =
+        if (sessionId != null) {
+            register(sessionId)
         } else {
             push.dismissAll()
             !push.isRegistered || push.deleteToken().also { if (it) push.isRegistered = false }
         }
 
-    private suspend fun register(): Boolean {
+    private suspend fun register(sessionId: String): Boolean {
         val token = push.token() ?: return false
         // Antes de enviar: si se pierde la respuesta, el servidor igual pudo guardarlo.
         push.isRegistered = true
-        val request = DeviceRequest(token, liveOrders = true)
+        val request = DeviceRequest(token, sessionId)
         return httpClient.put<DeviceRequest, Unit>("/notifications/device", request) is Result.Success
     }
 

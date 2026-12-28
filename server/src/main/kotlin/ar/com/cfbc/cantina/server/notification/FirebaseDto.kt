@@ -72,8 +72,11 @@ internal data class FirebaseErrorDetailDto(
 )
 
 internal fun Delivery.toRequest(): SendRequestDto {
-    val target = mapOf("orderId" to orderId.toString(), "audience" to if (kind.isForStaff) "staff" else "customer")
-    val isLive = liveOrders && kind.channel == Channel.CUSTOMER
+    val target =
+        mapOf("orderId" to orderId.toString(), "audience" to if (kind.isForStaff) "staff" else "customer") +
+            // Un mensaje en camino puede llegar cuando en el teléfono ya entró otra cuenta: la app lo descarta.
+            appSession?.let { mapOf("session" to it) }.orEmpty()
+    val isLive = appSession != null && kind.channel == Channel.CUSTOMER
     return SendRequestDto(
         MessageDto(
             token = token,

@@ -25,8 +25,8 @@ internal class Delivery(
     val body: String,
     val attempts: Int,
     val orderedAt: Instant,
-    /** La app de ese teléfono arma la notificación del pedido. */
-    val liveOrders: Boolean,
+    /** El ingreso abierto en la app, si es una que arma la notificación del pedido. */
+    val appSession: String?,
 )
 
 /** Pasado este tiempo un aviso ya no sirve y no se envía. */
@@ -70,7 +70,7 @@ internal class PostgresNotificationDataSource(
         dataSource.transaction {
             query(
                 "SELECT d.notification_id, d.token, d.attempts, n.order_id, n.kind, n.title, n.body, " +
-                    "o.created_at AS ordered_at, p.live_orders " +
+                    "o.created_at AS ordered_at, p.app_session " +
                     "FROM notification_delivery d JOIN notification n ON n.id = d.notification_id " +
                     "JOIN customer_order o ON o.id = n.order_id JOIN notification_device p ON p.token = d.token " +
                     "WHERE d.next_attempt_at <= ? ORDER BY d.next_attempt_at, d.notification_id LIMIT $BATCH",
@@ -85,7 +85,7 @@ internal class PostgresNotificationDataSource(
                     body = getString("body"),
                     attempts = getInt("attempts"),
                     orderedAt = getTimestamp("ordered_at").toInstant().toKotlinInstant(),
-                    liveOrders = getBoolean("live_orders"),
+                    appSession = getString("app_session"),
                 )
             }
         }
@@ -141,7 +141,7 @@ internal class PostgresNotificationDataSource(
     ) {
         val devices =
             query(
-                "SELECT d.token, d.live_orders, u.id, u.email, u.email_authoritative, " +
+                "SELECT d.token, d.app_session, u.id, u.email, u.email_authoritative, " +
                     "u.subject LIKE 'dev:%' AS is_dev " +
                     "FROM notification_device d JOIN session s ON s.id = d.session_id " +
                     "JOIN app_user u ON u.id = s.user_id WHERE s.revoked_at IS NULL AND EXISTS (" +
@@ -158,7 +158,7 @@ internal class PostgresNotificationDataSource(
                     } else {
                         getLong("id") == notification.customerId
                     }
-                val isKnown = notification.kind != NotificationKind.RECEIVED || getBoolean("live_orders")
+                val isKnown = notification.kind != NotificationKind.RECEIVED || getString("app_session") != null
                 getString("token").takeIf { isAllowed && isRecipient && isKnown }
             }
         devices.filterNotNull().forEach { token ->

@@ -2,9 +2,12 @@ package ar.com.cfbc.cantina.server.notification
 
 import kotlinx.serialization.Serializable
 
-/** @property liveOrders la app arma la notificación del pedido con datos. Las versiones anteriores no lo mandan. */
+/**
+ * @property session el ingreso abierto en la app, un texto que solo ella entiende. Lo manda la que arma la notificación
+ * del pedido con datos; las versiones anteriores, no.
+ */
 @Serializable
 internal data class DeviceRequest(
     val token: String,
-    val liveOrders: Boolean = false,
+    val session: String? = null,
 )
