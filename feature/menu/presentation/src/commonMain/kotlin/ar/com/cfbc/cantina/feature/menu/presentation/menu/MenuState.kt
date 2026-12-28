@@ -2,6 +2,8 @@ package ar.com.cfbc.cantina.feature.menu.presentation.menu
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.designsystem.OrderScene
 import ar.com.cfbc.cantina.core.presentation.UiText
 
 @Stable
@@ -21,9 +23,15 @@ data class MenuState(
     val isStaff: Boolean = false,
 )
 
-/** El pedido en curso, para volver a seguirlo. [label] ya dice el número y, si se supo, en qué paso está. */
+/**
+ * El pedido en curso, para volver a seguirlo. [title] dice en qué está y [detail] el número y la hora; sin haber
+ * podido consultarlo, [title] es solo el número. Sin [scene] (rechazado, cancelado o sin datos) no hay dibujo animado.
+ */
 @Immutable
 data class ActiveOrderUi(
     val id: Long,
-    val label: UiText,
+    val title: UiText,
+    val detail: UiText? = null,
+    val scene: OrderScene? = null,
+    val dish: DishArt? = null,
 )

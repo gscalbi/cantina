@@ -40,6 +40,7 @@ data class TrackedOrderUi(
     val isExpired: Boolean = false,
     val refund: RefundStatus? = null,
     val stepTimes: List<String?> = emptyList(),
+    val orderedAt: String? = null,
 ) {
     val needsPaymentScreen: Boolean get() = isExpired || (payment != null && payment.status != PaymentStatus.PAID)
 

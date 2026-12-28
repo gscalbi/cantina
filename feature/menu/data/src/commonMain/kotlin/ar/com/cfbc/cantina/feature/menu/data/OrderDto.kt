@@ -127,6 +127,7 @@ data class OrderDto(
     val payment: OnlinePaymentDto? = null,
     val refund: RefundStatusDto? = null,
     val statusTimes: Map<OrderStatusDto, Instant> = emptyMap(),
+    val createdAt: Instant? = null,
 )
 
 @Serializable
@@ -241,6 +242,7 @@ fun OrderDto.toPlacedOrder() =
         payment = payment?.let { OnlinePayment(PaymentStatus.valueOf(it.status.name), it.expiresAt, it.checkoutUrl) },
         refund = refund?.let { RefundStatus.valueOf(it.name) },
         statusTimes = statusTimes.mapKeys { OrderStatus.valueOf(it.key.name) },
+        createdAt = createdAt,
     )
 
 fun QuoteDto.toOrderQuote() =

@@ -29,6 +29,10 @@ internal val TabUnderline = Color(0xFF0085AA)
 internal val SwitchOff = Color(0xFF667B86)
 internal val OnPrimaryIcon = Color(0xFF72E1FF)
 
+// Paso del seguimiento que todavía no llegó.
+internal val StepPendingBorder = Color(0xFFC3D2D9)
+internal val StepPendingIcon = Color(0xFF8AA0AC)
+
 // Mantel: base celeste muy claro con franjas de 18 dp.
 internal val ClothBase = Color(0xFFF4FCFF)
 internal val ClothStripe = Color(0xFF00BDEA).copy(alpha = 0.18f)

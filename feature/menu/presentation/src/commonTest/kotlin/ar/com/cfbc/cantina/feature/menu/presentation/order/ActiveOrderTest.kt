@@ -4,6 +4,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.Accounts
 import ar.com.cfbc.cantina.feature.menu.presentation.FakeSessionStorage
 import ar.com.cfbc.cantina.feature.menu.presentation.InMemoryActiveOrderStore
+import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
@@ -20,8 +21,9 @@ class ActiveOrderTest {
     fun anotherAccountDoesNotSeeTheOrderAndTheOwnerGetsItBack() =
         runTest {
             activeOrder.set(7)
-            activeOrder.report(7, OrderStatus.IN_KITCHEN)
-            assertThat(activeOrder.followed.first()).isEqualTo(FollowedOrder(7, OrderStatus.IN_KITCHEN))
+            val order = placedOrder(status = OrderStatus.IN_KITCHEN)
+            activeOrder.report(order)
+            assertThat(activeOrder.followed.first()).isEqualTo(FollowedOrder(7, order))
 
             sessions.signInAs(Accounts.OTHER_ID)
             assertThat(activeOrder.followed.first()).isNull()

@@ -143,12 +143,11 @@ fun MenuScreen(
     Column(modifier = modifier.fillMaxSize()) {
         if (scrollAll) {
             MenuCategories(state, onAction, onProductClick, sharedDish) {
-                MenuTop(state, onAction, onAccountClick)
+                MenuTop(state, onAction, onAccountClick, onTrackingClick)
                 if (state.isStaff) KitchenAccess(onClick = onKitchenClick)
-                if (state.activeOrder != null) TrackingAccess(state.activeOrder, onTrackingClick)
             }
         } else {
-            MenuTop(state, onAction, onAccountClick)
+            MenuTop(state, onAction, onAccountClick, onTrackingClick)
             if (menuUnavailable) {
                 MenuUnavailable(state, onRetryClick = { onAction(MenuAction.OnRetryClick) }, Modifier.weight(1f))
             } else {
@@ -161,9 +160,7 @@ fun MenuScreen(
             OrderAccess(
                 itemCount = state.orderItemCount,
                 formattedSubtotal = state.formattedOrderSubtotal,
-                activeOrder = state.activeOrder.takeUnless { scrollAll },
                 onClick = onOrderClick,
-                onTrackingClick = onTrackingClick,
             )
         }
     }
@@ -174,12 +171,20 @@ private fun MenuTop(
     state: MenuState,
     onAction: (MenuAction) -> Unit,
     onAccountClick: () -> Unit,
+    onTrackingClick: (orderId: Long) -> Unit,
 ) {
     MenuHeader(
         isOpen = state.isOpen,
         showStatus = !state.isLoading && state.error == null,
         onAccountClick = onAccountClick.takeIf { state.isSignedIn },
     )
+    state.activeOrder?.let { order ->
+        OrderBanner(
+            order = order,
+            onClick = { onTrackingClick(order.id) },
+            modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = 12.dp),
+        )
+    }
     if (state.error == null || state.categories.isNotEmpty()) {
         DeliveryMode(isPickup = state.isPickup, onSelect = { onAction(MenuAction.OnDeliveryModeSelect(it)) })
         if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
@@ -445,31 +450,15 @@ private fun KitchenAccess(onClick: () -> Unit) {
     )
 }
 
-/** El pedido en curso: lleva al seguimiento. */
-@Composable
-private fun TrackingAccess(
-    order: ActiveOrderUi,
-    onClick: (orderId: Long) -> Unit,
-) {
-    SoftButton(
-        text = order.label.asString(),
-        onClick = { onClick(order.id) },
-        modifier = Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding, top = 12.dp),
-    )
-}
-
-/** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. Si hay un pedido en curso, también se puede seguir. */
+/** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. */
 @Composable
 private fun OrderAccess(
     itemCount: Int,
     formattedSubtotal: String,
-    activeOrder: ActiveOrderUi?,
     onClick: () -> Unit,
-    onTrackingClick: (orderId: Long) -> Unit,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        if (activeOrder != null) TrackingAccess(activeOrder, onTrackingClick)
         PrimaryButton(
             text =
                 if (itemCount > 0) {
