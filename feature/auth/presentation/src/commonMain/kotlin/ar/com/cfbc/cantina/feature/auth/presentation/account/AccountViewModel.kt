@@ -6,10 +6,12 @@ import ar.com.cfbc.cantina.core.domain.Account
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.CurrentAccount
+import ar.com.cfbc.cantina.core.domain.LocalAccountData
 import ar.com.cfbc.cantina.core.domain.NotificationStatus
 import ar.com.cfbc.cantina.core.domain.PushNotifications
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
+import ar.com.cfbc.cantina.core.domain.close
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.auth.domain.AuthRemoteDataSource
@@ -33,14 +35,15 @@ private object AccountViewModelSpec {
 }
 
 /**
- * Salir cierra la sesión en el servidor y la borra del teléfono, aunque el servidor no conteste. El pedido armado
- * queda: es del teléfono, no de la cuenta. El borrado puede esperar a una renovación que se está guardando: no se
- * cancela aunque se deje la pantalla, y se avisa [AccountEvent.SignedOut] cuando terminó.
+ * Salir cierra la sesión en el servidor y la borra del teléfono, con el pedido armado, aunque el servidor no conteste.
+ * El borrado puede esperar a una renovación que se está guardando: no se cancela aunque se deje la pantalla, y se avisa
+ * [AccountEvent.SignedOut] cuando terminó. Si mientras tanto ingresó otra persona, lo suyo no se toca.
  */
 class AccountViewModel(
     private val sessionStorage: SessionStorage,
     private val authRemoteDataSource: AuthRemoteDataSource,
     private val currentAccount: CurrentAccount,
+    private val localAccountData: LocalAccountData,
     push: PushNotifications,
 ) : ViewModel() {
     private val isSigningOut = MutableStateFlow(false)
@@ -87,11 +90,13 @@ class AccountViewModel(
 
     private fun signOut() {
         if (isSigningOut.value) return
+        val session = sessionStorage.session.value ?: return
         isSigningOut.value = true
         viewModelScope.launch {
             withContext(NonCancellable) {
-                authRemoteDataSource.signOut()
-                sessionStorage.set(null)
+                authRemoteDataSource.signOut(session.id)
+                localAccountData.signOut(session.userId)
+                sessionStorage.close(session.id)
             }
         }
     }

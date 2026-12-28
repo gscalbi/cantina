@@ -39,6 +39,7 @@ private fun Exception.toNetworkError(): DataError.Network =
         is DarwinHttpRequestException -> toNetworkError()
         is UnresolvedAddressException -> DataError.Network.NO_INTERNET
         is SerializationException -> DataError.Network.SERIALIZATION
+        is SessionEndedException -> DataError.Network.UNAUTHORIZED
         else -> DataError.Network.UNKNOWN
     }
 

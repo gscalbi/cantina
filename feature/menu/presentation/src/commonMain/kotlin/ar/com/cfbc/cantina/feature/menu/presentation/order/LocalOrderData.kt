@@ -8,8 +8,21 @@ class LocalOrderData(
     private val activeOrders: ActiveOrderStore,
     private val pendingOrders: PendingOrderStore,
 ) : LocalAccountData {
+    override fun signIn(userId: Long) {
+        val current = draft.state.value
+        when (current.ownerId) {
+            userId -> Unit
+            null -> draft.restore(current.copy(ownerId = userId))
+            else -> draft.clear()
+        }
+    }
+
+    override fun signOut(userId: Long) {
+        if (draft.state.value.ownerId == userId) draft.clear()
+    }
+
     override fun clear(userId: Long) {
-        draft.clear()
+        signOut(userId)
         activeOrders.write(userId.toString(), null)
         pendingOrders.write(userId.toString(), null)
     }

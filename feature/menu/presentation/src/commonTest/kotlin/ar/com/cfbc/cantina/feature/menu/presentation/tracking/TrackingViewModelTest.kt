@@ -67,7 +67,7 @@ class TrackingViewModelTest {
             server,
             activeOrder,
             menu,
-            OrderDraft(InMemoryOrderDraftStore()),
+            OrderDraft(InMemoryOrderDraftStore(), sessions),
             push,
             celebration,
             ContactSaver(CurrentAccount(FakeAccountRemoteDataSource(), sessions), sessions),

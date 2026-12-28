@@ -15,14 +15,19 @@ internal class FakeAccountRemoteDataSource : AccountRemoteDataSource {
     val saved = mutableListOf<SavedContact>()
     val deleteResults = ArrayDeque<EmptyResult<AccountError>>()
 
-    override suspend fun get(): Result<Account, AccountError> = Result.Success(account)
+    /** Lo que pasa en el teléfono mientras el servidor contesta el pedido de eliminar. */
+    var onDelete: suspend () -> Unit = {}
+
+    override suspend fun get(sessionId: String): Result<Account, AccountError> = Result.Success(account)
 
     override suspend fun rename(
+        sessionId: String,
         firstName: String,
         lastName: String,
     ): Result<Account, AccountError> = saveResult
 
     override suspend fun save(
+        sessionId: String,
         kind: ContactKind,
         contact: SavedContact,
     ): Result<Account, AccountError> {
@@ -31,9 +36,13 @@ internal class FakeAccountRemoteDataSource : AccountRemoteDataSource {
     }
 
     override suspend fun remove(
+        sessionId: String,
         kind: ContactKind,
         id: Long,
     ): Result<Account, AccountError> = saveResult
 
-    override suspend fun delete(): EmptyResult<AccountError> = deleteResults.removeFirst()
+    override suspend fun delete(sessionId: String): EmptyResult<AccountError> {
+        onDelete()
+        return deleteResults.removeFirst()
+    }
 }

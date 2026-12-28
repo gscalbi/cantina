@@ -58,9 +58,9 @@ class ConfirmViewModelTest {
         object : MenuRemoteDataSource {
             override suspend fun getMenu() = menuResult
         }
-    private val draft = OrderDraft(InMemoryOrderDraftStore())
-    private val activeOrderStore = InMemoryActiveOrderStore()
     private val sessions = FakeSessionStorage()
+    private val draft = OrderDraft(InMemoryOrderDraftStore(), sessions)
+    private val activeOrderStore = InMemoryActiveOrderStore()
     private val activeOrder = ActiveOrder(activeOrderStore, sessions)
     private val pendingStore = InMemoryPendingOrderStore()
     private val pendingOrder = PendingOrder(pendingStore, sessions)

@@ -19,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.auth.presentation.AccountRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.SignInRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.authGraph
@@ -31,6 +32,8 @@ import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
 import ar.com.cfbc.cantina.feature.menuedit.presentation.MenuEditRoute
 import ar.com.cfbc.cantina.feature.menuedit.presentation.menuEditGraph
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import org.koin.compose.koinInject
 
 private val paymentReturns = MutableStateFlow<Long?>(null)
 private val PaymentReturnLink = Regex("cantina-cfbc://payment/return/([1-9][0-9]*)(?:\\?[^#]*)?(?:#.*)?")
@@ -71,6 +74,7 @@ fun App(openCheckout: (String) -> Boolean) {
             }
             ObservePaymentReturn(navController)
             ObserveTappedNotifications(navController)
+            ObserveSessionEnd(navController)
         }
     }
 }
@@ -134,6 +138,20 @@ private fun CantinaNavHost(
             onActivateNotificationsClick = activateNotifications,
         )
         notificationPrompt(navController)
+    }
+}
+
+/** Confirmar y Seguimiento muestran la dirección y el teléfono: sin sesión no quedan a la vista ni para volver. */
+@Composable
+private fun ObserveSessionEnd(navController: NavHostController) {
+    val sessionStorage = koinInject<SessionStorage>()
+    LaunchedEffect(navController) {
+        sessionStorage.session.filter { it == null }.collect {
+            val wasOpen =
+                navController.popBackStack<ConfirmRoute>(inclusive = true) ||
+                    navController.popBackStack<TrackingRoute>(inclusive = true)
+            if (wasOpen) navController.popBackStack<MenuRoute>(inclusive = false)
+        }
     }
 }
 

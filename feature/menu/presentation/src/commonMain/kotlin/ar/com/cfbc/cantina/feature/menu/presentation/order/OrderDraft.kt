@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.order
 
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
 import ar.com.cfbc.cantina.feature.menu.domain.Product
@@ -15,13 +16,15 @@ internal object OrderLineSpec {
 }
 
 /**
- * El pedido que arma el invitado. Lo comparten la carta, el detalle y Mi pedido, y se guarda en [store] para que
- * sobreviva al cierre de la app.
+ * El pedido que se está armando, con o sin sesión. Lo comparten la carta, el detalle y Mi pedido, y se guarda en
+ * [store] para que sobreviva al cierre de la app. Con sesión es de esa cuenta, y lo sigue siendo si la sesión vence.
  */
 class OrderDraft(
     private val store: OrderDraftStore,
+    private val sessionStorage: SessionStorage,
 ) {
-    private val _state = MutableStateFlow(store.read()?.decodeOrderDraft() ?: OrderDraftState())
+    private val _state =
+        MutableStateFlow((store.read()?.decodeOrderDraft() ?: OrderDraftState()).ownedIn(sessionStorage))
     val state: StateFlow<OrderDraftState> = _state.asStateFlow()
 
     /** [deliveryFee] es el envío de la carta del plato. Devuelve su posición, o `null` si no se pudo guardar. */
@@ -87,7 +90,7 @@ class OrderDraft(
     /** El pedido ya se envió: se vacía, pero queda elegido si es delivery o retiro. */
     fun clear() = change { it.copy(lines = emptyList()) }
 
-    internal fun reorder(draft: OrderDraftState) = change { draft }
+    internal fun restore(draft: OrderDraftState) = change { draft }
 
     /**
      * Acepta lo que cambió en la carta: quita lo agotado y toma los precios y el envío del servidor ([quote] trae una
@@ -108,12 +111,16 @@ class OrderDraft(
 
     /** El cambio se da por hecho solo después de que el disco lo confirma: si falla, el pedido queda como estaba. */
     private fun change(transform: (OrderDraftState) -> OrderDraftState): Boolean {
-        val next = transform(_state.value)
+        val next = transform(_state.value).ownedIn(sessionStorage)
         val saved = store.write(next.takeIf { it.lines.isNotEmpty() }?.encode())
         if (saved) _state.value = next
         return saved
     }
 }
+
+/** Con sesión es de esa cuenta; sin sesión sigue siendo de quien era. Vacío no es de nadie. */
+private fun OrderDraftState.ownedIn(sessionStorage: SessionStorage) =
+    copy(ownerId = (sessionStorage.session.value?.userId ?: ownerId).takeIf { lines.isNotEmpty() })
 
 /** El extra de las opciones se mantiene: lo que cambia es el precio base del plato. */
 private fun OrderLine.withUnitPrice(unitPrice: Money): OrderLine {
@@ -121,10 +128,12 @@ private fun OrderLine.withUnitPrice(unitPrice: Money): OrderLine {
     return copy(product = product.copy(price = Money(unitPrice.cents - extras)))
 }
 
+/** [ownerId] es la cuenta que lo armó, o `null` si se armó sin ingresar. */
 data class OrderDraftState(
     val lines: List<OrderLine> = emptyList(),
     val isPickup: Boolean = false,
     val deliveryFee: Money = Money.Zero,
+    val ownerId: Long? = null,
 ) {
     val itemCount: Int get() = lines.sumOf { it.quantity }
     val quantities: Map<String, Int>

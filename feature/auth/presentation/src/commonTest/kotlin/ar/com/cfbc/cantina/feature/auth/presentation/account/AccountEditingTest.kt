@@ -12,6 +12,8 @@ import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
+import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.core.presentation.toUiText
 import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactAction
 import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactEvent
 import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactViewModel
@@ -55,7 +57,7 @@ class AccountEditingTest {
         override suspend fun replace(
             expected: AuthSession,
             new: AuthSession?,
-        ): Boolean = error("no se usa")
+        ): Boolean = session.compareAndSet(expected, new)
     }
 
     @BeforeTest
@@ -69,6 +71,10 @@ class AccountEditingTest {
             server,
             storage,
             object : LocalAccountData {
+                override fun signIn(userId: Long) = error("no se usa")
+
+                override fun signOut(userId: Long) = error("no se usa")
+
                 override fun clear(userId: Long) {
                     clearedUsers += userId
                 }
@@ -143,8 +149,9 @@ class AccountEditingTest {
             assertThat(clearedUsers).isEmpty()
         }
 
+    /** También contesta 401 si lo que se perdió fue la renovación de la sesión: la cuenta puede seguir existiendo. */
     @Test
-    fun retryingAfterALostResponseFindsTheAccountGoneAndClearsThePhone() =
+    fun a401AfterALostResponseDoesNotProveTheAccountIsGone() =
         runTest {
             server.deleteResults += lostResponse
             server.deleteResults += Result.Failure(AccountError.Network(DataError.Network.UNAUTHORIZED))
@@ -160,8 +167,28 @@ class AccountEditingTest {
             storage.set(null)
             viewModel.onAction(DeleteAccountAction.OnDeleteClick)
 
-            assertThat(clearedUsers).containsExactly(1L)
-            assertThat(events).containsExactly(DeleteAccountEvent.Deleted)
+            assertThat(clearedUsers).isEmpty()
+            assertThat(events).isEmpty()
+            val shown = viewModel.state.value.error as UiText.Resource
+            val expired = DataError.Network.UNAUTHORIZED.toUiText() as UiText.Resource
+            assertThat(shown.id).isEqualTo(expired.id)
+        }
+
+    @Test
+    fun aConfirmedDeletionClosesTheSessionThatAskedAndNotTheOneOpenedMeanwhile() =
+        runTest {
+            val renewed = sessionOf(1).copy(accessToken = "renovado")
+            for ((meanwhile, left) in listOf(renewed to null, sessionOf(2) to sessionOf(2))) {
+                storage.set(sessionOf(1))
+                clearedUsers.clear()
+                server.deleteResults += Result.Success(Unit)
+                server.onDelete = { storage.set(meanwhile) }
+
+                deleteViewModel().onAction(DeleteAccountAction.OnDeleteClick)
+
+                assertThat(clearedUsers).containsExactly(1L)
+                assertThat(storage.session.value).isEqualTo(left)
+            }
         }
 }
 

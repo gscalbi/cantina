@@ -28,24 +28,28 @@ class CurrentAccount(
 
     val account: Flow<Account?> = combine(sessionStorage.session, loaded) { session, loaded -> loaded.of(session) }
 
-    suspend fun refresh(): EmptyResult<AccountError> = change { get() }
+    suspend fun refresh(): EmptyResult<AccountError> = change { get(it) }
 
     /**
      * De a uno, para que una respuesta vieja no pise a otra más nueva. No se cancela aunque se deje la pantalla: el
-     * servidor pudo guardarlo y la lista tiene que mostrarlo.
+     * servidor pudo guardarlo y la lista tiene que mostrarlo. [request] recibe la sesión que había al pedirlo: si
+     * mientras espera su turno ingresa otra cuenta, no se envía.
      */
     suspend fun change(
-        request: suspend AccountRemoteDataSource.() -> Result<Account, AccountError>,
-    ): EmptyResult<AccountError> =
-        withContext(NonCancellable) {
+        request: suspend AccountRemoteDataSource.(sessionId: String) -> Result<Account, AccountError>,
+    ): EmptyResult<AccountError> {
+        val sessionId =
+            sessionStorage.session.value?.id
+                ?: return Result.Failure(AccountError.Network(DataError.Network.UNAUTHORIZED))
+        return withContext(NonCancellable) {
             mutex.withLock {
-                val sessionId = sessionStorage.session.value?.id
                 remote
-                    .request()
-                    .onSuccess { account -> loaded.value = sessionId?.let { Loaded(it, account) } }
+                    .request(sessionId)
+                    .onSuccess { account -> loaded.value = Loaded(sessionId, account) }
                     .asEmptyResult()
             }
         }
+    }
 
     private fun Loaded?.of(session: AuthSession?) = this?.takeIf { it.sessionId == session?.id }?.account
 }

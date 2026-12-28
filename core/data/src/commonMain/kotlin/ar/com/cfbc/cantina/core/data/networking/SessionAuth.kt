@@ -25,14 +25,22 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 private val WithoutSession = AttributeKey<Unit>("WithoutSession")
+private val RequiredSession = AttributeKey<String>("RequiredSession")
+
+/** El pedido es de la sesión [id]. Si al enviarlo ya no es la vigente, no sale y falla con [SessionEndedException]. */
+fun HttpRequestBuilder.requireSession(id: String) = attributes.put(RequiredSession, id)
+
+/** `platformSafeCall` la muestra como `UNAUTHORIZED`: es lo que contestaría el servidor. */
+internal class SessionEndedException : IllegalStateException("The session that started the request has ended")
 
 /** Cada pedido sale con el acceso de la sesión. Ante un 401 se renueva y se reintenta una vez. */
 internal fun HttpClient.installSession(storage: SessionStorage) {
     val renewal = SessionRenewal(this, storage)
     plugin(HttpSend).intercept { request ->
-        val session =
-            storage.session.value.takeUnless { request.attributes.contains(WithoutSession) }
-                ?: return@intercept execute(request)
+        val session = storage.session.value.takeUnless { request.attributes.contains(WithoutSession) }
+        val requiredId = request.attributes.getOrNull(RequiredSession)
+        if (requiredId != null && requiredId != session?.id) throw SessionEndedException()
+        if (session == null) return@intercept execute(request)
         request.bearer(session)
         val call = execute(request)
         if (call.response.status != HttpStatusCode.Unauthorized) return@intercept call

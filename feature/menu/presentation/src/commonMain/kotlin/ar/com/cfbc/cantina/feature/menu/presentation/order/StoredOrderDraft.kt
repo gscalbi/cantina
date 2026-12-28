@@ -15,6 +15,7 @@ internal data class StoredOrderDraft(
     val lines: List<StoredLine> = emptyList(),
     val isPickup: Boolean = false,
     val deliveryFeeCents: Long = 0,
+    val ownerId: Long? = null,
 ) {
     @Serializable
     data class StoredLine(
@@ -96,6 +97,7 @@ private fun OrderDraftState.toStored() =
             },
         isPickup = isPickup,
         deliveryFeeCents = deliveryFee.cents,
+        ownerId = ownerId,
     )
 
 private fun StoredOrderDraft.toDraft() =
@@ -135,4 +137,5 @@ private fun StoredOrderDraft.toDraft() =
             },
         isPickup = isPickup,
         deliveryFee = Money(deliveryFeeCents),
+        ownerId = ownerId,
     )

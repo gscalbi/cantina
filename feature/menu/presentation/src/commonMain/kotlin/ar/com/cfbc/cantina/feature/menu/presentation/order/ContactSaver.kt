@@ -38,7 +38,7 @@ class ContactSaver(
         for ((kind, contact) in contacts) {
             // Con otra sesión, estos datos son de otra persona.
             if (sessionStorage.session.value?.id != sessionId) return
-            val result = currentAccount.change { save(kind, contact) }
+            val result = currentAccount.change { save(it, kind, contact) }
             if (result is Result.Failure && !isSaved(kind, contact)) {
                 val isListFull = result.error == AccountError.Refused(AccountProblem.LIMIT_REACHED)
                 _failure.value = ContactSaveFailure(orderId, isListFull)

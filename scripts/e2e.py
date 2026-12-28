@@ -175,6 +175,8 @@ def sign_out(screen):
     screen.tap("Mi cuenta")
     screen.tap("Cerrar sesión")
     screen.find("La cantina")
+    # Lo que armó la cuenta que se fue no queda para la que ingrese después.
+    screen.wait_gone("Ver mi pedido (1)")
 
 
 def add_item(screen, quantity=1):
@@ -218,6 +220,21 @@ def advance_from_server(server_port, order_id, status="in_kitchen"):
 
     token = post("/auth/dev", {"account": "staff"})["accessToken"]
     post(f"/staff/orders/{order_id}/status", {"status": status}, {"Authorization": "Bearer " + token})
+
+
+def change_price_from_server(server_port, cents):
+    base = f"http://localhost:{server_port}"
+    def send(method, path, payload=None, headers=None):
+        request = urllib.request.Request(base + path, payload and json.dumps(payload).encode(), method=method,
+                                         headers={"Content-Type": "application/json", **(headers or {})})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.load(response)
+
+    products = [product for category in send("GET", "/menu")["categories"] for product in category["products"]]
+    version = next(product["version"] for product in products if product["id"] == "mila")
+    token = send("POST", "/auth/dev", {"account": "staff"})["accessToken"]
+    send("PATCH", "/staff/products/mila", {"version": version, "priceCents": cents},
+         {"Authorization": "Bearer " + token})
 
 
 def scenario(server_port):
@@ -274,10 +291,11 @@ def scenario(server_port):
     s.wait_gone("Sin stock")
     s.tap("Ver carta")
     sign_out(s)
-    s.tap("Ver mi pedido (1)")
+    add_item(s)
     sign_in(s, "cliente")
     back_to_menu(s)
     s.find("$ 9.900")
+    change_price_from_server(server_port, 995000)
     s.tap("Ver mi pedido (1)")
     s.tap("Retiro en sede")
     s.tap("Continuar para confirmar")
@@ -301,7 +319,7 @@ def scenario(server_port):
     s.tap("Rechazar pedido 2")
     s.tap("Ver carta")
     sign_out(s)
-    s.tap("Ver mi pedido (1)")
+    add_item(s)
     sign_in(s, "cliente")
     back_to_menu(s)
     s.tap("Pedido 2")
@@ -355,7 +373,7 @@ def paid_scenarios(server_port):
     s.tap("Listo para retirar")
     s.tap("Ver carta")
     sign_out(s)
-    s.tap("Ver mi pedido (1)")
+    add_item(s)
     sign_in(s, "cliente")
     back_to_menu(s)
     s.tap("Pedido 4")
@@ -384,7 +402,7 @@ def paid_scenarios(server_port):
     s.tap("Rechazar pedido 5")
     s.tap("Ver carta")
     sign_out(s)
-    s.tap("Ver mi pedido (1)")
+    add_item(s)
     sign_in(s, "cliente")
     back_to_menu(s)
     s.tap("Pedido 5")

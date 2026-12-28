@@ -85,7 +85,7 @@ class AccountNameViewModel(
         _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
             currentAccount
-                .change { rename(firstName, lastName) }
+                .change { rename(it, firstName, lastName) }
                 .onSuccess { eventChannel.send(AccountNameEvent.Saved) }
                 .onFailure { showFailure(it) }
         }
