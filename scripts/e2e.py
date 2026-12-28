@@ -411,6 +411,7 @@ def main():
                                       stderr=subprocess.STDOUT)
             installed = False
             reversed_port = False
+            animator_scale = None
             try:
                 deadline = time.monotonic() + 90
                 while True:
@@ -429,10 +430,18 @@ def main():
                 adb("shell", "rm", "-f", "/sdcard/cantina-e2e.xml")
                 subprocess.run(ADB + ["shell", "pm", "grant", PACKAGE, "android.permission.ACCESS_LOCAL_NETWORK"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                # Con una escena en movimiento, uiautomator nunca encuentra la pantalla quieta y no la vuelca.
+                animator_scale = adb("shell", "settings", "get", "global", "animator_duration_scale").decode().strip()
+                adb("shell", "settings", "put", "global", "animator_duration_scale", "0")
                 adb("shell", "monkey", "-p", PACKAGE, "1")
                 scenario(server_port)
                 paid_scenarios(server_port)
             finally:
+                if animator_scale is not None:
+                    restore = ["delete", "global", "animator_duration_scale"] if animator_scale == "null" else \
+                        ["put", "global", "animator_duration_scale", animator_scale]
+                    subprocess.run(ADB + ["shell", "settings", *restore], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
                 if installed:
                     subprocess.run(ADB + ["shell", "rm", "-f", "/sdcard/cantina-e2e.xml"],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -102,6 +102,7 @@
     <string name="tracking_step_ready">Listo para retirar</string>
     <string name="tracking_step_on_the_way">En camino</string>
     <string name="tracking_step_delivered">Entregado</string>
+    <string name="tracking_step_picked_up">Retirado</string>
     <string name="tracking_pickup">Retiro en sede</string>
     <string name="tracking_delivery_to">Delivery · %1$s</string>
     <string name="tracking_cash_pending">A cobrar en efectivo</string>

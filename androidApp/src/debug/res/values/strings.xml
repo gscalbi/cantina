@@ -67,4 +67,10 @@
     <string name="design_sample_garnish_salad">Ensalada mixta</string>
     <string name="design_sample_garnish_mash">Puré de papas</string>
     <string name="design_sample_empty_plate">Plato vacío</string>
+    <string name="design_sample_scenes">Escenas del pedido</string>
+    <string name="design_sample_scene_received">Recibido</string>
+    <string name="design_sample_scene_cooking">En cocina</string>
+    <string name="design_sample_scene_on_the_way">En camino</string>
+    <string name="design_sample_scene_ready">Listo para retirar</string>
+    <string name="design_sample_scene_delivered">Entregado</string>
 </resources>

@@ -126,6 +126,7 @@ data class OrderDto(
     val rejectReason: String?,
     val payment: OnlinePaymentDto? = null,
     val refund: RefundStatusDto? = null,
+    val statusTimes: Map<OrderStatusDto, Instant> = emptyMap(),
 )
 
 @Serializable
@@ -239,6 +240,7 @@ fun OrderDto.toPlacedOrder() =
         rejectReason = rejectReason,
         payment = payment?.let { OnlinePayment(PaymentStatus.valueOf(it.status.name), it.expiresAt, it.checkoutUrl) },
         refund = refund?.let { RefundStatus.valueOf(it.name) },
+        statusTimes = statusTimes.mapKeys { OrderStatus.valueOf(it.key.name) },
     )
 
 fun QuoteDto.toOrderQuote() =

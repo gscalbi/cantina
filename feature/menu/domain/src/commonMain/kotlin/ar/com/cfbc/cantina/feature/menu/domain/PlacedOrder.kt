@@ -28,6 +28,7 @@ data class PlacedOrder(
     val rejectReason: String?,
     val payment: OnlinePayment? = null,
     val refund: RefundStatus? = null,
+    val statusTimes: Map<OrderStatus, Instant> = emptyMap(),
 ) {
     val confirmedStatus: OrderStatus?
         get() =
