@@ -73,9 +73,8 @@ class SignInViewModel(
         viewModelScope.launch {
             request()
                 .onSuccess { session ->
-                    // Antes de abrir la sesión: lo de otra cuenta no se llega a ver.
-                    localAccountData.signIn(session.userId)
                     sessionStorage.set(session)
+                    localAccountData.signIn(session.userId)
                     eventChannel.send(SignInEvent.SignedIn)
                 }.onFailure { showFailure() }
         }

@@ -262,7 +262,7 @@ class TrackingViewModel(
                 .onSuccess { catalog ->
                     val lines = order.lines.mapNotNull { it.fromCatalog(catalog) }
                     if (lines.size == order.lines.size &&
-                        draft.restore(OrderDraftState(lines, order.isPickup, catalog.deliveryFee))
+                        draft.reorder(OrderDraftState(lines, order.isPickup, catalog.deliveryFee))
                     ) {
                         eventChannel.send(TrackingEvent.DraftRestored)
                     } else {

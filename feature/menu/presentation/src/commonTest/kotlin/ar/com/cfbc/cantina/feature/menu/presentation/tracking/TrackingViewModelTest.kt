@@ -22,6 +22,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaver
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
+import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDrafts
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -67,7 +68,7 @@ class TrackingViewModelTest {
             server,
             activeOrder,
             menu,
-            OrderDraft(InMemoryOrderDraftStore(), sessions),
+            OrderDraft(OrderDrafts(InMemoryOrderDraftStore(), sessions)),
             push,
             celebration,
             ContactSaver(CurrentAccount(FakeAccountRemoteDataSource(), sessions), sessions),

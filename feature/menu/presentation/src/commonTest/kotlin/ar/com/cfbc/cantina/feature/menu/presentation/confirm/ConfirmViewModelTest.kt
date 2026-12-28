@@ -29,6 +29,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.Celebration
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaveFailure
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ContactSaver
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
+import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDrafts
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.placedOrder
 import assertk.assertThat
@@ -59,7 +60,7 @@ class ConfirmViewModelTest {
             override suspend fun getMenu() = menuResult
         }
     private val sessions = FakeSessionStorage()
-    private val draft = OrderDraft(InMemoryOrderDraftStore(), sessions)
+    private val draft = OrderDraft(OrderDrafts(InMemoryOrderDraftStore(), sessions))
     private val activeOrderStore = InMemoryActiveOrderStore()
     private val activeOrder = ActiveOrder(activeOrderStore, sessions)
     private val pendingStore = InMemoryPendingOrderStore()
@@ -142,7 +143,7 @@ class ConfirmViewModelTest {
             assertThat(server.lookups).isEqualTo(listOf(server.submissions[0].idempotencyKey))
             assertThat(server.submissions).hasSize(2)
             assertThat(server.submissions[0].tender).isEqualTo(Money(3_000_000))
-            assertThat(draft.state.value.lines).isEmpty()
+            assertThat(draft.value.lines).isEmpty()
             assertThat(activeOrderStore.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(7L)
             assertThat(pendingStore.values).isEmpty()
         }
@@ -165,7 +166,7 @@ class ConfirmViewModelTest {
             assertThat(server.submissions[1].phone).isEqualTo("111 111-1111")
             assertThat(server.submissions[1].isPickup).isEqualTo(true)
             assertThat(server.submissions[1].idempotencyKey == server.submissions[0].idempotencyKey).isEqualTo(false)
-            assertThat(draft.state.value.lines).isEmpty()
+            assertThat(draft.value.lines).isEmpty()
         }
 
     @Test
@@ -193,7 +194,7 @@ class ConfirmViewModelTest {
             assertThat(pendingStore.values).isEmpty()
             assertThat(activeOrderStore.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(7L)
             // Lo que se editó después no se borra.
-            assertThat(draft.state.value.lines).hasSize(2)
+            assertThat(draft.value.lines).hasSize(2)
         }
 
     @Test
@@ -225,7 +226,7 @@ class ConfirmViewModelTest {
             assertThat(viewModel.state.value.sendError).isNotNull()
             assertThat(viewModel.state.value.isSubmitting).isEqualTo(false)
             assertThat(viewModel.state.value.phone).isEqualTo("000 000-0000")
-            assertThat(draft.state.value.lines).hasSize(1)
+            assertThat(draft.value.lines).hasSize(1)
         }
 
     @Test
@@ -313,11 +314,11 @@ class ConfirmViewModelTest {
 
             assertThat(viewModel.state.value.changes).isNull()
             assertThat(
-                draft.state.value.lines
+                draft.value.lines
                     .map { it.product.id },
             ).isEqualTo(listOf("mila"))
-            assertThat(draft.state.value.fee).isEqualTo(Money(150_000))
-            assertThat(draft.state.value.subtotal).isEqualTo(Money(2_300_000))
+            assertThat(draft.value.fee).isEqualTo(Money(150_000))
+            assertThat(draft.value.subtotal).isEqualTo(Money(2_300_000))
         }
 
     @Test
@@ -336,7 +337,7 @@ class ConfirmViewModelTest {
             // «Volver a la carta» aplica la revisión vacía antes de navegar.
             viewModel.onAction(ConfirmAction.OnAcceptChangesClick)
 
-            assertThat(draft.state.value.lines).isEmpty()
+            assertThat(draft.value.lines).isEmpty()
         }
 
     @Test
@@ -451,7 +452,7 @@ class ConfirmViewModelTest {
             viewModel.confirm()
 
             assertThat(activeOrderStore.orders[Accounts.CUSTOMER_OWNER]).isEqualTo(7L)
-            assertThat(draft.state.value.lines).isEmpty()
+            assertThat(draft.value.lines).isEmpty()
             assertThat(contactSaver.failure.value).isEqualTo(ContactSaveFailure(7, isListFull = true))
         }
 

@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -27,12 +31,12 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenRoute
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenGraph
 import ar.com.cfbc.cantina.feature.menu.presentation.ConfirmRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.MenuRoute
+import ar.com.cfbc.cantina.feature.menu.presentation.OrderRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.TrackingRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
 import ar.com.cfbc.cantina.feature.menuedit.presentation.MenuEditRoute
 import ar.com.cfbc.cantina.feature.menuedit.presentation.menuEditGraph
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filter
 import org.koin.compose.koinInject
 
 private val paymentReturns = MutableStateFlow<Long?>(null)
@@ -141,16 +145,25 @@ private fun CantinaNavHost(
     }
 }
 
-/** Confirmar y Seguimiento muestran la dirección y el teléfono: sin sesión no quedan a la vista ni para volver. */
+/**
+ * Al terminar la sesión no quedan a la vista, ni para volver, Seguimiento ni Mi pedido con lo que se abre encima:
+ * editar un plato y Confirmar. Muestran la dirección, el teléfono y las aclaraciones. Quien arma un pedido sin
+ * ingresar sigue donde estaba.
+ */
 @Composable
 private fun ObserveSessionEnd(navController: NavHostController) {
     val sessionStorage = koinInject<SessionStorage>()
+    // Sobrevive a que Android cierre la app: la sesión pudo terminar sin pantalla.
+    var wasSignedIn by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(navController) {
-        sessionStorage.session.filter { it == null }.collect {
-            val wasOpen =
-                navController.popBackStack<ConfirmRoute>(inclusive = true) ||
-                    navController.popBackStack<TrackingRoute>(inclusive = true)
-            if (wasOpen) navController.popBackStack<MenuRoute>(inclusive = false)
+        sessionStorage.session.collect { session ->
+            if (wasSignedIn && session == null) {
+                val wasOpen =
+                    navController.popBackStack<OrderRoute>(inclusive = true) ||
+                        navController.popBackStack<TrackingRoute>(inclusive = true)
+                if (wasOpen) navController.popBackStack<MenuRoute>(inclusive = false)
+            }
+            wasSignedIn = session != null
         }
     }
 }

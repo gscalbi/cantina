@@ -13,6 +13,8 @@ import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
 private class InMemoryOrderDraftStore(
@@ -55,12 +57,12 @@ class OrderDraftTest {
     @Test
     fun orderSurvivesTheAppBeingKilled() {
         val store = InMemoryOrderDraftStore()
-        OrderDraft(store, sessions).apply {
+        OrderDraft(OrderDrafts(store, sessions)).apply {
             add(line, Money(120_000))
             selectPickup(true)
         }
 
-        val restored = OrderDraft(store, sessions).state.value
+        val restored = OrderDraft(OrderDrafts(store, sessions)).value
 
         assertThat(restored.lines).isEqualTo(listOf(line))
         assertThat(restored.isPickup).isEqualTo(true)
@@ -70,7 +72,7 @@ class OrderDraftTest {
     @Test
     fun editedLineReplacesTheOldOneInPlace() {
         val store = InMemoryOrderDraftStore()
-        val draft = OrderDraft(store, sessions)
+        val draft = OrderDraft(OrderDrafts(store, sessions))
         draft.add(line, Money.Zero)
         draft.add(line.copy(quantity = 1), Money.Zero)
 
@@ -78,13 +80,13 @@ class OrderDraftTest {
 
         assertThat(index).isEqualTo(0)
         assertThat(
-            OrderDraft(store, sessions)
-                .state.value.lines
+            OrderDraft(OrderDrafts(store, sessions))
+                .value.lines
                 .map { it.quantity },
         ).isEqualTo(listOf(3, 1))
         assertThat(
-            OrderDraft(store, sessions)
-                .state.value.lines[0]
+            OrderDraft(OrderDrafts(store, sessions))
+                .value.lines[0]
                 .selectedOptions,
         ).isEqualTo(mapOf("garnish" to "fries"))
     }
@@ -92,7 +94,7 @@ class OrderDraftTest {
     @Test
     fun emptyOrderClearsWhatWasSaved() {
         val store = InMemoryOrderDraftStore()
-        val draft = OrderDraft(store, sessions)
+        val draft = OrderDraft(OrderDrafts(store, sessions))
         draft.add(line, Money.Zero)
         draft.remove(0)
 
@@ -101,106 +103,145 @@ class OrderDraftTest {
 
     @Test
     fun unreadableSavedOrderStartsEmpty() {
-        val draft = OrderDraft(InMemoryOrderDraftStore("{no es un pedido"), sessions)
+        val draft = OrderDraft(OrderDrafts(InMemoryOrderDraftStore("{no es un pedido"), sessions))
 
-        assertThat(draft.state.value.lines).isEmpty()
+        assertThat(draft.value.lines).isEmpty()
     }
 
     @Test
     fun changeNotSavedToDiskIsNotAppliedNorReported() {
         val store = InMemoryOrderDraftStore()
-        val draft = OrderDraft(store, sessions)
+        val draft = OrderDraft(OrderDrafts(store, sessions))
         draft.add(line, Money.Zero)
         store.diskFull = true
 
         val index = draft.add(line, Money.Zero)
 
         assertThat(index).isNull()
-        assertThat(draft.state.value.lines).isEqualTo(listOf(line))
-        assertThat(OrderDraft(store, sessions).state.value.lines).isEqualTo(listOf(line))
+        assertThat(draft.value.lines).isEqualTo(listOf(line))
+        assertThat(OrderDraft(OrderDrafts(store, sessions)).value.lines).isEqualTo(listOf(line))
     }
 
     @Test
     fun quickButtonsNeverTouchTheNoteAndRemoveFromTheLastLine() {
         val drink = Product("agua", "Agua", "", Money(190_000), true, emptyList())
-        val draft = OrderDraft(InMemoryOrderDraftStore(), sessions)
+        val draft = OrderDraft(OrderDrafts(InMemoryOrderDraftStore(), sessions))
         draft.add(OrderLine(drink, emptyMap(), "Fría", 1), Money.Zero)
 
         draft.quickAdd(drink, Money.Zero)
         draft.quickAdd(drink, Money.Zero)
         assertThat(
-            draft.state.value.lines
+            draft.value.lines
                 .map { it.note to it.quantity },
         ).isEqualTo(listOf("Fría" to 1, "" to 2))
 
         repeat(3) { draft.quickRemove("agua") }
-        assertThat(draft.state.value.lines).isEmpty()
+        assertThat(draft.value.lines).isEmpty()
     }
 
-    private fun dataOf(draft: OrderDraft) =
-        LocalOrderData(draft, InMemoryActiveOrderStore(), InMemoryPendingOrderStore())
+    /** La app abierta de nuevo sobre lo que quedó en el teléfono. */
+    private inner class Phone(
+        store: InMemoryOrderDraftStore,
+    ) {
+        private val drafts = OrderDrafts(store, sessions)
+        val draft = OrderDraft(drafts)
+        val data = LocalOrderData(drafts, InMemoryActiveOrderStore(), InMemoryPendingOrderStore())
+        val lines get() = draft.value.lines
 
-    private fun OrderDraft.signIn(userId: Long) {
-        dataOf(this).signIn(userId)
-        sessions.signInAs(userId)
+        fun signIn(userId: Long) {
+            sessions.signInAs(userId)
+            data.signIn(userId)
+        }
     }
+
+    private val guestLine = line.copy(note = "Del invitado")
 
     @Test
     fun whatWasArmedBeforeSigningInIsKeptAndSigningOutEmptiesIt() {
         val store = InMemoryOrderDraftStore()
-        val draft = OrderDraft(store, sessions)
-        draft.add(line, Money.Zero)
+        val phone = Phone(store)
+        phone.draft.add(line, Money.Zero)
 
-        draft.signIn(Accounts.CUSTOMER_ID)
-        assertThat(draft.state.value.lines).isEqualTo(listOf(line))
+        phone.signIn(Accounts.CUSTOMER_ID)
+        assertThat(phone.lines).isEqualTo(listOf(line))
 
-        dataOf(draft).signOut(Accounts.CUSTOMER_ID)
+        phone.data.signOut(Accounts.CUSTOMER_ID)
         assertThat(store.value).isNull()
-        assertThat(draft.state.value.lines).isEmpty()
+        assertThat(phone.lines).isEmpty()
     }
 
     @Test
-    fun afterTheSessionExpiresOnlyTheSameAccountGetsTheOrderBackEvenIfTheAppWasClosed() {
-        for ((next, expected) in listOf(Accounts.CUSTOMER_ID to listOf(line, line), Accounts.OTHER_ID to emptyList())) {
-            val store = InMemoryOrderDraftStore()
-            sessions.signInAs(Accounts.CUSTOMER_ID)
-            OrderDraft(store, sessions).add(line, Money.Zero)
-            sessions.signInAs(null)
+    fun anExpiredSessionHidesTheOrderUntilTheSameAccountReturnsAndTheGuestKeepsTheirs() =
+        runTest {
+            val afterReturning =
+                listOf(Accounts.CUSTOMER_ID to listOf(line, guestLine), Accounts.OTHER_ID to listOf(guestLine))
+            for ((next, expected) in afterReturning) {
+                val store = InMemoryOrderDraftStore()
+                sessions.signInAs(Accounts.CUSTOMER_ID)
+                val phone = Phone(store)
+                phone.draft.add(line, Money.Zero)
 
-            // Lo que se suma sin sesión no le cambia el dueño.
-            OrderDraft(store, sessions).add(line, Money.Zero)
-            val reopened = OrderDraft(store, sessions)
-            reopened.signIn(next)
+                sessions.signInAs(null)
+                assertThat(phone.lines).isEmpty()
+                assertThat(
+                    phone.draft.state
+                        .first()
+                        .lines,
+                ).isEmpty()
 
-            assertThat(reopened.state.value.lines).isEqualTo(expected)
+                Phone(store).draft.add(guestLine, Money.Zero)
+                val reopened = Phone(store)
+                assertThat(reopened.lines).isEqualTo(listOf(guestLine))
+                reopened.signIn(next)
+
+                assertThat(reopened.lines).isEqualTo(expected)
+                assertThat(Phone(store).lines).isEqualTo(expected)
+                // Lo de la primera cuenta no queda guardado para nadie más.
+                assertThat(store.value.orEmpty().contains("Sin sal")).isEqualTo(next == Accounts.CUSTOMER_ID)
+            }
         }
-    }
 
     @Test
     fun aLateSignOutOrDeletionDoesNotTouchTheOrderOfWhoSignedInLater() {
-        val draft = OrderDraft(InMemoryOrderDraftStore(), sessions)
-        draft.signIn(Accounts.OTHER_ID)
-        draft.add(line, Money.Zero)
+        val phone = Phone(InMemoryOrderDraftStore())
+        phone.signIn(Accounts.OTHER_ID)
+        phone.draft.add(line, Money.Zero)
 
-        dataOf(draft).run {
-            signOut(Accounts.CUSTOMER_ID)
-            clear(Accounts.CUSTOMER_ID)
-        }
+        phone.data.signOut(Accounts.CUSTOMER_ID)
+        phone.data.clear(Accounts.CUSTOMER_ID)
 
-        assertThat(draft.state.value.lines).isEqualTo(listOf(line))
+        assertThat(phone.lines).isEqualTo(listOf(line))
     }
 
     /** La versión anterior de la app no guardaba de quién era el pedido. */
     @Test
-    fun anOrderSavedWithoutOwnerBelongsToTheOpenSession() {
+    fun anOrderSavedWithoutOwnerIsLeftToTheOpenSessionEvenIfItExpiresAndTheAppIsClosed() {
         val store = InMemoryOrderDraftStore()
-        OrderDraft(store, sessions).add(line, Money.Zero)
+        Phone(store).draft.add(line, Money.Zero)
         sessions.signInAs(Accounts.CUSTOMER_ID)
-
-        val updated = OrderDraft(store, sessions)
+        Phone(store)
         sessions.signInAs(null)
-        updated.signIn(Accounts.OTHER_ID)
 
-        assertThat(updated.state.value.lines).isEmpty()
+        val reopened = Phone(store)
+        assertThat(reopened.lines).isEmpty()
+        reopened.signIn(Accounts.OTHER_ID)
+
+        assertThat(reopened.lines).isEmpty()
+    }
+
+    @Test
+    fun ifTheDiskFailsTheOrderOfTheAccountThatLeftIsStillNeverShown() {
+        val store = InMemoryOrderDraftStore()
+        sessions.signInAs(Accounts.CUSTOMER_ID)
+        val phone = Phone(store)
+        phone.draft.add(line, Money.Zero)
+        store.diskFull = true
+
+        phone.data.signOut(Accounts.CUSTOMER_ID)
+        assertThat(phone.lines).isEmpty()
+
+        phone.signIn(Accounts.OTHER_ID)
+        assertThat(phone.lines).isEmpty()
+        assertThat(Phone(store).lines).isEmpty()
     }
 }
