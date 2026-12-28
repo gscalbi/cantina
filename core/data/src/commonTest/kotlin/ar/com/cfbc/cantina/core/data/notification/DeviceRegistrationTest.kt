@@ -63,11 +63,11 @@ class DeviceRegistrationTest {
             val running = launch { DeviceRegistration(storage, client, phone).run() }
 
             storage.set(signedIn)
-            assertThat(requests.receive()).isEqualTo("""PUT {"token":"token-1"}""")
+            assertThat(requests.receive()).isEqualTo("""PUT {"token":"token-1","liveOrders":true}""")
 
             phone.current = "token-2"
             phone.newToken.value = "token-2"
-            assertThat(requests.receive()).isEqualTo("""PUT {"token":"token-2"}""")
+            assertThat(requests.receive()).isEqualTo("""PUT {"token":"token-2","liveOrders":true}""")
 
             phone.isShowingNotice = true
             storage.set(null)

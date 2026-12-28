@@ -24,7 +24,8 @@ internal fun Route.deviceRoutes(dataSource: DataSource) {
     authenticate {
         put("/notifications/device") {
             val user = checkNotNull(call.principal<AuthenticatedUser>())
-            val token = call.receive<DeviceRequest>().token
+            val request = call.receive<DeviceRequest>()
+            val token = request.token
             if (!token.isDeviceToken()) {
                 call.respond(HttpStatusCode.BadRequest)
                 return@put
@@ -35,10 +36,12 @@ internal fun Route.deviceRoutes(dataSource: DataSource) {
                 // Si el teléfono era de otra sesión, con él se borra lo que tenía pendiente de enviar.
                 update("DELETE FROM notification_device WHERE token = ? AND session_id <> ?", token, user.sessionId)
                 update(
-                    "INSERT INTO notification_device (token, session_id) VALUES (?, ?) " +
-                        "ON CONFLICT (token) DO UPDATE SET session_id = excluded.session_id",
+                    "INSERT INTO notification_device (token, session_id, live_orders) VALUES (?, ?, ?) " +
+                        "ON CONFLICT (token) DO UPDATE " +
+                        "SET session_id = excluded.session_id, live_orders = excluded.live_orders",
                     token,
                     user.sessionId,
+                    request.liveOrders,
                 )
             }
             call.respond(HttpStatusCode.NoContent)

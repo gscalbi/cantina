@@ -17,9 +17,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
+/** @property liveOrders esta versión arma la notificación del pedido: el servidor le manda datos y no avisos hechos. */
 @Serializable
 private data class DeviceRequest(
     val token: String,
+    val liveOrders: Boolean,
 )
 
 /**
@@ -56,7 +58,8 @@ class DeviceRegistration(
         val token = push.token() ?: return false
         // Antes de enviar: si se pierde la respuesta, el servidor igual pudo guardarlo.
         push.isRegistered = true
-        return httpClient.put<DeviceRequest, Unit>("/notifications/device", DeviceRequest(token)) is Result.Success
+        val request = DeviceRequest(token, liveOrders = true)
+        return httpClient.put<DeviceRequest, Unit>("/notifications/device", request) is Result.Success
     }
 
     private companion object {

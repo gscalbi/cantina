@@ -4,4 +4,11 @@
     <string name="channel_new_orders">Pedidos nuevos</string>
     <string name="channel_order_updates">Estado del pedido</string>
     <string name="channel_refunds">Devoluciones</string>
+    <string name="notification_received">La cantina lo recibió</string>
+    <string name="notification_in_kitchen">Ya está en cocina</string>
+    <string name="notification_on_the_way">¡Ya salió!</string>
+    <string name="notification_ready_for_pickup">¡Ya podés pasar!</string>
+    <string name="notification_delivered">¡Que lo disfrutes!</string>
+    <string name="notification_detail">Pedido %1$d · %2$s</string>
+    <string name="notification_step">Paso %1$d de %2$d</string>
 </resources>

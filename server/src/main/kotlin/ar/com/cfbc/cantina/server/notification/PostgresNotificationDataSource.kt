@@ -24,6 +24,9 @@ internal class Delivery(
     val title: String,
     val body: String,
     val attempts: Int,
+    val orderedAt: Instant,
+    /** La app de ese teléfono arma la notificación del pedido. */
+    val liveOrders: Boolean,
 )
 
 /** Pasado este tiempo un aviso ya no sirve y no se envía. */
@@ -66,8 +69,10 @@ internal class PostgresNotificationDataSource(
     suspend fun dueDeliveries(): List<Delivery> =
         dataSource.transaction {
             query(
-                "SELECT d.notification_id, d.token, d.attempts, n.order_id, n.kind, n.title, n.body " +
+                "SELECT d.notification_id, d.token, d.attempts, n.order_id, n.kind, n.title, n.body, " +
+                    "o.created_at AS ordered_at, p.live_orders " +
                     "FROM notification_delivery d JOIN notification n ON n.id = d.notification_id " +
+                    "JOIN customer_order o ON o.id = n.order_id JOIN notification_device p ON p.token = d.token " +
                     "WHERE d.next_attempt_at <= ? ORDER BY d.next_attempt_at, d.notification_id LIMIT $BATCH",
                 clock.now().timestamp(),
             ) {
@@ -79,6 +84,8 @@ internal class PostgresNotificationDataSource(
                     title = getString("title"),
                     body = getString("body"),
                     attempts = getInt("attempts"),
+                    orderedAt = getTimestamp("ordered_at").toInstant().toKotlinInstant(),
+                    liveOrders = getBoolean("live_orders"),
                 )
             }
         }
@@ -134,7 +141,8 @@ internal class PostgresNotificationDataSource(
     ) {
         val devices =
             query(
-                "SELECT d.token, u.id, u.email, u.email_authoritative, u.subject LIKE 'dev:%' AS is_dev " +
+                "SELECT d.token, d.live_orders, u.id, u.email, u.email_authoritative, " +
+                    "u.subject LIKE 'dev:%' AS is_dev " +
                     "FROM notification_device d JOIN session s ON s.id = d.session_id " +
                     "JOIN app_user u ON u.id = s.user_id WHERE s.revoked_at IS NULL AND EXISTS (" +
                     "SELECT 1 FROM refresh_token r WHERE r.session_id = s.id AND r.expires_at > ?) FOR SHARE OF d",
@@ -150,7 +158,8 @@ internal class PostgresNotificationDataSource(
                     } else {
                         getLong("id") == notification.customerId
                     }
-                getString("token").takeIf { isAllowed && isRecipient }
+                val isKnown = notification.kind != NotificationKind.RECEIVED || getBoolean("live_orders")
+                getString("token").takeIf { isAllowed && isRecipient && isKnown }
             }
         devices.filterNotNull().forEach { token ->
             update(

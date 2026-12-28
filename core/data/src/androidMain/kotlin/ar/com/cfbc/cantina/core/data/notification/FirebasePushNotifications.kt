@@ -22,6 +22,7 @@ private object PushPreferences {
 /** Firebase Cloud Messaging. Sin la configuración de Firebase en el APK no hay avisos. */
 class FirebasePushNotifications(
     private val context: Context,
+    private val orderNotices: OrderNoticeStorage,
 ) : PushNotifications {
     private val preferences = context.getSharedPreferences(PushPreferences.NAME, Context.MODE_PRIVATE)
     private val isConfigured = FirebaseApp.getApps(context).isNotEmpty()
@@ -61,7 +62,10 @@ class FirebasePushNotifications(
     override suspend fun deleteToken(): Boolean =
         !isConfigured || FirebaseMessaging.getInstance().deleteToken().await { it.isSuccessful }
 
-    override fun dismissAll() = context.getSystemService(NotificationManager::class.java).cancelAll()
+    override fun dismissAll() {
+        orderNotices.clear()
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+    }
 
     private suspend fun <T, R> Task<T>.await(read: (Task<T>) -> R): R =
         suspendCancellableCoroutine { continuation -> addOnCompleteListener { continuation.resume(read(it)) } }

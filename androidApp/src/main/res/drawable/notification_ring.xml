@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="oval">
+            <solid android:color="@color/notification_art" />
+            <stroke android:width="6dp" android:color="@color/notification_pending" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <rotate android:fromDegrees="-90" android:toDegrees="-90">
+            <shape android:innerRadius="40dp" android:shape="ring" android:thickness="6dp" android:useLevel="true">
+                <solid android:color="@color/notification_current" />
+            </shape>
+        </rotate>
+    </item>
+</layer-list>

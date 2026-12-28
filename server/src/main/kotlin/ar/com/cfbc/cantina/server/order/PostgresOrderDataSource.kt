@@ -8,6 +8,7 @@ import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
 import ar.com.cfbc.cantina.server.menu.readMenu
 import ar.com.cfbc.cantina.server.notification.NotificationKind
+import ar.com.cfbc.cantina.server.notification.addNewOrderNotifications
 import ar.com.cfbc.cantina.server.notification.addNotification
 import ar.com.cfbc.cantina.server.payment.releaseCharges
 import java.sql.Connection
@@ -113,7 +114,7 @@ class PostgresOrderDataSource(
                     )
             quote.lines.forEachIndexed { position, quoted -> insertLine(orderId, position, quoted.line) }
             // Con Mercado Pago la cantina se entera recién cuando se acredita.
-            if (request.paymentMethod == PaymentMethod.CASH) addNotification(orderId, NotificationKind.NEW_ORDER, now)
+            if (request.paymentMethod == PaymentMethod.CASH) addNewOrderNotifications(orderId, now)
             OrderCreation.Saved(checkNotNull(findStored(userId, idempotencyKey, now)), created = true)
         }
 

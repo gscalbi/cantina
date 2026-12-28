@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!--
         Solo en debug: Android 17 bloquea las apps que apuntan a 37 hacia la red local, y el emulador ve esta PC en
@@ -14,6 +15,11 @@
             android:name=".DesignSampleActivity"
             android:exported="true"
             android:label="@string/design_sample_title" />
+        <!-- Solo en debug: exporta los cuadros de la notificación. Lo abre scripts/notification_frames.py. -->
+        <activity
+            android:name=".NotificationFramesActivity"
+            android:exported="true"
+            tools:targetApi="r" />
     </application>
 
 </manifest>
