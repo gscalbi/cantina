@@ -97,16 +97,7 @@ data class TrucoHand(
     internal fun cardsLeft(player: TrucoPlayer): List<Card.Numbered> =
         dealt.getValue(player) - plays.map { it.card }.toSet()
 
-    /** Ganar dos bazas, o la primera que no fue parda si hubo alguna; las tres pardas son de la mano. */
-    internal fun winnerByTricks(): TrucoPlayer? {
-        val tricks = trickWinners
-        val won = tricks.filterNotNull()
-        return when {
-            tricks.size < 2 -> null
-            null in tricks -> won.firstOrNull() ?: mano.takeIf { tricks.size == TRICKS }
-            else -> TrucoPlayer.entries.find { player -> won.count { it == player } == 2 }
-        }
-    }
+    internal fun winnerByTricks(): TrucoPlayer? = winnerByTricks(trickWinners, mano)
 
     /** Las cartas con las que se ganó el tanto. Entre dos iguales elige la ya jugada, para no mostrar de más. */
     internal fun winningTantoCards(): List<Card.Numbered> {
@@ -125,8 +116,19 @@ data class TrucoHand(
             }
         }
     }
+}
 
-    private companion object {
-        const val TRICKS = 3
+private const val TRICKS = 3
+
+/** Ganar dos bazas, o la primera que no fue parda si hubo alguna; las tres pardas son de la mano. */
+internal fun winnerByTricks(
+    tricks: List<TrucoPlayer?>,
+    mano: TrucoPlayer,
+): TrucoPlayer? {
+    val won = tricks.filterNotNull()
+    return when {
+        tricks.size < 2 -> null
+        null in tricks -> won.firstOrNull() ?: mano.takeIf { tricks.size == TRICKS }
+        else -> TrucoPlayer.entries.find { player -> won.count { it == player } == 2 }
     }
 }
