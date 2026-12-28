@@ -2,7 +2,7 @@ package ar.com.cfbc.cantina.feature.games.domain
 
 import ar.com.cfbc.cantina.core.domain.Result
 
-/** [target] son los tantos del partido, 15 o 30: la primera mitad son las malas y la segunda, las buenas. */
+/** [target] son los tantos del partido: 15, con las buenas desde 8, o 30, con las buenas desde 16. */
 data class TrucoRules(
     val target: Int = LONG,
     val withFlor: Boolean = false,
@@ -101,9 +101,9 @@ data class TrucoGame(
         return if (rivalHasFlor) next else next.endTanto(TantoResult(bid.by, bid.call.points))
     }
 
-    /** Irse sin haber jugado ni oído un canto regala también el envido. Con un tanto sin contestar, no lo quiere. */
+    /** Irse sin cartas en la mesa ni cantos regala también el envido. Con un tanto sin contestar, no lo quiere. */
     private fun fold(player: TrucoPlayer): TrucoGame {
-        val points = if (hand.hasCalls || hand.hasPlayed(player)) hand.trucoPoints else SILENT_FOLD_POINTS
+        val points = if (hand.hasCalls || hand.plays.isNotEmpty()) hand.trucoPoints else SILENT_FOLD_POINTS
         val next = if (hand.isTantoPending) endTanto(declinedTanto(player)) else this
         return if (next.winner == null) next.endHand(player.rival, points) else next
     }

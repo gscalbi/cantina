@@ -42,7 +42,7 @@ internal fun TrucoGame.acceptedTanto(): TantoResult {
 private fun TrucoGame.acceptedTantoPoints(winner: TrucoPlayer): Int {
     val calls = hand.envido?.calls.orEmpty()
     val leaderScore = scores.values.max()
-    val isAnyoneInBuenas = leaderScore * 2 >= rules.target
+    val isAnyoneInBuenas = leaderScore * 2 > rules.target
     val pointsToWin = rules.target - scores.getValue(winner)
     return when {
         hand.flor?.call == FlorCall.CONTRAFLOR -> FlorCall.CONTRAFLOR.points

@@ -149,9 +149,9 @@ class TrucoTest {
             scores: Pair<Int, Int>,
         ) = game(target = target, scores = scores).then(CallEnvido(FALTA_ENVIDO), Accept)
 
-        assertThat(play(target = 30, scores = 3 to 14).points).isEqualTo(30 to 14)
+        assertThat(play(target = 30, scores = 3 to 15).points).isEqualTo(30 to 15)
         assertThat(play(target = 15, scores = 0 to 7).points).isEqualTo(15 to 7)
-        assertThat(play(target = 30, scores = 3 to 14).winner).isEqualTo(ONE)
+        assertThat(play(target = 30, scores = 3 to 15).winner).isEqualTo(ONE)
     }
 
     @Test
@@ -161,10 +161,10 @@ class TrucoTest {
             scores: Pair<Int, Int>,
         ) = game(target = target, scores = scores).then(CallEnvido(FALTA_ENVIDO), Accept)
 
-        assertThat(play(target = 30, scores = 3 to 15).points).isEqualTo(18 to 15)
+        assertThat(play(target = 30, scores = 3 to 16).points).isEqualTo(17 to 16)
         assertThat(play(target = 30, scores = 20 to 3).points).isEqualTo(30 to 3)
         assertThat(play(target = 15, scores = 2 to 8).points).isEqualTo(9 to 8)
-        assertThat(play(target = 30, scores = 3 to 15).winner).isNull()
+        assertThat(play(target = 30, scores = 3 to 16).winner).isNull()
     }
 
     @Test
@@ -368,10 +368,10 @@ class TrucoTest {
         fun fold(vararg moves: TrucoMove) = game().then(*moves).then(Fold).points
         val card = PlayCard(4 of CLUBS)
 
-        // Sin haber jugado ni cantado.
+        // Sin cartas en la mesa ni cantos.
         assertThat(fold()).isEqualTo(0 to 2)
-        assertThat(fold(card)).isEqualTo(2 to 0)
-        // Ya jugó.
+        // Con alguna carta jugada, propia o del rival.
+        assertThat(fold(card)).isEqualTo(1 to 0)
         assertThat(fold(card, PlayCard(1 of SWORDS))).isEqualTo(1 to 0)
         assertThat(fold(card, PlayCard(1 of SWORDS), PlayCard(3 of CUPS))).isEqualTo(0 to 1)
         // Con el truco sin contestar o querido.
