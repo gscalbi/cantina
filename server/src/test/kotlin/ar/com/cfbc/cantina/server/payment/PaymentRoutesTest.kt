@@ -52,6 +52,11 @@ class PaymentRoutesTest : PaymentServerTest() {
             val request = checkNotNull(simulator.request(order.chargeId))
             assertThat(listOf(request.totalAmount, request.expirationTime)).containsExactly("1600.00", "PT30M")
             assertThat(request.config.paymentMethod.notAllowedTypes).containsExactly("ticket")
+            val online = checkNotNull(request.config.online)
+            val returnUrl = "cantina-cfbc://payment/return/${order.id}"
+            assertThat(listOf(online.successUrl, online.failureUrl, online.pendingUrl))
+                .containsExactly(returnUrl, returnUrl, returnUrl)
+            assertThat(online.autoReturn).isEqualTo("approved")
 
             // Un aviso sin pago no marca nada, y la cantina lo ve pero no lo puede aceptar.
             assertThat(notify(order.chargeId).status).isEqualTo(HttpStatusCode.OK)

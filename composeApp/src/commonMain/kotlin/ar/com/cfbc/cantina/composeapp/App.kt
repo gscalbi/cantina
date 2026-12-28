@@ -33,7 +33,7 @@ import ar.com.cfbc.cantina.feature.menuedit.presentation.menuEditGraph
 import kotlinx.coroutines.flow.MutableStateFlow
 
 private val paymentReturns = MutableStateFlow<Long?>(null)
-private val PaymentReturnLink = Regex("cantina-cfbc://payment/return/([1-9][0-9]*)")
+private val PaymentReturnLink = Regex("cantina-cfbc://payment/return/([1-9][0-9]*)(?:\\?[^#]*)?(?:#.*)?")
 
 fun receivePaymentReturn(url: String): Boolean {
     val orderId =
