@@ -5,7 +5,8 @@
 App para pedir comida a la cantina del [Conesa Foot Ball Club](https://www.cfbc.com.ar), con delivery y retiro en la sede.
 Android e iOS desde un mismo código, con Kotlin Multiplatform y Compose Multiplatform.
 
-**Estado:** el vecino arma y sigue su pedido en efectivo; la cantina lo recibe, avanza o rechaza desde la misma app.
+**Estado:** el vecino pide con los datos guardados en su cuenta, paga en efectivo o con Mercado Pago y sigue su pedido
+paso a paso; la cantina ve quién pide y a dónde va, y lo avanza o rechaza desde la misma app.
 
 ## Preparar una PC desde cero
 
@@ -31,8 +32,9 @@ python scripts/e2e.py
 ```
 
 El comando compila e instala la APK debug, levanta un servidor real con ingreso de desarrollo, Mercado Pago simulado y
-una base de ejemplo aislada. Recorre pedidos en efectivo, uno pagado y entregado, y otro pagado, rechazado y devuelto;
-no necesita credenciales ni mueve dinero. Termina con `OK` o un error y cierra sus recursos.
+una base de ejemplo aislada. Recorre pedidos en efectivo, uno pagado y entregado, y otro pagado, rechazado y devuelto.
+También guarda los datos en el primer pedido, repite sin escribirlos, mira la comanda y la hora de cada paso, y al final
+elimina la cuenta. No necesita credenciales ni mueve dinero. Termina con `OK` o un error y cierra sus recursos.
 En macOS o Linux usá `export JAVA_HOME=... ANDROID_HOME=... ANDROID_SERIAL=...` y `python3 scripts/e2e.py`.
 La primera ejecución descarga dependencias y puede tardar varios minutos.
 
