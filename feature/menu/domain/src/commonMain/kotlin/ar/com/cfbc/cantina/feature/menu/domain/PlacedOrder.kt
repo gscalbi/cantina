@@ -29,6 +29,7 @@ data class PlacedOrder(
     val payment: OnlinePayment? = null,
     val refund: RefundStatus? = null,
     val statusTimes: Map<OrderStatus, Instant> = emptyMap(),
+    val createdAt: Instant? = null,
 ) {
     val confirmedStatus: OrderStatus?
         get() =

@@ -19,6 +19,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
 import ar.com.cfbc.cantina.feature.menu.domain.PlacedLine
 import ar.com.cfbc.cantina.feature.menu.domain.PlacedOrder
+import ar.com.cfbc.cantina.feature.menu.presentation.clockTime
 import ar.com.cfbc.cantina.feature.menu.presentation.confirm.tenderHint
 import ar.com.cfbc.cantina.feature.menu.presentation.confirm.toTender
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
@@ -44,8 +45,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 private object TrackingViewModelSpec {
     const val POLL_MILLIS = 5_000L
@@ -144,7 +143,7 @@ class TrackingViewModel(
 
     private fun applyOrder(order: PlacedOrder) {
         latestOrder = order
-        activeOrder.report(orderId, order.confirmedStatus)
+        activeOrder.report(order)
         val tracked = order.toTrackedOrderUi()
         _state.update {
             it.copy(
@@ -281,13 +280,6 @@ private fun TrackingState.isFinished() = order?.let { it.isClosed && !it.mayStil
 
 private val TrackedOrderUi.isClosed: Boolean get() = isExpired || isRejected || stage == TrackingStage.LAST
 
-private fun Int.twoDigits() = toString().padStart(2, '0')
-
-private fun Instant.clockTime(timeZone: TimeZone): String {
-    val time = toLocalDateTime(timeZone)
-    return time.hour.twoDigits() + ":" + time.minute.twoDigits()
-}
-
 internal object TrackingStage {
     const val LAST = 3
 }
@@ -322,6 +314,7 @@ internal fun PlacedOrder.toTrackedOrderUi(): TrackedOrderUi {
         isExpired = status == OrderStatus.CANCELLED,
         refund = refund,
         stepTimes = steps.map { statusTimes[it]?.clockTime(timeZone) },
+        orderedAt = (createdAt ?: statusTimes[OrderStatus.RECEIVED])?.clockTime(timeZone),
     )
 }
 

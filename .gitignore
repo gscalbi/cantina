@@ -14,3 +14,5 @@ xcuserdata/
 google-services.json
 GoogleService-Info.plist
 .env*
+__pycache__/
+*.pyc

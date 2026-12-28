@@ -20,12 +20,15 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_check
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_close
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_comment
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_edit
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_fire
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_home
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_minus
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_moto
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_next
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_note
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_phone
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_pin
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_plate
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_plus
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_star
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_star_fill
@@ -61,6 +64,9 @@ enum class Glyph(
     Work(Res.drawable.ic_work),
     Close(Res.drawable.ic_close),
     Star(Res.drawable.ic_star),
+    Fire(Res.drawable.ic_fire),
+    Moto(Res.drawable.ic_moto),
+    Plate(Res.drawable.ic_plate),
 
     /** El relleno de [Star], para marcarla. */
     StarFill(Res.drawable.ic_star_fill),

@@ -27,13 +27,18 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_n
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
 import org.jetbrains.compose.resources.stringResource
 
-/** Barra de arriba de Confirmar, Cambios y Seguimiento: volver, título y escudo, con el mantel debajo (NAV-4). */
+/**
+ * Barra de arriba de Confirmar, Cambios y Seguimiento: volver y título, con [subtitle] debajo (NAV-4). Con
+ * [decorated] suma el escudo y el mantel.
+ */
 @Composable
 internal fun OrderScreenHeader(
     title: String,
     backDescription: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    decorated: Boolean = true,
 ) {
     Column(modifier = modifier) {
         Row(
@@ -43,10 +48,19 @@ internal fun OrderScreenHeader(
             IconButton(onClick = onBackClick) {
                 GlyphIcon(Glyph.Back, contentDescription = backDescription)
             }
-            Text(text = title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            CantinaCrest(modifier = Modifier.padding(end = 12.dp).size(40.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleLarge)
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            if (decorated) CantinaCrest(modifier = Modifier.padding(end = 12.dp).size(40.dp))
         }
-        ClothRibbon()
+        if (decorated) ClothRibbon()
     }
 }
 

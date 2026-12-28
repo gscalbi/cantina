@@ -32,13 +32,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishTable
-import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.OrderScene
 import ar.com.cfbc.cantina.core.designsystem.OrderSceneIllustration
@@ -86,6 +85,14 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.trackin
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_collected
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_pending
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_delivery_to
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_chicken
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_empanadas
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_fries
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_milanesa
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_order
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_pizza
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_ravioli
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_dish_steak
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_headline_delivered
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_headline_kitchen
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_headline_on_the_way
@@ -98,15 +105,10 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.trackin
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_rejected_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_rejected_unpaid
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_stale
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_delivered
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_kitchen
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_on_the_way
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_picked_up
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_ready
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_step_received
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_text_delivered
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_text_kitchen
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_text_on_the_way
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_text_picked_up
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_text_ready
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_text_received
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_title
@@ -117,6 +119,10 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 private val ScreenPadding = 20.dp
+private val SceneMinHeight = 226.dp
+
+// Los pasos sobresalen 10 dp del margen para que el fondo del actual los envuelva.
+private val StepsPadding = 10.dp
 
 @Composable
 fun TrackingRoot(
@@ -168,6 +174,8 @@ fun TrackingScreen(
     Column(modifier = modifier.fillMaxSize()) {
         TrackingHeader(
             orderId = order?.id ?: checkingOrderId,
+            orderedAt = order?.orderedAt,
+            decorated = state.hasDecoratedHeader(checkingPayment = checkingOrderId != null),
             isCashForm = cash != null,
             onBackClick = {
                 if (cash == null) onBackToMenuClick() else onAction(TrackingAction.OnCashBackClick)
@@ -215,13 +223,21 @@ fun TrackingScreen(
     }
 }
 
+/** Como en el diseño, el seguimiento de un pedido en curso no lleva escudo ni mantel. */
+private fun TrackingState.hasDecoratedHeader(checkingPayment: Boolean) =
+    order?.let { cash != null || it.isRejected || it.needsPaymentScreen } ?: checkingPayment
+
 @Composable
 private fun TrackingHeader(
     orderId: Long?,
+    orderedAt: String?,
+    decorated: Boolean,
     isCashForm: Boolean,
     onBackClick: () -> Unit,
 ) {
     OrderScreenHeader(
+        subtitle = orderedAt.takeUnless { decorated },
+        decorated = decorated,
         title =
             when {
                 isCashForm -> stringResource(Res.string.payment_cash)
@@ -467,12 +483,13 @@ private fun ActiveOrder(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = ScreenPadding)
+                .heightIn(min = SceneMinHeight)
                 .clip(RoundedCornerShape(20.dp))
                 .background(
                     if (scene == OrderScene.OnTheWay) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
-                        MaterialTheme.colorScheme.background
+                        MaterialTheme.colorScheme.surfaceContainerLow
                     },
                 ),
         contentAlignment = Alignment.Center,
@@ -491,14 +508,12 @@ private fun ActiveOrder(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(text = stringResource(order.headline()), style = MaterialTheme.typography.headlineSmall)
             Text(
-                text =
-                    if (order.stage == 2 && !order.isPickup) {
-                        stringResource(Res.string.tracking_text_on_the_way, order.address)
-                    } else {
-                        stringResource(order.text())
-                    },
+                text = stringResource(order.headline()),
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 32.sp),
+            )
+            Text(
+                text = order.text(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -510,83 +525,19 @@ private fun ActiveOrder(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            order.steps().forEachIndexed { index, label ->
-                Step(stringResource(label), index, order.stage, order.stepTimes.getOrNull(index))
-            }
-        }
-        OrderSummary(order)
     }
+    TrackingSteps(order, Modifier.padding(horizontal = StepsPadding))
+    OrderSummary(order, Modifier.padding(horizontal = ScreenPadding))
 }
 
 @Composable
-private fun Step(
-    label: String,
-    index: Int,
-    stage: Int,
-    time: String?,
+private fun OrderSummary(
+    order: TrackedOrderUi,
+    modifier: Modifier = Modifier,
 ) {
-    val isDone = index < stage || stage == TrackingStage.LAST
-    val isCurrent = index == stage
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(28.dp)
-                    .background(
-                        color =
-                            when {
-                                isDone -> MaterialTheme.colorScheme.tertiary
-                                isCurrent -> MaterialTheme.colorScheme.primaryContainer
-                                else -> MaterialTheme.colorScheme.surfaceVariant
-                            },
-                        shape = CircleShape,
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isDone || isCurrent) {
-                GlyphIcon(
-                    Glyph.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = if (isDone) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f),
-            color =
-                if (isDone ||
-                    isCurrent
-                ) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            style = if (isCurrent) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
-        )
-        if (time != null && (isDone || isCurrent)) {
-            Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun OrderSummary(order: TrackedOrderUi) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                    .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text =
                     if (order.isPickup) {
@@ -614,6 +565,7 @@ private fun OrderSummary(order: TrackedOrderUi) {
                 Text(text = order.formattedTotal, style = MaterialTheme.typography.titleMedium)
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         order.lines.forEach { OrderMiniLine(it) }
     }
 }
@@ -721,21 +673,42 @@ private fun TrackedOrderUi.headline(): StringResource =
         else -> Res.string.tracking_headline_delivered
     }
 
-private fun TrackedOrderUi.text(): StringResource =
+@Composable
+private fun TrackedOrderUi.text(): String =
     when (stage) {
-        0 -> Res.string.tracking_text_received
-        1 -> Res.string.tracking_text_kitchen
-        2 -> if (isPickup) Res.string.tracking_text_ready else Res.string.tracking_text_on_the_way
-        else -> Res.string.tracking_text_delivered
+        0 -> {
+            stringResource(Res.string.tracking_text_received)
+        }
+
+        1 -> {
+            stringResource(Res.string.tracking_text_kitchen, stringResource(lines.firstOrNull()?.dish.orderWords()))
+        }
+
+        2 -> {
+            if (isPickup) {
+                stringResource(Res.string.tracking_text_ready)
+            } else {
+                stringResource(Res.string.tracking_text_on_the_way, address)
+            }
+        }
+
+        else -> {
+            stringResource(if (isPickup) Res.string.tracking_text_picked_up else Res.string.tracking_text_delivered)
+        }
     }
 
-private fun TrackedOrderUi.steps(): List<StringResource> =
-    listOf(
-        Res.string.tracking_step_received,
-        Res.string.tracking_step_kitchen,
-        if (isPickup) Res.string.tracking_step_ready else Res.string.tracking_step_on_the_way,
-        if (isPickup) Res.string.tracking_step_picked_up else Res.string.tracking_step_delivered,
-    )
+/** Cómo se nombra lo que se está cocinando. */
+private fun DishArt?.orderWords(): StringResource =
+    when (this) {
+        DishArt.Milanesa -> Res.string.tracking_dish_milanesa
+        DishArt.Ravioles -> Res.string.tracking_dish_ravioli
+        DishArt.Pollo -> Res.string.tracking_dish_chicken
+        DishArt.BifeACaballo -> Res.string.tracking_dish_steak
+        DishArt.Muzzarella, DishArt.Napolitana -> Res.string.tracking_dish_pizza
+        DishArt.Empanadas -> Res.string.tracking_dish_empanadas
+        DishArt.PapasFritas -> Res.string.tracking_dish_fries
+        DishArt.GaseosaCola, DishArt.Agua, null -> Res.string.tracking_dish_order
+    }
 
 private val PreviewOrder =
     TrackedOrderUi(
@@ -760,6 +733,7 @@ private val PreviewOrder =
             ),
         formattedTotal = "$ 21.800",
         stepTimes = listOf("12:00", "12:04", "12:21", "12:36"),
+        orderedAt = "12:00",
     )
 
 @Composable
