@@ -25,10 +25,11 @@ const hoja=(titulo,body)=>`<div class="hoja"><div role="dialog" aria-modal="true
 let mesaActual='truco',guardada='',pendiente='mesas',ayudaVuelta='juegos',version=0;
 
 /* ---------- Truco ---------- */
+const NIVELES=['Fácil','Normal','Difícil','Experto'];
 const FLOR=['7-espada','6-espada','3-espada'],SUYAS_FLOR=['12-copa','4-copa','5-copa'];
 // `vale`: lo que vale el truco querido; `quiero`: quién puede subirlo; `envido`: ya no se puede cantar;
 // `canto`: el que espera respuesta; `cuentas`: lo que se anotó en la mano, con 0 para quien usa la app y 1 para el rival.
-const nuevaMano=({puntos=[12,9],hasta=30,mesa='truco',flor=false}={})=>({puntos:[...puntos],hasta,mesa,flor,
+const nuevaMano=({puntos=[12,9],hasta=30,mesa='truco',flor=false,nivel=2}={})=>({puntos:[...puntos],hasta,mesa,flor,nivel,
  mias:flor?[...FLOR]:['7-espada','6-espada','12-copa'],suyas:flor?[...SUYAS_FLOR]:['1-basto','4-copa','3-oro'],
  bazas:[],ocupado:false,vale:1,quiero:'',envido:false,canto:'',pide:2,cuentas:[],tanto:null,fin:null});
 let T=nuevaMano();
@@ -109,7 +110,7 @@ const bazasDe=bazas=>`<div class="bazas" role="group" aria-label="Cartas jugadas
 function truco(id){
  const e=TRUCO[id],n=T.mias.length,[texto,filas]=e.libre?turnoLibre():[textoCanto(id,e),e.filas()],canto=id==='truco-tantos'?T.tanto[0]:e.canto;
  return cabecera('Truco a '+T.hasta,'juegos','juego-menu')+franja()+`<main class="mesa truco">${big()?'':mazoTruco(T.suyas.length)}
- ${tanteo()}<div class="rival">${big()?'':`<div class="rotulo">${rival()}${conRuben()?'':'<small>Difícil</small>'}</div>`}${canto?`<div class="globo" role="status">${canto}</div>`:''}</div>
+ ${tanteo()}<div class="rival">${big()?'':`<div class="rotulo">${rival()}${conRuben()?'':`<small>${NIVELES[T.nivel]}</small>`}</div>`}${canto?`<div class="globo" role="status">${canto}</div>`:''}</div>
  ${bazasDe(T.bazas)}${id==='truco-mi-canto'?`<div class="canto-mio"><div class="globo mio">¡${pedir(T.pide)}!</div></div>`:''}
  <div class="mano" role="group" aria-label="Tus cartas">${T.mias.map((c,i)=>naipe(c,{giro:(i-(n-1)/2)*6,y:Math.abs(i-(n-1)/2)*5,act:'jugar:'+i,attrs:`aria-label="${nombre(c)}" ${e.libre?'':'aria-disabled="true"'}`})).join('')}</div>
  </main>`+acciones(`${e.tiempo?reloj(e.tiempo):''}<div>${texto}</div>${filas.map(f=>fila(f,f.length>2?'chica':'')).join('')}`);
@@ -230,7 +231,7 @@ function chinchonFinMano(){
 
 /* ---------- Sudoku ---------- */
 const SOLUCION='534678912672195348198342567859761423426853791713924856961537284287419635345286179',FIJOS='530070000600195000098000060800060003400803001700020006060000280000419005000080079';
-const nuevoSudoku=()=>({n:[...FIJOS].map((d,i)=>Number(d)||{2:4,3:6,10:7,22:3,29:9}[i]||0),notas:{42:[2,7,9]},sel:40,lapiz:false,pasos:[]});
+const nuevoSudoku=(nivel=2)=>({nivel,n:[...FIJOS].map((d,i)=>Number(d)||{2:4,3:6,10:7,22:3,29:9}[i]||0),notas:{42:[2,7,9]},sel:40,lapiz:false,pasos:[]});
 let S=nuevoSudoku();
 const vecinas=(a,b)=>a!==b&&((a/9|0)===(b/9|0)||a%9===b%9||((a/27|0)===(b/27|0)&&(a%9/3|0)===(b%9/3|0)));
 const repetida=i=>!!S.n[i]&&S.n.some((v,j)=>v===S.n[i]&&vecinas(i,j));
@@ -241,13 +242,13 @@ const tablero=fijo=>`<div class="tablero" role="group" aria-label="Tablero">${S.
 const pulsada=si=>`aria-pressed="${si}"`;
 function sudoku(){
  const completo=S.n.every(Boolean),notas=S.notas[S.sel]||[];
- return cabecera('Sudoku','juegos','sudoku-menu')+franja()+`<main class="pad sudoku"><div class="between"><b>Difícil</b><span>08:42</span></div>${tablero()}
+ return cabecera('Sudoku','juegos','sudoku-menu')+franja()+`<main class="pad sudoku"><div class="between"><b>${NIVELES[S.nivel]}</b><span>08:42</span></div>${tablero()}
  ${completo?'<p class="note" role="alert" style="margin-top:12px">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</p>':big()&&notas.length?`<p>Notas: ${notas.join(', ')}</p>`:''}
  <div class="fila tres">${btn('deshacer',icon('undo')+'Deshacer','soft',S.pasos.length?'':'disabled')}${btn('borrar',icon('era')+'Borrar','soft')}${btn('lapiz',icon('edit')+'Notas',S.lapiz?'primary':'soft',pulsada(S.lapiz))}</div>
  <div class="teclado">${[1,2,3,4,5,6,7,8,9].map(n=>btn('numero:'+n,n,'tecla')).join('')}${btn('pista','Pista','link')}</div></main>`;
 }
 function sudokuResuelto(){
- return cabecera('Sudoku')+franja()+`<main class="pad sudoku">${tablero(true)}<div class="intro" style="margin-top:20px"><h1>¡Lo resolviste!</h1><p>Difícil, en 12:08</p></div></main>`+acciones(goBtn('armar-sudoku','Jugar otro','primary')+goBtn('juegos','Volver a la sala'));
+ return cabecera('Sudoku')+franja()+`<main class="pad sudoku">${tablero(true)}<div class="intro" style="margin-top:20px"><h1>¡Lo resolviste!</h1><p>${NIVELES[S.nivel]}, en 12:08</p></div></main>`+acciones(goBtn('armar-sudoku','Jugar otro','primary')+goBtn('juegos','Volver a la sala'));
 }
 function cambiar(fn){
  S.pasos.push(JSON.stringify([S.n,S.notas]));fn();
@@ -256,7 +257,7 @@ function cambiar(fn){
 }
 
 /* ---------- Sala, armar la mesa y mesas entre personas ---------- */
-const guardadas=()=>({truco:['Truco a '+T.hasta,`Vas ${T.puntos.join(' a ')}`],chinchon:['Chinchón a 100','Tenés 24 puntos'],sudoku:['Sudoku difícil','Llevás 08:42']});
+const guardadas=()=>({truco:['Truco a '+T.hasta,`Vas ${T.puntos.join(' a ')}`],chinchon:['Chinchón a 100','Tenés 24 puntos'],sudoku:['Sudoku '+NIVELES[S.nivel].toLowerCase(),'Llevás 08:42']});
 function sala(id){
  const ruta=id==='juegos-retomar'?guardada||'truco':guardada,g=guardadas()[ruta.split('-')[0]];
  const item=(a,arte,titulo,texto)=>btn('go:'+a,`<span class="dibujo" aria-hidden="true">${arte}</span><span class="texto"><h2>${titulo}</h2><p>${texto}</p></span>${icon('next')}`,'juego');
@@ -273,10 +274,9 @@ const opcion=(titulo,campo,lista)=>`<div class="opcion ${lista.length>3?'cuatro'
 const interruptor=(campo,titulo,texto)=>btn('alternar:'+campo,`<span>${titulo}<small>${texto}</small></span><i class="tog"></i>`,'interruptor',pulsada(A[campo]));
 function armar(id){
  const juego=id==='armar-sudoku'?'sudoku':id==='armar-chinchon'?'chinchon':'truco',gente=juego!=='sudoku'&&A.contra===1;
- const niveles=['Fácil','Normal','Difícil'];
- const contra=opcion('Contra quién','contra',['La máquina','Gente del club'])+(gente?opcion('Quién se puede sentar','quien',['Cualquiera','Con código']):opcion('Dificultad','nivel',niveles));
+ const contra=opcion('Contra quién','contra',['La máquina','Gente del club'])+(gente?opcion('Quién se puede sentar','quien',['Cualquiera','Con código']):opcion('Dificultad','nivel',NIVELES.slice(0,3)));
  const [titulo,cartas,cuerpo]={
-  sudoku:['Sudoku',null,opcion('Dificultad','nivel',[...niveles,'Experto'])],
+  sudoku:['Sudoku',null,opcion('Dificultad','nivel',NIVELES)],
   chinchon:['Chinchón',['4-oro','5-oro','6-oro','7-oro'],contra+opcion('Jugadores','jugadores',['2','3','4'])+opcion('Hasta','tope',['50','100'])+interruptor('comodines','Con comodines','50 cartas en vez de 48')],
   truco:['Truco',['1-espada','1-basto','7-espada','7-oro'],contra+opcion('Hasta','puntos',['15','30'])+interruptor('flor','Con flor','Tres del mismo palo valen 3')]
  }[juego];
@@ -438,7 +438,7 @@ function preparar(id,externa){
  else if(id==='truco-maquina')T={...ejemplo(id),puntos:T.puntos};
  else if(id==='truco-tiempo'&&antes==='truco-persona')T.canto=id;
  // Atrás no vuelve a jugar una mano que ya se anotó.
- else if(TRUCO[id]&&T.fin!==null)T=nuevaMano(T.puntos.some(p=>p>=T.hasta)?{mesa:T.mesa}:T);
+ else if(TRUCO[id]&&T.fin!==null)T=nuevaMano(T.puntos.some(p=>p>=T.hasta)?{mesa:T.mesa,nivel:T.nivel}:T);
  if(id==='truco-fin-mano'&&T.fin===null||id==='truco-tantos'&&!T.tanto)T=ejemplo(id);
  if(id==='juego-retirarse'&&externa)mesaActual='truco-persona';
  if(externa&&id==='juego-menu')mesaActual='truco';
@@ -470,7 +470,7 @@ function actuar(act,arg){
  case 'opcion':{const [campo,i]=arg.split('-');A[campo]=Number(i);draw(true);return true}
  case 'alternar':A[arg]=!A[arg];draw(true);return true;
  case 'empezar':
-  T=nuevaMano({puntos:[0,0],hasta:hastaArmado(),flor:A.flor});C=nuevoChinchon();S=nuevoSudoku();
+  T=nuevaMano({puntos:[0,0],hasta:hastaArmado(),flor:A.flor,nivel:A.nivel});C=nuevoChinchon();S=nuevoSudoku(A.nivel);
   if(arg!=='sudoku')alEntrar='repartir';
   navigate(arg==='chinchon'?'chinchon-robar':arg);return true;
  case 'otraMano':

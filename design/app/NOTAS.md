@@ -106,7 +106,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 
 **Fondo de la mesa.** El mantel a cuadros celeste y blanco, el mismo de la carta. Se define en un solo lugar: la variable CSS `--mesa`, al principio de `juegos.css`. La usan la mesa, los encabezados y las esperas. En Compose, un solo componente de fondo. Sobre el mantel van solo las cartas, los nombres y el papel blanco con los fósforos.
 
-**La mano de truco.** Los cantos cambian lo que sigue: el truco querido sube lo que vale la mano y solo quien tiene el quiero puede subirlo; el envido se canta una vez y suma en el momento. Irse al mazo y no querer anotan los puntos del rival. Una partida nueva empieza 0 a 0; los enlaces de abajo abren una de ejemplo, 12 a 9. La mesa se arma sin flor, salvo que se active.
+**La mano de truco.** Los cantos cambian lo que sigue: el truco querido sube lo que vale la mano y solo quien tiene el quiero puede subirlo; el envido se canta una vez y suma en el momento. Irse al mazo y no querer anotan los puntos del rival. Una partida nueva empieza 0 a 0; los enlaces de abajo abren una de ejemplo, 12 a 9. La mesa se arma sin flor, salvo que se active. El nivel elegido se lee debajo de «La máquina» y arriba del sudoku. La mesa de chinchón es siempre el mismo ejemplo: cuatro jugadores, a 100.
 
 ### Pantallas
 
