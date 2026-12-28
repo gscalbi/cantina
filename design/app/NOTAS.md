@@ -142,9 +142,10 @@ Misma curva que el resto, `CubicBezierEasing(.2f, 0f, 0f, 1f)`, con `translation
 | --- | ---: | --- |
 | Repartir | 240 ms por carta, una cada 70 ms | Sale boca abajo del borde de arriba, a 56 dp de ancho, y crece hasta su lugar. Se da vuelta 200 ms después de salir |
 | Jugar, robar y tirar | 260 ms | De donde estaba a donde queda, con posición y escala. La del rival viaja boca abajo y se da vuelta al llegar |
+| Acomodar la mano | 260 ms | A la vez que la jugada, las cartas que quedan van a su lugar nuevo, con su giro |
 | Dar vuelta | 220 ms | El dorso achica `scaleX` de 1 a 0 en 110 ms (`EaseIn`) y la cara crece de 0 a 1 en 110 ms (`EaseOut`), desde el centro |
 | Juntar | 300 ms por carta, una cada 30 ms y no más de 240 ms en total | Vuelven al borde de arriba y el alfa baja a 0 en el último 30 % |
-| Elegir una carta | 200 ms | Sube 16 dp, con borde celeste |
+| Elegir una carta | 200 ms | Sube 16 dp, con borde celeste. La que estaba elegida baja |
 | Abrir el menú | 300 ms | La misma hoja de los datos guardados, con el fondo en 220 ms |
 
 El rival contesta 600 ms después de tu carta. Entre una baza y la siguiente hay 700 ms, y 900 ms antes de mostrar el fin de la mano.

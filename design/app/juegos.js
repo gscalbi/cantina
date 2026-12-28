@@ -361,10 +361,20 @@ const outcomes={
 const curva='cubic-bezier(.2,0,0,1)',$=s=>app.querySelector(s),$$=s=>[...app.querySelectorAll(s)];
 const caja=el=>el.getBoundingClientRect();
 const salto=(el,de)=>{const a=caja(el);return `translate(${de.x+de.width/2-a.x-a.width/2}px,${de.y+de.height/2-a.y-a.height/2}px) scale(${de.width/a.width})`};
-function mover(el,de,ms,delay=0){
+const lugar=el=>Object.assign(caja(el),{giro:getComputedStyle(el.querySelector('.giro')).transform});
+function mover(el,de,ms,delay=0,capa=8){
  if(!el||reduce.matches)return;
- el.style.zIndex=8;
- el.animate([{transform:salto(el,de)},{transform:'none'}],{duration:ms,delay,easing:curva,fill:'backwards'}).onfinish=()=>el.style.zIndex='';
+ const tiempo={duration:ms,delay,easing:curva,fill:'backwards'};
+ el.style.zIndex=capa;
+ el.animate([{transform:salto(el,de)},{transform:'none'}],tiempo).onfinish=()=>el.style.zIndex='';
+ if(de.giro)el.querySelector('.giro').animate([{transform:de.giro},{}],tiempo);
+}
+// La mesa se dibuja entera de nuevo: cada carta en la mano va de donde estaba a su lugar nuevo.
+function acomodar(cambio,ms=260){
+ const enMano=()=>$$('.dorsos .naipe,.mano .naipe,.siete .naipe').map((el,i)=>[el.getAttribute('aria-label')?.split(',')[0]||i,el]);
+ const antes=new Map(enMano().map(([carta,el])=>[carta,lugar(el)]));
+ cambio();
+ enMano().forEach(([carta,el])=>antes.has(carta)&&mover(el,antes.get(carta),ms,0,''));
 }
 function voltear(el,delay=0){
  if(!el||reduce.matches)return;
@@ -393,26 +403,26 @@ function trasBaza(){
  T.ocupado=false;draw(true);
 }
 function jugarRival(sale){
- const de=$$('.dorsos .naipe').at(-1),origen=de?caja(de):reparte(),c=T.suyas.shift();
+ const de=$$('.dorsos .naipe').at(-1),origen=de?lugar(de):reparte(),c=T.suyas.shift();
  if(sale)T.bazas.push([c,'']);else T.bazas.at(-1)[0]=c;
  if(sale)T.ocupado=false;
- draw(true);
+ acomodar(()=>draw(true));
  const el=$$('.baza').at(-1).querySelector('.suya');
  mover(el,origen,260);voltear(el,260);announce(`${rival()} jugó ${nombre(c)}`);
  if(!sale)trasBaza();
 }
 function jugar(i){
  if(!TRUCO[route()]?.libre||T.ocupado)return;
- const de=caja($$('.mano .naipe')[i]),c=T.mias.splice(i,1)[0],responde=T.bazas.at(-1)&&!T.bazas.at(-1)[1];
+ const de=lugar($$('.mano .naipe')[i]),c=T.mias.splice(i,1)[0],responde=T.bazas.at(-1)&&!T.bazas.at(-1)[1];
  if(responde)T.bazas.at(-1)[1]=c;else T.bazas.push(['',c]);
- T.ocupado=true;draw(true);
+ T.ocupado=true;acomodar(()=>draw(true));
  mover($$('.baza').at(-1).querySelector('.mia'),de,260);announce('Jugaste '+nombre(c));
  if(responde)trasBaza();else luego(600,()=>jugarRival(false));
 }
 function robar(donde){
  const de=caja($$('.monton')[donde==='pozo'?1:0]);
  C.delPozo=donde==='pozo';C.robada=C.delPozo?C.pozo.pop():'12-basto';C.sel='';
- navigate(C.delPozo?'chinchon-pozo':'chinchon-descarte');
+ acomodar(()=>navigate(C.delPozo?'chinchon-pozo':'chinchon-descarte'));
  mover($('.robada'),de,260);if(!C.delPozo)voltear($('.robada'),260);
 }
 function sacarElegida(){
@@ -426,7 +436,8 @@ const deCuenta=id=>TRUCO[id]?.ej?.mesa==='truco-persona'||['mesas','mesas-vacias
 function preparar(id,externa){
  const antes=ultima;ultima=id;version++;
  if(id.startsWith('ayuda-')){if(!antes.startsWith('ayuda-'))ayudaVuelta=externa?'juegos':antes==='sudoku-menu'?'sudoku':antes==='juego-menu'?mesaActual:antes}
- const nueva=id==='truco-persona'&&!guardada&&/^(mesa|juegos|esperar)/.test(antes);
+ // Sentarse con otras personas empieza de cero, aunque haya una partida guardada.
+ const nueva=['truco-persona','chinchon'].includes(id)&&(antes==='juegos'?guardada!==id:/^(mesa|esperar|juegos-ingreso)/.test(antes));
  // La partida queda guardada al salir por cualquier lado: la sala, el pedido o su pago.
  if(externa||mesa(id)||FINALES[id])guardada='';
  else if(mesa(antes))guardada=antes==='sudoku-repetido'?'sudoku':antes;
@@ -434,7 +445,7 @@ function preparar(id,externa){
  if(id!=='armar-sudoku'&&A.nivel===3)A.nivel=1;
  if(mesa(id)&&id!=='sudoku')mesaActual=id;
  if(externa)T=ejemplo(id);
- else if(nueva)T=nuevaMano({...PERSONA,puntos:[0,0],...antes==='esperar-rival'?{hasta:hastaArmado(),flor:A.flor}:{}});
+ else if(nueva&&id==='truco-persona')T=nuevaMano({...PERSONA,puntos:[0,0],...antes==='esperar-rival'?{hasta:hastaArmado(),flor:A.flor}:{}});
  else if(id==='truco-maquina')T={...ejemplo(id),puntos:T.puntos};
  else if(id==='truco-tiempo'&&antes==='truco-persona')T.canto=id;
  // Atrás no vuelve a jugar una mano que ya se anotó.
@@ -442,7 +453,7 @@ function preparar(id,externa){
  if(id==='truco-fin-mano'&&T.fin===null||id==='truco-tantos'&&!T.tanto)T=ejemplo(id);
  if(id==='juego-retirarse'&&externa)mesaActual='truco-persona';
  if(externa&&id==='juego-menu')mesaActual='truco';
- if(externa&&id.startsWith('chinchon')){C=nuevoChinchon();corte=null}
+ if((externa||nueva)&&id.startsWith('chinchon')){C=nuevoChinchon();corte=null}
  else if(corte&&mesa(id)&&id.startsWith('chinchon')){C=nuevoChinchon();corte=null}
  if(['chinchon-descarte','chinchon-cortar'].includes(id)&&!C.robada)C.robada='12-basto';
  if(id==='chinchon-pozo'&&!C.robada){C.robada=C.pozo.pop();C.delPozo=true}
@@ -457,7 +468,7 @@ function preparar(id,externa){
 }
 let ultima='juegos',alEntrar=null;
 function entrar(id,externa){
- if($('.hoja')){[...app.children].forEach(el=>el.inert=!el.matches('.hoja'));$('.hoja button').focus({preventScroll:true});if(!reduce.matches){$('.hoja').animate([{opacity:0},{opacity:1}],220);$('.hoja>div').animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:300,easing:curva})}}
+ if($('.hoja')){[...app.children].forEach(el=>el.inert=!el.matches('.hoja'));$('.hoja button').focus({preventScroll:true});if(!reduce.matches){$('.hoja').animate([{backgroundColor:'transparent'},{}],220);$('.hoja>div').animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:300,easing:curva})}}
  if(alEntrar==='repartir'||id==='truco'&&externa)repartir();
  alEntrar=null;
  // Si se salió mientras jugaba el rival, la mano sigue al volver.
@@ -483,8 +494,8 @@ function actuar(act,arg){
  case 'mazo':irseAlMazo();return true;
  case 'jugar':jugar(Number(arg));return true;
  case 'robar':robar(arg);return true;
- case 'tocar':if(!C.robada)return true;C.sel=C.sel===arg?'':arg;draw(true);return true;
- case 'tirar':{const de=caja($('.elegida'));sacarElegida();navigate('chinchon');mover($('.tapa-pozo'),de,260);announce('Tiraste '+nombre(C.pozo.at(-1)));return true}
+ case 'tocar':if(!C.robada)return true;C.sel=C.sel===arg?'':arg;acomodar(()=>draw(true),200);return true;
+ case 'tirar':{const de=lugar($('.elegida'));sacarElegida();acomodar(()=>navigate('chinchon'));mover($('.tapa-pozo'),de,260);announce('Tiraste '+nombre(C.pozo.at(-1)));return true}
  case 'cortar':sacarElegida();corte=C.mano;navigate('chinchon-fin-mano');return true;
  case 'ordenar':announce('Tus cartas ya están ordenadas');return true;
  case 'retirarme':navigate(juegoDe(mesaActual)==='chinchon'||!conPersonas(mesaActual)?'juegos':'truco-retirado');guardada='';draw();return true;

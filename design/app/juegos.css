@@ -9,7 +9,7 @@ main.mesa.lista{overflow-y:auto;padding:12px}
 .mas .icon{stroke-width:3.4}.mas{margin-right:-12px}
 .enCurso{width:100%;padding:0 var(--pad);gap:10px;background:var(--pale);font-size:15px;justify-content:flex-start;text-align:left;flex:none;padding-block:4px}.enCurso i{width:9px;height:9px;border-radius:50%;background:#0085aa;flex:none}.enCurso span{flex:1;font-weight:500;color:var(--muted)}
 .card{display:block;width:100%;height:auto}
-.naipe{display:block;position:relative;min-width:0;border-radius:8%/5%;flex:none}.naipe .giro{display:block;position:relative;transform:translateY(var(--y,0)) rotate(var(--g,0deg));transition:transform 200ms var(--ease)}.naipe .cara{display:block}
+.naipe{display:block;position:relative;min-width:0;border-radius:8%/5%;flex:none}.naipe .giro{display:block;position:relative;transform:translateY(var(--y,0)) rotate(var(--g,0deg))}.naipe .cara{display:block}
 .naipe .reverso{position:absolute;inset:0}
 button.naipe:hover:not(:disabled){outline:none}button.naipe:focus-visible{outline:3px solid #006281;outline-offset:2px;z-index:9}
 .abanico{display:flex;justify-content:center;flex:none}.abanico .naipe{width:var(--w)}.abanico .naipe+.naipe{margin-left:calc(var(--p) - var(--w))}
