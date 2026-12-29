@@ -74,7 +74,8 @@ internal class PostgresSudokuDataSource(
                     clock.now().timestamp(),
                 )
             update(
-                "DELETE FROM sudoku_game WHERE id IN (SELECT id FROM sudoku_game " +
+                // La condición va también afuera: pudo terminarse mientras se esperaba su bloqueo.
+                "DELETE FROM sudoku_game WHERE finished_at IS NULL AND id IN (SELECT id FROM sudoku_game " +
                     "WHERE user_id = ? AND finished_at IS NULL ORDER BY id DESC OFFSET ?)",
                 userId,
                 MAX_UNFINISHED,

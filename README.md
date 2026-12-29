@@ -210,7 +210,7 @@ completa el turno, y a la tercera seguida la persona queda afuera (`timed_out`).
 `stale_version`. La mano siguiente se reparte cuando todos avisaron que la miraron o a los 60 segundos.
 
 De cada persona se ve solo el nombre de pila. Si la cuenta tiene el nombre completo en un solo campo y no se puede
-separar, `openerName` y `name` van en `null`.
+separar, o si el nombre o el apellido traen números o una arroba, `openerName` y `name` van en `null`.
 
 Las partidas se guardan en la base: después de reiniciar siguen donde estaban y cada turno vuelve a tener 60 segundos.
 Los avisos de cambios van por memoria, así que se usa un solo proceso del servidor. Hay lugar para 100 mesas a la vez y
@@ -234,7 +234,7 @@ Argentina y lo decide cuándo llega la partida resuelta, también si se jugó si
 Todas las respuestas traen `mine`, lo de quien consulta aunque no esté entre los 10: `points` y `pointsRank` del mes, y en
 `times` su mejor tiempo y su puesto en cada nivel. En las tablas, `isMine` marca su renglón y `name` es el nombre de pila con
 la inicial del apellido. Si dos quedan iguales en la misma tabla, esos muestran el apellido completo. `name` es `null` si
-no se puede separar el nombre de pila. De las demás personas no se manda nada más.
+no se puede separar el nombre de pila o si hay números o una arroba. De las demás personas no se manda nada más.
 
 Cada partida se acepta una sola vez, y repetir el mismo envío contesta lo mismo sin sumar de nuevo. Lo que no se acepta no
 cambia nada: `404` con `not_found` si no existe o es de otra persona, y `409` con `wrong_solution`, `already_finished` (ya

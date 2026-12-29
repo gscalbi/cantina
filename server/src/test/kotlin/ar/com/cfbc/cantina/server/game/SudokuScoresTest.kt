@@ -280,6 +280,54 @@ class SudokuScoresTest : GameServerTest() {
         }
 
     @Test
+    fun startingAnotherGameDoesNotDeleteTheOneBeingFinished() =
+        withServer {
+            val ruben = signIn("Rubén")
+            val games = List(20) { ruben.start("easy") }
+            clock.advance(10.minutes)
+            coroutineScope {
+                val answers = mutableListOf<Deferred<HttpResponse>>()
+                // La partida número 21 quiere borrar la más vieja mientras se acepta su resultado.
+                dataSource.holding("SELECT 1 FROM sudoku_game WHERE id = ${games.first().id} FOR UPDATE") {
+                    answers += async { ruben.finish(games.first(), 100) }
+                    dataSource.awaitBlocked(1)
+                    answers += async { ruben.post("/games/sudoku/games", """{"level":"easy"}""") }
+                    dataSource.awaitBlocked(2)
+                }
+                assertThat(answers.awaitAll().map { it.status }.distinct()).containsExactly(HttpStatusCode.OK)
+            }
+
+            assertThat(ruben.points().mine.points).isEqualTo(10)
+            assertThat(ruben.times("easy").best).containsExactly(SudokuTimeDto(1, "Rubén A.", 100, isMine = true))
+        }
+
+    @Test
+    fun aNameWithContactDataIsNotShownToAnybodyElse() =
+        withServer {
+            val names =
+                listOf(
+                    """{"firstName":"ana@example.com"}""",
+                    """{"firstName":"3466400000"}""",
+                    // Iguales a otra: sin validar el apellido, se mostraría completo para distinguirlas.
+                    """{"firstName":"Ana","lastName":"ana@example.com"}""",
+                    """{"firstName":"Ana","lastName":"Alvear 3466-400000"}""",
+                    """{"firstName":"Ana","lastName":"Alvear"}""",
+                )
+            names.forEachIndexed { i, name ->
+                val player = signIn("persona$i")
+                assertThat(player.send(HttpMethod.Put, "/me/name", name).status).isEqualTo(HttpStatusCode.OK)
+                val game = player.start("easy")
+                clock.advance(10.minutes)
+                player.finish(game, 100 + i)
+            }
+            val marta = signIn("Marta")
+
+            val shown = listOf(null, null, null, null, "Ana A.")
+            assertThat(marta.times("easy").best.map { it.name }).isEqualTo(shown)
+            assertThat(marta.points().best.map { it.name }).isEqualTo(shown)
+        }
+
+    @Test
     fun theAnswersCarryNoPersonalDataNorTheSolution() =
         withServer {
             val (ruben, marta) = listOf(signIn("Rubén"), signIn("Marta"))
