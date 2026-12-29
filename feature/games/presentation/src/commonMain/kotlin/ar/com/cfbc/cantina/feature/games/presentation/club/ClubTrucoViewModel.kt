@@ -106,6 +106,8 @@ class ClubTrucoViewModel(
     /** La mano de la que ya se contó cómo terminó el envido o la flor. */
     private var tantoSeenIn: Set<Card>? = null
 
+    /** La versión de la mesa para la que se mandó la última jugada. */
+    private var playedVersion: Long? = null
     private var acceptsMove = false
     private var settling: Job? = null
 
@@ -146,6 +148,7 @@ class ClubTrucoViewModel(
         if (!acceptsMove || !isSettled || !isUpToDate || machineNotice.value != null) return
         // No hace falta contarle a quien usa la app lo que no quiso.
         if (move == TrucoMove.Decline) tantoSeenIn = view.dealt
+        playedVersion = shown?.version
         send(TableAction.PlayTruco(move))
     }
 
@@ -215,7 +218,8 @@ class ClubTrucoViewModel(
             if (view.tanto != null) tantoSeenIn = view.dealt
         } else if (isNews) {
             lastSaid = table.lastMove?.said(before.truco ?: view)
-            showMachineNotice(table, view)
+            val hasMissedTurn = before.truco?.turn == Me && playedVersion != before.version
+            showMachineNotice(table, view, hasMissedTurn)
             if (before.truco?.dealt != view.dealt) gather()
         }
         val tanto = view.tanto?.takeIf { tantoSeenIn != view.dealt }
@@ -231,8 +235,9 @@ class ClubTrucoViewModel(
     private fun showMachineNotice(
         table: ClubTable,
         view: TrucoView,
+        hasMissedTurn: Boolean,
     ) {
-        val notice = table.machineNotice(isMyTurn = view.turn == Me)
+        val notice = table.machineNotice(isMyTurn = view.turn == Me, hasMissedTurn)
         if (notice != null) {
             settle()
             machineNotice.value = notice

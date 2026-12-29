@@ -49,9 +49,15 @@ internal fun TableConnection.toNotice(): ClubNotice? =
         }
     }
 
-/** Si en la última jugada se venció el tiempo de alguien. [isMyTurn]: ahora juega quien usa la app. */
-internal fun ClubTable.machineNotice(isMyTurn: Boolean): ClubNotice? {
-    val seat = lastMove?.takeIf { it.byMachine }?.seat ?: return null
+/**
+ * Si se venció el tiempo de alguien. [isMyTurn]: ahora juega quien usa la app. [hasMissedTurn]: le tocaba y la mesa
+ * siguió sin su jugada; la última puede ser ya la del rival.
+ */
+internal fun ClubTable.machineNotice(
+    isMyTurn: Boolean,
+    hasMissedTurn: Boolean,
+): ClubNotice? {
+    val seat = if (hasMissedTurn) 0 else lastMove?.takeIf { it.byMachine }?.seat ?: return null
     val isMine = seat == 0
     return ClubNotice(
         title =
