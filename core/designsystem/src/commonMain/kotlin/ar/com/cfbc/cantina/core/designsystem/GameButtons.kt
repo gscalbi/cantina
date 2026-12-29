@@ -75,7 +75,7 @@ fun ChoiceButton(
     }
 }
 
-/** Una herramienta del juego, con el ícono arriba. Con letra grande queda solo el texto. */
+/** Una herramienta del juego, con el ícono arriba. Con letra grande, o si es [isCompact], queda solo el texto. */
 @Composable
 fun ToolButton(
     text: String,
@@ -83,18 +83,19 @@ fun ToolButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    isCompact: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = 58.dp),
+        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = if (isCompact) 48.dp else 58.dp),
         enabled = enabled,
         shape = GameButtonShape,
         color = if (enabled) Pale else Disabled,
         contentColor = if (enabled) Ink else OnDisabled,
         interactionSource = interactionSource,
     ) {
-        ToolContent(text, glyph)
+        ToolContent(text, glyph, isCompact)
     }
 }
 
@@ -106,18 +107,19 @@ fun ToolToggle(
     isOn: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    isCompact: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
         checked = isOn,
         onCheckedChange = { onToggle() },
-        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = 58.dp),
+        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = if (isCompact) 48.dp else 58.dp),
         shape = GameButtonShape,
         color = if (isOn) Ink else Pale,
         contentColor = if (isOn) Color.White else Ink,
         interactionSource = interactionSource,
     ) {
-        ToolContent(text, glyph)
+        ToolContent(text, glyph, isCompact)
     }
 }
 
@@ -125,13 +127,15 @@ fun ToolToggle(
 private fun ToolContent(
     text: String,
     glyph: Glyph,
+    isCompact: Boolean,
 ) {
     Column(
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (LocalDensity.current.fontScale <= LARGE_FONT_SCALE) GlyphIcon(glyph, contentDescription = null)
+        val isTextOnly = isCompact || LocalDensity.current.fontScale > LARGE_FONT_SCALE
+        if (!isTextOnly) GlyphIcon(glyph, contentDescription = null)
         Text(text = text, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
     }
 }

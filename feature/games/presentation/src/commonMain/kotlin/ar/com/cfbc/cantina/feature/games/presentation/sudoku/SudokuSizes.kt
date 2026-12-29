@@ -7,35 +7,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 
-private val KeyHeight = 56.dp
-private val MinKeyHeight = 48.dp
-
-// Con menos, las casillas no se tocan bien: ahí la pantalla se desplaza.
-private val MinBoardSize = 264.dp
-
-// Lo que ocupa todo menos el tablero, con las teclas más bajas y sin contar sus dos renglones de texto.
-private val ControlsHeight = 190.dp
-private val ControlsTextHeight = 44.sp
-
-internal class SudokuSizes(
-    val board: Dp,
-    val key: Dp,
-)
+// Lo que ocupa todo menos el tablero, con la franja del pedido y sin contar el renglón del nivel.
+private val AroundBoardHeight = 326.dp
+private val LevelTextHeight = 22.sp
 
 /**
- * En una pantalla baja se achican las teclas y después el tablero, para que se vea todo sin desplazarse. Con letra
- * grande no se achica nada y la pantalla se desplaza.
+ * Lo que cambia en una pantalla baja: el tablero va siempre de borde a borde, y se ajusta lo de alrededor.
+ * [maxBoard] solo cuenta con el teléfono acostado, para que el tablero entre entero.
  */
+internal class SudokuSizes(
+    val isCompact: Boolean,
+    val maxBoard: Dp,
+) {
+    val header: Dp = if (isCompact) 56.dp else 68.dp
+    val key: Dp = if (isCompact) 48.dp else 56.dp
+    val keyGap: Dp = if (isCompact) 6.dp else 8.dp
+    val gap: Dp = if (isCompact) 6.dp else 12.dp
+}
+
+/** Con letra grande no se ajusta nada: la pantalla se desplaza igual. */
 @Composable
 internal fun sudokuSizes(
     width: Dp,
     height: Dp,
 ): SudokuSizes {
     val density = LocalDensity.current
-    if (density.fontScale > LARGE_FONT_SCALE) return SudokuSizes(width, KeyHeight)
-    val spare = height - ControlsHeight - with(density) { ControlsTextHeight.toDp() }
-    return SudokuSizes(
-        board = minOf(width, maxOf(spare, MinBoardSize)),
-        key = (MinKeyHeight + (spare - width) / 2).coerceIn(MinKeyHeight, KeyHeight),
-    )
+    val needed = width + AroundBoardHeight + with(density) { LevelTextHeight.toDp() }
+    return SudokuSizes(isCompact = density.fontScale <= LARGE_FONT_SCALE && height < needed, maxBoard = height)
 }
