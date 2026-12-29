@@ -18,7 +18,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
-/** La explicación de una pista, en un renglón desde 360 dp y del color de su casilla. El lector la lee al aparecer. */
+/** La explicación de una pista, en un renglón desde 320 dp y del color de su casilla. El lector la lee al aparecer. */
 @Composable
 fun HintNote(
     title: String,
@@ -46,5 +46,5 @@ fun HintNote(
 @Preview
 @Composable
 private fun HintNotePreview() {
-    CantinaTheme { HintNote("El 1 iba acá:", "es su único lugar en el cuadro.") }
+    CantinaTheme { HintNote("El 1 iba acá:", "único lugar en el cuadro.") }
 }

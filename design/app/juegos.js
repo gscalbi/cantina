@@ -247,7 +247,7 @@ function buscarPista(){
  if(mal>=0)return {i:mal,area:[],titulo:`El ${S.n[mal]} no va acá:`,texto:'borralo o cambialo.'};
  for(const {tipo,area} of casas)for(let d=1;d<=9;d++){
   const lugares=area.filter(i=>entra(i,d));
-  if(lugares.length===1)return {i:lugares[0],d,area,titulo:`El ${d} iba acá:`,texto:`es su único lugar en ${tipo==='cuadro'?'el cuadro':'la '+tipo}.`};
+  if(lugares.length===1)return {i:lugares[0],d,area,titulo:`El ${d} iba acá:`,texto:`único lugar en ${tipo==='cuadro'?'el cuadro':'la '+tipo}.`};
  }
 }
 const tablero=fijo=>`<div class="tablero" role="group" aria-label="Tablero">${S.n.map((v,i)=>{
