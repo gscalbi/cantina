@@ -84,6 +84,8 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_late_amount
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_pending
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.refund_pending_note
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_back
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_back_to_game
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_back_to_menu
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_collected
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.tracking_cash_pending
@@ -128,6 +130,10 @@ private val SceneMinHeight = 226.dp
 // Los pasos sobresalen 10 dp del margen para que el fondo del actual los envuelva.
 private val StepsPadding = 10.dp
 
+/**
+ * Con [onBackClick], la flecha vuelve a la pantalla de donde se vino, que no es la carta. Si era una partida,
+ * [isOverGame], el pie también vuelve a ella.
+ */
 @Composable
 fun TrackingRoot(
     orderId: Long,
@@ -137,6 +143,8 @@ fun TrackingRoot(
     onBackToMenuClick: () -> Unit,
     onAskNotifications: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onBackClick: (() -> Unit)? = null,
+    isOverGame: Boolean = false,
     viewModel: TrackingViewModel = koinViewModel { parametersOf(orderId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
@@ -161,10 +169,16 @@ fun TrackingRoot(
         onAction = viewModel::onAction,
         checkingOrderId = orderId.takeIf { checkingPayment },
         modifier = modifier,
+        backLabel = if (onBackClick == null) Res.string.tracking_back_to_menu else Res.string.tracking_back,
+        onBackClick = onBackClick ?: onBackToMenuClick,
+        onBackToGameClick = onBackClick.takeIf { isOverGame },
     )
 }
 
-/** Volver y «Volver a la carta» llevan a la carta: el pedido ya está en manos de la cantina. */
+/**
+ * Volver y «Volver a la carta» llevan a la carta: el pedido ya está en manos de la cantina. Con [onBackToGameClick], el
+ * pie ofrece «Volver a la partida».
+ */
 @Composable
 fun TrackingScreen(
     state: TrackingState,
@@ -172,6 +186,9 @@ fun TrackingScreen(
     modifier: Modifier = Modifier,
     onAction: (TrackingAction) -> Unit = {},
     checkingOrderId: Long? = null,
+    backLabel: StringResource = Res.string.tracking_back_to_menu,
+    onBackClick: () -> Unit = onBackToMenuClick,
+    onBackToGameClick: (() -> Unit)? = null,
 ) {
     val order = state.order
     val cash = state.cash
@@ -181,9 +198,10 @@ fun TrackingScreen(
                 orderId = order?.id ?: checkingOrderId,
                 orderedAt = order?.orderedAt,
                 decorated = state.hasDecoratedHeader(checkingPayment = checkingOrderId != null),
+                backLabel = backLabel,
                 isCashForm = cash != null,
                 onBackClick = {
-                    if (cash == null) onBackToMenuClick() else onAction(TrackingAction.OnCashBackClick)
+                    if (cash == null) onBackClick() else onAction(TrackingAction.OnCashBackClick)
                 },
             )
             Column(
@@ -225,7 +243,7 @@ fun TrackingScreen(
                 }
                 state.paymentError?.let { PaymentError(it.asString()) }
             }
-            TrackingFooter(state, onBackToMenuClick, onAction)
+            TrackingFooter(state, onBackToMenuClick, onBackToGameClick, onAction)
         }
         TrackingCelebration(state.isCelebrating, onFinished = { onAction(TrackingAction.OnCelebrationFinished) })
     }
@@ -260,6 +278,7 @@ private fun TrackingHeader(
     orderId: Long?,
     orderedAt: String?,
     decorated: Boolean,
+    backLabel: StringResource,
     isCashForm: Boolean,
     onBackClick: () -> Unit,
 ) {
@@ -272,10 +291,7 @@ private fun TrackingHeader(
                 orderId != null -> stringResource(Res.string.tracking_title, orderId)
                 else -> ""
             },
-        backDescription =
-            stringResource(
-                if (isCashForm) Res.string.payment_back_to_order else Res.string.tracking_back_to_menu,
-            ),
+        backDescription = stringResource(if (isCashForm) Res.string.payment_back_to_order else backLabel),
         onBackClick = onBackClick,
     )
 }
@@ -284,11 +300,14 @@ private fun TrackingHeader(
 private fun TrackingFooter(
     state: TrackingState,
     onBackToMenuClick: () -> Unit,
+    onBackToGameClick: (() -> Unit)?,
     onAction: (TrackingAction) -> Unit,
 ) {
     val order = state.order
     val declined = order?.payment?.status == PaymentStatus.DECLINED
     val cash = state.cash
+    val onLeaveClick = onBackToGameClick ?: onBackToMenuClick
+    val gameLabel = Res.string.tracking_back_to_game.takeIf { onBackToGameClick != null }
     when {
         cash != null && order != null -> {
             PaymentFooter(
@@ -306,8 +325,8 @@ private fun TrackingFooter(
                 onClick = { onAction(TrackingAction.OnOrderAgainClick) },
                 secondary = {
                     LinkButton(
-                        text = stringResource(Res.string.payment_view_menu),
-                        onClick = onBackToMenuClick,
+                        text = stringResource(gameLabel ?: Res.string.payment_view_menu),
+                        onClick = onLeaveClick,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 },
@@ -326,14 +345,17 @@ private fun TrackingFooter(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.isChangingPayment,
                     )
+                    if (gameLabel != null) {
+                        LinkButton(stringResource(gameLabel), onLeaveClick, Modifier.fillMaxWidth())
+                    }
                 },
             )
         }
 
         else -> {
             PaymentFooter(
-                label = stringResource(Res.string.tracking_back_to_menu),
-                onClick = onBackToMenuClick,
+                label = stringResource(gameLabel ?: Res.string.tracking_back_to_menu),
+                onClick = onLeaveClick,
             )
         }
     }
@@ -765,9 +787,12 @@ private val PreviewOrder =
     )
 
 @Composable
-private fun TrackingPreview(state: TrackingState) {
+private fun TrackingPreview(
+    state: TrackingState,
+    onBackToGameClick: (() -> Unit)? = null,
+) {
     CantinaTheme {
-        TrackingScreen(state = state, onBackToMenuClick = {})
+        TrackingScreen(state = state, onBackToMenuClick = {}, onBackToGameClick = onBackToGameClick)
     }
 }
 
@@ -779,6 +804,11 @@ private fun TrackingReceivedPreview() =
 @Preview
 @Composable
 private fun TrackingKitchenPreview() = TrackingPreview(TrackingState(isLoading = false, order = PreviewOrder))
+
+@Preview
+@Composable
+private fun TrackingOverGamePreview() =
+    TrackingPreview(TrackingState(isLoading = false, order = PreviewOrder), onBackToGameClick = {})
 
 @Preview
 @Composable
@@ -865,6 +895,11 @@ private fun CheckingPaymentPreview() =
 @Preview
 @Composable
 private fun PaymentPendingPreview() = TrackingPreview(paymentPreview(PaymentStatus.PENDING))
+
+@Preview
+@Composable
+private fun PaymentPendingOverGamePreview() =
+    TrackingPreview(paymentPreview(PaymentStatus.PENDING), onBackToGameClick = {})
 
 @Preview
 @Composable

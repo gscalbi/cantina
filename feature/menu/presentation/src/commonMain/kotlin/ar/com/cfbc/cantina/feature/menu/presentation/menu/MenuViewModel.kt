@@ -3,7 +3,6 @@ package ar.com.cfbc.cantina.feature.menu.presentation.menu
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
-import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.onFailure
@@ -12,16 +11,14 @@ import ar.com.cfbc.cantina.core.presentation.format
 import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderRemoteDataSource
-import ar.com.cfbc.cantina.feature.menu.domain.OrderStatus
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
+import ar.com.cfbc.cantina.feature.menu.presentation.order.keepUpdated
 import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -29,12 +26,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-
-private object MenuViewModelSpec {
-    const val ACTIVE_ORDER_POLL_MILLIS = 5_000L
-}
-
-private val FinalStatuses = setOf(OrderStatus.DELIVERED, OrderStatus.REJECTED, OrderStatus.CANCELLED)
 
 class MenuViewModel(
     private val menuRemoteDataSource: MenuRemoteDataSource,
@@ -110,10 +101,7 @@ class MenuViewModel(
         _state.update { it.copy(isSaveFailed = !saved) }
     }
 
-    /**
-     * Ofrece seguir el pedido en curso y, mientras la carta está a la vista, lo consulta para mostrar en qué paso está.
-     * Si ya se entregó, o no es de esta cuenta, se deja de ofrecer. Uno rechazado o cancelado ya no cambia de paso.
-     */
+    /** Ofrece seguir el pedido en curso y, mientras la carta está a la vista, consulta en qué paso está. */
     private fun followActiveOrder() {
         val timeZone = TimeZone.currentSystemDefault()
         activeOrder.followed
@@ -122,29 +110,9 @@ class MenuViewModel(
             .launchIn(viewModelScope)
         val watching = _state.subscriptionCount.map { it > 0 }.distinctUntilChanged()
         viewModelScope.launch {
-            combine(activeOrder.orderId, watching) { id, isWatching -> id.takeIf { isWatching } }
-                .collectLatest { id ->
-                    if (id == null) return@collectLatest
-                    while (refreshActiveOrder(id)) delay(MenuViewModelSpec.ACTIVE_ORDER_POLL_MILLIS)
-                }
+            watching.collectLatest { isWatching -> if (isWatching) activeOrder.keepUpdated(orders) }
         }
     }
-
-    /** Devuelve si vale la pena volver a preguntar. */
-    private suspend fun refreshActiveOrder(id: Long): Boolean =
-        when (val result = orders.get(id)) {
-            is Result.Success -> {
-                val status = result.data.status
-                if (status == OrderStatus.DELIVERED) activeOrder.clear(id) else activeOrder.report(result.data)
-                status !in FinalStatuses
-            }
-
-            is Result.Failure -> {
-                val isGone = result.error == DataError.Network.NOT_FOUND
-                if (isGone) activeOrder.clear(id)
-                !isGone
-            }
-        }
 
     /** Sin pantalla de carga: si falla, queda la carta que ya se veía. */
     private fun refreshMenu() {

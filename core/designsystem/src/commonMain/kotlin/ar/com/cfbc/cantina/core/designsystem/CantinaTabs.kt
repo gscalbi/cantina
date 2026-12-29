@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.core.designsystem
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
@@ -28,7 +27,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +42,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_tab_drin
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_tab_pizzas
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sample_tab_snacks
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 private val UnderlineHeight = 3.dp
 private val TabPadding = 4.dp
@@ -63,6 +65,7 @@ fun CantinaTabs(
             titles.sumOf { measurer.measure(it, style = style).size.width } +
                 with(LocalDensity.current) { (TabPadding * 2 * titles.size).toPx() }
         val scroll = needed > available
+        val scrollState = rememberScrollState()
         HorizontalDivider(
             modifier = Modifier.align(Alignment.BottomCenter),
             color = MaterialTheme.colorScheme.outlineVariant,
@@ -73,7 +76,7 @@ fun CantinaTabs(
                     // El desplazamiento recorta en sus bordes: así deja lugar a la marca de la primera y la última.
                     Modifier
                         .overhang(TabOverhang)
-                        .horizontalScroll(rememberScrollState())
+                        .horizontalScroll(scrollState)
                         .padding(horizontal = TabOverhang)
                 } else {
                     Modifier.fillMaxWidth()
@@ -81,7 +84,7 @@ fun CantinaTabs(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             titles.forEachIndexed { index, title ->
-                Tab(title = title, selected = index == selectedIndex, onClick = { onSelect(index) })
+                Tab(title, selected = index == selectedIndex, scrollState, onClick = { onSelect(index) })
             }
         }
     }
@@ -91,18 +94,22 @@ fun CantinaTabs(
 private fun Tab(
     title: String,
     selected: Boolean,
+    scrollState: ScrollState,
     onClick: () -> Unit,
 ) {
-    val requester = remember { BringIntoViewRequester() }
+    var start by remember { mutableIntStateOf(0) }
     var width by remember { mutableIntStateOf(0) }
-    // Si las solapas se desplazan, la elegida se lee entera, también cuando cambia su contador.
-    LaunchedEffect(selected, width) {
-        if (selected) requester.bringIntoView()
+    val margins = with(LocalDensity.current) { (TabOverhang * 2).roundToPx() }
+    // Si las solapas se desplazan, la elegida se lee entera, también cuando cambia su contador. Se mueve solo su
+    // fila: pedir que «se vea» movería también la lista que la contiene.
+    LaunchedEffect(selected, start, width) {
+        val firstVisible = start + width + margins - scrollState.viewportSize
+        if (selected) scrollState.animateScrollTo(scrollState.value.coerceIn(minOf(firstVisible, start), start))
     }
     Box(
         modifier =
             Modifier
-                .bringIntoViewRequester(requester)
+                .onPlaced { start = it.positionInParent().x.roundToInt() }
                 .onSizeChanged { width = it.width }
                 .defaultMinSize(minWidth = 48.dp)
                 .heightIn(min = 56.dp)

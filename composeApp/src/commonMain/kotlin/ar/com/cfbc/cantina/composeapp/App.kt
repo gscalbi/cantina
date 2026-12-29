@@ -27,6 +27,8 @@ import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.auth.presentation.AccountRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.SignInRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.authGraph
+import ar.com.cfbc.cantina.feature.games.presentation.GamesRoute
+import ar.com.cfbc.cantina.feature.games.presentation.gamesGraph
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenRoute
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenGraph
 import ar.com.cfbc.cantina.feature.menu.presentation.ConfirmRoute
@@ -35,6 +37,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.OrderRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.ProductRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.TrackingRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
+import ar.com.cfbc.cantina.feature.menu.presentation.strip.OrderStripRoot
 import ar.com.cfbc.cantina.feature.menuedit.presentation.MenuEditRoute
 import ar.com.cfbc.cantina.feature.menuedit.presentation.menuEditGraph
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,6 +113,7 @@ private fun CantinaNavHost(
             },
             onAccountClick = { navController.navigate(AccountRoute) },
             onKitchenClick = { navController.navigate(KitchenRoute()) },
+            onGamesClick = { navController.navigate(GamesRoute) { launchSingleTop = true } },
             openCheckout = openCheckout,
             onAskNotifications = { navController.navigate(NotificationPromptRoute(it)) },
         )
@@ -141,6 +145,13 @@ private fun CantinaNavHost(
             },
             onAskNotifications = { navController.navigate(NotificationPromptRoute()) },
             onActivateNotificationsClick = activateNotifications,
+        )
+        gamesGraph(
+            navController = navController,
+            // El pedido se abre encima del juego: al volver, la partida sigue igual.
+            orderStrip = { isPlaying ->
+                OrderStripRoot(onClick = { navController.navigate(TrackingRoute(it, isOverGame = isPlaying)) })
+            },
         )
         notificationPrompt(navController)
     }
