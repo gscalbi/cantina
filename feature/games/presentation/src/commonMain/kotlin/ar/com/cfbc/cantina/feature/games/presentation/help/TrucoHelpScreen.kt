@@ -3,7 +3,6 @@ package ar.com.cfbc.cantina.feature.games.presentation.help
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
@@ -34,8 +33,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.help_t
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_envido
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_points_flor
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_truco
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 private val BestCards =
     listOf(
@@ -85,11 +82,6 @@ internal fun TrucoHelpScreen(
         HelpTitle(Res.string.help_truco_fold, sectionGap)
         HelpText(Res.string.help_truco_fold_text)
     }
-}
-
-@Composable
-private fun HelpList(vararg items: StringResource) {
-    items.forEach { HelpItem(mark = "•", text = AnnotatedString(stringResource(it))) }
 }
 
 @Preview

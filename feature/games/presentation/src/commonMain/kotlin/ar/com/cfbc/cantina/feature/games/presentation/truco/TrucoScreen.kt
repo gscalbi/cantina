@@ -7,10 +7,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,10 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CallStyle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
-import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
-import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -32,15 +27,10 @@ import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.Suit
 import ar.com.cfbc.cantina.feature.games.domain.TrucoCall
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
-import ar.com.cfbc.cantina.feature.games.presentation.GameSheet
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
-import ar.com.cfbc.cantina.feature.games.presentation.KeepPlayingButton
+import ar.com.cfbc.cantina.feature.games.presentation.MatchSheets
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
-import ar.com.cfbc.cantina.feature.games.presentation.SheetRow
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_help
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_leave
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_leave_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_accept
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_answer_truco
@@ -75,61 +65,17 @@ internal fun TrucoRoot(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     TrucoScreen(state, viewModel::onAction, onBackToRoomClick, onPlayAgainClick, orderStrip)
-    val onDismiss = { viewModel.onAction(TrucoAction.OnSheetDismiss) }
-    when (state.sheet) {
-        null -> {}
-
-        TrucoSheet.MENU -> {
-            GameSheet(title = stringResource(Res.string.games_truco), onDismiss = onDismiss) {
-                SheetRow(
-                    glyph = Glyph.Note,
-                    text = stringResource(Res.string.games_help),
-                    onClick = {
-                        onDismiss()
-                        onHelpClick()
-                    },
-                )
-                SheetRow(
-                    glyph = Glyph.Close,
-                    text = stringResource(Res.string.games_leave),
-                    onClick = { viewModel.onAction(TrucoAction.OnLeaveClick) },
-                    isDanger = true,
-                )
-                KeepPlayingButton(onClick = onDismiss)
-            }
-        }
-
-        TrucoSheet.LEAVE -> {
-            GameSheet(title = stringResource(Res.string.games_leave_title), onDismiss = onDismiss) {
-                LeaveContent(
-                    onKeepPlayingClick = onDismiss,
-                    onLeaveClick = {
-                        viewModel.onAction(TrucoAction.OnLeaveConfirm)
-                        onBackToRoomClick()
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LeaveContent(
-    onKeepPlayingClick: () -> Unit,
-    onLeaveClick: () -> Unit,
-) {
-    Text(
-        text = stringResource(Res.string.truco_leave_text),
-        modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyLarge,
-    )
-    KeepPlayingButton(onClick = onKeepPlayingClick)
-    OutlineButton(
-        text = stringResource(Res.string.games_leave),
-        onClick = onLeaveClick,
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-        isDanger = true,
+    MatchSheets(
+        sheet = state.sheet,
+        game = stringResource(Res.string.games_truco),
+        leaveText = stringResource(Res.string.truco_leave_text),
+        onHelpClick = onHelpClick,
+        onLeaveClick = { viewModel.onAction(TrucoAction.OnLeaveClick) },
+        onLeaveConfirm = {
+            viewModel.onAction(TrucoAction.OnLeaveConfirm)
+            onBackToRoomClick()
+        },
+        onDismiss = { viewModel.onAction(TrucoAction.OnSheetDismiss) },
     )
 }
 

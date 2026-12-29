@@ -98,6 +98,11 @@ internal fun HelpItem(
     }
 }
 
+@Composable
+internal fun HelpList(vararg items: StringResource) {
+    items.forEach { HelpItem(mark = "•", text = AnnotatedString(stringResource(it))) }
+}
+
 /** Cartas de muestra, en el orden en que se nombran. */
 @Composable
 internal fun HelpCards(cards: List<CardFace>) {

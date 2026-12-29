@@ -8,8 +8,13 @@ import ar.com.cfbc.cantina.feature.games.domain.SudokuGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
+import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonMatch
+import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
+import ar.com.cfbc.cantina.feature.games.presentation.chinchon.pointsText
 import ar.com.cfbc.cantina.feature.games.presentation.formatElapsed
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_title
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon_score
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_elapsed
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku_easy
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku_expert
@@ -30,18 +35,26 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import ar.com.cfbc.cantina.feature.games.presentation.chinchon.Me as MyChinchonSeat
 
 class GamesRoomViewModel(
     savedSudoku: SavedSudoku,
     savedTruco: SavedTruco,
+    savedChinchon: SavedChinchon,
     lastGame: LastGame,
 ) : ViewModel() {
     private val _state = MutableStateFlow(GamesRoomState())
     val state: StateFlow<GamesRoomState> = _state.asStateFlow()
 
     init {
-        combine(savedSudoku.game, savedTruco.match, lastGame.kind) { sudoku, truco, last ->
-            val started = listOfNotNull(truco?.toSavedGameUi(), sudoku?.toSavedGameUi())
+        combine(
+            savedChinchon.match,
+            savedTruco.match,
+            savedSudoku.game,
+            lastGame.kind,
+        ) { chinchon, truco, sudoku, last ->
+            val started =
+                listOfNotNull(chinchon?.toSavedGameUi(), truco?.toSavedGameUi(), sudoku?.toSavedGameUi())
             started.find { it.kind == last } ?: started.firstOrNull()
         }.onEach { game -> _state.update { it.copy(savedGame = game) } }
             .launchIn(viewModelScope)
@@ -65,6 +78,22 @@ private fun SudokuGame.toSavedGameUi(): SavedGameUi? =
                     },
                 ),
             detail = UiText.Resource(Res.string.games_elapsed, listOf(elapsedSeconds.formatElapsed())),
+        )
+    }
+
+/** `null` si el partido ya terminó. */
+private fun ChinchonMatch.toSavedGameUi(): SavedGameUi? =
+    if (isOver) {
+        null
+    } else {
+        SavedGameUi(
+            kind = GameKind.CHINCHON,
+            title = UiText.Resource(Res.string.chinchon_title, listOf(game.rules.target)),
+            detail =
+                UiText.Resource(
+                    Res.string.games_chinchon_score,
+                    listOf(pointsText(game.scores.getValue(MyChinchonSeat))),
+                ),
         )
     }
 

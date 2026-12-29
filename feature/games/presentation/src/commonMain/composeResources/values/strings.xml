@@ -14,6 +14,9 @@
     <string name="games_truco">Truco</string>
     <string name="games_truco_text">Mano a mano, a 15 o a 30</string>
     <string name="games_truco_score">Vas %1$d a %2$d</string>
+    <string name="games_chinchon">Chinchón</string>
+    <string name="games_chinchon_text">De 2 a 4, a 50 o a 100</string>
+    <string name="games_chinchon_score">Tenés %1$s</string>
     <string name="games_help">Cómo se juega</string>
     <string name="games_back_to_room">Volver a la sala</string>
     <string name="games_play_again">Jugar otra</string>
@@ -31,6 +34,9 @@
     <string name="setup_target">Hasta</string>
     <string name="setup_flor">Con flor</string>
     <string name="setup_flor_text">Tres del mismo palo valen 3</string>
+    <string name="setup_players">Jugadores</string>
+    <string name="setup_jokers">Con comodines</string>
+    <string name="setup_jokers_text">50 cartas en vez de 48</string>
 
     <string name="sudoku_undo">Deshacer</string>
     <string name="sudoku_erase">Borrar</string>
@@ -188,4 +194,107 @@
     <string name="help_truco_flor">Solo si la mesa se armó con flor. Tres cartas del mismo palo valen 3 y no hay envido.</string>
     <string name="help_truco_fold">Irse al mazo</string>
     <string name="help_truco_fold_text">Dejás la mano y el otro suma. Si te vas antes de jugar y de cantar, suma 2.</string>
+    <string name="chinchon_title">Chinchón a %1$d</string>
+    <string name="chinchon_leave_text">Se termina el partido y quedás afuera.</string>
+    <string name="chinchon_machine_inline">la máquina</string>
+    <string name="chinchon_machine_number">Máquina&#160;%1$d</string>
+    <string name="chinchon_card_coins">%1$d de oro</string>
+    <string name="chinchon_card_cups">%1$d de copa</string>
+    <string name="chinchon_card_swords">%1$d de espada</string>
+    <string name="chinchon_card_clubs">%1$d de basto</string>
+    <string name="chinchon_card_joker">comodín</string>
+    <string name="chinchon_card_the">el %1$s</string>
+    <string name="chinchon_comma">%1$s, %2$s</string>
+    <string name="chinchon_and">%1$s y %2$s</string>
+    <string name="chinchon_negative">−%1$d</string>
+    <string name="chinchon_point">1 punto</string>
+    <string name="chinchon_points">%1$s puntos</string>
+    <string name="chinchon_out">Afuera</string>
+    <string name="chinchon_im_out">Quedaste afuera</string>
+
+    <!-- Botones. -->
+    <string name="chinchon_from_stock">Del mazo</string>
+    <string name="chinchon_from_pile">Del pozo</string>
+    <string name="chinchon_cut_button">Cortar</string>
+    <string name="chinchon_throw_button">Tirar</string>
+    <string name="chinchon_sort">Ordenar</string>
+
+    <!-- El cartel de la mesa. -->
+    <string name="chinchon_turn_of">Le toca a %1$s</string>
+    <string name="chinchon_turn_draw">Te toca robar</string>
+    <string name="chinchon_turn_throw">Te toca tirar</string>
+    <string name="chinchon_i_cut">Cortaste</string>
+    <string name="chinchon_cut_by">Cortó %1$s</string>
+    <string name="chinchon_stock_over">Se terminó el mazo</string>
+
+    <!-- Lo que se lee abajo. Entre asteriscos, lo que se resalta. -->
+    <string name="chinchon_draw">Robá del mazo o llevate %1$s</string>
+    <string name="chinchon_drawn">Robaste %1$s. Tocá la carta que querés tirar.</string>
+    <string name="chinchon_drawn_can_cut">Robaste %1$s. *Podés cortar*: elegí cuál tirar.</string>
+    <string name="chinchon_taken">Elegí cuál tirar. En este turno te quedás con %1$s.</string>
+    <string name="chinchon_taken_can_cut">*Podés cortar*: elegí cuál tirar. Te quedás con %1$s.</string>
+    <string name="chinchon_throw_card">Vas a tirar %1$s</string>
+    <string name="chinchon_cut_one">*Podés cortar* con %1$s: queda suelto %2$s</string>
+    <string name="chinchon_cut_many">*Podés cortar* con %1$s: quedan %2$s</string>
+    <string name="chinchon_cut_all">*Podés cortar* con todo ligado: restás 10</string>
+    <string name="chinchon_cut_chinchon">*¡Chinchón!* Cortá y ganás el partido.</string>
+    <string name="chinchon_wait">Mirá tus cartas mientras juega la máquina</string>
+    <string name="chinchon_wait_many">Mirá tus cartas mientras juegan los demás</string>
+    <string name="chinchon_ready_one">Te queda suelto %1$s, podés cortar en tu turno</string>
+    <string name="chinchon_ready_many">Te quedan %1$s: podés cortar en tu turno</string>
+    <string name="chinchon_ready_all">Tenés todo ligado, podés cortar en tu turno</string>
+
+    <!-- Para el lector de pantalla. -->
+    <string name="chinchon_draw_stock">Robar del mazo</string>
+    <string name="chinchon_draw_pile">Llevártela</string>
+    <string name="chinchon_in_meld">En un juego</string>
+    <string name="chinchon_just_drawn">Recién robada</string>
+    <string name="chinchon_just_drawn_in_meld">Recién robada, en un juego</string>
+
+    <!-- El fin de la mano. -->
+    <string name="chinchon_cut">Cortó</string>
+    <string name="chinchon_i_added">Acomodaste %1$s en un juego de %2$s</string>
+    <string name="chinchon_i_added_own">Acomodaste %1$s en tu juego</string>
+    <string name="chinchon_added">Acomodó %1$s en un juego de %2$s</string>
+    <string name="chinchon_added_own">Acomodó %1$s en su juego</string>
+    <string name="chinchon_added_to_me">Acomodó %1$s en tu juego</string>
+    <string name="chinchon_loose_none">Sin cartas sueltas</string>
+    <string name="chinchon_loose_one">Suelta: %1$s</string>
+    <string name="chinchon_loose_many">Sueltas: %1$s</string>
+    <string name="chinchon_add">%1$s + %2$d = *%3$s*</string>
+    <string name="chinchon_subtract">%1$s − %2$d = *%3$s*</string>
+    <string name="chinchon_stock_ended">Se terminó el mazo.</string>
+    <string name="chinchon_i_cut_with">Cortaste con %1$d.</string>
+    <string name="chinchon_cut_with">%1$s cortó con %2$d.</string>
+    <string name="chinchon_i_cut_all">Cortaste con todo ligado.</string>
+    <string name="chinchon_cut_all_by">%1$s cortó con todo ligado.</string>
+    <string name="chinchon_i_made">¡Hiciste chinchón!</string>
+    <string name="chinchon_made">%1$s hizo chinchón.</string>
+    <string name="chinchon_made_text">Es una escalera de siete sin comodín: gana el partido.</string>
+    <string name="chinchon_all_loose">Nadie cortó: cada uno suma lo suelto. %1$s</string>
+    <string name="chinchon_nobody_out">Nadie pasó los %1$d, sigue el partido.</string>
+    <string name="chinchon_over">%1$s pasó los %2$d.</string>
+    <string name="chinchon_over_many">%1$s pasaron los %2$d.</string>
+    <string name="chinchon_goes_on">%1$s Sigue el partido.</string>
+    <string name="chinchon_im_over">Te pasaste de %1$d.</string>
+    <string name="chinchon_im_over_won_by">Te pasaste de %1$d. Ganó %2$s.</string>
+    <string name="chinchon_others_out">Los demás pasaron los %1$d.</string>
+    <string name="chinchon_all_out_won">Todos pasaron los %1$d y tenés menos puntos.</string>
+    <string name="chinchon_won_by">Ganó %1$s</string>
+
+    <string name="help_chinchon_about">Tenés siete cartas y hay que juntarlas en juegos. Las que quedan sueltas suman puntos en contra. Quien se pasa del límite queda afuera y gana el último.</string>
+    <string name="help_chinchon_melds">Los juegos</string>
+    <string name="help_chinchon_same">Tres o cuatro cartas del mismo número:</string>
+    <string name="help_chinchon_run">O una escalera de tres o más del mismo palo:</string>
+    <string name="help_chinchon_turn">Tu turno</string>
+    <string name="help_chinchon_draw">Robá una carta del mazo o la última del pozo.</string>
+    <string name="help_chinchon_throw">Tirá una. Si robaste del pozo, esa no la podés tirar en el mismo turno.</string>
+    <string name="help_chinchon_cut">Con al menos un juego y hasta 5 puntos sueltos, podés cortar al tirar. Los demás muestran sus juegos y acomodan cartas sueltas en los de la mesa. La app lo hace sola.</string>
+    <string name="help_chinchon_points">Los puntos</string>
+    <string name="help_chinchon_points_loose">Cada carta suelta vale su número.</string>
+    <string name="help_chinchon_points_joker">El comodín suelto vale 20.</string>
+    <string name="help_chinchon_points_all">Si cortás con todo ligado, restás 10.</string>
+    <string name="help_chinchon_points_chinchon">Una escalera de siete es chinchón: gana el partido. Con comodín, resta 10.</string>
+    <string name="help_chinchon_joker">El comodín</string>
+    <string name="help_chinchon_joker_text">Reemplaza a cualquier carta. Va uno solo por juego y no se puede tirar.</string>
 </resources>

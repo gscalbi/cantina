@@ -11,6 +11,7 @@ sealed interface UiText {
         val value: String,
     ) : UiText
 
+    /** Un argumento puede ser otro [UiText], como el nombre de una carta dentro de una frase. */
     class Resource(
         val id: StringResource,
         val args: List<Any> = emptyList(),
@@ -20,12 +21,12 @@ sealed interface UiText {
     fun asString(): String =
         when (this) {
             is DynamicString -> value
-            is Resource -> stringResource(id, *args.toTypedArray())
+            is Resource -> stringResource(id, *args.map { if (it is UiText) it.asString() else it }.toTypedArray())
         }
 
     suspend fun asStringAsync(): String =
         when (this) {
             is DynamicString -> value
-            is Resource -> getString(id, *args.toTypedArray())
+            is Resource -> getString(id, *args.map { if (it is UiText) it.asStringAsync() else it }.toTypedArray())
         }
 }

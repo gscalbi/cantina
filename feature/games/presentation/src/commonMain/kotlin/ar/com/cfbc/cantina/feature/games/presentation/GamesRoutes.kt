@@ -17,6 +17,17 @@ internal data object SudokuRoute
 @Serializable
 internal data object SudokuHelpRoute
 
+/** Armar la mesa de chinchón. */
+@Serializable
+internal data object ChinchonSetupRoute
+
+/** El partido de chinchón guardado. */
+@Serializable
+internal data object ChinchonRoute
+
+@Serializable
+internal data object ChinchonHelpRoute
+
 /** Armar la mesa de truco. */
 @Serializable
 internal data object TrucoSetupRoute
