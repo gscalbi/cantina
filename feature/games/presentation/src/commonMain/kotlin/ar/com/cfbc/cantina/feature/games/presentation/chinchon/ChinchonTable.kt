@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -90,10 +92,14 @@ internal fun ChinchonTable(
                 handCards(mine, state, layout, onCardClick, onCardMove)
         CardTable(cards)
         if (!layout.hasSeats) {
-            PlayersStrip(
-                players = state.seats.map { PlayerScore(it.name.asString(), it.points) },
-                active = state.seats.indexOfFirst { it.isPlaying }.takeIf { it >= 0 },
-            )
+            val density = LocalDensity.current
+            val stripDensity = if (layout.hasSmallStrip) Density(density.density, fontScale = 1f) else density
+            CompositionLocalProvider(LocalDensity provides stripDensity) {
+                PlayersStrip(
+                    players = state.seats.map { PlayerScore(it.name.asString(), it.points) },
+                    active = state.seats.indexOfFirst { it.isPlaying }.takeIf { it >= 0 },
+                )
+            }
         }
         val sign = state.sign
         if (layout.hasSign && sign != null) {

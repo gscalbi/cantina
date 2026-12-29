@@ -16,10 +16,10 @@ class ChinchonTableLayoutTest {
         for (isLargeText in listOf(false, true)) {
             val lowest = ChinchonTableLayout.minHeight(isLargeText)
             for (width in listOf(320.dp, 360.dp, 380.dp, 411.dp, 445.dp)) {
-                for (height in listOf(200.dp, lowest, 300.dp, 388.dp, 480.dp, 571.dp, 640.dp)) {
+                for (height in listOf(188.dp, 219.dp, 220.dp, lowest, 300.dp, 388.dp, 480.dp, 571.dp, 640.dp)) {
                     for (rivals in 1..3) {
                         val layout = ChinchonTableLayout(width, height, isLargeText, rivals)
-                        layout.assertIsClear(width, height, isLargeText, "$width x $height, $isLargeText, $rivals")
+                        layout.assertIsClear(width, height, "$width x $height, $isLargeText, $rivals")
                     }
                 }
             }
@@ -29,7 +29,6 @@ class ChinchonTableLayoutTest {
     private fun ChinchonTableLayout.assertIsClear(
         width: Dp,
         height: Dp,
-        isLargeText: Boolean,
         case: String,
     ) {
         val hand = List(HAND_SIZE) { hand(it) }
@@ -42,9 +41,7 @@ class ChinchonTableLayoutTest {
         assertTrue(all.all { it.width >= Finger }, case)
         // De cada una queda a la vista lugar para un dedo: a la izquierda en una fila y arriba en dos.
         if (hasTwoRows) {
-            // Con menos alto que el pedido se ven al menos el número y el palo.
-            val shown = if (height < ChinchonTableLayout.minHeight(isLargeText)) 30.dp else Finger - 0.5.dp
-            assertTrue((0..3).all { hand[4].top - hand[it].top >= shown }, case)
+            assertTrue((0..3).all { hand[4].top - hand[it].top >= Finger - 0.5.dp }, case)
             assertTrue((0..2).all { hand[it].right <= hand[it + 1].left }, case)
         } else {
             assertTrue(hand.zipWithNext().all { (card, next) -> next.left - card.left >= Finger - 0.1.dp }, case)

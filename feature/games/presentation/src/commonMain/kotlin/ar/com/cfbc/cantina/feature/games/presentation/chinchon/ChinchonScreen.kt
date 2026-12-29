@@ -48,6 +48,9 @@ import org.koin.compose.viewmodel.koinViewModel
 private object ChinchonScreenSpec {
     const val STAGE_MILLIS = 350
     val LowHeight = 480.dp
+
+    /** Con letra grande y menos alto que este, el título en dos renglones le saca lugar a la mano. */
+    val LargeTextLowHeight = 520.dp
 }
 
 /** Lo que ocupa la pantalla. De uno a otro se pasa con un fundido. */
@@ -136,6 +139,7 @@ private fun ChinchonPlaying(
             title = stringResource(Res.string.chinchon_title, state.target),
             onBackClick = onBackClick,
             orderStrip = orderStrip,
+            isLow = isLargeText && maxHeight < ChinchonScreenSpec.LargeTextLowHeight,
             onMenuClick = { onAction(ChinchonAction.OnMenuClick) },
             footer = if (isBeside) null else ({ Panel() }),
         ) {

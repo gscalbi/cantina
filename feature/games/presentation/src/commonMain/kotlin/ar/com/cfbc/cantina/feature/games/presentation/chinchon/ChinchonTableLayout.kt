@@ -32,6 +32,9 @@ private object ChinchonLayoutSpec {
     val MyLabelRoom = 128.dp
     val StripHeight = 50.dp
     val LargeTextStripHeight = 84.dp
+
+    /** Con letra grande y menos alto que este, la franja común no deja ver un dedo de cada carta. */
+    val LargeTextStripMinTable = 220.dp
 }
 
 /** Las siete en una fila. */
@@ -121,9 +124,16 @@ internal class ChinchonTableLayout(
     /** Si los nombres y las cartas de los demás van alrededor de la mesa. */
     val hasSeats: Boolean = !isLargeText && spareHeight >= topSeatTop + ChinchonLayoutSpec.LabelHeight
 
+    /** Si la letra de la franja con los nombres no se agranda, para dejarle el lugar a la mano. */
+    val hasSmallStrip: Boolean = isLargeText && height < ChinchonLayoutSpec.LargeTextStripMinTable
+
     /** El alto de la franja con los nombres. */
     val stripHeight: Dp =
-        if (isLargeText) ChinchonLayoutSpec.LargeTextStripHeight else ChinchonLayoutSpec.StripHeight
+        if (isLargeText && !hasSmallStrip) {
+            ChinchonLayoutSpec.LargeTextStripHeight
+        } else {
+            ChinchonLayoutSpec.StripHeight
+        }
 
     val hasSign: Boolean = !isLargeText && (hasSeats || spareHeight >= stripHeight)
 
@@ -139,7 +149,7 @@ internal class ChinchonTableLayout(
         hasTwoRows && !hasSign && cardUnderPiles * TwoRowsSpec.SHOWN_BEHIND < ChinchonLayoutSpec.MinCard
 
     /** Para las dos filas, con los montones al lado. */
-    private val roomBesidePiles = handBottom - stripHeight - ChinchonLayoutSpec.Gap
+    private val roomBesidePiles = handBottom - stripHeight - TwoRowsSpec.BesideGap
 
     private val pileRoom = if (hasSign) ChinchonLayoutSpec.SignRoom else ChinchonLayoutSpec.Gap
     private val cardWidth =
