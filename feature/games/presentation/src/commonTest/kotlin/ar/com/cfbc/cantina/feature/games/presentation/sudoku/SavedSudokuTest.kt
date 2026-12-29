@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.sudoku
 import ar.com.cfbc.cantina.feature.games.domain.SudokuGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.domain.generateSudoku
+import ar.com.cfbc.cantina.feature.games.presentation.FakeGameStore
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
@@ -10,17 +11,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 
 class SavedSudokuTest {
-    private class FakeSudokuStore(
-        var value: String? = null,
-    ) : SudokuStore {
-        override fun read() = value
-
-        override fun write(value: String) {
-            this.value = value
-        }
-    }
-
-    private val store = FakeSudokuStore()
+    private val store = FakeGameStore()
     private val game = SudokuGame(generateSudoku(SudokuLevel.EASY, Random(7)))
     private val empty = game.cells.indices.filter { game.cells[it] == 0 }
 
@@ -48,7 +39,7 @@ class SavedSudokuTest {
         val otherLevel = game.encode().replace("EASY", "OTHER")
         val extraCell = game.encode().replace(""""cells":"""", """"cells":"1""")
         listOf("", "{}", otherLevel, extraCell)
-            .forEach { broken -> assertThat(SavedSudoku(FakeSudokuStore(broken)).game.value).isNull() }
+            .forEach { broken -> assertThat(SavedSudoku(FakeGameStore("sudoku" to broken)).game.value).isNull() }
     }
 
     @Test

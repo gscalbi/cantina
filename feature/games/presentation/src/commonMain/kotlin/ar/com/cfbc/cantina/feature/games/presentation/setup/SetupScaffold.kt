@@ -1,0 +1,147 @@
+package ar.com.cfbc.cantina.feature.games.presentation.setup
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.ChoiceButton
+import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.SwitchTrack
+import ar.com.cfbc.cantina.core.designsystem.touchMark
+import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
+import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_help
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start
+import ar.com.cfbc.cantina.feature.games.presentation.label
+import org.jetbrains.compose.resources.stringResource
+
+/** Lo común al armar cualquier juego: el dibujo, el nombre con la ayuda al lado, las opciones y «Empezar». */
+@Composable
+internal fun SetupScaffold(
+    title: String,
+    game: String,
+    onBackClick: () -> Unit,
+    onHelpClick: () -> Unit,
+    onStartClick: () -> Unit,
+    isStarting: Boolean,
+    orderStrip: @Composable () -> Unit,
+    banner: @Composable () -> Unit,
+    options: @Composable ColumnScope.() -> Unit,
+) {
+    GamesScaffold(
+        title = title,
+        onBackClick = onBackClick,
+        orderStrip = orderStrip,
+        footer = {
+            PrimaryButton(
+                text = stringResource(Res.string.setup_start),
+                onClick = onStartClick,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isStarting,
+            )
+        },
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            banner()
+            Column(modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 20.dp)) {
+                // Con letra grande la ayuda pasa abajo.
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = game,
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineLarge,
+                    )
+                    LinkButton(text = stringResource(Res.string.games_help), onClick = onHelpClick)
+                }
+                options()
+            }
+        }
+    }
+}
+
+/** Una pregunta al armar el juego y sus respuestas, de a [perRow] por renglón. */
+@Composable
+internal fun <T> SetupChoice(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    perRow: Int = options.size,
+) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Text(
+        text = title,
+        modifier = Modifier.padding(top = 12.dp, bottom = 9.dp),
+        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().selectableGroup().padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        maxItemsInEachRow = perRow,
+    ) {
+        options.forEach { option ->
+            ChoiceButton(
+                text = label(option),
+                isSelected = option == selected,
+                onClick = { onSelect(option) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** Una regla que se agrega o se saca. Se toca en todo el renglón. */
+@Composable
+internal fun SetupSwitch(
+    title: String,
+    text: String,
+    isOn: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .touchMark { toggleable(value = isOn, role = Role.Switch, onValueChange = onToggle) }
+                .padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            Text(
+                text = text,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        SwitchTrack(isOn)
+    }
+}

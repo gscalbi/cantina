@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
 import ar.com.cfbc.cantina.core.designsystem.SudokuBoard
@@ -45,12 +46,17 @@ import ar.com.cfbc.cantina.core.designsystem.SudokuCell
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
+import ar.com.cfbc.cantina.feature.games.presentation.GameSheet
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
+import ar.com.cfbc.cantina.feature.games.presentation.KeepPlayingButton
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
+import ar.com.cfbc.cantina.feature.games.presentation.SheetRow
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_help
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_full
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_notes_list
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_start_another
 import ar.com.cfbc.cantina.feature.games.presentation.label
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -78,17 +84,25 @@ internal fun SudokuRoot(
     )
     if (state.isMenuOpen) {
         val dismiss = { viewModel.onAction(SudokuAction.OnMenuDismiss) }
-        SudokuMenu(
-            onHelpClick = {
-                dismiss()
-                onHelpClick()
-            },
-            onStartAnotherClick = {
-                dismiss()
-                onStartAnotherClick()
-            },
-            onDismiss = dismiss,
-        )
+        GameSheet(title = stringResource(Res.string.games_sudoku), onDismiss = dismiss) {
+            SheetRow(
+                glyph = Glyph.Note,
+                text = stringResource(Res.string.games_help),
+                onClick = {
+                    dismiss()
+                    onHelpClick()
+                },
+            )
+            SheetRow(
+                glyph = Glyph.Plus,
+                text = stringResource(Res.string.sudoku_start_another),
+                onClick = {
+                    dismiss()
+                    onStartAnotherClick()
+                },
+            )
+            KeepPlayingButton(onClick = dismiss)
+        }
     }
 }
 

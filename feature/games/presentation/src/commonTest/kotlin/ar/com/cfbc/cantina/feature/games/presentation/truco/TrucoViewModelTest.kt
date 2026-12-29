@@ -1,0 +1,138 @@
+package ar.com.cfbc.cantina.feature.games.presentation.truco
+
+import ar.com.cfbc.cantina.feature.games.domain.Card
+import ar.com.cfbc.cantina.feature.games.domain.Deck
+import ar.com.cfbc.cantina.feature.games.domain.Suit
+import ar.com.cfbc.cantina.feature.games.domain.TrucoGame
+import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
+import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
+import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
+import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
+import ar.com.cfbc.cantina.feature.games.presentation.FakeGameStore
+import ar.com.cfbc.cantina.feature.games.presentation.LastGame
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TrucoViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val store = FakeGameStore()
+    private val saved = SavedTruco(store)
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `a hasty or repeated tap does not play two cards`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(mano = Me)
+
+            viewModel.onAction(TrucoAction.OnCardClick(myCards[0]))
+            assertThat(playedBy(Me)).isEmpty()
+
+            advanceTimeBy(DEALT)
+            myCards.forEach { viewModel.onAction(TrucoAction.OnCardClick(it)) }
+            assertThat(playedBy(Me)).containsExactly(myCards[0])
+
+            // Apenas contesta la máquina, el toque que venía de antes no vale.
+            while (saved.match.value
+                    ?.game
+                    ?.turn != Me
+            ) {
+                advanceTimeBy(1)
+            }
+            viewModel.onAction(TrucoAction.OnCardClick(myCards[1]))
+            assertThat(playedBy(Me)).containsExactly(myCards[0])
+        }
+
+    @Test
+    fun `the machine waits while the table is hidden`() =
+        runTest(dispatcher) {
+            saved.set(match(mano = Machine))
+            val viewModel = viewModel()
+            advanceTimeBy(LONG_WAIT)
+            assertThat(playedBy(Machine)).isEmpty()
+
+            backgroundScope.launch { viewModel.state.collect() }
+            advanceTimeBy(LONG_WAIT)
+            assertThat(
+                saved.match.value
+                    ?.game
+                    ?.turn,
+            ).isEqualTo(Me)
+        }
+
+    @Test
+    fun `folding explains the hand and dealing again needs a tap`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(mano = Me)
+            advanceTimeBy(DEALT)
+
+            viewModel.onAction(TrucoAction.OnCallClick(TrucoMove.Fold))
+            advanceTimeBy(LONG_WAIT)
+            assertThat(viewModel.state.value.stage).isEqualTo(TrucoStage.HAND_OVER)
+            assertThat(viewModel.state.value.rivalScore).isEqualTo(2)
+
+            viewModel.onAction(TrucoAction.OnContinueClick)
+            advanceTimeBy(LONG_WAIT)
+            assertThat(viewModel.state.value.stage).isEqualTo(TrucoStage.PLAYING)
+            assertThat(
+                saved.match.value
+                    ?.game
+                    ?.hand
+                    ?.mano,
+            ).isEqualTo(Machine)
+        }
+
+    private fun TestScope.openTable(mano: TrucoPlayer): TrucoViewModel {
+        saved.set(match(mano))
+        return viewModel().also { viewModel -> backgroundScope.launch { viewModel.state.collect() } }
+    }
+
+    private fun viewModel() = TrucoViewModel(saved, LastGame(store), thinkingDispatcher = dispatcher)
+
+    private fun match(mano: TrucoPlayer): TrucoMatch {
+        val rounds = if (mano == Me) myCards.zip(machineCards) else machineCards.zip(myCards)
+        val dealt = rounds.flatMap { it.toList() }
+        return TrucoMatch(
+            TrucoLevel.EASY,
+            TrucoGame.start(TrucoRules(target = 15), mano, dealt + (Deck.FORTY.cards - dealt.toSet())),
+        )
+    }
+
+    private fun playedBy(player: TrucoPlayer) =
+        saved.match.value
+            ?.game
+            ?.hand
+            ?.plays
+            .orEmpty()
+            .filter { it.player == player }
+            .map { it.card }
+
+    private companion object {
+        const val DEALT = 2_000L
+        const val LONG_WAIT = 10_000L
+        val myCards =
+            listOf(Card.Numbered(4, Suit.CUPS), Card.Numbered(5, Suit.CLUBS), Card.Numbered(6, Suit.COINS))
+        val machineCards =
+            listOf(Card.Numbered(10, Suit.CUPS), Card.Numbered(11, Suit.CLUBS), Card.Numbered(12, Suit.COINS))
+    }
+}

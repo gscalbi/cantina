@@ -5,9 +5,12 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import ar.com.cfbc.cantina.feature.games.presentation.help.SudokuHelpScreen
+import ar.com.cfbc.cantina.feature.games.presentation.help.TrucoHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.room.GamesRoomRoot
 import ar.com.cfbc.cantina.feature.games.presentation.setup.SudokuSetupRoot
+import ar.com.cfbc.cantina.feature.games.presentation.setup.TrucoSetupRoot
 import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SudokuRoot
+import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoRoot
 
 /**
  * NAV-2: el grafo de la feature. [orderStrip] es la franja con el pedido en curso, que va bajo cada encabezado: es de
@@ -22,8 +25,14 @@ fun NavGraphBuilder.gamesGraph(
     composable<GamesRoute> {
         GamesRoomRoot(
             onBackClick = onBackClick,
+            onTrucoClick = { navController.navigate(TrucoSetupRoute) { launchSingleTop = true } },
             onSudokuClick = { navController.navigate(SudokuSetupRoute) { launchSingleTop = true } },
-            onResumeClick = { navController.navigate(SudokuRoute) { launchSingleTop = true } },
+            onResumeClick = { kind ->
+                when (kind) {
+                    GameKind.SUDOKU -> navController.navigate(SudokuRoute) { launchSingleTop = true }
+                    GameKind.TRUCO -> navController.navigate(TrucoRoute) { launchSingleTop = true }
+                }
+            },
             orderStrip = { orderStrip(false) },
         )
     }
@@ -47,5 +56,33 @@ fun NavGraphBuilder.gamesGraph(
     }
     composable<SudokuHelpRoute> {
         SudokuHelpScreen(onBackClick = onBackClick, orderStrip = { orderStrip(false) })
+    }
+    trucoScreens(navController, orderStrip)
+}
+
+private fun NavGraphBuilder.trucoScreens(
+    navController: NavController,
+    orderStrip: @Composable (isPlaying: Boolean) -> Unit,
+) {
+    val onBackClick: () -> Unit = { navController.popBackStack() }
+    val onHelpClick: () -> Unit = { navController.navigate(TrucoHelpRoute) { launchSingleTop = true } }
+    composable<TrucoSetupRoute> {
+        TrucoSetupRoot(
+            onBackClick = onBackClick,
+            onHelpClick = onHelpClick,
+            onStarted = { navController.navigate(TrucoRoute) { popUpTo<GamesRoute>() } },
+            orderStrip = { orderStrip(false) },
+        )
+    }
+    composable<TrucoRoute> {
+        TrucoRoot(
+            onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
+            onHelpClick = onHelpClick,
+            onPlayAgainClick = { navController.navigate(TrucoSetupRoute) { popUpTo<GamesRoute>() } },
+            orderStrip = { orderStrip(true) },
+        )
+    }
+    composable<TrucoHelpRoute> {
+        TrucoHelpScreen(onBackClick = onBackClick, orderStrip = { orderStrip(false) })
     }
 }

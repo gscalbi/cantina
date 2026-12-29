@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.sudoku
 import ar.com.cfbc.cantina.feature.games.domain.SudokuGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.domain.generateSudoku
+import ar.com.cfbc.cantina.feature.games.presentation.GameStore
 import ar.com.cfbc.cantina.feature.games.presentation.di.platformGamesPresentationModule
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -31,5 +32,5 @@ class UserDefaultsSudokuStoreTest {
         assertThat(SavedSudoku(newStore()).game.value).isEqualTo(saved.game.value)
     }
 
-    private fun newStore(): SudokuStore = koinApplication { modules(platformGamesPresentationModule) }.koin.get()
+    private fun newStore(): GameStore = koinApplication { modules(platformGamesPresentationModule) }.koin.get()
 }

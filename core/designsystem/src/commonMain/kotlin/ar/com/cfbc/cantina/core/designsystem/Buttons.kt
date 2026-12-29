@@ -86,7 +86,10 @@ fun PrimaryButton(
     )
 }
 
-/** Acción secundaria con borde. [leadingIcon] va con sus colores, como el logo de quien da el ingreso. */
+/**
+ * Acción secundaria con borde; en rojo si no se deshace. [leadingIcon] va con sus colores, como el logo de quien da el
+ * ingreso.
+ */
 @Composable
 fun OutlineButton(
     text: String,
@@ -95,12 +98,18 @@ fun OutlineButton(
     enabled: Boolean = true,
     leadingIcon: Painter? = null,
     leadingGlyph: Glyph? = null,
+    isDanger: Boolean = false,
 ) {
     ActionButton(
         text = text,
         onClick = onClick,
         container = Color.White,
-        content = if (enabled) Ink else OnDisabled,
+        content =
+            when {
+                !enabled -> OnDisabled
+                isDanger -> Bad
+                else -> Ink
+            },
         modifier = modifier,
         enabled = enabled,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),

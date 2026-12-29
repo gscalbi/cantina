@@ -1,8 +1,9 @@
-package ar.com.cfbc.cantina.feature.games.presentation.sudoku
+package ar.com.cfbc.cantina.feature.games.presentation
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -33,18 +34,18 @@ import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_help
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_leave
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_keep_playing
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_start_another
 import org.jetbrains.compose.resources.stringResource
 
-/** El menú «⋮». Se cierra al tocar afuera. */
+/** La hoja que se abre sobre una partida, como el menú «⋮». Se cierra al tocar afuera. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SudokuMenu(
-    onHelpClick: () -> Unit,
-    onStartAnotherClick: () -> Unit,
+internal fun GameSheet(
+    title: String,
     onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -53,37 +54,32 @@ internal fun SudokuMenu(
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = null,
     ) {
-        SudokuMenuContent(onHelpClick, onStartAnotherClick, onDismiss)
+        GameSheetContent(title, content)
     }
 }
 
 @Composable
-private fun SudokuMenuContent(
-    onHelpClick: () -> Unit,
-    onStartAnotherClick: () -> Unit,
-    onKeepPlayingClick: () -> Unit,
+private fun GameSheetContent(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp)) {
         Text(
-            text = stringResource(Res.string.games_sudoku),
+            text = title,
             modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )
-        MenuRow(Glyph.Note, stringResource(Res.string.games_help), onHelpClick)
-        MenuRow(Glyph.Plus, stringResource(Res.string.sudoku_start_another), onStartAnotherClick)
-        PrimaryButton(
-            text = stringResource(Res.string.sudoku_keep_playing),
-            onClick = onKeepPlayingClick,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        )
+        content()
     }
 }
 
+/** Una opción del menú; en rojo si no se deshace. */
 @Composable
-private fun MenuRow(
+internal fun SheetRow(
     glyph: Glyph,
     text: String,
     onClick: () -> Unit,
+    isDanger: Boolean = false,
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
@@ -97,12 +93,31 @@ private fun MenuRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphTile(glyph)
-        Text(text = text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+        Text(
+            text = text,
+            color = if (isDanger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+        )
     }
+}
+
+@Composable
+internal fun KeepPlayingButton(onClick: () -> Unit) {
+    PrimaryButton(
+        text = stringResource(Res.string.sudoku_keep_playing),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+    )
 }
 
 @Preview
 @Composable
-private fun SudokuMenuPreview() {
-    CantinaTheme { SudokuMenuContent({}, {}, {}) }
+private fun GameSheetPreview() {
+    CantinaTheme {
+        GameSheetContent(stringResource(Res.string.games_truco)) {
+            SheetRow(Glyph.Note, stringResource(Res.string.games_help), onClick = {})
+            SheetRow(Glyph.Close, stringResource(Res.string.games_leave), onClick = {}, isDanger = true)
+            KeepPlayingButton(onClick = {})
+        }
+    }
 }

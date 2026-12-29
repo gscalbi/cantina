@@ -6,23 +6,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,31 +32,31 @@ import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
-import ar.com.cfbc.cantina.core.designsystem.PlayingCard
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SudokuThumbnail
-import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
+import ar.com.cfbc.cantina.feature.games.presentation.BannerSize
+import ar.com.cfbc.cantina.feature.games.presentation.CardBanner
+import ar.com.cfbc.cantina.feature.games.presentation.CardFan
+import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_elapsed
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_resume
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku_hard
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_title
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco_score
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco_text
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.math.abs
 
-private object RoomSpec {
-    const val CARD_TURN = 9f
-    val CardWidth = 84.dp
-    val CardStep = 60.dp
-    val CardDrop = 6.dp
-}
+private val TrucoCards = listOf(CardFace.Numbered(1, CardSuit.Swords), CardFace.Numbered(7, CardSuit.Coins))
 
 /** El caballo de oro, el 1 de espada, el rey de copa y el 4 de basto. */
 private val BannerCards =
@@ -68,13 +66,14 @@ private val BannerCards =
 @Composable
 internal fun GamesRoomRoot(
     onBackClick: () -> Unit,
+    onTrucoClick: () -> Unit,
     onSudokuClick: () -> Unit,
-    onResumeClick: () -> Unit,
+    onResumeClick: (GameKind) -> Unit,
     orderStrip: @Composable () -> Unit,
     viewModel: GamesRoomViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    GamesRoomScreen(state, onBackClick, onSudokuClick, onResumeClick, orderStrip)
+    GamesRoomScreen(state, onBackClick, onTrucoClick, onSudokuClick, onResumeClick, orderStrip)
 }
 
 /** La sala. Muestra solo los juegos que ya andan. */
@@ -82,50 +81,37 @@ internal fun GamesRoomRoot(
 internal fun GamesRoomScreen(
     state: GamesRoomState,
     onBackClick: () -> Unit,
+    onTrucoClick: () -> Unit,
     onSudokuClick: () -> Unit,
-    onResumeClick: () -> Unit,
+    onResumeClick: (GameKind) -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
     GamesScaffold(
         title = stringResource(Res.string.games_title),
         onBackClick = onBackClick,
         orderStrip = orderStrip,
-        footer = state.savedGame?.let { game -> { ResumeGame(game, onResumeClick) } },
+        footer = state.savedGame?.let { game -> { ResumeGame(game, onClick = { onResumeClick(game.kind) }) } },
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            CardBanner()
+            CardBanner(BannerCards, BannerSize.Room)
+            GameRow(
+                title = stringResource(Res.string.games_truco),
+                text = stringResource(Res.string.games_truco_text),
+                onClick = onTrucoClick,
+                modifier = Modifier.padding(horizontal = ScreenPadding),
+            ) {
+                CardFan(TrucoCards, cardWidth = 58.dp, cardStep = 42.dp, Modifier.fillMaxWidth())
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = ScreenPadding),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
             GameRow(
                 title = stringResource(Res.string.games_sudoku),
                 text = stringResource(Res.string.games_sudoku_text),
                 onClick = onSudokuClick,
                 modifier = Modifier.padding(horizontal = ScreenPadding),
             ) { SudokuThumbnail() }
-        }
-    }
-}
-
-@Composable
-private fun CardBanner() {
-    val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(if (largeText) 110.dp else 150.dp)
-                .cloth()
-                .clearAndSetSemantics { },
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        BannerCards.forEachIndexed { index, card ->
-            val fromCenter = index - BannerCards.lastIndex / 2f
-            PlayingCard(
-                face = card,
-                modifier =
-                    Modifier
-                        .offset(x = RoomSpec.CardStep * fromCenter, y = 16.dp + RoomSpec.CardDrop * abs(fromCenter))
-                        .rotate(RoomSpec.CARD_TURN * fromCenter)
-                        .width(RoomSpec.CardWidth),
-            )
         }
     }
 }
@@ -172,7 +158,7 @@ private fun ResumeGame(
         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
     )
     Text(
-        text = stringResource(Res.string.games_elapsed, game.formattedElapsed),
+        text = game.detail.asString(),
         modifier = Modifier.padding(bottom = 10.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
@@ -187,15 +173,20 @@ private fun ResumeGame(
 @Preview
 @Composable
 private fun RoomEmptyPreview() {
-    CantinaTheme { GamesRoomScreen(GamesRoomState(), {}, {}, {}, {}) }
+    CantinaTheme { GamesRoomScreen(GamesRoomState(), {}, {}, {}, {}, {}) }
 }
 
 @Preview
 @Composable
 private fun RoomResumePreview() {
-    val state = GamesRoomState(SavedGameUi(UiText.Resource(Res.string.games_sudoku_hard), "08:42"))
+    val saved =
+        SavedGameUi(
+            kind = GameKind.TRUCO,
+            title = UiText.Resource(Res.string.truco_title, listOf(TrucoRules.LONG)),
+            detail = UiText.Resource(Res.string.games_truco_score, listOf(12, 9)),
+        )
     CantinaTheme {
-        GamesRoomScreen(state, {}, {}, {}) {
+        GamesRoomScreen(GamesRoomState(saved), {}, {}, {}, {}) {
             OrderStrip(status = "Ya está en cocina", detail = "Pedido 22", onClick = {})
         }
     }

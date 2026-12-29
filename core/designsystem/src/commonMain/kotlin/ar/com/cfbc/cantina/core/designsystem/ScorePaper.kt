@@ -95,6 +95,7 @@ fun ScorePaper(
                 Text(
                     text = "${score.name} ${score.points}",
                     color = SceneInk,
+                    softWrap = false,
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Matches(points = score.points, squareSize = matchSize)
