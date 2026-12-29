@@ -97,12 +97,11 @@ class ClubTableViewModel(
 }
 
 private fun ClubTableState.showing(table: ClubTable): ClubTableState {
-    val end = table.earlyEnd()
-    return when {
-        end != null -> copy(stage = ClubStage.OVER, end = end)
-        table.status == TableStatus.WAITING -> copy(stage = ClubStage.WAITING, waiting = table.toWaitingTableUi())
-        else -> copy(stage = ClubStage.TRUCO)
+    if (table.status == TableStatus.WAITING) {
+        return copy(stage = ClubStage.WAITING, waiting = table.toWaitingTableUi())
     }
+    val end = table.earlyEnd()
+    return copy(stage = if (end == null) ClubStage.TRUCO else ClubStage.OVER, end = end)
 }
 
 private fun ClubTable.toWaitingTableUi() =

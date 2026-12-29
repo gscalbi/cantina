@@ -124,25 +124,32 @@ class CurrentTable(
         load(sessionId)
         while (true) {
             val table = held.map { it.of(sessionId).table }.filterNotNull().first { it.hasNews }
-            untilAnswered { remote.awaitChange(sessionId, table) }
+            remote
+                .awaitChange(sessionId, table)
                 .onSuccess { change -> if (change != null && value.table?.id == table.id) hold(sessionId, change) }
-                // Ya no es la suya: por ejemplo, quien la abrió la cerró.
-                .onFailure { load(sessionId) }
+                // Se cortó la conexión o ya no es la suya: por ejemplo, quien la abrió la cerró.
+                .onFailure { error ->
+                    if (!error.isAnswer) connect(TableConnection.RECONNECTING)
+                    load(sessionId)
+                }
         }
     }
 
+    /**
+     * Insiste mientras el problema sea la conexión. Cada intento contesta o falla enseguida: uno que quedó esperando a
+     * la red que se cortó no demora la vuelta.
+     */
     private suspend fun load(sessionId: String) {
-        untilAnswered { requests.withLock { remote.current(sessionId).onSuccess { hold(sessionId, it) } } }
-    }
-
-    /** Insiste mientras el problema sea la conexión. */
-    private suspend fun <T> untilAnswered(request: suspend () -> Result<T, TableError>): Result<T, TableError> {
         var failures = 0
         while (true) {
-            val result = request()
-            if (result is Result.Success || (result as Result.Failure).error.isAnswer) {
+            val result =
+                requests.withLock {
+                    val answer = withTimeoutOrNull(LoadPatience) { remote.current(sessionId) }
+                    answer?.onSuccess { hold(sessionId, it) }
+                }
+            if (result is Result.Success || (result as? Result.Failure)?.error?.isAnswer == true) {
                 connect(TableConnection.CONNECTED)
-                return result
+                return
             }
             failures++
             connect(if (failures == 1) TableConnection.RECONNECTING else TableConnection.LOST)
@@ -188,6 +195,7 @@ class CurrentTable(
 
     private companion object {
         val RetryPause = 2.seconds
+        val LoadPatience = 5.seconds
         val SignOutPatience = 5.seconds
     }
 }

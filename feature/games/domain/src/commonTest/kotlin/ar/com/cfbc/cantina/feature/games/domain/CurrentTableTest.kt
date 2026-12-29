@@ -81,6 +81,24 @@ class CurrentTableTest {
         }
 
     @Test
+    fun theConnectionComesBackEvenIfNothingChanged() =
+        runTest {
+            server.table = table(version = 1)
+            val following = launch { current.follow() }
+            runCurrent()
+
+            server.isOffline = true
+            server.change(table(version = 1))
+            advanceTimeBy(10_000)
+            assertThat(current.value.connection).isEqualTo(TableConnection.LOST)
+
+            server.isOffline = false
+            advanceTimeBy(3_000)
+            assertThat(current.value.connection).isEqualTo(TableConnection.CONNECTED)
+            following.cancel()
+        }
+
+    @Test
     fun aMoveWithoutAnswerIsLookedUpAgain() =
         runTest {
             server.table = table(version = 1)
