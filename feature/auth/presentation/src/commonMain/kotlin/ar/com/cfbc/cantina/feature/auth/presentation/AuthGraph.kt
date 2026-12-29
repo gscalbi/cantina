@@ -29,7 +29,8 @@ fun NavGraphBuilder.authGraph(
             itemCount = route.itemCount,
             formattedTotal = route.formattedTotal,
             onBackClick = { navController.popBackStack() },
-            onSignedIn = onSignedIn,
+            onSignedIn = { if (route.isForGames) navController.popBackStack() else onSignedIn() },
+            isForGames = route.isForGames,
         )
     }
     composable<AccountRoute> {

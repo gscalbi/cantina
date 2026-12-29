@@ -34,6 +34,14 @@ Base: reglamentos 2026 de los [Juegos Bonaerenses](https://juegos.gba.gob.ar) pa
 - La pista elige la casilla: la que se deduce con los números a la vista por la técnica más fácil. La completa, la resalta y explica por qué va ahí. Si hay un número mal puesto, señala ese y no completa nada. No mira las notas ni cambia las de otras casillas. La partida guarda si se usó alguna pista, aunque después se deshaga.
 - Un número puesto las nueve veces sin repetirse está completo: su tecla queda con tilde y no se puede tocar hasta que se borre uno. Al tocar una casilla con número se resaltan todas las iguales.
 
+### Las tablas
+
+- Hay que ingresar con la cuenta y empezar con conexión: el tablero lo da el servidor y él mismo revisa la solución y el tiempo. Sin sesión o sin conexión se juega igual y no suma; la pantalla lo dice.
+- Resuelto sin pistas suma 10 puntos en fácil, 25 en normal, 50 en difícil y 100 en experto, y su tiempo entra en la tabla de ese nivel. Con una pista, aunque después se deshaga, no suma ni entra.
+- Tiempos: el mejor de cada persona en cada nivel, desde siempre. Puntos: lo que sumó cada una en el mes, según la hora de Argentina; cada mes empieza de cero y los anteriores se pueden ver.
+- Se ven los diez primeros y, si no está entre ellos, el puesto propio. Se muestra el nombre con la inicial del apellido o, si hay dos iguales, el apellido entero.
+- Si se corta la red al terminar, el resultado queda en el teléfono y se manda solo cuando vuelve, aunque se haya cerrado la app. La misma partida suma una sola vez.
+
 ## Entre personas
 
 - Hay que ingresar con la cuenta. Se ve solo el nombre de pila. Sin chat, ranking, plata, premios ni consumiciones.

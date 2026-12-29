@@ -16,6 +16,16 @@ fun generateSudoku(
     random: Random,
 ): Sudoku = (1..GeneratorLimits.MAX_ATTEMPTS).firstNotNullOf { digSudoku(level, random) }
 
+/** El sudoku que empieza con [clues], ya armado por el servidor, o `null` si no se puede completar. */
+fun sudokuFrom(
+    level: SudokuLevel,
+    clues: List<Int>,
+): Sudoku? {
+    val solution = clues.toIntArray()
+    // Tiene una sola solución: el orden en que se prueba no cambia el resultado.
+    return if (solution.fillRandomly(Random.Default)) Sudoku(level, clues, solution.toList()) else null
+}
+
 /** Un tablero al azar con sus números sacados, o `null` si resultó más fácil que [level]. */
 private fun digSudoku(
     level: SudokuLevel,

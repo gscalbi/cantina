@@ -41,6 +41,9 @@ import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_dev_staff
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_dev_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_error
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_games_back
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_games_heading
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_games_text
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_google
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_google_unavailable
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_heading
@@ -66,6 +69,7 @@ internal fun SignInRoot(
     formattedTotal: String,
     onBackClick: () -> Unit,
     onSignedIn: () -> Unit,
+    isForGames: Boolean,
     modifier: Modifier = Modifier,
     viewModel: SignInViewModel = koinViewModel(),
 ) {
@@ -92,6 +96,7 @@ internal fun SignInRoot(
         formattedTotal = formattedTotal,
         onBackClick = onBackClick,
         modifier = modifier,
+        isForGames = isForGames,
     )
 }
 
@@ -103,11 +108,12 @@ internal fun SignInScreen(
     formattedTotal: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isForGames: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         AuthHeader(
             title = stringResource(Res.string.signin_title),
-            backDescription = stringResource(Res.string.signin_back),
+            backDescription = stringResource(if (isForGames) Res.string.signin_games_back else Res.string.signin_back),
             onBackClick = onBackClick,
         )
         Column(
@@ -120,12 +126,15 @@ internal fun SignInScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(Res.string.signin_heading),
+                    text =
+                        stringResource(
+                            if (isForGames) Res.string.signin_games_heading else Res.string.signin_heading,
+                        ),
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                 )
                 CenteredText(
-                    text = stringResource(Res.string.signin_text),
+                    text = stringResource(if (isForGames) Res.string.signin_games_text else Res.string.signin_text),
                     modifier = Modifier.padding(top = 12.dp, bottom = 28.dp),
                 )
                 if (state.isFailed) FailedNotice()
@@ -247,3 +256,9 @@ private fun SignInWithoutGooglePreview() = SignInPreview(SignInState(isGoogleAva
 @Preview
 @Composable
 private fun SignInDevelopmentPreview() = SignInPreview(SignInState(isDevLoginAvailable = true))
+
+@Preview
+@Composable
+private fun SignInForGamesPreview() {
+    CantinaTheme { SignInScreen(SignInState(), {}, itemCount = 0, formattedTotal = "", {}, isForGames = true) }
+}
