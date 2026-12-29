@@ -60,6 +60,7 @@ class SudokuGameTest {
         assertThat(almost.isSolved).isFalse()
         assertThat(solved.isSolved).isTrue()
         assertThat(solved.erase(last)).isEqualTo(solved)
+        assertThat(solved.undo()).isEqualTo(solved)
         assertThat(solved.hintCell(last)).isNull()
     }
 }

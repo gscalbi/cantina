@@ -23,9 +23,10 @@ data class OrderRoute(
 @Serializable
 data object ConfirmRoute
 
-/** Seguimiento del pedido [orderId], el que devolvió el servidor al confirmar. */
+/** Seguimiento del pedido [orderId], el que devolvió el servidor al confirmar. [isOverGame] si se abre en una partida. */
 @Serializable
 data class TrackingRoute(
     val orderId: Long,
     val checkingPayment: Boolean = false,
+    val isOverGame: Boolean = false,
 )

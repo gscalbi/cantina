@@ -194,8 +194,8 @@ private fun DrawScope.drawCell(
             drawLine(Bad, Offset(center.x - halfWidth, y), Offset(center.x + halfWidth, y), 2.dp.toPx())
         }
     } else {
-        // Las líneas gruesas entran en la casilla.
-        val inset = BoardSpec.ThickLine.toPx() / 2
+        // El borde de afuera entra entero en la casilla.
+        val inset = BoardSpec.ThickLine.toPx()
         val spot = (side - inset * 2) / BoardSpec.BOX
         cell.notes.forEach { digit ->
             val column = (digit - 1) % BoardSpec.BOX

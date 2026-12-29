@@ -40,7 +40,7 @@ data class SudokuGame(
     fun erase(cell: Int): SudokuGame = change(cell, 0, emptySet())
 
     fun undo(): SudokuGame {
-        val step = steps.lastOrNull() ?: return this
+        val step = steps.lastOrNull().takeUnless { isSolved } ?: return this
         return write(step.cell, step.digit, step.notes).copy(steps = steps.dropLast(1))
     }
 

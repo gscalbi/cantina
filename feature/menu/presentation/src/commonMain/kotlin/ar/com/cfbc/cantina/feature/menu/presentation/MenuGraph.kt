@@ -73,7 +73,7 @@ fun NavGraphBuilder.menuGraph(
     }
     composable<TrackingRoute> { entry ->
         val route = entry.toRoute<TrackingRoute>()
-        // Desde la franja de un juego se vuelve al juego.
+        // Desde la franja de los juegos se vuelve a donde se estaba.
         val isOverMenu =
             remember(entry) { navController.previousBackStackEntry?.destination?.hasRoute<MenuRoute>() != false }
         TrackingRoot(
@@ -84,6 +84,7 @@ fun NavGraphBuilder.menuGraph(
             onBackToMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
             onAskNotifications = onAskNotifications,
             onBackClick = if (isOverMenu) null else ({ navController.popBackStack() }),
+            isOverGame = route.isOverGame,
         )
     }
 }

@@ -109,7 +109,7 @@ private fun SudokuState.showing(game: SudokuGame): SudokuState {
             game.cells.mapIndexed { cell, digit ->
                 SudokuCell(digit, game.notes[cell].orEmpty(), game.isClue(cell), cell in repeated)
             },
-        canUndo = game.steps.isNotEmpty(),
+        canUndo = !game.isSolved && game.steps.isNotEmpty(),
         isFull = 0 !in game.cells && !game.isSolved,
         isSolved = game.isSolved,
     )

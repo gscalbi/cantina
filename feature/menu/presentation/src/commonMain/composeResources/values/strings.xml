@@ -107,6 +107,7 @@
     <string name="confirm_back_to_menu">Volver a la carta</string>
     <string name="tracking_title">Pedido %1$d</string>
     <string name="tracking_back">Volver</string>
+    <string name="tracking_back_to_game">Volver a la partida</string>
     <string name="tracking_back_to_menu">Volver a la carta</string>
     <string name="tracking_loading">Buscando tu pedido…</string>
     <string name="tracking_stale">Sin conexión. Te mostramos lo último que supimos.</string>

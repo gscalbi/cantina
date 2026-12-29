@@ -11,11 +11,11 @@ import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SudokuRoot
 
 /**
  * NAV-2: el grafo de la feature. [orderStrip] es la franja con el pedido en curso, que va bajo cada encabezado: es de
- * otra feature y la arma `:composeApp` (MOD-4).
+ * otra feature y la arma `:composeApp` (MOD-4). Recibe si se está en una partida, para volver a ella desde el pedido.
  */
 fun NavGraphBuilder.gamesGraph(
     navController: NavController,
-    orderStrip: @Composable () -> Unit,
+    orderStrip: @Composable (isPlaying: Boolean) -> Unit,
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
     val onHelpClick: () -> Unit = { navController.navigate(SudokuHelpRoute) { launchSingleTop = true } }
@@ -24,7 +24,7 @@ fun NavGraphBuilder.gamesGraph(
             onBackClick = onBackClick,
             onSudokuClick = { navController.navigate(SudokuSetupRoute) { launchSingleTop = true } },
             onResumeClick = { navController.navigate(SudokuRoute) { launchSingleTop = true } },
-            orderStrip = orderStrip,
+            orderStrip = { orderStrip(false) },
         )
     }
     composable<SudokuSetupRoute> {
@@ -33,7 +33,7 @@ fun NavGraphBuilder.gamesGraph(
             onHelpClick = onHelpClick,
             // Volver desde el tablero lleva a la sala, no a elegir de nuevo.
             onStarted = { navController.navigate(SudokuRoute) { popUpTo<GamesRoute>() } },
-            orderStrip = orderStrip,
+            orderStrip = { orderStrip(false) },
         )
     }
     composable<SudokuRoute> {
@@ -42,10 +42,10 @@ fun NavGraphBuilder.gamesGraph(
             onHelpClick = onHelpClick,
             onStartAnotherClick = { navController.navigate(SudokuSetupRoute) { launchSingleTop = true } },
             onPlayAgainClick = { navController.navigate(SudokuSetupRoute) { popUpTo<GamesRoute>() } },
-            orderStrip = orderStrip,
+            orderStrip = { orderStrip(true) },
         )
     }
     composable<SudokuHelpRoute> {
-        SudokuHelpScreen(onBackClick = onBackClick, orderStrip = orderStrip)
+        SudokuHelpScreen(onBackClick = onBackClick, orderStrip = { orderStrip(false) })
     }
 }
