@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -294,25 +293,6 @@ fun PlayersStrip(
 private object StripSpec {
     val Mark = 5.dp
     val NameAutoSize = OneLineAutoSize(listOf(16.sp, 15.sp, 14.sp, 13.sp, 12.sp, 11.sp, 10.sp, 9.sp, 8.sp, 7.sp))
-}
-
-/** Si no entra todo se corta el nombre, nunca los puntos. */
-@Composable
-internal fun NameAndPoints(
-    score: PlayerScore,
-    style: TextStyle,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = score.name,
-            modifier = Modifier.weight(1f, fill = false),
-            color = SceneInk,
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 1,
-            style = style,
-        )
-        Text(text = score.points.toString(), color = SceneInk, softWrap = false, style = style)
-    }
 }
 
 private object WinnerSpec {

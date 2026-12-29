@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -130,6 +133,25 @@ private fun DrawScope.drawMatch(
     drawLine(MatchWood, head, tip, MatchSpec.STICK, StrokeCap.Round)
     drawCircle(CardRed, MatchSpec.HEAD, head)
     drawCircle(SceneInk, MatchSpec.HEAD, head, style = Stroke(MatchSpec.HEAD_OUTLINE))
+}
+
+/** Si no entra todo se corta el nombre, nunca los puntos. */
+@Composable
+internal fun NameAndPoints(
+    score: PlayerScore,
+    style: TextStyle,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = score.name,
+            modifier = Modifier.weight(1f, fill = false),
+            color = SceneInk,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            style = style,
+        )
+        Text(text = score.points.toString(), color = SceneInk, softWrap = false, style = style)
+    }
 }
 
 @Preview
