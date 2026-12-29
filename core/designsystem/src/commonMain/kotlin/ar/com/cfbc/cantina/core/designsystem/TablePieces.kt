@@ -367,6 +367,8 @@ fun Modifier.cardDimmed(): Modifier =
     }
 
 private val PreviewScores = listOf(PlayerScore("Vos", 12), PlayerScore("Máquina", 9))
+private val PreviewThree = PreviewScores + PlayerScore("Máquina 2", 38)
+private val PreviewRingCard = CardFace.Numbered(3, CardSuit.Cups)
 
 @Preview
 @Composable
@@ -379,10 +381,10 @@ private fun TablePiecesPreview() {
                 SpeechBubble(text = "¡Truco!", modifier = Modifier.align(Alignment.End), isMine = true)
                 PlayingCard(CardFace.Numbered(1, CardSuit.Clubs), Modifier.width(90.dp).winnerMark())
                 ScoreStrip(PreviewScores)
-                PlayersStrip(PreviewScores + PlayerScore("Máquina 2", 38), active = 1)
+                PlayersStrip(PreviewThree, active = 1)
                 TableLabel(name = "Máquina 1", detail = "61 puntos", isActive = true)
                 TableSign("Le toca a Máquina 1")
-                PlayingCard(CardFace.Numbered(3, CardSuit.Cups), Modifier.width(60.dp).cardRing(Sky, hasOutline = true))
+                PlayingCard(PreviewRingCard, Modifier.width(60.dp).cardRing(Sky, hasOutline = true))
             }
         }
     }

@@ -53,6 +53,7 @@ import kotlin.math.absoluteValue
 /** Quien usa la app. Los demás son máquinas. */
 internal val Me = ChinchonPlayer.ONE
 
+@Suppress("TopLevelPropertyNaming") // ktlint exige mayúsculas en constantes.
 internal const val HAND_SIZE = 7
 
 internal fun text(
@@ -197,6 +198,3 @@ private fun ChinchonMatch.cutText(selected: Card): UiText {
         else -> text(Res.string.chinchon_cut_many, pointsText(layout.points), loose.joined())
     }
 }
-
-/** La escalera de siete sin comodín, que gana el partido. */
-internal fun List<Card>.isWinningChinchon(): Boolean = size == HAND_SIZE && none { it is Card.Joker }

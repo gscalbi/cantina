@@ -7,7 +7,6 @@ import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonGame
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonLayout
-import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonMove
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.chooseMove
@@ -51,8 +50,10 @@ private object ChinchonPace {
     const val HASTY_TAP = 500L
 }
 
-/** Alcanza con las dos de arriba de cada montón: las de abajo no se ven. */
-private const val SHOWN_IN_STACK = 2
+private object ChinchonStack {
+    /** Alcanza con las dos de arriba de cada montón: las de abajo no se ven. */
+    const val SHOWN = 2
+}
 
 class ChinchonViewModel(
     private val savedChinchon: SavedChinchon,
@@ -105,11 +106,11 @@ class ChinchonViewModel(
             }
 
             ChinchonAction.OnThrowClick -> {
-                selectedCard()?.let { play(ChinchonMove.Discard(it)) }
+                playSelected(ChinchonMove::Discard)
             }
 
             ChinchonAction.OnCutClick -> {
-                selectedCard()?.let { play(ChinchonMove.Cut(it)) }
+                playSelected(ChinchonMove::Cut)
             }
 
             ChinchonAction.OnContinueClick -> {
@@ -134,7 +135,10 @@ class ChinchonViewModel(
         }
     }
 
-    private fun selectedCard(): Card.Numbered? = _state.value.selected as? Card.Numbered
+    private fun playSelected(move: (Card.Numbered) -> ChinchonMove) {
+        val card = _state.value.selected as? Card.Numbered ?: return
+        play(move(card))
+    }
 
     private fun play(move: ChinchonMove) {
         if (!acceptsMove) return
@@ -174,8 +178,7 @@ class ChinchonViewModel(
 
     /** «Siguiente mano» o, si el partido terminó, cómo salió. */
     private fun goOn() {
-        val match = savedChinchon.match.value ?: return
-        if (!acceptsMove) return
+        val match = savedChinchon.match.value?.takeIf { acceptsMove } ?: return
         acceptsMove = false
         if (match.isOver) {
             _state.update { it.copy(handOver = null, end = match.game.toEndUi()) }
@@ -194,10 +197,15 @@ class ChinchonViewModel(
     /** Muestra cómo está [game] y espera a quien usa la app, o deja ver lo que pasó y sigue. */
     private suspend fun follow(game: ChinchonGame) {
         acceptsMove = false
-        when (val player = game.turn) {
+        val player = game.turn
+        when (player) {
             null -> followHandOver()
-            Me -> followMyTurn(game)
+            Me -> showTable(game)
             else -> followMachine(game, player)
+        }
+        if (player == null || player == Me) {
+            delay(ChinchonPace.HASTY_TAP)
+            acceptsMove = true
         }
     }
 
@@ -218,14 +226,6 @@ class ChinchonViewModel(
             delay(ChinchonPace.AFTER_HAND)
             _state.update { it.copy(handOver = match.toHandOverUi(result)) }
         }
-        delay(ChinchonPace.HASTY_TAP)
-        acceptsMove = true
-    }
-
-    private suspend fun followMyTurn(game: ChinchonGame) {
-        showTable(game)
-        delay(ChinchonPace.HASTY_TAP)
-        acceptsMove = true
     }
 
     private suspend fun followMachine(
@@ -239,20 +239,14 @@ class ChinchonViewModel(
                 .getValue(player)
                 .size > HAND_SIZE
         val pause = if (hasDrawn) ChinchonPace.BEFORE_THROW else ChinchonPace.BEFORE_DRAW
-        play(player, chooseMove(game, player, level, pause))
+        val move =
+            coroutineScope {
+                val choice = async(thinkingDispatcher) { game.viewFor(player).chooseMove(level, game.hand.pileMoves) }
+                delay(pause)
+                choice.await()
+            }
+        play(player, move)
     }
-
-    private suspend fun chooseMove(
-        game: ChinchonGame,
-        player: ChinchonPlayer,
-        level: ChinchonLevel,
-        pause: Long,
-    ): ChinchonMove =
-        coroutineScope {
-            val choice = async(thinkingDispatcher) { game.viewFor(player).chooseMove(level, game.hand.pileMoves) }
-            delay(pause)
-            choice.await()
-        }
 
     /** Con la mesa vacía, primero reparte: a quién le toca y los juegos se ven con las cartas en su lugar. */
     private suspend fun showTable(game: ChinchonGame) {
@@ -267,7 +261,7 @@ class ChinchonViewModel(
 
 private val ChinchonGame.dealTime: Long
     get() {
-        val dealt = hand.players.size * HAND_SIZE + SHOWN_IN_STACK + 1
+        val dealt = hand.players.size * HAND_SIZE + ChinchonStack.SHOWN + 1
         return ChinchonPace.DEAL_CARD * dealt + ChinchonPace.DEAL_LAST
     }
 
@@ -329,8 +323,8 @@ private fun ChinchonState.playing(match: ChinchonMatch): ChinchonState {
             },
         table =
             ChinchonTableUi(
-                stock = hand.stock.take(SHOWN_IN_STACK),
-                pile = hand.pile.takeLast(SHOWN_IN_STACK),
+                stock = hand.stock.take(ChinchonStack.SHOWN),
+                pile = hand.pile.takeLast(ChinchonStack.SHOWN),
                 pileCount = hand.pile.size,
                 blocked = if (step == ChinchonStep.THROWING) match.myCards.toSet() - throwable else emptySet(),
             ),

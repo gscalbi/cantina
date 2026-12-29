@@ -28,8 +28,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CardDrag
+import ar.com.cfbc.cantina.core.designsystem.CardPose
 import ar.com.cfbc.cantina.core.designsystem.CardTable
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PlayerScore
@@ -42,6 +44,7 @@ import ar.com.cfbc.cantina.core.designsystem.cardDimmed
 import ar.com.cfbc.cantina.core.designsystem.cardRing
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
+import ar.com.cfbc.cantina.core.designsystem.withoutBackSwipe
 import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_draw_pile
@@ -53,6 +56,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinch
 import ar.com.cfbc.cantina.feature.games.presentation.toCardFace
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.hypot
 
 private object MeldLineSpec {
     const val FADE_MILLIS = 200
@@ -116,12 +120,12 @@ private fun BoxScope.Seats(
             if (index == 0) {
                 Modifier.padding(start = 8.dp).centeredAt(layout.myLabelCenter)
             } else {
-                val side = layout.side(index - 1)
+                val side = layout.rivals.side(index - 1)
                 when (side) {
                     SeatSide.RIGHT -> Modifier.align(Alignment.TopEnd).padding(end = 34.dp)
                     SeatSide.TOP -> Modifier.align(Alignment.TopCenter)
                     SeatSide.LEFT -> Modifier.padding(start = 34.dp)
-                }.padding(top = layout.labelTop(side))
+                }.padding(top = layout.rivals.labelTop(side))
             }
         TableLabel(
             name = seat.name.asString(),
@@ -189,9 +193,13 @@ private fun pileCards(
     val isPiled = !table.isFresh
     val hidden = Modifier.clearAndSetSemantics { }
 
-    fun drag(onDraw: () -> Unit) =
-        CardDrag(onMove = {
-        }, onDrop = { if (layout.reachesHand(it)) onDraw() }).takeIf { canDraw }
+    fun drag(
+        pose: CardPose,
+        onDraw: () -> Unit,
+    ) = CardDrag(
+        onMove = { },
+        onDrop = { if (layout.reachesHand(it) || pose.isTappedAt(it)) onDraw() },
+    ).takeIf { canDraw }
 
     @Composable
     fun Modifier.drawable(
@@ -215,19 +223,28 @@ private fun pileCards(
     val stock =
         table.stock.mapIndexed { index, card ->
             val isTop = index == 0
+            val pose = layout.stock()
             val modifier = if (isTop) topOfStock else hidden
-            TableCard(card, face = null, layout.stock(), modifier, isPiled, if (isTop) drag(onStockClick) else null)
+            TableCard(card, face = null, pose, modifier, isPiled, if (isTop) drag(pose, onStockClick) else null)
         }
     val pile =
         table.pile.mapIndexed { index, card ->
             val isTop = index == table.pile.lastIndex
             val pose = layout.pile(table.pileCount - table.pile.size + index)
             val modifier = if (isTop) topOfPile else hidden
-            TableCard(card, card.toCardFace(), pose, modifier, isPiled, if (isTop) drag(onPileClick) else null)
+            TableCard(card, card.toCardFace(), pose, modifier, isPiled, if (isTop) drag(pose, onPileClick) else null)
         }
     val cutCard = table.cutCard?.let { TableCard(it, face = null, layout.pile(table.pileCount)) }
     return stock.reversed() + pile + listOfNotNull(cutCard)
 }
+
+/** Si la soltaron casi donde estaba: el dedo se corrió un poco al tocarla. */
+private fun CardPose.isTappedAt(point: DpOffset): Boolean {
+    val moved = point - center
+    return hypot(moved.x.value, moved.y.value) < TapSlip.value
+}
+
+private val TapSlip = 24.dp
 
 private fun rivalCards(
     rivals: List<ChinchonSeatUi>,
@@ -235,7 +252,7 @@ private fun rivalCards(
 ): List<TableCard> =
     rivals.flatMapIndexed { rival, seat ->
         seat.cards.mapIndexed { index, card ->
-            val pose = layout.back(rival, index, seat.cards.size)
+            val pose = layout.rivals.back(rival, index, seat.cards.size)
             TableCard(card, face = null, pose, Modifier.clearAndSetSemantics { })
         }
     }
@@ -268,17 +285,19 @@ private fun handCards(
                     card == held?.card -> hand.indexOf(card)
                     else -> order.indexOf(card)
                 }
+            val pose = layout.hand(index, isSelected)
             val drag =
                 CardDrag(
                     onMove = { held = HeldCard(card, layout.slotAt(it)) },
                     onDrop = {
-                        onCardMove(card, layout.slotAt(it))
+                        if (pose.isTappedAt(it)) onCardClick(card) else onCardMove(card, layout.slotAt(it))
                         held = null
                     },
                 )
             val isInMeld = state.table.melds.any { card in it }
             val modifier =
                 Modifier
+                    .withoutBackSwipe()
                     .handCard(isSelected, isInMeld, isDrawn)
                     .then(if (isSelected) Modifier.cardRing(MaterialTheme.colorScheme.secondary, true) else Modifier)
                     .then(if (card in state.table.blocked) Modifier.cardDimmed() else Modifier)
@@ -294,7 +313,7 @@ private fun handCards(
             TableCard(
                 card,
                 card.toCardFace(),
-                layout.hand(index, isSelected),
+                pose,
                 modifier,
                 drag = drag.takeUnless { isDrawn },
             )

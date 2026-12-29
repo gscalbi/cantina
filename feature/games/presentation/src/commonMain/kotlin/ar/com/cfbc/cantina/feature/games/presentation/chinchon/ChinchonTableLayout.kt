@@ -9,10 +9,8 @@ import ar.com.cfbc.cantina.core.designsystem.CardPose
 private object ChinchonLayoutSpec {
     const val CARD_HEIGHT = 1.54f
     const val HAND_TILT = 1.6f
-    const val BACK_TILT = 5f
     const val PILE_HEIGHT = 0.14f
     const val LARGE_TEXT_PILE_HEIGHT = 0.1f
-    const val SIDE_TOP = 0.26f
     const val TOP_SEAT_TOP = 0.09f
     val RowMinWidth = 380.dp
 
@@ -34,7 +32,6 @@ private object ChinchonLayoutSpec {
     val MyLabelRoom = 128.dp
     val StripHeight = 50.dp
     val LargeTextStripHeight = 84.dp
-    val BackWidth = 46.dp
 }
 
 /** Las siete en una fila. */
@@ -62,6 +59,26 @@ private object TwoRowsSpec {
     val BesideGap = 6.dp
 }
 
+/** Las cartas de los demás asoman por los bordes de la mesa. */
+private object SeatSpec {
+    const val SIDE_TOP = 0.26f
+    const val TILT = 5f
+    const val TURN = 90f
+    val BackWidth = 46.dp
+
+    /** Lo que se ve de cada carta detrás de la siguiente, en el borde de arriba y en los costados. */
+    val TopStep = 18.dp
+    val SideStep = 11.dp
+    val TopCenter = 3.dp
+    val SideCenter = 1.dp
+
+    /** Del nombre de un rival al medio de sus cartas. */
+    val AboveLabel = 44.dp
+
+    /** Del otro lado del borde de arriba, donde no se ven. */
+    val Hidden = (-80).dp
+}
+
 /** Dónde se sienta cada rival. Se juega hacia la derecha. */
 internal enum class SeatSide { RIGHT, TOP, LEFT }
 
@@ -74,7 +91,7 @@ internal class ChinchonTableLayout(
     private val width: Dp,
     private val height: Dp,
     isLargeText: Boolean,
-    private val rivalCount: Int,
+    rivalCount: Int,
 ) {
     /** Con letra grande, en una pantalla angosta o con el teléfono acostado, la mano va en dos filas. */
     val hasTwoRows: Boolean =
@@ -174,6 +191,19 @@ internal class ChinchonTableLayout(
     /** El medio de los propios puntos, a la izquierda de los montones. */
     val myLabelCenter: Dp = pilesTop + pileHeight / 2
 
+    val rivals =
+        RivalSeats(
+            width = width,
+            isVisible = hasSeats,
+            rivalCount = rivalCount,
+            topLabelTop = topSeatTop,
+            sideLabelTop =
+                minOf(
+                    height * SeatSpec.SIDE_TOP,
+                    pilesTop - ChinchonLayoutSpec.LabelHeight - ChinchonLayoutSpec.Gap,
+                ),
+        )
+
     fun stock(): CardPose = pile(left = pilesLeft)
 
     /** Cada una un poco girada, según su lugar en el pozo. */
@@ -241,9 +271,6 @@ internal class ChinchonTableLayout(
         )
     }
 
-    private fun CardPose.lifted(isLifted: Boolean): CardPose =
-        if (isLifted) copy(center = DpOffset(center.x, center.y - ChinchonLayoutSpec.Lift)) else this
-
     /** El lugar de la mano más cercano a [point], sin contar el de la recién robada. */
     fun slotAt(point: DpOffset): Int =
         (0 until HAND_SIZE).minBy { index ->
@@ -261,6 +288,23 @@ internal class ChinchonTableLayout(
 
     private fun cardLeft(index: Int): Dp = OneRowSpec.Side + step * index
 
+    companion object {
+        /** Lo que pide la mesa para que se pueda leer y tocar todo. Los botones se quedan con el resto. */
+        fun minHeight(isLargeText: Boolean): Dp = if (isLargeText) 300.dp else 266.dp
+    }
+}
+
+private fun CardPose.lifted(isLifted: Boolean): CardPose =
+    if (isLifted) copy(center = DpOffset(center.x, center.y - ChinchonLayoutSpec.Lift)) else this
+
+/** Dónde van el nombre y las cartas de cada rival. Si no entran, [isVisible] es falso y las cartas quedan afuera. */
+internal class RivalSeats(
+    private val width: Dp,
+    private val isVisible: Boolean,
+    private val rivalCount: Int,
+    private val topLabelTop: Dp,
+    private val sideLabelTop: Dp,
+) {
     fun side(rival: Int): SeatSide =
         when (rivalCount) {
             1 -> SeatSide.TOP
@@ -269,19 +313,9 @@ internal class ChinchonTableLayout(
         }
 
     /** Dónde empieza el nombre de un rival. */
-    fun labelTop(side: SeatSide): Dp =
-        when (side) {
-            SeatSide.TOP -> {
-                topSeatTop
-            }
+    fun labelTop(side: SeatSide): Dp = if (side == SeatSide.TOP) topLabelTop else sideLabelTop
 
-            SeatSide.RIGHT, SeatSide.LEFT -> {
-                val lowest = pilesTop - ChinchonLayoutSpec.LabelHeight - ChinchonLayoutSpec.Gap
-                minOf(height * ChinchonLayoutSpec.SIDE_TOP, lowest)
-            }
-        }
-
-    /** La carta [index] de las [count] que tiene un rival. Sin lugar, quedan del otro lado del borde de arriba. */
+    /** La carta [index] de las [count] que tiene un rival. */
     fun back(
         rival: Int,
         index: Int,
@@ -289,20 +323,26 @@ internal class ChinchonTableLayout(
     ): CardPose {
         val side = side(rival)
         val fromCenter = index - (count - 1) / 2f
-        val tilt = ChinchonLayoutSpec.BACK_TILT * fromCenter
-        val sideCenter = labelTop(side) - 44.dp
-        return when {
-            !hasSeats -> CardPose(DpOffset(width * (rival + 1.5f) / (rivalCount + 1), -(80.dp)), BackWidth)
-            side == SeatSide.TOP -> CardPose(DpOffset(width / 2 + 18.dp * fromCenter, 3.dp), BackWidth, tilt)
-            side == SeatSide.LEFT -> CardPose(DpOffset(1.dp, sideCenter + 11.dp * fromCenter), BackWidth, 90f + tilt)
-            else -> CardPose(DpOffset(width - 1.dp, sideCenter + 11.dp * fromCenter), BackWidth, -90f - tilt)
-        }
-    }
+        val tilt = SeatSpec.TILT * fromCenter
+        val sideCenter = labelTop(side) - SeatSpec.AboveLabel + SeatSpec.SideStep * fromCenter
+        val (center, rotation) =
+            when {
+                !isVisible -> {
+                    DpOffset(width * (rival + 1) / rivalCount, SeatSpec.Hidden) to 0f
+                }
 
-    companion object {
-        private val BackWidth = ChinchonLayoutSpec.BackWidth
+                side == SeatSide.TOP -> {
+                    DpOffset(width / 2 + SeatSpec.TopStep * fromCenter, SeatSpec.TopCenter) to tilt
+                }
 
-        /** Lo que pide la mesa para que se pueda leer y tocar todo. Los botones se quedan con el resto. */
-        fun minHeight(isLargeText: Boolean): Dp = if (isLargeText) 300.dp else 266.dp
+                side == SeatSide.LEFT -> {
+                    DpOffset(SeatSpec.SideCenter, sideCenter) to SeatSpec.TURN + tilt
+                }
+
+                else -> {
+                    DpOffset(width - SeatSpec.SideCenter, sideCenter) to -SeatSpec.TURN - tilt
+                }
+            }
+        return CardPose(center, SeatSpec.BackWidth, rotation)
     }
 }

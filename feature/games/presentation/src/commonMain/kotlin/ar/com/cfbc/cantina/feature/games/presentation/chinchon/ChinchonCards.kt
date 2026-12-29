@@ -37,3 +37,6 @@ internal fun List<Card>.inserting(
     index: Int,
     card: Card,
 ): List<Card> = take(index) + card + drop(index)
+
+/** La escalera de siete sin comodín, que gana el partido. */
+internal fun List<Card>.isWinningChinchon(): Boolean = size == HAND_SIZE && none { it is Card.Joker }
