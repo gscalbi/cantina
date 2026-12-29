@@ -119,13 +119,15 @@ class Screen:
 
     def fill(self, fields, below, button):
         # Con un campo enfocado, uiautomator no vuelca la pantalla: se ubica todo antes de escribir. Lo que está más
-        # abajo se escribe primero, y después se vuelve arriba de todo.
+        # abajo se escribe primero, y después se vuelve arriba de todo. El teclado corre la pantalla: se
+        # vuelve antes de cada campo.
         points = [self.center(label) for label, _ in fields]
         submit = self.center(button)
         self.swipe_up()
         self.write(self.center(below[0]), *below)
         self.swipe_down()
         for point, field in zip(points, fields):
+            self.swipe_down()
             self.write(point, *field)
         self.touch(submit, button)
 

@@ -10,6 +10,7 @@ import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderProblem
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
@@ -84,6 +85,7 @@ class ConfirmViewModel(
     private var knowsPaymentMethods = false
 
     init {
+        menu.latest?.let(::showPaymentMethods)
         orderDraft.state
             .onEach { draft -> _state.update { it.withDraft(draft) } }
             .launchIn(viewModelScope)
@@ -105,25 +107,22 @@ class ConfirmViewModel(
             }
         }
         viewModelScope.launch {
-            loadPaymentMethods()
             while (!knowsPaymentMethods) {
-                delay(ConfirmSpec.RETRY_MILLIS)
-                loadPaymentMethods()
+                menu.getMenu().onSuccess(::showPaymentMethods)
+                if (!knowsPaymentMethods) delay(ConfirmSpec.RETRY_MILLIS)
             }
         }
     }
 
-    private suspend fun loadPaymentMethods() {
-        menu.getMenu().onSuccess { catalog ->
-            // La consulta periódica y la de «Confirmar» se pueden cruzar: vale la primera respuesta.
-            if (knowsPaymentMethods) return@onSuccess
-            knowsPaymentMethods = true
-            _state.update {
-                it.copy(
-                    acceptsMercadoPago = catalog.acceptsMercadoPago,
-                    payOnline = catalog.acceptsMercadoPago && (form.payOnline ?: true),
-                )
-            }
+    private fun showPaymentMethods(catalog: Menu) {
+        // La consulta periódica y la de «Confirmar» se pueden cruzar: vale la primera respuesta.
+        if (knowsPaymentMethods) return
+        knowsPaymentMethods = true
+        _state.update {
+            it.copy(
+                acceptsMercadoPago = catalog.acceptsMercadoPago,
+                payOnline = catalog.acceptsMercadoPago && (form.payOnline ?: true),
+            )
         }
     }
 
@@ -204,7 +203,7 @@ class ConfirmViewModel(
      * elegir y tiene que verlo antes de confirmar.
      */
     private suspend fun onlyCashIsAccepted(): Boolean {
-        if (!knowsPaymentMethods) loadPaymentMethods()
+        if (!knowsPaymentMethods) menu.getMenu().onSuccess(::showPaymentMethods)
         val onlyCash = knowsPaymentMethods && !_state.value.acceptsMercadoPago
         if (!onlyCash) {
             _state.update {
@@ -284,6 +283,7 @@ class ConfirmViewModel(
         // Ya existe en el servidor: seguirlo y soltar el envío pendiente no se puede quedar a medias.
         withContext(NonCancellable) {
             activeOrder.set(order.id)
+            activeOrder.report(order)
             celebration.expect(order.id)
             if (clearDraft) orderDraft.clear()
             pendingOrder.clear()

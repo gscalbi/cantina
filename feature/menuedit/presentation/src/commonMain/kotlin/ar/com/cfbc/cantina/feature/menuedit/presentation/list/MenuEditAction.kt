@@ -2,7 +2,7 @@ package ar.com.cfbc.cantina.feature.menuedit.presentation.list
 
 sealed interface MenuEditAction {
     /** La pantalla se ve: trae la carta vigente, también al volver de editar un producto. */
-    data object OnResume : MenuEditAction
+    data object OnStart : MenuEditAction
 
     data class OnCategorySelect(
         val index: Int,

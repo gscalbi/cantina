@@ -32,7 +32,7 @@ class MenuEditViewModel(
 
     fun onAction(action: MenuEditAction) {
         when (action) {
-            MenuEditAction.OnResume, MenuEditAction.OnRetryClick -> loadMenu()
+            MenuEditAction.OnStart, MenuEditAction.OnRetryClick -> loadMenu()
             is MenuEditAction.OnCategorySelect -> _state.update { it.copy(selectedCategoryIndex = action.index) }
             is MenuEditAction.OnShopOpenChange -> changeShop(action.isOpen)
             is MenuEditAction.OnStockChange -> changeStock(action.productId, action.inStock)

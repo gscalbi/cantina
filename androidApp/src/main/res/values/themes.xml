@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lo que se ve hasta el primer cuadro: el blanco de la app, sin barras grises que después cambian. -->
+    <style name="Theme.Cantina.Base" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.Cantina" parent="Theme.Cantina.Base" />
+</resources>

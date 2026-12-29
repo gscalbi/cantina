@@ -39,7 +39,7 @@ class MenuEditViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun list() = MenuEditViewModel(dataSource).also { it.onAction(MenuEditAction.OnResume) }
+    private fun list() = MenuEditViewModel(dataSource).also { it.onAction(MenuEditAction.OnStart) }
 
     private fun editor() = ProductEditViewModel("agua", dataSource)
 
@@ -302,7 +302,7 @@ class MenuEditViewModelTest {
             )
         val gate = CompletableDeferred<Unit>()
         dataSource.menuGate = gate
-        viewModel.onAction(MenuEditAction.OnResume)
+        viewModel.onAction(MenuEditAction.OnStart)
         viewModel.onAction(MenuEditAction.OnShopOpenChange(false))
         gate.complete(Unit)
         assertThat(viewModel.state.value.isOpen).isFalse()
