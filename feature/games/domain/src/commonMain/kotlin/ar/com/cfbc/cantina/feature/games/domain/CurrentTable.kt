@@ -88,11 +88,11 @@ class CurrentTable(
     suspend fun open(
         settings: TableSettings,
         withCode: Boolean,
-    ): EmptyResult<TableError> = change { remote.open(it, settings, withCode) }
+    ): EmptyResult<TableError> = takeSeat { remote.open(it, settings, withCode) }
 
-    suspend fun sit(tableId: Long): EmptyResult<TableError> = change { remote.sit(it, tableId) }
+    suspend fun sit(tableId: Long): EmptyResult<TableError> = takeSeat { remote.sit(it, tableId) }
 
-    suspend fun sitWithCode(code: String): EmptyResult<TableError> = change { remote.sitWithCode(it, code) }
+    suspend fun sitWithCode(code: String): EmptyResult<TableError> = takeSeat { remote.sitWithCode(it, code) }
 
     /** Vale para la mesa como se la ve ahora. Si no hubo respuesta, vuelve a mirarla: pudo haberse hecho igual. */
     suspend fun act(action: TableAction): EmptyResult<TableError> {
@@ -116,12 +116,21 @@ class CurrentTable(
             // La que se vio última pudo haber empezado, o la app se abrió recién y todavía no se vio ninguna.
             remote.current(sessionId).onSuccess { table ->
                 if (table?.status == TableStatus.WAITING) {
-                    remote.stand(sessionId, table.id)
-                } else if (table?.isTaken == true) {
-                    remote.act(sessionId, table, TableAction.Withdraw)
+                    // Si entró el último mientras tanto, la partida ya empezó.
+                    remote
+                        .stand(
+                            sessionId,
+                            table.id,
+                        ).onFailure { (it as? TableError.Refused)?.table?.withdraw(sessionId) }
+                } else {
+                    table?.withdraw(sessionId)
                 }
             }
         }
+    }
+
+    private suspend fun ClubTable.withdraw(sessionId: String) {
+        if (status == TableStatus.PLAYING && isTaken) remote.act(sessionId, this, TableAction.Withdraw)
     }
 
     private suspend fun keepUp(sessionId: String) {
@@ -159,6 +168,22 @@ class CurrentTable(
             connect(if (failures == 1) TableConnection.RECONNECTING else TableConnection.LOST)
             delay(RetryPause)
         }
+    }
+
+    /**
+     * Si la respuesta se pierde pudo haberse sentado igual, y la partida empezar: no se pide de nuevo, se busca su mesa.
+     * Si sigue sin conexión la encuentra [follow], cuando vuelva.
+     */
+    private suspend fun takeSeat(
+        request: suspend (sessionId: String) -> Result<ClubTable, TableError>,
+    ): EmptyResult<TableError> {
+        val result = change(request)
+        val sessionId = sessionStorage.session.value?.id
+        if (sessionId == null || (result as? Result.Failure)?.error?.isLostAnswer != true) return result
+        withTimeoutOrNull(SeatPatience) { load(sessionId) }
+        if (value.table?.isTaken == true) return Result.Success(Unit)
+        retry()
+        return result
     }
 
     /**
@@ -200,6 +225,7 @@ class CurrentTable(
     private companion object {
         val RetryPause = 2.seconds
         val LoadPatience = 5.seconds
+        val SeatPatience = 10.seconds
         val SignOutPatience = 5.seconds
     }
 }
@@ -211,3 +237,16 @@ private val ClubTable.hasNews: Boolean
 /** El servidor contestó, aunque sea que no. Una sesión que no se pudo renovar puede ser falta de conexión. */
 private val TableError.isAnswer: Boolean
     get() = this is TableError.Refused || this == TableError.Network(DataError.Network.NOT_FOUND)
+
+/** No se sabe si el servidor lo hizo. */
+private val TableError.isLostAnswer: Boolean
+    get() =
+        when ((this as? TableError.Network)?.error) {
+            DataError.Network.REQUEST_TIMEOUT,
+            DataError.Network.NO_INTERNET,
+            DataError.Network.SERVER_ERROR,
+            DataError.Network.UNKNOWN,
+            -> true
+
+            else -> false
+        }

@@ -24,4 +24,6 @@ sealed interface TrucoSetupAction {
     ) : TrucoSetupAction
 
     data object OnStartClick : TrucoSetupAction
+
+    data object OnResume : TrucoSetupAction
 }

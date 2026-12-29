@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.BannerSize
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
@@ -102,9 +104,11 @@ internal fun GamesRoomRoot(
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             GamesRoomEvent.Seated -> onOpenMyTable()
-            is GamesRoomEvent.TableGone -> onOpenTables(event.notice)
+            is GamesRoomEvent.OpenTables -> onOpenTables(event.notice)
+            GamesRoomEvent.SignInRequired -> onSignInRequired()
         }
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(GamesRoomAction.OnResume) }
     GamesRoomScreen(
         state = state,
         onAction = viewModel::onAction,
@@ -114,7 +118,6 @@ internal fun GamesRoomRoot(
         onSudokuClick = onSudokuClick,
         onResumeClick = onResumeClick,
         onMyTableClick = onOpenMyTable,
-        onTablesClick = { if (state.isSignedIn) onOpenTables(null) else onSignInRequired() },
         orderStrip = orderStrip,
     )
 }
@@ -130,14 +133,13 @@ internal fun GamesRoomScreen(
     onSudokuClick: () -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onMyTableClick: () -> Unit,
-    onTablesClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
     GamesScaffold(
         title = stringResource(Res.string.games_title),
         onBackClick = onBackClick,
         orderStrip = orderStrip,
-        footer = { RoomFooter(state, onAction, onResumeClick, onMyTableClick, onTablesClick) },
+        footer = { RoomFooter(state, onAction, onResumeClick, onMyTableClick) },
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             CardBanner(BannerCards, BannerSize.Room)
@@ -213,9 +215,9 @@ private fun RoomFooter(
     onAction: (GamesRoomAction) -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onMyTableClick: () -> Unit,
-    onTablesClick: () -> Unit,
 ) {
     val allTables = stringResource(Res.string.club_all_tables)
+    val onTablesClick = { onAction(GamesRoomAction.OnTablesClick) }
     when (val offer = state.offer) {
         is RoomOffer.MyClubTable -> {
             OfferTexts(offer.title.asString(), offer.detail.asString())
@@ -286,7 +288,7 @@ private fun RoomPreview(
     orderStrip: @Composable () -> Unit = {},
 ) {
     CantinaTheme {
-        GamesRoomScreen(GamesRoomState(offer), {}, {}, {}, {}, {}, {}, {}, {}, orderStrip)
+        GamesRoomScreen(GamesRoomState(offer), {}, {}, {}, {}, {}, {}, {}, orderStrip)
     }
 }
 

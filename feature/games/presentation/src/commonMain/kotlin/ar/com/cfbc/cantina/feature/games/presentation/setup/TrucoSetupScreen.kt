@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.BannerSize
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
@@ -52,6 +54,7 @@ internal fun TrucoSetupRoot(
             SetupEvent.SignInRequired -> onSignInRequired()
         }
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(TrucoSetupAction.OnResume) }
     TrucoSetupScreen(
         state = state,
         onAction = viewModel::onAction,

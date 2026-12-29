@@ -30,7 +30,7 @@ import org.koin.core.parameter.parametersOf
  * NAV-2: el grafo de la feature. [orderStrip] es la franja con el pedido en curso, que va bajo cada encabezado: es de
  * otra feature y la arma `:composeApp` (MOD-4). Recibe si se está en una partida, para volver a ella desde el pedido.
  * [onSignInRequired] abre el ingreso, que al terminar vuelve a donde se estaba. Recibe si es para sumar en las tablas
- * del sudoku; si no, es para jugar con otros.
+ * del sudoku; si no, es para jugar con otros, y la pantalla sigue con lo que se le había pedido.
  */
 fun NavGraphBuilder.gamesGraph(
     navController: NavController,

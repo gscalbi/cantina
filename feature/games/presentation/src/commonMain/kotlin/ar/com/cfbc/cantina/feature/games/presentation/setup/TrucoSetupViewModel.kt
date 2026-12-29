@@ -37,6 +37,9 @@ class TrucoSetupViewModel(
     private val eventChannel = Channel<SetupEvent>()
     val events = eventChannel.receiveAsFlow()
 
+    /** Se tocó «Abrir la mesa» sin haber ingresado. */
+    private var isSigningIn = false
+
     fun onAction(action: TrucoSetupAction) {
         when (action) {
             is TrucoSetupAction.OnOpponentSelect -> {
@@ -61,6 +64,10 @@ class TrucoSetupViewModel(
 
             TrucoSetupAction.OnStartClick -> {
                 start()
+            }
+
+            TrucoSetupAction.OnResume -> {
+                afterSignIn()
             }
         }
     }
@@ -93,6 +100,7 @@ class TrucoSetupViewModel(
                 }
 
                 sessionStorage.session.value == null -> {
+                    isSigningIn = true
                     eventChannel.send(SetupEvent.SignInRequired)
                 }
 
@@ -101,6 +109,13 @@ class TrucoSetupViewModel(
                 }
             }
         }
+    }
+
+    /** Al volver del ingreso se abre la mesa que se había pedido. Si no ingresó, no. */
+    private fun afterSignIn() {
+        if (!isSigningIn) return
+        isSigningIn = false
+        if (sessionStorage.session.value != null) start()
     }
 
     /** El partido anterior se reemplaza recién acá. Quién es mano en la primera se sortea. */

@@ -6,7 +6,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.club.TablesNotice
 
 data class GamesRoomState(
     val offer: RoomOffer = RoomOffer.PlayWithPeople,
-    val isSignedIn: Boolean = false,
     val isSitting: Boolean = false,
     /** Por qué no se pudo sentar, si no fue porque la mesa ya no está. */
     val error: UiText? = null,
@@ -51,13 +50,19 @@ sealed interface GamesRoomAction {
     ) : GamesRoomAction
 
     data object OnRetryClick : GamesRoomAction
+
+    data object OnTablesClick : GamesRoomAction
+
+    data object OnResume : GamesRoomAction
 }
 
 sealed interface GamesRoomEvent {
     data object Seated : GamesRoomEvent
 
-    /** La mesa elegida ya no está: hay que elegir otra. */
-    data class TableGone(
-        val notice: TablesNotice,
+    /** Ver las mesas. [notice]: por qué hay que elegir otra. */
+    data class OpenTables(
+        val notice: TablesNotice? = null,
     ) : GamesRoomEvent
+
+    data object SignInRequired : GamesRoomEvent
 }

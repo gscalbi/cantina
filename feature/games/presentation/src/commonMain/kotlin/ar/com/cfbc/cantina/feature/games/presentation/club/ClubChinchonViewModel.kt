@@ -54,8 +54,9 @@ import kotlinx.coroutines.launch
 @Suppress("TooManyFunctions") // Una por acción y por momento de la mano.
 class ClubChinchonViewModel(
     currentTable: CurrentTable,
+    seenTable: SeenTable,
 ) : ViewModel() {
-    private val club = ClubMatch(currentTable, viewModelScope)
+    private val club = ClubMatch(currentTable, seenTable, viewModelScope)
     private val pieces = ChinchonPieces()
 
     /** Las cartas propias, como se las fue acomodando. */
@@ -151,8 +152,8 @@ class ClubChinchonViewModel(
         table: ClubTable,
         view: ChinchonView,
     ) {
-        // Quien quedó afuera ya no sigue lo que hacen los demás.
-        if (match.value.isLast || table.isLeft) return
+        // Quien quedó afuera ya no sigue lo que hacen los demás. La primera se muestra siempre: de ahí sale el final.
+        if ((match.value.isLast && club.shown != null) || table.isLeft) return
         val before = club.show(table)
         match.update { it.copy(leaveText = table.leaveText()) }
         val isSameHand = before != null && table.isSameHandAs(before)

@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.club.ClubChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTableViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTablesViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTrucoViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.club.SeenTable
 import ar.com.cfbc.cantina.feature.games.presentation.club.TableCodeViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.room.GamesRoomViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.setup.ChinchonSetupViewModel
@@ -33,6 +34,7 @@ val gamesPresentationModule =
         singleOf(::SudokuResults)
         singleOf(::SavedTruco)
         singleOf(::SavedChinchon)
+        singleOf(::SeenTable)
         viewModelOf(::GamesRoomViewModel)
         viewModelOf(::SudokuSetupViewModel)
         viewModelOf(::SudokuViewModel)

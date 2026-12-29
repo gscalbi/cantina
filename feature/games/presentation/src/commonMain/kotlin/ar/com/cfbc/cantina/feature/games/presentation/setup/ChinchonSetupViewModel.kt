@@ -36,6 +36,9 @@ class ChinchonSetupViewModel(
     private val eventChannel = Channel<SetupEvent>()
     val events = eventChannel.receiveAsFlow()
 
+    /** Se tocó «Abrir la mesa» sin haber ingresado. */
+    private var isSigningIn = false
+
     fun onAction(action: ChinchonSetupAction) {
         when (action) {
             is ChinchonSetupAction.OnOpponentSelect -> {
@@ -65,6 +68,10 @@ class ChinchonSetupViewModel(
             ChinchonSetupAction.OnStartClick -> {
                 start()
             }
+
+            ChinchonSetupAction.OnResume -> {
+                afterSignIn()
+            }
         }
     }
 
@@ -93,6 +100,7 @@ class ChinchonSetupViewModel(
                 }
 
                 sessionStorage.session.value == null -> {
+                    isSigningIn = true
                     eventChannel.send(SetupEvent.SignInRequired)
                 }
 
@@ -101,6 +109,13 @@ class ChinchonSetupViewModel(
                 }
             }
         }
+    }
+
+    /** Al volver del ingreso se abre la mesa que se había pedido. Si no ingresó, no. */
+    private fun afterSignIn() {
+        if (!isSigningIn) return
+        isSigningIn = false
+        if (sessionStorage.session.value != null) start()
     }
 
     /** El partido anterior se reemplaza recién acá. Quién es mano en la primera se sortea. */

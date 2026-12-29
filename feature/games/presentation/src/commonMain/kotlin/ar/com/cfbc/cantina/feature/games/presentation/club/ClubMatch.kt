@@ -36,6 +36,7 @@ internal data class ClubOverlay(
  */
 internal class ClubMatch(
     private val currentTable: CurrentTable,
+    private val seen: SeenTable,
     private val scope: CoroutineScope,
 ) {
     private val machineNotice = MutableStateFlow<ClubNotice?>(null)
@@ -71,9 +72,6 @@ internal class ClubMatch(
         scope.launch { connection.collect { settle() } }
     }
 
-    /** La versión de la mesa para la que se mandó la última jugada. */
-    private var playedVersion: Long? = null
-
     val isSettled: Boolean get() = settling?.isActive != true
 
     val canPlay: Boolean
@@ -90,7 +88,7 @@ internal class ClubMatch(
 
     fun send(action: TableAction) {
         acceptsMove = false
-        playedVersion = shown?.version
+        seen.playedVersion = shown?.version
         scope.launch { currentTable.act(action).onFailure { redraw() } }
     }
 
@@ -121,22 +119,27 @@ internal class ClubMatch(
     /** Empieza a mostrar [table] y devuelve cómo estaba, para contar qué cambió; `null` si es la primera vez. */
     fun show(table: ClubTable): ClubTable? {
         val before = shown?.takeIf { it.id == table.id }
+        val lastSeen = seen.table?.takeIf { it.id == table.id }
         val turn = table.turnSeat
         acceptsMove = false
         shown = table
         turnEnd.value = table.turnEndsAt?.takeIf { turn != null }?.let { TurnEnd(it, isMine = turn == 0) }
-        if (before != null && before.version != table.version) showMachineNotice(before, table)
+        if (lastSeen?.version != table.version) showMachineNotice(lastSeen, table)
+        seen.show(table)
         return before
     }
 
-    /** El de la jugada propia queda hasta leerlo; el de otro, hasta que juegue alguien más. */
+    /**
+     * El de la jugada propia queda hasta leerlo; el de otro, hasta que juegue alguien más. [before] es como se la vio
+     * la última vez, aunque haya sido antes de volver a la sala; `null` si nunca.
+     */
     private fun showMachineNotice(
-        before: ClubTable,
+        before: ClubTable?,
         table: ClubTable,
     ) {
         // La última jugada puede ser ya la de otro. Que alguien se retire no es haber perdido el turno.
-        val isOnlyLeaving = table.version == before.version + 1 && table.lastMove?.kind?.isLeaving == true
-        val hasMissedTurn = before.turnSeat == 0 && playedVersion != before.version && !isOnlyLeaving
+        val isOnlyLeaving = table.version == before?.version?.plus(1) && table.lastMove?.kind?.isLeaving == true
+        val hasMissedTurn = before?.turnSeat == 0 && seen.playedVersion != before.version && !isOnlyLeaving
         val notice = table.machineNotice(isMyTurn = table.turnSeat == 0, hasMissedTurn)
         if (notice != null) {
             settle()

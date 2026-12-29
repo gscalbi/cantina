@@ -69,8 +69,9 @@ import kotlinx.coroutines.launch
 @Suppress("TooManyFunctions") // Una por acción y por momento de la mano.
 class ClubTrucoViewModel(
     currentTable: CurrentTable,
+    seenTable: SeenTable,
 ) : ViewModel() {
-    private val club = ClubMatch(currentTable, viewModelScope)
+    private val club = ClubMatch(currentTable, seenTable, viewModelScope)
 
     /** El partido, sin contar los avisos que tapan los botones ni el reloj. */
     private val match = MutableStateFlow(currentTable.value.table.firstState())

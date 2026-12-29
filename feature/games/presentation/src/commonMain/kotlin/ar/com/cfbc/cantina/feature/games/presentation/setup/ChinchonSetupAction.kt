@@ -28,4 +28,6 @@ sealed interface ChinchonSetupAction {
     ) : ChinchonSetupAction
 
     data object OnStartClick : ChinchonSetupAction
+
+    data object OnResume : ChinchonSetupAction
 }

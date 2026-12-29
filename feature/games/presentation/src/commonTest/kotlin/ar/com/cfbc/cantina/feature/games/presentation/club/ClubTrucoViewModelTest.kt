@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.games.presentation.club
 
+import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.EmptyResult
@@ -42,6 +43,7 @@ import assertk.assertions.isTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -61,6 +63,7 @@ class ClubTrucoViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val server = FakeTrucoTable()
     private val currentTable = CurrentTable(server, SignedIn)
+    private val seenTable = SeenTable()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -107,6 +110,23 @@ class ClubTrucoViewModelTest {
         }
 
     @Test
+    fun `what the machine played while away is told once`() =
+        runTest(dispatcher) {
+            openTable(mano = Me).viewModelScope.cancel()
+            server.play(Me, TrucoMove.PlayCard(myCards[0]), byMachine = true)
+            runCurrent()
+
+            val back = reopenTable()
+            advanceTimeBy(DEALT)
+            assertThat(back.state.value.panel.title).isNotNull()
+            back.viewModelScope.cancel()
+
+            val again = reopenTable()
+            advanceTimeBy(DEALT)
+            assertThat(again.state.value.panel.title).isNull()
+        }
+
+    @Test
     fun `without connection nothing is played and the table comes back alone`() =
         runTest(dispatcher) {
             val viewModel = openTable(mano = Me)
@@ -150,10 +170,14 @@ class ClubTrucoViewModelTest {
         server.start(mano)
         backgroundScope.launch { currentTable.follow() }
         runCurrent()
-        return ClubTrucoViewModel(currentTable).also { viewModel ->
+        return reopenTable()
+    }
+
+    /** Como al volver a la mesa desde la sala. */
+    private fun TestScope.reopenTable(): ClubTrucoViewModel =
+        ClubTrucoViewModel(currentTable, seenTable).also { viewModel ->
             backgroundScope.launch { viewModel.state.collect() }
         }
-    }
 
     /** El rival gana la baza y sale con otra: vuelve a tocarle a quien usa la app. */
     private fun FakeTrucoTable.answerAndLead() = rivalCards.take(2).forEach { play(Rival, TrucoMove.PlayCard(it)) }

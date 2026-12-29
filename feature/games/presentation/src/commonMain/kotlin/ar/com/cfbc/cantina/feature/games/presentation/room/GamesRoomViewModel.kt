@@ -69,7 +69,7 @@ class GamesRoomViewModel(
     savedTruco: SavedTruco,
     savedChinchon: SavedChinchon,
     lastGame: LastGame,
-    sessionStorage: SessionStorage,
+    private val sessionStorage: SessionStorage,
     private val remote: GameTablesRemoteDataSource,
     private val currentTable: CurrentTable,
 ) : ViewModel() {
@@ -82,6 +82,9 @@ class GamesRoomViewModel(
     /** Lo último que se supo de las mesas; `null` si nada. */
     private val openTables = MutableStateFlow<Result<List<OpenTable>, TableError>?>(null)
     private val refreshes = MutableStateFlow(0)
+
+    /** Se pidió ver las mesas sin haber ingresado. */
+    private var isSigningIn = false
 
     init {
         val savedGame =
@@ -99,7 +102,7 @@ class GamesRoomViewModel(
         combine(savedGame, myTable, openTables, sessionStorage.session) { game, table, open, session ->
             val offer =
                 table?.toOffer() ?: game?.let(RoomOffer::SavedGame) ?: open?.takeIf { session != null }.toOffer()
-            _state.update { it.copy(offer = offer, isSignedIn = session != null) }
+            _state.update { it.copy(offer = offer) }
         }.launchIn(viewModelScope)
         viewModelScope.launch {
             _state.isWatched.collectLatest { isWatched -> if (isWatched) currentTable.follow() }
@@ -120,7 +123,22 @@ class GamesRoomViewModel(
         when (action) {
             is GamesRoomAction.OnSitClick -> sit(action.tableId)
             GamesRoomAction.OnRetryClick -> refreshes.update { it + 1 }
+            GamesRoomAction.OnTablesClick -> openTables()
+            GamesRoomAction.OnResume -> afterSignIn()
         }
+    }
+
+    private fun openTables() {
+        isSigningIn = sessionStorage.session.value == null
+        val event = if (isSigningIn) GamesRoomEvent.SignInRequired else GamesRoomEvent.OpenTables()
+        viewModelScope.launch { eventChannel.send(event) }
+    }
+
+    /** Al volver del ingreso se ven las mesas que se habían pedido. Si no ingresó, no. */
+    private fun afterSignIn() {
+        if (!isSigningIn) return
+        isSigningIn = false
+        if (sessionStorage.session.value != null) openTables()
     }
 
     private fun sit(tableId: Long) {
@@ -136,7 +154,7 @@ class GamesRoomViewModel(
                     if (notice == null) {
                         _state.update { it.copy(error = error.toUiText()) }
                     } else {
-                        eventChannel.send(GamesRoomEvent.TableGone(notice))
+                        eventChannel.send(GamesRoomEvent.OpenTables(notice))
                     }
                 }
             }

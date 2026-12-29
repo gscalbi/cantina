@@ -52,6 +52,7 @@ class ClubChinchonViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val server = FakeChinchonTable()
     private val currentTable = CurrentTable(server, SignedIn)
+    private val seenTable = SeenTable()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -136,6 +137,23 @@ class ClubChinchonViewModelTest {
         }
 
     @Test
+    fun `a match that ended while away shows its last hand and how it went`() =
+        runTest(dispatcher) {
+            openTable(players = 2)
+            while (server.game.winner == null) {
+                if (server.turn == null) server.dealNext() else server.playAsEasyMachine()
+            }
+            advanceTimeBy(LONG_WAIT)
+
+            val viewModel = reopenTable()
+            advanceTimeBy(LONG_WAIT)
+            assertThat(viewModel.state.value.handOver).isNotNull()
+            viewModel.onAction(ChinchonAction.OnContinueClick)
+            advanceTimeBy(LONG_WAIT)
+            assertThat(viewModel.state.value.end).isNotNull()
+        }
+
+    @Test
     fun `someone leaving a table of three is not a missed turn`() =
         runTest(dispatcher) {
             val viewModel = openTable(players = 3)
@@ -157,10 +175,14 @@ class ClubChinchonViewModelTest {
         server.start(players)
         backgroundScope.launch { currentTable.follow() }
         runCurrent()
-        return ClubChinchonViewModel(currentTable).also { viewModel ->
+        return reopenTable()
+    }
+
+    /** Como al volver a la mesa desde la sala. */
+    private fun TestScope.reopenTable(): ClubChinchonViewModel =
+        ClubChinchonViewModel(currentTable, seenTable).also { viewModel ->
             backgroundScope.launch { viewModel.state.collect {} }
         }
-    }
 
     /** El turno de quien usa la app, tocando la pantalla. */
     private fun ClubChinchonViewModel.playAsEasyMachine() {
