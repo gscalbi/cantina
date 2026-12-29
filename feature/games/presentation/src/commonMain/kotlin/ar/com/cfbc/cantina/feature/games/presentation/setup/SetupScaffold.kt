@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -32,8 +33,15 @@ import ar.com.cfbc.cantina.core.designsystem.SwitchTrack
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
+import ar.com.cfbc.cantina.feature.games.presentation.club.Notice
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_help
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access_anyone
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access_code
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_against
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_against_machine
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_against_people
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start
 import ar.com.cfbc.cantina.feature.games.presentation.label
 import org.jetbrains.compose.resources.stringResource
@@ -48,6 +56,8 @@ internal fun SetupScaffold(
     onStartClick: () -> Unit,
     isStarting: Boolean,
     orderStrip: @Composable () -> Unit,
+    startText: String = stringResource(Res.string.setup_start),
+    error: String? = null,
     banner: @Composable () -> Unit,
     options: @Composable ColumnScope.() -> Unit,
 ) {
@@ -56,8 +66,9 @@ internal fun SetupScaffold(
         onBackClick = onBackClick,
         orderStrip = orderStrip,
         footer = {
+            if (error != null) Notice(error)
             PrimaryButton(
-                text = stringResource(Res.string.setup_start),
+                text = startText,
                 onClick = onStartClick,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isStarting,
@@ -122,6 +133,32 @@ internal fun <T> SetupChoice(
         }
     }
 }
+
+/** La máquina o gente del club. */
+@Composable
+internal fun OpponentChoice(
+    withPeople: Boolean,
+    onSelect: (withPeople: Boolean) -> Unit,
+) = SetupChoice(
+    title = stringResource(Res.string.setup_against),
+    options = listOf(false, true),
+    selected = withPeople,
+    label = { stringResource(if (it) Res.string.setup_against_people else Res.string.setup_against_machine) },
+    onSelect = onSelect,
+)
+
+/** Cualquiera del club o solo quien tenga el código. */
+@Composable
+internal fun AccessChoice(
+    withCode: Boolean,
+    onSelect: (withCode: Boolean) -> Unit,
+) = SetupChoice(
+    title = stringResource(Res.string.setup_access),
+    options = listOf(false, true),
+    selected = withCode,
+    label = { stringResource(if (it) Res.string.setup_access_code else Res.string.setup_access_anyone) },
+    onSelect = onSelect,
+)
 
 /** Una regla que se agrega o se saca. Se toca en todo el renglón. */
 @Composable

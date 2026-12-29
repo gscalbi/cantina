@@ -1,45 +1,110 @@
 package ar.com.cfbc.cantina.feature.games.presentation.setup
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.SessionStorage
+import ar.com.cfbc.cantina.core.domain.onFailure
+import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.Deck
+import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.domain.TrucoGame
+import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
+import ar.com.cfbc.cantina.feature.games.presentation.club.hasTable
+import ar.com.cfbc.cantina.feature.games.presentation.club.toUiText
 import ar.com.cfbc.cantina.feature.games.presentation.truco.SavedTruco
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoMatch
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 class TrucoSetupViewModel(
+    withPeople: Boolean,
     private val savedTruco: SavedTruco,
+    private val currentTable: CurrentTable,
+    private val sessionStorage: SessionStorage,
 ) : ViewModel() {
-    // Se ofrece la mesa de la última vez.
-    private val _state =
-        MutableStateFlow(
-            savedTruco.match.value?.let { match ->
-                val rules = match.game.rules
-                TrucoSetupState(match.level, rules.target, rules.withFlor)
-            } ?: TrucoSetupState(),
-        )
+    private val _state = MutableStateFlow(lastSetup(withPeople))
     val state: StateFlow<TrucoSetupState> = _state.asStateFlow()
+
+    private val eventChannel = Channel<TrucoSetupEvent>()
+    val events = eventChannel.receiveAsFlow()
 
     fun onAction(action: TrucoSetupAction) {
         when (action) {
-            is TrucoSetupAction.OnLevelSelect -> _state.update { it.copy(level = action.level) }
-            is TrucoSetupAction.OnTargetSelect -> _state.update { it.copy(target = action.target) }
-            is TrucoSetupAction.OnFlorToggle -> _state.update { it.copy(withFlor = action.withFlor) }
-            TrucoSetupAction.OnStartClick -> start()
+            is TrucoSetupAction.OnOpponentSelect -> {
+                _state.update { it.copy(withPeople = action.withPeople, error = null) }
+            }
+
+            is TrucoSetupAction.OnAccessSelect -> {
+                _state.update { it.copy(withCode = action.withCode) }
+            }
+
+            is TrucoSetupAction.OnLevelSelect -> {
+                _state.update { it.copy(level = action.level) }
+            }
+
+            is TrucoSetupAction.OnTargetSelect -> {
+                _state.update { it.copy(target = action.target) }
+            }
+
+            is TrucoSetupAction.OnFlorToggle -> {
+                _state.update { it.copy(withFlor = action.withFlor) }
+            }
+
+            TrucoSetupAction.OnStartClick -> {
+                start()
+            }
+        }
+    }
+
+    /** Se ofrece la mesa de la última vez. */
+    private fun lastSetup(withPeople: Boolean): TrucoSetupState {
+        val match = savedTruco.match.value
+        val table =
+            currentTable.value.table
+                ?.settings
+                ?.takeIf { withPeople && it.game == CardGame.TRUCO }
+        val rules = match?.game?.rules
+        return TrucoSetupState(
+            withPeople = withPeople,
+            level = match?.level ?: TrucoLevel.NORMAL,
+            target = table?.target ?: rules?.target ?: TrucoRules.LONG,
+            withFlor = table?.withFlor ?: rules?.withFlor ?: false,
+        )
+    }
+
+    private fun start() {
+        val setup = _state.value
+        if (setup.isStarting) return
+        viewModelScope.launch {
+            when {
+                !setup.withPeople -> {
+                    _state.update { it.copy(isStarting = true) }
+                    startMatch(setup)
+                    eventChannel.send(TrucoSetupEvent.Started)
+                }
+
+                sessionStorage.session.value == null -> {
+                    eventChannel.send(TrucoSetupEvent.SignInRequired)
+                }
+
+                else -> {
+                    openTable(setup)
+                }
+            }
         }
     }
 
     /** El partido anterior se reemplaza recién acá. Quién es mano en la primera se sortea. */
-    private fun start() {
-        val setup = _state.value
-        if (setup.isStarting) return
-        _state.update { it.copy(isStarting = true) }
+    private fun startMatch(setup: TrucoSetupState) {
         val game =
             TrucoGame.start(
                 rules = TrucoRules(setup.target, setup.withFlor),
@@ -47,5 +112,16 @@ class TrucoSetupViewModel(
                 deck = Deck.FORTY.shuffled(Random.Default),
             )
         savedTruco.set(TrucoMatch(setup.level, game))
+    }
+
+    private suspend fun openTable(setup: TrucoSetupState) {
+        _state.update { it.copy(isStarting = true, error = null) }
+        val settings = TableSettings(CardGame.TRUCO, setup.target, withFlor = setup.withFlor)
+        val result = currentTable.open(settings, setup.withCode)
+        if (result.hasTable) {
+            eventChannel.send(TrucoSetupEvent.TableOpened)
+        } else {
+            result.onFailure { error -> _state.update { it.copy(isStarting = false, error = error.toUiText()) } }
+        }
     }
 }

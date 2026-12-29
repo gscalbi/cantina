@@ -4,10 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestRoot
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonRoot
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTableRoot
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTablesRoot
+import ar.com.cfbc.cantina.feature.games.presentation.club.TableCodeRoot
+import ar.com.cfbc.cantina.feature.games.presentation.club.TablesNotice
 import ar.com.cfbc.cantina.feature.games.presentation.help.ChinchonHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.help.SudokuHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.help.TrucoHelpScreen
@@ -17,23 +22,27 @@ import ar.com.cfbc.cantina.feature.games.presentation.setup.SudokuSetupRoot
 import ar.com.cfbc.cantina.feature.games.presentation.setup.TrucoSetupRoot
 import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SudokuRoot
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoRoot
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * NAV-2: el grafo de la feature. [orderStrip] es la franja con el pedido en curso, que va bajo cada encabezado: es de
  * otra feature y la arma `:composeApp` (MOD-4). Recibe si se está en una partida, para volver a ella desde el pedido.
- * [onSignInClick] abre el ingreso, que al terminar vuelve acá.
+ * [onSignInRequired] abre el ingreso, que al terminar vuelve a donde se estaba. Recibe si es para sumar en las tablas
+ * del sudoku; si no, es para jugar con otros.
  */
 fun NavGraphBuilder.gamesGraph(
     navController: NavController,
-    onSignInClick: () -> Unit,
+    onSignInRequired: (isForScores: Boolean) -> Unit,
     orderStrip: @Composable (isPlaying: Boolean) -> Unit,
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
+    val onSignInToPlay = { onSignInRequired(false) }
     composable<GamesRoute> {
         GamesRoomRoot(
             onBackClick = onBackClick,
-            onChinchonClick = { navController.navigate(ChinchonSetupRoute) { launchSingleTop = true } },
-            onTrucoClick = { navController.navigate(TrucoSetupRoute) { launchSingleTop = true } },
+            onChinchonClick = { navController.navigate(ChinchonSetupRoute()) { launchSingleTop = true } },
+            onTrucoClick = { navController.navigate(TrucoSetupRoute()) { launchSingleTop = true } },
             onSudokuClick = { navController.navigate(SudokuSetupRoute) { launchSingleTop = true } },
             onResumeClick = { kind ->
                 when (kind) {
@@ -42,12 +51,16 @@ fun NavGraphBuilder.gamesGraph(
                     GameKind.TRUCO -> navController.navigate(TrucoRoute) { launchSingleTop = true }
                 }
             },
+            onOpenMyTable = { navController.navigate(ClubTableRoute) { launchSingleTop = true } },
+            onOpenTables = { navController.navigate(ClubTablesRoute(it)) { launchSingleTop = true } },
+            onSignInRequired = onSignInToPlay,
             orderStrip = { orderStrip(false) },
         )
     }
-    sudokuScreens(navController, onSignInClick, orderStrip)
-    chinchonScreens(navController, orderStrip)
-    trucoScreens(navController, orderStrip)
+    sudokuScreens(navController, onSignInClick = { onSignInRequired(true) }, orderStrip)
+    chinchonScreens(navController, onSignInToPlay, orderStrip)
+    trucoScreens(navController, onSignInToPlay, orderStrip)
+    clubScreens(navController, orderStrip)
 }
 
 private fun NavGraphBuilder.sudokuScreens(
@@ -94,8 +107,44 @@ private fun NavGraphBuilder.sudokuScreens(
     }
 }
 
+private fun NavGraphBuilder.clubScreens(
+    navController: NavController,
+    orderStrip: @Composable (isPlaying: Boolean) -> Unit,
+) = navigation<ClubGamesRoute>(startDestination = ClubTablesRoute()) {
+    val onBackClick: () -> Unit = { navController.popBackStack() }
+    // Volver desde la mesa lleva a la sala, no a elegir otra.
+    val openTable = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } }
+    composable<ClubTablesRoute> { entry ->
+        ClubTablesRoot(
+            notice = entry.toRoute<ClubTablesRoute>().notice,
+            onBackClick = onBackClick,
+            onOpenTableClick = {
+                navController.navigate(TrucoSetupRoute(withPeople = true)) { launchSingleTop = true }
+            },
+            onHaveCodeClick = { navController.navigate(TableCodeRoute) { launchSingleTop = true } },
+            onSeated = openTable,
+            orderStrip = { orderStrip(false) },
+        )
+    }
+    composable<TableCodeRoute> {
+        TableCodeRoot(onBackClick = onBackClick, onSeated = openTable, orderStrip = { orderStrip(false) })
+    }
+    composable<ClubTableRoute> {
+        ClubTableRoot(
+            onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
+            onClosed = {
+                navController.navigate(ClubTablesRoute(TablesNotice.TABLE_CLOSED)) { popUpTo<GamesRoute>() }
+            },
+            onHelpClick = { navController.navigate(TrucoHelpRoute) { launchSingleTop = true } },
+            onPlayAgainClick = { navController.navigate(TrucoSetupRoute(withPeople = true)) { popUpTo<GamesRoute>() } },
+            orderStrip = { orderStrip(true) },
+        )
+    }
+}
+
 private fun NavGraphBuilder.chinchonScreens(
     navController: NavController,
+    onSignInRequired: () -> Unit,
     orderStrip: @Composable (isPlaying: Boolean) -> Unit,
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
@@ -112,7 +161,7 @@ private fun NavGraphBuilder.chinchonScreens(
         ChinchonRoot(
             onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
             onHelpClick = onHelpClick,
-            onPlayAgainClick = { navController.navigate(ChinchonSetupRoute) { popUpTo<GamesRoute>() } },
+            onPlayAgainClick = { navController.navigate(ChinchonSetupRoute()) { popUpTo<GamesRoute>() } },
             orderStrip = { orderStrip(true) },
         )
     }
@@ -123,23 +172,27 @@ private fun NavGraphBuilder.chinchonScreens(
 
 private fun NavGraphBuilder.trucoScreens(
     navController: NavController,
+    onSignInRequired: () -> Unit,
     orderStrip: @Composable (isPlaying: Boolean) -> Unit,
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
     val onHelpClick: () -> Unit = { navController.navigate(TrucoHelpRoute) { launchSingleTop = true } }
-    composable<TrucoSetupRoute> {
+    composable<TrucoSetupRoute> { entry ->
         TrucoSetupRoot(
             onBackClick = onBackClick,
             onHelpClick = onHelpClick,
             onStarted = { navController.navigate(TrucoRoute) { popUpTo<GamesRoute>() } },
+            onTableOpened = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } },
+            onSignInRequired = onSignInRequired,
             orderStrip = { orderStrip(false) },
+            viewModel = koinViewModel { parametersOf(entry.toRoute<TrucoSetupRoute>().withPeople) },
         )
     }
     composable<TrucoRoute> {
         TrucoRoot(
             onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
             onHelpClick = onHelpClick,
-            onPlayAgainClick = { navController.navigate(TrucoSetupRoute) { popUpTo<GamesRoute>() } },
+            onPlayAgainClick = { navController.navigate(TrucoSetupRoute()) { popUpTo<GamesRoute>() } },
             orderStrip = { orderStrip(true) },
         )
     }

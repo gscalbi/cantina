@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -30,7 +29,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_points_mine
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_points_rival
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_total
-import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
 private object TrucoPanelSpec {

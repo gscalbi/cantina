@@ -37,7 +37,7 @@ enum class BannerSize(
 /** Cartas en abanico sobre el mantel, de adorno. */
 @Composable
 fun CardBanner(
-    cards: List<CardFace>,
+    cards: List<CardFace?>,
     size: BannerSize,
 ) {
     val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
@@ -59,7 +59,7 @@ fun CardBanner(
 /** Unas cartas abiertas en abanico, de adorno: el lector de pantalla no las dice. */
 @Composable
 fun CardFan(
-    cards: List<CardFace>,
+    cards: List<CardFace?>,
     cardWidth: Dp,
     cardStep: Dp,
     modifier: Modifier = Modifier,

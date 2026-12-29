@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.setup
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.BannerSize
@@ -9,6 +10,7 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
+import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
@@ -16,6 +18,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_flor
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_flor_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_level
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_open_table
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_table_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_target
 import ar.com.cfbc.cantina.feature.games.presentation.truco.label
@@ -35,19 +39,24 @@ internal fun TrucoSetupRoot(
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
     onStarted: () -> Unit,
+    onTableOpened: () -> Unit,
+    onSignInRequired: () -> Unit,
     orderStrip: @Composable () -> Unit,
-    viewModel: TrucoSetupViewModel = koinViewModel(),
+    viewModel: TrucoSetupViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            TrucoSetupEvent.Started -> onStarted()
+            TrucoSetupEvent.TableOpened -> onTableOpened()
+            TrucoSetupEvent.SignInRequired -> onSignInRequired()
+        }
+    }
     TrucoSetupScreen(
         state = state,
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
-        onStartClick = {
-            viewModel.onAction(TrucoSetupAction.OnStartClick)
-            onStarted()
-        },
         orderStrip = orderStrip,
     )
 }
@@ -58,7 +67,6 @@ internal fun TrucoSetupScreen(
     onAction: (TrucoSetupAction) -> Unit,
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
-    onStartClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
     SetupScaffold(
@@ -66,18 +74,25 @@ internal fun TrucoSetupScreen(
         game = stringResource(Res.string.games_truco),
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
-        onStartClick = onStartClick,
+        onStartClick = { onAction(TrucoSetupAction.OnStartClick) },
         isStarting = state.isStarting,
         orderStrip = orderStrip,
+        startText = stringResource(if (state.withPeople) Res.string.setup_open_table else Res.string.setup_start),
+        error = state.error?.asString(),
         banner = { CardBanner(BannerCards, BannerSize.Low) },
     ) {
-        SetupChoice(
-            title = stringResource(Res.string.setup_level),
-            options = TrucoLevel.entries,
-            selected = state.level,
-            label = { stringResource(it.label) },
-            onSelect = { onAction(TrucoSetupAction.OnLevelSelect(it)) },
-        )
+        OpponentChoice(state.withPeople) { onAction(TrucoSetupAction.OnOpponentSelect(it)) }
+        if (state.withPeople) {
+            AccessChoice(state.withCode) { onAction(TrucoSetupAction.OnAccessSelect(it)) }
+        } else {
+            SetupChoice(
+                title = stringResource(Res.string.setup_level),
+                options = TrucoLevel.entries,
+                selected = state.level,
+                label = { stringResource(it.label) },
+                onSelect = { onAction(TrucoSetupAction.OnLevelSelect(it)) },
+            )
+        }
         SetupChoice(
             title = stringResource(Res.string.setup_target),
             options = listOf(TrucoRules.SHORT, TrucoRules.LONG),
@@ -97,5 +112,11 @@ internal fun TrucoSetupScreen(
 @Preview
 @Composable
 private fun TrucoSetupPreview() {
-    CantinaTheme { TrucoSetupScreen(TrucoSetupState(), {}, {}, {}, {}, {}) }
+    CantinaTheme { TrucoSetupScreen(TrucoSetupState(), {}, {}, {}, {}) }
+}
+
+@Preview
+@Composable
+private fun TrucoSetupWithPeoplePreview() {
+    CantinaTheme { TrucoSetupScreen(TrucoSetupState(withPeople = true), {}, {}, {}, {}) }
 }
