@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.DigitKey
 import ar.com.cfbc.cantina.core.designsystem.Glyph
@@ -36,6 +38,7 @@ private val KeyGap = 8.dp
 internal fun SudokuKeys(
     isNotesOn: Boolean,
     canUndo: Boolean,
+    keyHeight: Dp,
     onUndoClick: () -> Unit,
     onEraseClick: () -> Unit,
     onNotesToggle: () -> Unit,
@@ -55,7 +58,11 @@ internal fun SudokuKeys(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     digits.forEach { digit ->
-                        DigitKey(digit, onClick = { onDigitClick(digit) }, modifier = Modifier.weight(1f))
+                        DigitKey(
+                            digit,
+                            onClick = { onDigitClick(digit) },
+                            modifier = Modifier.weight(1f).heightIn(min = keyHeight),
+                        )
                     }
                     // El lugar que queda libre después del 9.
                     if (!largeText && KeysSpec.DIGITS in digits) {

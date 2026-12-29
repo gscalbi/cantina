@@ -9,11 +9,13 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -28,6 +34,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
@@ -101,14 +108,21 @@ internal fun SudokuScreen(
         footer = if (state.isSolved) ({ SolvedActions(onPlayAgainClick, onBackToRoomClick) }) else null,
     ) {
         if (state.cells.isNotEmpty()) {
-            Column(
-                modifier =
-                    Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = ScreenPadding)
-                        .padding(top = 4.dp, bottom = 16.dp),
-            ) {
-                Game(state, onAction)
+            BoxWithConstraints {
+                // Resuelto, el pie achica el lugar: el tablero sigue del tamaño con el que se jugó.
+                var playingHeight by remember { mutableStateOf(maxHeight) }
+                if (!state.isSolved) playingHeight = maxHeight
+                val sizes = sudokuSizes(maxWidth - ScreenPadding * 2, playingHeight)
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = ScreenPadding)
+                            .padding(top = 4.dp, bottom = 8.dp),
+                ) {
+                    Game(state, sizes, onAction)
+                }
             }
         }
     }
@@ -118,6 +132,7 @@ internal fun SudokuScreen(
 @Composable
 private fun ColumnScope.Game(
     state: SudokuState,
+    sizes: SudokuSizes,
     onAction: (SudokuAction) -> Unit,
 ) {
     val millis = if (rememberReducedMotion()) 0 else SudokuScreenSpec.SOLVED_MILLIS
@@ -131,6 +146,7 @@ private fun ColumnScope.Game(
         cells = state.cells,
         selectedCell = state.selectedCell.takeUnless { state.isSolved },
         onCellClick = if (state.isSolved) null else ({ onAction(SudokuAction.OnCellClick(it)) }),
+        modifier = Modifier.width(sizes.board).align(Alignment.CenterHorizontally),
     )
     AnimatedContent(
         targetState = state.isSolved,
@@ -139,7 +155,7 @@ private fun ColumnScope.Game(
             fadeIn(tween(millis, delayMillis = millis)) togetherWith fadeOut(tween(millis)) using null
         },
     ) { isSolved ->
-        Column { if (isSolved) SolvedNote(state) else Controls(state, onAction) }
+        Column { if (isSolved) SolvedNote(state) else Controls(state, sizes.key, onAction) }
     }
 }
 
@@ -158,6 +174,7 @@ private fun LevelAndTime(state: SudokuState) {
 @Composable
 private fun Controls(
     state: SudokuState,
+    keyHeight: Dp,
     onAction: (SudokuAction) -> Unit,
 ) {
     val notes = state.cells[state.selectedCell].notes
@@ -175,6 +192,7 @@ private fun Controls(
     SudokuKeys(
         isNotesOn = state.isNotesOn,
         canUndo = state.canUndo,
+        keyHeight = keyHeight,
         onUndoClick = { onAction(SudokuAction.OnUndoClick) },
         onEraseClick = { onAction(SudokuAction.OnEraseClick) },
         onNotesToggle = { onAction(SudokuAction.OnNotesToggle) },
