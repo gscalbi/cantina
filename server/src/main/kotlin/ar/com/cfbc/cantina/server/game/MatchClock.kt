@@ -6,10 +6,8 @@ import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import java.security.SecureRandom
 import java.sql.Connection
 import javax.sql.DataSource
-import kotlin.random.asKotlinRandom
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -19,9 +17,8 @@ internal class MatchClock(
     private val dataSource: DataSource,
     private val clock: Clock,
     private val waits: TableWaits,
+    private val turns: TurnTimer,
 ) {
-    private val random = SecureRandom()
-
     /** No termina. */
     suspend fun run(every: Duration) {
         while (!attempt { restartTurns() }) delay(every)
@@ -69,47 +66,21 @@ internal class MatchClock(
 
     private fun Connection.advance(table: GameTable) {
         if (table.status == TableStatus.FINISHED) return
-        val now = clock.now()
         val orphan = table.seats.indexOfFirst { it.userId == null && it.status == SeatStatus.PLAYING }
-        val deadline = table.turnDeadline
         when {
             orphan >= 0 && table.status == TableStatus.WAITING -> {
-                removeSeat(table, orphan, now)
+                removeSeat(table, orphan, clock.now())
             }
 
             orphan >= 0 -> {
                 val withdrawal = GameEvent.Withdrawal(orphan, SeatStatus.WITHDRAWN)
-                saveTable(record(table, withdrawal, now), now)
+                saveTable(record(table, withdrawal, clock.now()), clock.now())
             }
 
-            deadline != null && deadline <= now -> {
-                saveTable(expireTurn(table), now)
+            else -> {
+                with(turns) { expireIfDue(table) }
             }
         }
-    }
-
-    /** Terminada una mano, reparte la siguiente. Si no, a la tercera vez seguida la persona queda afuera. */
-    private fun Connection.expireTurn(table: GameTable): GameTable {
-        val seat = table.match?.turn ?: return record(table, table.settings.newDeal(random), clock.now())
-        val missed = table.withSeat(seat) { copy(missedTurns = missedTurns + 1) }
-        return if (missed.seats[seat].missedTurns < MAX_MISSED_TURNS) {
-            playMachine(missed, seat)
-        } else {
-            record(missed, GameEvent.Withdrawal(seat, SeatStatus.TIMED_OUT), clock.now())
-        }
-    }
-
-    /** En el chinchón el turno es robar y tirar: la máquina lo completa. */
-    private fun Connection.playMachine(
-        table: GameTable,
-        seat: Int,
-    ): GameTable {
-        var next = table
-        do {
-            val move = checkNotNull(next.match).easyMove(seat, random.asKotlinRandom())
-            next = record(next, GameEvent.Move(seat, move, byMachine = true), clock.now())
-        } while (next.settings.game == GameKind.CHINCHON && next.match?.turn == seat)
-        return next
     }
 
     /** `false` si falló: se reintenta en la próxima vuelta. */
@@ -125,7 +96,6 @@ internal class MatchClock(
         }
 
     private companion object {
-        const val MAX_MISSED_TURNS = 3
         val TableLifetime = 24.hours
     }
 }

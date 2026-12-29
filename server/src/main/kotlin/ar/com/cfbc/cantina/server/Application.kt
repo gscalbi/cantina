@@ -16,6 +16,7 @@ import ar.com.cfbc.cantina.server.game.MatchClock
 import ar.com.cfbc.cantina.server.game.PostgresLobbyDataSource
 import ar.com.cfbc.cantina.server.game.PostgresMatchDataSource
 import ar.com.cfbc.cantina.server.game.TableWaits
+import ar.com.cfbc.cantina.server.game.TurnTimer
 import ar.com.cfbc.cantina.server.game.gameRoutes
 import ar.com.cfbc.cantina.server.menu.PostgresMenuDataSource
 import ar.com.cfbc.cantina.server.menu.menuRoutes
@@ -141,7 +142,8 @@ internal fun Application.module(
         launch { notifier.run(notificationCheckEvery) }
     }
     val tableWaits = TableWaits()
-    launch { MatchClock(dataSource, clock, tableWaits).run(gameCheckEvery) }
+    val turns = TurnTimer(clock)
+    launch { MatchClock(dataSource, clock, tableWaits, turns).run(gameCheckEvery) }
     installSessionAuth(sessions, authConfig, limits)
     routing {
         get("/health") {
@@ -157,8 +159,8 @@ internal fun Application.module(
         deviceRoutes(dataSource)
         orderRoutes(orders, payments)
         gameRoutes(
-            PostgresLobbyDataSource(dataSource, clock, tableWaits),
-            PostgresMatchDataSource(dataSource, clock, tableWaits),
+            PostgresLobbyDataSource(dataSource, clock, tableWaits, turns),
+            PostgresMatchDataSource(dataSource, clock, tableWaits, turns),
             tableWaits,
             gameUpdatesWait,
             clock,

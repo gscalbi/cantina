@@ -12,6 +12,7 @@ internal class PostgresMatchDataSource(
     private val dataSource: DataSource,
     private val clock: Clock,
     private val waits: TableWaits,
+    private val turns: TurnTimer,
 ) {
     private val random = SecureRandom()
 
@@ -25,11 +26,6 @@ internal class PostgresMatchDataSource(
         tableId: Long,
     ): Pair<GameTable, Int>? = dataSource.transaction { findOwn(userId, tableId) }
 
-    private fun Connection.findOwn(
-        userId: Long,
-        tableId: Long,
-    ): Pair<GameTable, Int>? = loadTable(tableId)?.let { table -> table.seatOf(userId)?.let { table to it } }
-
     /**
      * Juega si la mesa sigue en la [version] que vio el jugador. La misma jugada repetida, por ejemplo porque se perdió
      * la respuesta, no se hace dos veces.
@@ -40,8 +36,8 @@ internal class PostgresMatchDataSource(
         version: Long,
         move: GameMove,
     ): TableChange =
-        dataSource.changeTable(userId, tableId, waits) { table, seat ->
-            fun refused(problem: TableProblem) = TableChange.Refused(problem, table, seat)
+        dataSource.changeTable(userId, tableId, waits, turns) { table, seat ->
+            fun refused(problem: TableProblem) = TableChange.Refused(problem, table to seat)
             when {
                 table.match == null -> {
                     refused(TableProblem.GAME_NOT_STARTED)
@@ -74,7 +70,7 @@ internal class PostgresMatchDataSource(
         tableId: Long,
         version: Long,
     ): TableChange =
-        dataSource.changeTable(userId, tableId, waits) { table, seat ->
+        dataSource.changeTable(userId, tableId, waits, turns) { table, seat ->
             val isWaitingForDeal = table.isPlaying(seat) && table.match?.turn == null
             if (table.version != version || !isWaitingForDeal) return@changeTable TableChange.Unchanged(table, seat)
             val ready = table.withSeat(seat) { copy(isReady = true) }
@@ -91,10 +87,10 @@ internal class PostgresMatchDataSource(
         userId: Long,
         tableId: Long,
     ): TableChange =
-        dataSource.changeTable(userId, tableId, waits) { table, seat ->
+        dataSource.changeTable(userId, tableId, waits, turns) { table, seat ->
             when {
                 table.match == null -> {
-                    TableChange.Refused(TableProblem.GAME_NOT_STARTED, table, seat)
+                    TableChange.Refused(TableProblem.GAME_NOT_STARTED, table to seat)
                 }
 
                 table.isPlaying(seat) -> {

@@ -27,18 +27,19 @@ internal class PostgresLobbyDataSource(
     private val dataSource: DataSource,
     private val clock: Clock,
     private val waits: TableWaits,
+    private val turns: TurnTimer,
 ) {
     private val random = SecureRandom()
 
     suspend fun openTables(): List<OpenTable> =
         dataSource.transaction {
             query(
-                "SELECT t.id, t.game, t.target, t.with_flor, t.with_jokers, t.seat_count, " +
-                    "(SELECT u.first_name FROM game_seat s LEFT JOIN app_user u ON u.id = s.user_id " +
-                    "WHERE s.table_id = t.id ORDER BY s.id LIMIT 1) AS opener, " +
+                "SELECT t.id, t.game, t.target, t.with_flor, t.with_jokers, t.seat_count, u.first_name, u.last_name, " +
                     "(SELECT count(*) FROM game_seat s WHERE s.table_id = t.id) AS seated " +
-                    "FROM game_table t WHERE t.status = 'waiting' AND t.code IS NULL ORDER BY t.id",
-            ) { OpenTable(getLong("id"), toTableSettings(), getString("opener"), getInt("seated")) }
+                    "FROM game_table t LEFT JOIN app_user u ON u.id = " +
+                    "(SELECT s.user_id FROM game_seat s WHERE s.table_id = t.id ORDER BY s.id LIMIT 1) " +
+                    "WHERE t.status = 'waiting' AND t.code IS NULL ORDER BY t.id",
+            ) { OpenTable(getLong("id"), toTableSettings(), publicName(), getInt("seated")) }
         }
 
     suspend fun create(
@@ -47,6 +48,8 @@ internal class PostgresLobbyDataSource(
         withCode: Boolean,
     ): TableChange =
         seating(userId) {
+            // De a una: si no, dos que cuentan a la vez entran en el último lugar.
+            query("SELECT pg_advisory_xact_lock(?)", CREATION_LOCK) { }
             val active = queryLong("SELECT count(*) FROM game_table WHERE status <> 'finished'")
             if (checkNotNull(active) >= MAX_ACTIVE_TABLES) return@seating TableChange.Refused(TableProblem.ROOM_FULL)
             var id: Long? = null
@@ -78,11 +81,11 @@ internal class PostgresLobbyDataSource(
         userId: Long,
         tableId: Long,
     ): TableChange =
-        dataSource.changeTable(userId, tableId, waits) { table, seat ->
+        dataSource.changeTable(userId, tableId, waits, turns) { table, seat ->
             when {
                 table.status != TableStatus.WAITING -> TableChange.Unchanged(table, seat)
-                seat != 0 -> TableChange.Refused(TableProblem.NOT_OPENER, table, seat)
-                table.seats.size < 2 -> TableChange.Refused(TableProblem.NOT_ENOUGH_PLAYERS, table, seat)
+                seat != 0 -> TableChange.Refused(TableProblem.NOT_OPENER, table to seat)
+                table.seats.size < 2 -> TableChange.Refused(TableProblem.NOT_ENOUGH_PLAYERS, table to seat)
                 else -> TableChange.Changed(startMatch(table), seat)
             }
         }
@@ -92,8 +95,8 @@ internal class PostgresLobbyDataSource(
         userId: Long,
         tableId: Long,
     ): TableChange =
-        dataSource.changeTable(userId, tableId, waits) { table, seat ->
-            if (table.isPlaying(seat)) return@changeTable TableChange.Refused(TableProblem.GAME_STARTED, table, seat)
+        dataSource.changeTable(userId, tableId, waits, turns) { table, seat ->
+            if (table.isPlaying(seat)) return@changeTable TableChange.Refused(TableProblem.GAME_STARTED, table to seat)
             if (table.status == TableStatus.WAITING) removeSeat(table, seat, clock.now()) else leave(table.seats[seat])
             TableChange.Left(table.id)
         }
@@ -112,16 +115,16 @@ internal class PostgresLobbyDataSource(
             .transaction {
                 val account = query("SELECT 1 FROM app_user WHERE id = ? FOR NO KEY UPDATE", userId) { }
                 if (account.isEmpty()) return@transaction TableChange.AccountGone
-                val current = currentTableId(userId)?.let { loadTable(it) }
-                val seat = current?.seatOf(userId) ?: 0
+                // Entre una lectura y la otra pudo retirarse: sin silla no es su mesa y no puede verla.
+                val own = currentTableId(userId)?.let { findOwn(userId, it) }
                 val played = queryLong("SELECT count(*) FROM game_seat WHERE user_id = ?", userId)
                 when {
-                    current != null && current.id == targetId -> {
-                        TableChange.Unchanged(current, seat)
+                    own != null && own.first.id == targetId -> {
+                        TableChange.Unchanged(own.first, own.second)
                     }
 
-                    current != null && (current.status == TableStatus.WAITING || current.isPlaying(seat)) -> {
-                        TableChange.Refused(TableProblem.ALREADY_SEATED, current, seat)
+                    own != null && (own.first.status == TableStatus.WAITING || own.first.isPlaying(own.second)) -> {
+                        TableChange.Refused(TableProblem.ALREADY_SEATED, own)
                     }
 
                     checkNotNull(played) >= MAX_TABLES_PER_ACCOUNT -> {
@@ -163,8 +166,11 @@ internal class PostgresLobbyDataSource(
     }
 
     private companion object {
-        /** Con todas llenas, los que juegan no pasan de 400. Si se abren varias a la vez puede quedar alguna de más. */
+        /** Con todas llenas, los que juegan no pasan de 400. */
         const val MAX_ACTIVE_TABLES = 100
+
+        /** Un número cualquiera, que no usa nadie más, para abrir de a una mesa. */
+        const val CREATION_LOCK = 12L
 
         /** Las terminadas se borran al día. */
         const val MAX_TABLES_PER_ACCOUNT = 50

@@ -205,8 +205,11 @@ no la hace dos veces, y una pensada para una mesa que ya cambió contesta `409` 
 | `503` | `room_full` |
 
 Cada jugada tiene 60 segundos, y robar y tirar son dos. Al vencer juega la máquina en nivel fácil, que en el chinchón
-completa el turno, y a la tercera seguida la persona queda afuera (`timed_out`). La mano siguiente se reparte cuando
-todos avisaron que la miraron o a los 60 segundos.
+completa el turno, y a la tercera seguida la persona queda afuera (`timed_out`). Una jugada que llega tarde contesta
+`stale_version`. La mano siguiente se reparte cuando todos avisaron que la miraron o a los 60 segundos.
+
+De cada persona se ve solo el nombre de pila. Si la cuenta tiene el nombre completo en un solo campo y no se puede
+separar, `openerName` y `name` van en `null`.
 
 Las partidas se guardan en la base: después de reiniciar siguen donde estaban y cada turno vuelve a tener 60 segundos.
 Los avisos de cambios van por memoria, así que se usa un solo proceso del servidor. Hay lugar para 100 mesas a la vez y

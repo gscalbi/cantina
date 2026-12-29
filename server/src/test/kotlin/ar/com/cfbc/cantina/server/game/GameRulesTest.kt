@@ -1,7 +1,9 @@
 package ar.com.cfbc.cantina.server.game
 
+import ar.com.cfbc.cantina.server.awaitBlocked
 import ar.com.cfbc.cantina.server.database.query
 import ar.com.cfbc.cantina.server.database.transaction
+import ar.com.cfbc.cantina.server.holding
 import ar.com.cfbc.cantina.server.payment.launchAll
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -10,9 +12,11 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -228,6 +232,31 @@ class GameRulesTest : GameServerTest() {
                 .containsExactly(HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.Conflict)
             assertThat(checkNotNull(dealer.table().truco).plays.size).isEqualTo(1)
             assertThat(mano.table().cards.size).isEqualTo(2)
+        }
+
+    @Test
+    fun whoeverWithdrawsWhileSittingDownAgainSeesNobodysCards() =
+        withStoppedClock {
+            val players = listOf("Rubén", "Marta", "Tito").map { signIn(it) }
+            val table = players[0].create("""{"game":"chinchon","target":100,"seats":3}""")
+            players.drop(1).forEach { it.sit(table.id) }
+
+            coroutineScope {
+                val answers = mutableListOf<Deferred<HttpResponse>>()
+                // Se retira justo después de que el servidor buscó cuál es su mesa y antes de que la lea.
+                dataSource.holding(
+                    "LOCK TABLE game_table IN ACCESS EXCLUSIVE MODE; " +
+                        "UPDATE game_seat SET is_current = false, status = 'withdrawn' " +
+                        "WHERE user_id = (SELECT id FROM app_user WHERE first_name = 'Marta')",
+                ) {
+                    answers += async { players[1].sit(table.id) }
+                    dataSource.awaitBlocked(1)
+                }
+
+                val answer = answers.single().await()
+                assertThat(CardCode.containsMatchIn(answer.bodyAsText())).isEqualTo(false)
+                assertThat(answer.problem()).isEqualTo("table_full")
+            }
         }
 
     @Test

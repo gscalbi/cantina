@@ -144,7 +144,7 @@ private suspend fun RoutingCall.respondChange(
     }
 
     is TableChange.Refused -> {
-        val table = change.table?.toTableDto(change.seat, clock)
+        val table = change.own?.let { (table, seat) -> table.toTableDto(seat, clock) }
         respond(change.problem.httpStatus, TableProblemDto(change.problem.code, table))
     }
 

@@ -46,7 +46,7 @@ internal data class MoveRequest(
     val card: String? = null,
 )
 
-/** @property openerName nombre de pila de quien la abrió; `null` si no lo cargó. */
+/** @property openerName nombre de pila de quien la abrió; `null` si no se sabe cuál es. */
 @Serializable
 internal data class OpenTableDto(
     val id: Long,
@@ -91,7 +91,7 @@ internal data class TableDto(
 )
 
 /**
- * @property name nombre de pila; `null` si no lo cargó o eliminó la cuenta.
+ * @property name nombre de pila; `null` si no se sabe cuál es o si eliminó la cuenta.
  * @property status `playing`, `eliminated`, `withdrawn` o `timed_out`.
  */
 @Serializable

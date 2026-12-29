@@ -27,7 +27,7 @@ internal fun Connection.loadTable(id: Long): GameTable? {
         ) { toGameTable() }.singleOrNull() ?: return null
     val seats =
         query(
-            "SELECT s.id, s.user_id, u.first_name, s.status, s.is_current, s.missed_turns, s.is_ready " +
+            "SELECT s.id, s.user_id, u.first_name, u.last_name, s.status, s.is_current, s.missed_turns, s.is_ready " +
                 "FROM game_seat s LEFT JOIN app_user u ON u.id = s.user_id WHERE s.table_id = ? ORDER BY s.id",
             id,
         ) { toSeat() }
@@ -68,7 +68,7 @@ private fun ResultSet.toSeat() =
     Seat(
         id = getLong("id"),
         userId = getLong("user_id").takeUnless { wasNull() },
-        name = getString("first_name"),
+        name = publicName(),
         status = enumOf(getString("status")),
         isCurrent = getBoolean("is_current"),
         missedTurns = getInt("missed_turns"),

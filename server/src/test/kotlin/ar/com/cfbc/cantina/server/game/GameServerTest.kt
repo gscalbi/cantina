@@ -9,10 +9,12 @@ import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.execute
 import ar.com.cfbc.cantina.server.module
 import ar.com.cfbc.cantina.server.payment.MovableClock
+import ar.com.cfbc.cantina.server.payment.eventually
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -26,6 +28,7 @@ import kotlinx.serialization.json.Json
 import javax.sql.DataSource
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -36,6 +39,7 @@ abstract class GameServerTest {
 
     internal fun withServer(
         updatesWait: Duration = 10.seconds,
+        checkEvery: Duration = 20.milliseconds,
         block: suspend HttpClient.() -> Unit,
     ) = testApplication {
         application {
@@ -43,11 +47,25 @@ abstract class GameServerTest {
                 dataSource,
                 AuthConfig(),
                 clock = clock,
-                gameCheckEvery = 20.milliseconds,
+                gameCheckEvery = checkEvery,
                 gameUpdatesWait = updatesWait,
             )
         }
         client.block()
+    }
+
+    /** Con el reloj de las mesas detenido: revisó una vez, al arrancar, y no vuelve a hacerlo durante la prueba. */
+    internal fun withStoppedClock(block: suspend HttpClient.() -> Unit) {
+        // Borrar las viejas es lo último que hace en cada vuelta.
+        dataSource.execute(
+            "INSERT INTO game_table (game, target, with_flor, with_jokers, seat_count, status, updated_at) " +
+                "VALUES ('truco', 15, false, false, 2, 'finished', '2026-01-01T12:00:00Z')",
+        )
+        withServer(checkEvery = 1.hours) {
+            get("/health")
+            eventually { storedTables().isEmpty() }
+            block()
+        }
     }
 
     internal suspend fun HttpClient.signIn(name: String) = Player(this, dataSource.newSession(name, clock), name)

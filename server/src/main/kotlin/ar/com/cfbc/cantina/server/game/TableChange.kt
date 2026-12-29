@@ -25,29 +25,43 @@ internal sealed interface TableChange {
         val tableId: Long,
     ) : TableChange
 
-    /** @property seat y [table] van si está en una: así ve por qué no se pudo. */
+    /** @property own la mesa de quien lo pidió y su silla, si está en una: así ve por qué no se pudo. */
     data class Refused(
         val problem: TableProblem,
-        val table: GameTable? = null,
-        val seat: Int = 0,
+        val own: Pair<GameTable, Int>? = null,
     ) : TableChange
 
     /** La cuenta se eliminó mientras llegaba el cambio. */
     data object AccountGone : TableChange
 }
 
-/** Cambia una mesa en la que está [userId], bloqueada, y avisa a los que esperan. Una ajena es como si no existiera. */
+/** La mesa y la silla de [userId]; `null` si [tableId] no existe o ya no es la suya. */
+internal fun Connection.findOwn(
+    userId: Long,
+    tableId: Long,
+): Pair<GameTable, Int>? = loadTable(tableId)?.let { table -> table.seatOf(userId)?.let { table to it } }
+
+/**
+ * Cambia una mesa en la que está [userId], bloqueada, y avisa a los que esperan. Si se le venció el tiempo, antes juega
+ * la máquina: nadie juega tarde. Una ajena es como si no existiera.
+ */
 internal suspend fun DataSource.changeTable(
     userId: Long,
     tableId: Long,
     waits: TableWaits,
+    turns: TurnTimer,
     change: Connection.(table: GameTable, seat: Int) -> TableChange,
 ): TableChange =
     transaction {
         val table = lockTable(tableId)
         val seat = table?.seatOf(userId)
-        if (table == null || seat == null) TableChange.Refused(TableProblem.NOT_FOUND) else change(table, seat)
-    }.also(waits::announce)
+        if (table == null || seat == null) return@transaction TableChange.Refused(TableProblem.NOT_FOUND) to false
+        val onTime = with(turns) { expireIfDue(table) }
+        change(onTime, seat) to (onTime.version != table.version)
+    }.let { (result, hasExpired) ->
+        if (hasExpired) waits.announce(tableId)
+        result.also(waits::announce)
+    }
 
 internal fun TableWaits.announce(change: TableChange) =
     when (change) {

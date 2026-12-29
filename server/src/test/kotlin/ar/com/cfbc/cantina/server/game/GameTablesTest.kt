@@ -1,8 +1,13 @@
 package ar.com.cfbc.cantina.server.game
 
+import ar.com.cfbc.cantina.feature.games.domain.Deck
+import ar.com.cfbc.cantina.server.awaitBlocked
 import ar.com.cfbc.cantina.server.database.query
+import ar.com.cfbc.cantina.server.database.queryLong
 import ar.com.cfbc.cantina.server.database.transaction
+import ar.com.cfbc.cantina.server.database.update
 import ar.com.cfbc.cantina.server.execute
+import ar.com.cfbc.cantina.server.holding
 import ar.com.cfbc.cantina.server.payment.eventually
 import ar.com.cfbc.cantina.server.payment.launchAll
 import assertk.assertThat
@@ -14,6 +19,7 @@ import assertk.assertions.isBetween
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
@@ -23,9 +29,12 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
@@ -167,6 +176,55 @@ class GameTablesTest : GameServerTest() {
         }
 
     @Test
+    fun theLastTableOfTheRoomIsOpenedByOnlyOne() =
+        withStoppedClock {
+            val players = signInAll("Rubén", "Marta", "Tito")
+            dataSource.execute(
+                "INSERT INTO game_table (game, target, with_flor, with_jokers, seat_count, updated_at) " +
+                    "SELECT 'truco', 15, false, false, 2, '2026-12-26T12:00:00Z' FROM generate_series(1, 99)",
+            )
+            coroutineScope {
+                val answers = mutableListOf<Deferred<HttpResponse>>()
+                // Se puede contar, pero no guardar: los tres llegan a la vez al último lugar.
+                dataSource.holding("LOCK TABLE game_table IN SHARE MODE") {
+                    answers += players.map { async { it.post("/games/tables", TRUCO) } }
+                    dataSource.awaitBlocked(3)
+                }
+                assertThat(answers.awaitAll().map { it.status }).containsExactlyInAnyOrder(
+                    HttpStatusCode.OK,
+                    HttpStatusCode.ServiceUnavailable,
+                    HttpStatusCode.ServiceUnavailable,
+                )
+            }
+            assertThat(tableIds().size).isEqualTo(100)
+        }
+
+    @Test
+    fun onlyTheFirstNameIsShownAndNoneIfItCannotBeTold() =
+        withServer {
+            val (ruben, marta) = signInAll("Rubén", "Marta")
+            // Así queda la cuenta si Google manda solo el nombre completo.
+            dataSource.execute(
+                "UPDATE app_user SET first_name = 'Rubén Apellidosecreto', last_name = NULL " +
+                    "WHERE first_name = 'Rubén'",
+            )
+            val table = ruben.create(TRUCO)
+            assertThat(openTables(marta).single().openerName).isNull()
+            assertThat(
+                marta
+                    .sit(table.id)
+                    .table()
+                    .players
+                    .map { it.name },
+            ).containsExactly(null, "Marta")
+
+            assertThat(publicName("Rubén", null)).isEqualTo("Rubén")
+            assertThat(publicName("Ana María", "Peña")).isEqualTo("Ana María")
+            assertThat(publicName("Peña, Ana", "Peña")).isNull()
+            assertThat(publicName(null, "Peña")).isNull()
+        }
+
+    @Test
     fun aRestartKeepsTheMatchAndGivesBackTheTime() {
         val players = mutableListOf<String>()
         var before: TableDto? = null
@@ -197,6 +255,7 @@ class GameTablesTest : GameServerTest() {
             val (ruben, marta) = signInAll("Rubén", "Marta")
             val table = ruben.create("""{"game":"chinchon","target":100}""")
             marta.sit(table.id)
+            dealWithoutCuts(table.id)
 
             /** Deja vencer el turno y espera el cambio. */
             suspend fun expire(): TableDto {
@@ -206,11 +265,6 @@ class GameTablesTest : GameServerTest() {
                 assertThat(marta.table().version).isEqualTo(version)
                 clock.advance(1.seconds)
                 return marta.updates(table.id, version).table()
-            }
-
-            suspend fun Player.playTurn() {
-                val drawn = play(table(), MoveDto("draw_from_stock", null)).table()
-                play(drawn, drawn.legalMoves.first { it.type == "discard" }).table()
             }
 
             // La máquina completa el turno: roba y tira.
@@ -238,6 +292,51 @@ class GameTablesTest : GameServerTest() {
             // Con la mesa terminada ya puede sentarse en otra.
             assertThat(marta.post("/games/tables", TRUCO).status).isEqualTo(HttpStatusCode.OK)
         }
+
+    @Test
+    fun aMoveThatArrivesLateDoesNotCountEvenBeforeTheClockChecks() =
+        withStoppedClock {
+            val (ruben, marta) = signInAll("Rubén", "Marta")
+            val table = ruben.create("""{"game":"chinchon","target":100}""")
+            marta.sit(table.id)
+            dealWithoutCuts(table.id)
+
+            repeat(3) { missed ->
+                val seen = marta.table()
+                clock.advance(60.seconds)
+                coroutineScope {
+                    val news = async { ruben.updates(table.id, seen.version).table() }
+                    delay(100.milliseconds)
+                    val late = marta.play(seen, MoveDto("draw_from_stock", null))
+                    assertThat(late.problem()).isEqualTo("stale_version")
+                    assertThat(news.await().lastMove?.type).isEqualTo(if (missed < 2) "discard" else "timed_out")
+                }
+                if (missed < 2) ruben.playTurn()
+            }
+
+            assertThat(ruben.table().winner).isEqualTo(0)
+        }
+
+    @Test
+    fun afterARestartNobodyIsLateForTheTimeTheServerWasOff() {
+        var tableId = 0L
+        withServer {
+            val (ruben, marta) = signInAll("Rubén", "Marta")
+            tableId = ruben.create("""{"game":"chinchon","target":100}""").id
+            marta.sit(tableId)
+        }
+        clock.advance(2.hours)
+
+        // La jugada llega antes de que el reloj de las mesas renueve los plazos.
+        val matches = PostgresMatchDataSource(dataSource, clock, TableWaits(), TurnTimer(clock))
+        runBlocking {
+            val marta = dataSource.transaction { queryLong("SELECT id FROM app_user WHERE first_name = 'Marta'") }
+            val version = dataSource.transaction { queryLong("SELECT version FROM game_table") }
+            val move = GameMove(MoveKind.DRAW_FROM_STOCK)
+            val change = matches.play(checkNotNull(marta), tableId, checkNotNull(version), move)
+            assertThat(change).isInstanceOf<TableChange.Changed>()
+        }
+    }
 
     @Test
     fun theNextHandIsDealtWhenEverybodyIsReadyOrTheTimeRunsOut() =
@@ -383,6 +482,23 @@ class GameTablesTest : GameServerTest() {
             assertThat(ruben.send(HttpMethod.Get, "/games/tables/${table.id}/updates").status)
                 .isEqualTo(HttpStatusCode.BadRequest)
         }
+
+    /** Roba del mazo y tira la primera que puede. */
+    private suspend fun Player.playTurn() {
+        val drawn = play(table(), MoveDto("draw_from_stock", null)).table()
+        play(drawn, drawn.legalMoves.first { it.type == "discard" }).table()
+    }
+
+    /** Cambia el reparto por uno sin juegos a la vista: con uno al azar, la máquina podría cortar. */
+    private suspend fun dealWithoutCuts(tableId: Long) {
+        val cards = Deck.FIFTY.cards
+        // Cada carta es del palo y el número siguientes a la anterior. Los comodines, al fondo.
+        val deck = List(48) { cards[it * 13 % 48] } + cards.takeLast(2)
+        dataSource.transaction {
+            val codes = deck.joinToString(",") { it.code }
+            update("UPDATE game_event SET deck = ? WHERE table_id = ?", codes, tableId)
+        }
+    }
 
     private suspend fun HttpClient.signInAll(vararg names: String): List<Player> = names.map { signIn(it) }
 
