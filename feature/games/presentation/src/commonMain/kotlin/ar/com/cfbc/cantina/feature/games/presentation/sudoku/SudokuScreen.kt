@@ -23,16 +23,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -66,7 +65,6 @@ import org.koin.compose.viewmodel.koinViewModel
 private object SudokuScreenSpec {
     const val SOLVED_MILLIS = 350
     const val NOTE_MILLIS = 200
-    const val ROWS = 9
 }
 
 private val BoardMargin = 2.dp
@@ -158,16 +156,13 @@ private fun ColumnScope.Game(
     val millis = if (rememberReducedMotion()) 0 else SudokuScreenSpec.SOLVED_MILLIS
     val scope = rememberCoroutineScope()
     val hint by rememberUpdatedState(state.hint)
-    var board by remember { mutableStateOf(Rect.Zero) }
+    var boardTop by remember { mutableFloatStateOf(0f) }
 
-    /** Sube la pantalla, si hace falta, hasta donde se vean la casilla de la pista, la explicación y las teclas. */
+    /** Le hace lugar a la explicación escondiendo, como mucho, el renglón del nivel: el tablero queda entero. */
     fun showHint() {
         scope.launch {
             delay(SudokuScreenSpec.NOTE_MILLIS.toLong())
-            hint?.let {
-                val row = it.cell / SudokuScreenSpec.ROWS
-                scroll.animateScrollTo((board.top + board.height * row / SudokuScreenSpec.ROWS).toInt())
-            }
+            if (hint != null) scroll.animateScrollTo(boardTop.toInt())
         }
     }
     AnimatedVisibility(
@@ -185,7 +180,7 @@ private fun ColumnScope.Game(
                 .align(Alignment.CenterHorizontally)
                 .padding(horizontal = BoardMargin)
                 .widthIn(max = sizes.maxBoard)
-                .onPlaced { board = it.boundsInParent() },
+                .onPlaced { boardTop = it.positionInParent().y },
         hintMark = state.hint?.toMark(),
     )
     AnimatedContent(
@@ -237,7 +232,7 @@ private fun Controls(
 ) {
     val millis = if (rememberReducedMotion()) 0 else SudokuScreenSpec.NOTE_MILLIS
     Column(modifier = Modifier.animateContentSize(cantinaTween(millis)).fillMaxWidth()) {
-        SudokuNote(state)
+        SudokuNote(state, sizes.gap)
     }
     SudokuKeys(
         isNotesOn = state.isNotesOn,

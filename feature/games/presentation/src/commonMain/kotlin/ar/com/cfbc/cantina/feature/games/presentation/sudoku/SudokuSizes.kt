@@ -19,7 +19,7 @@ internal class SudokuSizes(
     val isCompact: Boolean,
     val maxBoard: Dp,
 ) {
-    val header: Dp = if (isCompact) 56.dp else 68.dp
+    val header: Dp = if (isCompact) 48.dp else 68.dp
     val key: Dp = if (isCompact) 48.dp else 56.dp
     val keyGap: Dp = if (isCompact) 6.dp else 8.dp
     val gap: Dp = if (isCompact) 6.dp else 12.dp

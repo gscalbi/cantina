@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.HintNote
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
@@ -35,10 +36,13 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Lo que se lee entre el tablero y las teclas: una sola cosa por vez. */
 @Composable
-internal fun SudokuNote(state: SudokuState) {
+internal fun SudokuNote(
+    state: SudokuState,
+    gap: Dp,
+) {
     val notes = state.cells[state.selectedCell].notes
     if (state.hint != null) {
-        HintText(state.hint, Modifier.padding(top = 12.dp))
+        HintText(state.hint, Modifier.padding(top = gap))
     } else if (state.isFull) {
         FullNote()
     } else if (LocalDensity.current.fontScale > LARGE_FONT_SCALE && notes.isNotEmpty()) {
@@ -91,23 +95,29 @@ private fun HintText(
     }
 }
 
+/** Entra en un renglón: en las técnicas difíciles, el cuadro o la línea se ve resaltado en el tablero. */
 @Composable
-private fun SudokuHint.Placement.reason(): String {
-    val reason =
-        stringResource(
-            when (house) {
-                SudokuHouse.BOX -> Res.string.hint_spot_box
-                SudokuHouse.ROW -> Res.string.hint_spot_row
-                SudokuHouse.COLUMN -> Res.string.hint_spot_column
-                null -> Res.string.hint_digit
-            },
-        )
-    return when (technique) {
-        SudokuLevel.EASY, SudokuLevel.NORMAL -> reason
-        SudokuLevel.HARD -> stringResource(Res.string.hint_crossing, reason)
-        SudokuLevel.EXPERT -> stringResource(Res.string.hint_groups, reason)
-    }
-}
+private fun SudokuHint.Placement.reason() =
+    stringResource(
+        when (technique) {
+            SudokuLevel.EASY, SudokuLevel.NORMAL -> {
+                when (house) {
+                    SudokuHouse.BOX -> Res.string.hint_spot_box
+                    SudokuHouse.ROW -> Res.string.hint_spot_row
+                    SudokuHouse.COLUMN -> Res.string.hint_spot_column
+                    null -> Res.string.hint_digit
+                }
+            }
+
+            SudokuLevel.HARD -> {
+                Res.string.hint_crossing
+            }
+
+            SudokuLevel.EXPERT -> {
+                Res.string.hint_groups
+            }
+        },
+    )
 
 /** Lo que se marca en el tablero. */
 internal fun SudokuHint.toMark() = SudokuHintMark(cell, area = if (this is SudokuHint.Placement) area else emptySet())
