@@ -59,6 +59,21 @@ data class ChinchonHand(
         card: Card,
     ): ChinchonHand = copy(cards = cards + (player to cards.getValue(player) - card))
 
+    /** Sin [player]. Si ya había robado, esa carta vuelve a donde estaba y roba el siguiente. */
+    internal fun withoutPlayer(player: ChinchonPlayer): ChinchonHand {
+        val drawn = cards.getValue(player).last().takeIf { hasDrawn(player) }
+        val next = if (turn == player) playerAfter(player) else turn
+        return copy(
+            players = players - player,
+            cards = cards - player,
+            stock = if (takenFromPile == null) listOfNotNull(drawn) + stock else stock,
+            pile = if (takenFromPile != null) pile + listOfNotNull(drawn) else pile,
+            turn = next.takeIf { players.size > 2 },
+            takenFromPile = takenFromPile.takeIf { turn != player },
+            pileMoves = pileMoves.filterNot { it.isTaken && it.player == player },
+        )
+    }
+
     /**
      * Mezcla el pozo y lo pone de mazo, dejando la última a la vista. Lo descartado puede volver a salir; de lo que
      * pasó por el pozo solo queda saber qué cartas tomó cada uno y todavía tiene.

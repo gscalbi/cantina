@@ -279,6 +279,31 @@ class ChinchonTest {
     }
 
     @Test
+    fun `whoever withdraws gives back the drawn card and the rest play on`() {
+        val start = game(linked, junk, emptyList(), top = joker)
+
+        for (draw in listOf(DrawFromStock, DrawFromPile)) {
+            val left = start.then(draw).withdraw(ONE)
+            assertThat(left.turn).isEqualTo(TWO)
+            assertThat(left.hand.stock).isEqualTo(start.hand.stock)
+            assertThat(left.hand.pile).isEqualTo(start.hand.pile)
+            assertThat(left.viewFor(ONE).cards).isEmpty()
+            assertThat(left.moves()).isEqualTo(listOf(DrawFromStock, DrawFromPile))
+            assertThat(left.withdraw(ONE)).isEqualTo(left)
+            assertThat(left.winner).isNull()
+        }
+
+        // Quien está jugando sigue con lo que tomó del pozo.
+        val waiting = start.then(DrawFromPile).withdraw(TWO)
+        assertThat(waiting.turn).isEqualTo(ONE)
+        assertThat(waiting.hand.takenFromPile).isEqualTo(joker)
+        val over = waiting.withdraw(THREE)
+        assertThat(over.winner).isEqualTo(ONE)
+        assertThat(over.turn).isNull()
+        assertThat(over.withdraw(ONE)).isEqualTo(over)
+    }
+
+    @Test
     fun `moves that do not apply are rejected with their reason`() {
         val game = game(linked, junk)
         assertThat(game.play(TWO, DrawFromStock)).isEqualTo(Result.Failure(ChinchonError.NOT_YOUR_TURN))

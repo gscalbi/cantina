@@ -70,7 +70,10 @@ private class StepDeadlineHandler : ChannelDuplexHandler() {
         context: ChannelHandlerContext,
         message: Any,
     ) {
-        if (message is HttpRequest) restart(context.channel())
+        if (message is HttpRequest) {
+            val wait = if (isUpdatesPath(message.uri().substringBefore('?'))) UpdatesWait.inWholeSeconds else 0
+            restart(context.channel(), STEP_SECONDS + wait)
+        }
         context.fireChannelRead(message)
     }
 
@@ -83,9 +86,12 @@ private class StepDeadlineHandler : ChannelDuplexHandler() {
         context.write(message, promise)
     }
 
-    private fun restart(channel: Channel) {
+    private fun restart(
+        channel: Channel,
+        seconds: Long = STEP_SECONDS,
+    ) {
         deadline?.cancel(false)
-        deadline = channel.eventLoop().schedule({ channel.close() }, STEP_SECONDS, TimeUnit.SECONDS)
+        deadline = channel.eventLoop().schedule({ channel.close() }, seconds, TimeUnit.SECONDS)
     }
 
     private companion object {

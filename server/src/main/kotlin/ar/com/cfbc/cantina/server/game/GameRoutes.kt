@@ -1,0 +1,179 @@
+package ar.com.cfbc.cantina.server.game
+
+import ar.com.cfbc.cantina.server.WindowLimit
+import ar.com.cfbc.cantina.server.auth.AuthenticatedUser
+import ar.com.cfbc.cantina.server.receiveOrNull
+import ar.com.cfbc.cantina.server.withoutSlot
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.auth.authenticate
+import io.ktor.server.auth.principal
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.RoutingCall
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Clock
+import kotlin.time.Duration
+
+private object CodeAttempts {
+    /** Con un millón de códigos y a lo sumo cien mesas, probar de a tantos por hora no encuentra ninguna. */
+    const val PER_HOUR = 20
+    const val HOUR_SECONDS = 3600
+}
+
+/** @param wait cuánto espera una novedad antes de contestar que no hubo. */
+internal fun Route.gameRoutes(
+    lobby: PostgresLobbyDataSource,
+    matches: PostgresMatchDataSource,
+    waits: TableWaits,
+    wait: Duration,
+    clock: Clock,
+) {
+    val codeAttempts = WindowLimit(CodeAttempts.PER_HOUR) { clock.now().epochSeconds / CodeAttempts.HOUR_SECONDS }
+    authenticate {
+        route("/games") {
+            get("/table") {
+                val own = matches.findCurrent(call.userId) ?: return@get call.respond(HttpStatusCode.NotFound)
+                call.respond(own.first.toTableDto(own.second, clock))
+            }
+            post("/seat") {
+                val code =
+                    call.receiveOrNull<SitWithCodeRequest>()?.code?.takeIf {
+                        it.all { digit ->
+                            digit in '0'..'9'
+                        }
+                    }
+                codeAttempts.check(call.userId)
+                val change = code?.let { lobby.sitWithCode(call.userId, it) }
+                call.respondChange(change ?: TableChange.Refused(TableProblem.NOT_FOUND), clock)
+            }
+            route("/tables") {
+                get {
+                    call.respond(lobby.openTables().map { it.toOpenTableDto() })
+                }
+                post {
+                    val request = call.receiveOrNull<CreateTableRequest>()
+                    val settings = request?.toTableSettings()
+                    val change = settings?.let { lobby.create(call.userId, it, request.withCode) }
+                    call.respondChange(change ?: TableChange.Refused(TableProblem.INVALID_TABLE), clock)
+                }
+                route("/{id}") { tableRoutes(lobby, matches, clock) }
+                get("/{id}/updates") { call.respondUpdate(matches, waits, wait, clock) }
+            }
+        }
+    }
+}
+
+private fun Route.tableRoutes(
+    lobby: PostgresLobbyDataSource,
+    matches: PostgresMatchDataSource,
+    clock: Clock,
+) {
+    post("/seat") { call.change(clock) { lobby.sit(call.userId, it) } }
+    delete("/seat") { call.change(clock) { lobby.stand(call.userId, it) } }
+    post("/start") { call.change(clock) { lobby.start(call.userId, it) } }
+    post("/withdraw") { call.change(clock) { matches.withdraw(call.userId, it) } }
+    post("/moves") {
+        val request = call.receiveOrNull<MoveRequest>()
+        val move = request?.toGameMove() ?: return@post call.respond(HttpStatusCode.BadRequest)
+        call.change(clock) { matches.play(call.userId, it, request.version, move) }
+    }
+    post("/next-hand") {
+        val request = call.receiveOrNull<NextHandRequest>() ?: return@post call.respond(HttpStatusCode.BadRequest)
+        call.change(clock) { matches.readyForNextHand(call.userId, it, request.version) }
+    }
+}
+
+private val RoutingCall.userId get() = checkNotNull(principal<AuthenticatedUser>()).id
+
+private val RoutingCall.tableId get() = parameters["id"]?.toLongOrNull()
+
+private suspend fun RoutingCall.change(
+    clock: Clock,
+    change: suspend (tableId: Long) -> TableChange,
+) = respondChange(tableId?.let { change(it) } ?: TableChange.Refused(TableProblem.NOT_FOUND), clock)
+
+/**
+ * Contesta apenas la mesa no está en la versión que ya se conoce, o que no hubo novedades. Mientras espera no ocupa un
+ * hilo, una conexión a la base ni un lugar de los pedidos en curso.
+ */
+private suspend fun RoutingCall.respondUpdate(
+    matches: PostgresMatchDataSource,
+    waits: TableWaits,
+    limit: Duration,
+    clock: Clock,
+) {
+    val known = parameters["version"]?.toLongOrNull()
+    val id = tableId
+    if (known == null || id == null) return respond(HttpStatusCode.BadRequest)
+    // Se abre antes de leer: un cambio en el medio también la termina.
+    val wait = waits.open(id, userId) ?: return respond(HttpStatusCode.ServiceUnavailable)
+    try {
+        var own = matches.find(userId, id)
+        if (own?.first?.version == known) {
+            withoutSlot { withTimeoutOrNull(limit) { wait.change.await() } }
+            own = matches.find(userId, id)
+        }
+        when (own?.first?.version) {
+            null -> respond(HttpStatusCode.NotFound)
+            known -> respond(HttpStatusCode.NoContent)
+            else -> respond(own.first.toTableDto(own.second, clock))
+        }
+    } finally {
+        waits.end(wait)
+    }
+}
+
+private suspend fun RoutingCall.respondChange(
+    change: TableChange,
+    clock: Clock,
+) = when (change) {
+    is TableChange.Changed -> {
+        respond(change.table.toTableDto(change.seat, clock))
+    }
+
+    is TableChange.Unchanged -> {
+        respond(change.table.toTableDto(change.seat, clock))
+    }
+
+    is TableChange.Left -> {
+        respond(HttpStatusCode.NoContent)
+    }
+
+    is TableChange.Refused -> {
+        val table = change.own?.let { (table, seat) -> table.toTableDto(seat, clock) }
+        respond(change.problem.httpStatus, TableProblemDto(change.problem.code, table))
+    }
+
+    TableChange.AccountGone -> {
+        respond(HttpStatusCode.Unauthorized)
+    }
+}
+
+private val TableProblem.httpStatus
+    get() =
+        when (this) {
+            TableProblem.INVALID_TABLE -> HttpStatusCode.BadRequest
+
+            TableProblem.NOT_OPENER -> HttpStatusCode.Forbidden
+
+            TableProblem.NOT_FOUND -> HttpStatusCode.NotFound
+
+            TableProblem.ROOM_FULL -> HttpStatusCode.ServiceUnavailable
+
+            TableProblem.ALREADY_SEATED,
+            TableProblem.TABLE_FULL,
+            TableProblem.NOT_ENOUGH_PLAYERS,
+            TableProblem.GAME_NOT_STARTED,
+            TableProblem.GAME_STARTED,
+            TableProblem.GAME_OVER,
+            TableProblem.HAND_OVER,
+            TableProblem.STALE_VERSION,
+            TableProblem.NOT_YOUR_TURN,
+            TableProblem.ILLEGAL_MOVE,
+            TableProblem.LIMIT_REACHED,
+            -> HttpStatusCode.Conflict
+        }

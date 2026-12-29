@@ -37,7 +37,7 @@ internal fun Application.installSessionAuth(
                         config.allows(it.email, it.emailIsAuthoritative)
                     }
                 allowedUser?.let { user ->
-                    limits?.checkAccount(user.id)
+                    limits?.checkAccount(this, user.id)
                     AuthenticatedUser(
                         user.id,
                         user.email,

@@ -1,0 +1,22 @@
+package ar.com.cfbc.cantina.server.game
+
+import java.sql.ResultSet
+
+/** El nombre de quien juega, de las columnas `first_name` y `last_name`. */
+internal fun ResultSet.publicName(): String? = publicName(getString("first_name"), getString("last_name"))
+
+/**
+ * El nombre de pila, para mostrar a cualquiera. Google a veces manda solo el nombre completo, que se guarda en
+ * [firstName]: si puede traer el apellido, `null`.
+ */
+internal fun publicName(
+    firstName: String?,
+    lastName: String?,
+): String? =
+    firstName?.takeUnless { name ->
+        if (lastName == null) {
+            name.any { it.isWhitespace() }
+        } else {
+            Regex("""(?U)\b${Regex.escape(lastName)}\b""", RegexOption.IGNORE_CASE).containsMatchIn(name)
+        }
+    }
