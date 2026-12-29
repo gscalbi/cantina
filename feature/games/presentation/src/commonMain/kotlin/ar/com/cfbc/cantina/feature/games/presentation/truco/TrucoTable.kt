@@ -49,8 +49,7 @@ private object TrucoTableSpec {
     val Side = 20.dp
     val Top = 14.dp
     val PaperRoom = 140.dp
-    val MyBubbleGap = 18.dp
-    val LargeMyBubbleGap = 15.dp
+    val MyBubbleGap = 4.dp
 }
 
 /** La mesa: las cartas, quién juega, lo que se dice y los puntos. Al terminar la mano se ven las cartas de los dos. */
@@ -62,7 +61,7 @@ internal fun TrucoTable(
 ) {
     val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     BoxWithConstraints(modifier = modifier.fillMaxSize().cloth()) {
-        val layout = TrucoLayout(maxWidth, maxHeight, isLargeText, state)
+        val layout = TrucoLayout(maxWidth, maxHeight, isLargeText, state.cards)
         val shownLayout = TrucoShownLayout(maxWidth, maxHeight, isLargeText)
         val isPlaying = state.stage == TrucoStage.PLAYING
         val scores =
@@ -70,26 +69,26 @@ internal fun TrucoTable(
                 PlayerScore(stringResource(Res.string.truco_you), state.myScore),
                 PlayerScore(stringResource(Res.string.truco_machine_short), state.rivalScore),
             )
-        if (!isLargeText) {
+        if (!layout.isRow) {
             FadingLayer(isVisible = isPlaying) {
                 ScorePaper(scores, Modifier.align(Alignment.TopEnd).padding(top = layout.paperTop, end = 14.dp))
             }
         }
         CardTable(
             if (isPlaying) {
-                playingCards(state.cards, layout, hasBacks = !isLargeText, onCardClick)
+                playingCards(state.cards, layout, onCardClick)
             } else {
                 shownCards(state.cards, shownLayout)
             },
         )
         FadingLayer(isVisible = isPlaying) {
-            Talk(state, layout, scores.takeIf { isLargeText })
+            Talk(state, layout, scores.takeIf { layout.isRow })
         }
         FadingLayer(isVisible = !isPlaying) { PlayerNames(shownLayout) }
     }
 }
 
-/** Quién está enfrente y lo que dice cada uno. Con letra grande, los nombres y los puntos van en [strip]. */
+/** Quién está enfrente y lo que dice cada uno. Con las cartas en fila, los nombres y los puntos van en [strip]. */
 @Composable
 private fun BoxScope.Talk(
     state: TrucoState,
@@ -113,14 +112,13 @@ private fun BoxScope.Talk(
         }
     }
     state.iSay?.let { text ->
-        val gap = if (strip != null) TrucoTableSpec.LargeMyBubbleGap else TrucoTableSpec.MyBubbleGap
         SpeechBubble(
             text = text.asString(),
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = TrucoTableSpec.Side)
-                    .padding(bottom = layout.handHeight + gap),
+                    .padding(bottom = layout.handRoom + if (strip == null) TrucoTableSpec.MyBubbleGap else 0.dp),
             isMine = true,
         )
     }
@@ -167,11 +165,10 @@ private fun rivalKey(played: Int) = "rival-${TrucoTableSpec.HAND_SIZE - 1 - play
 private fun playingCards(
     cards: TrucoCardsUi,
     layout: TrucoLayout,
-    hasBacks: Boolean,
     onCardClick: (Card.Numbered) -> Unit,
 ): List<TableCard> =
     buildList {
-        if (hasBacks) {
+        if (!layout.isRow) {
             repeat(cards.rivalCount) { index ->
                 val pose = layout.back(index)
                 add(TableCard("rival-$index", face = null, pose, Modifier.clearAndSetSemantics { }))

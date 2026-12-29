@@ -57,8 +57,8 @@ private object TrucoPanelSpec {
     val LargeMinHeight = 250.dp
     val Gap = 10.dp
 
-    /** En una pantalla muy baja, el texto y un botón. */
-    val MinRoom = 124.dp
+    /** En una pantalla muy baja, el texto y un botón que se pueda tocar. */
+    val MinRoom = 126.dp
     val Fade = 28.dp
 }
 

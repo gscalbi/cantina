@@ -173,7 +173,7 @@ fun TableLabel(
     }
 }
 
-/** Con letra grande, los puntos de dos jugadores en un renglón arriba de la mesa, en lugar de [ScorePaper]. */
+/** El papel de los puntos como una franja arriba de la mesa, para dos jugadores. Con letra grande, sin fósforos. */
 @Composable
 fun ScoreStrip(
     scores: List<PlayerScore>,
@@ -192,13 +192,17 @@ fun ScoreStrip(
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         scores.forEach { score ->
-            Text(
-                text = "${score.name} ${score.points}",
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                color = SceneInk,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 19.sp),
-                textAlign = TextAlign.Center,
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "${score.name} ${score.points}",
+                    color = SceneInk,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 19.sp),
+                )
+                if (LocalDensity.current.fontScale <= LARGE_FONT_SCALE) Matches(points = score.points)
+            }
         }
     }
 }
