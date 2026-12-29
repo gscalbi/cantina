@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Antes de Android 8.1 los botones del sistema son siempre blancos: la barra de abajo queda oscura. -->
+    <style name="Theme.Cantina" parent="Theme.Cantina.Base">
+        <item name="android:navigationBarColor">@android:color/white</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

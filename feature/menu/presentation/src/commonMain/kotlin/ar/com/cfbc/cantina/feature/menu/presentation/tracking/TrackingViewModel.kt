@@ -74,7 +74,7 @@ class TrackingViewModel(
     private var latestOrder: PlacedOrder? = null
     private var hasAskedNotifications = false
     private val paymentLock = Mutex()
-    private val _state = MutableStateFlow(TrackingState())
+    private val _state = MutableStateFlow(TrackingState(order = activeOrder.current?.order?.underWay(orderId)))
     val state: StateFlow<TrackingState> = _state.asStateFlow()
     private val eventChannel = Channel<TrackingEvent>()
     val events = eventChannel.receiveAsFlow()
@@ -305,6 +305,13 @@ private fun PlacedLine.fromCatalog(catalog: Menu): OrderLine? {
     return OrderLine(product, selected, note.orEmpty(), quantity)
         .takeIf { selected.size == chosenOptions.size && selected.size == product.optionGroups.size }
 }
+
+/**
+ * Lo último que se supo de un pedido en marcha se ve desde el primer cuadro; lo nuevo llega con la primera consulta.
+ * Uno terminado o a la espera del pago la necesita antes: decide si hay algo que hacer.
+ */
+private fun PlacedOrder.underWay(orderId: Long): TrackedOrderUi? =
+    takeIf { it.id == orderId && it.confirmedStatus != null }?.toTrackedOrderUi()?.takeUnless { it.isClosed }
 
 /** Ya no hay nada nuevo que preguntar. */
 private fun TrackingState.isFinished() = order?.let { it.isClosed && !it.mayStillChange } == true

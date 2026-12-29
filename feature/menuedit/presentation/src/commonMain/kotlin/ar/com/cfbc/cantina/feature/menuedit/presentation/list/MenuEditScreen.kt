@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -79,7 +80,8 @@ fun MenuEditRoot(
     viewModel: MenuEditViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(MenuEditAction.OnResume) }
+    // La pantalla empieza a verse antes de quedar activa: se pide la carta sin esperar a que termine de entrar.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(MenuEditAction.OnStart) }
     MenuEditScreen(
         state = state,
         onAction = viewModel::onAction,
@@ -198,15 +200,20 @@ private fun MenuEditHeader(
                 CantinaCrest(modifier = Modifier.size(44.dp))
                 Text(text = stringResource(Res.string.menuedit_title), style = MaterialTheme.typography.headlineMedium)
             }
-            if (showShop) {
-                CantinaSwitch(
-                    checked = isOpen,
-                    onCheckedChange = onShopOpenChange,
-                    label = stringResource(if (isOpen) Res.string.menuedit_open else Res.string.menuedit_closed),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    isChanging = isShopChanging,
-                )
-            }
+            // Mientras carga ocupa su lugar sin verse: el encabezado no crece cuando llega.
+            CantinaSwitch(
+                checked = isOpen,
+                onCheckedChange = onShopOpenChange,
+                label = stringResource(if (isOpen) Res.string.menuedit_open else Res.string.menuedit_closed),
+                modifier =
+                    if (showShop) {
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    } else {
+                        Modifier.alpha(0f).clearAndSetSemantics { }
+                    },
+                enabled = showShop,
+                isChanging = isShopChanging,
+            )
         }
         FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             LinkButton(

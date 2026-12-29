@@ -60,6 +60,8 @@ class TrackingViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val menu =
             object : MenuRemoteDataSource {
+                override val latest: Menu? = null
+
                 override suspend fun getMenu() = Result.Success(Menu(true, Money.Zero, emptyList()))
             }
         val sessions = FakeSessionStorage()
@@ -96,6 +98,25 @@ class TrackingViewModelTest {
             reopened.state.launchIn(backgroundScope)
             runCurrent()
             assertThat(reopened.state.value.isCelebrating).isEqualTo(false)
+        }
+
+    @Test
+    fun showsTheKnownOrderBeforeAskingButNeverAnotherOneNorOneAwaitingPayment() =
+        runTest {
+            activeOrder.report(placedOrder(status = OrderStatus.IN_KITCHEN))
+            assertThat(
+                viewModel()
+                    .state.value.order
+                    ?.stage,
+            ).isEqualTo(1)
+
+            val expiresAt = Instant.parse("2026-12-27T12:00:00Z")
+            activeOrder.report(placedOrder(payment = OnlinePayment(PaymentStatus.PENDING, expiresAt, null)))
+            assertThat(viewModel().state.value.order).isNull()
+
+            activeOrder.set(8)
+            activeOrder.report(placedOrder(id = 8))
+            assertThat(viewModel().state.value.order).isNull()
         }
 
     @Test

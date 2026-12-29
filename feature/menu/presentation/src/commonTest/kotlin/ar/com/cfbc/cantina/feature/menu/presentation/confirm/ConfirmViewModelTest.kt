@@ -57,6 +57,8 @@ class ConfirmViewModelTest {
     private var menuResult: Result<Menu, DataError.Network> = Result.Success(Menu(true, Money.Zero, emptyList()))
     private val menu =
         object : MenuRemoteDataSource {
+            override val latest: Menu? = null
+
             override suspend fun getMenu() = menuResult
         }
     private val sessions = FakeSessionStorage()

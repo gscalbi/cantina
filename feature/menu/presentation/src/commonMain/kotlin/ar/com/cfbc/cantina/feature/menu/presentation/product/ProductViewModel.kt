@@ -77,6 +77,8 @@ class ProductViewModel(
     private var deliveryFee = Money.Zero
 
     init {
+        // Lo que ya mostró la carta se ve desde el primer cuadro. Igual se consulta: pudo cambiar el precio o el stock.
+        menuRemoteDataSource.latest?.let(::showProduct)
         loadProduct()
     }
 
@@ -132,21 +134,21 @@ class ProductViewModel(
 
     private fun loadProduct() {
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null, isOffline = false) }
+            _state.update { it.copy(isLoading = product == null, error = null, isOffline = false) }
             menuRemoteDataSource
                 .getMenu()
                 .onSuccess { menu -> showProduct(menu) }
-                .onFailure { error -> showError(error) }
+                .onFailure { error -> if (product == null) showError(error) }
         }
     }
 
     private fun showProduct(menu: Menu) {
         val found = menu.categories.flatMap { it.products }.firstOrNull { it.id == productId }
+        product = found
         if (found == null) {
             showError(DataError.Network.NOT_FOUND)
             return
         }
-        product = found
         isOpen = menu.isOpen
         deliveryFee = menu.deliveryFee
         // La primera opción de cada grupo viene marcada, salvo lo que el cliente ya eligió y sigue en la carta.

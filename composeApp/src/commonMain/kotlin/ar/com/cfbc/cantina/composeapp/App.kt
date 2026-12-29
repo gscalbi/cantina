@@ -1,12 +1,12 @@
 package ar.com.cfbc.cantina.composeapp
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -61,7 +62,7 @@ private object AppSpec {
     const val SCREEN_MILLIS = 350
 }
 
-/** La app compartida: cada feature suma su grafo acá (NAV-2). Con movimiento reducido no hay transiciones. */
+/** La app compartida: cada feature suma su grafo acá (NAV-2). */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun App(openCheckout: (String) -> Boolean) {
@@ -69,14 +70,10 @@ fun App(openCheckout: (String) -> Boolean) {
         Surface(modifier = Modifier.fillMaxSize()) {
             val navController = rememberNavController()
             val reducedMotion = rememberReducedMotion()
-            val enter = if (reducedMotion) EnterTransition.None else fadeIn(cantinaTween(AppSpec.SCREEN_MILLIS))
-            val exit = if (reducedMotion) ExitTransition.None else fadeOut(cantinaTween(AppSpec.SCREEN_MILLIS))
             SharedTransitionLayout(modifier = Modifier.safeDrawingPadding()) {
                 CantinaNavHost(
                     navController = navController,
                     sharedTransitionScope = if (reducedMotion) null else this@SharedTransitionLayout,
-                    enter = enter,
-                    exit = exit,
                     openCheckout = openCheckout,
                 )
             }
@@ -92,19 +89,10 @@ fun App(openCheckout: (String) -> Boolean) {
 private fun CantinaNavHost(
     navController: NavHostController,
     sharedTransitionScope: SharedTransitionScope?,
-    enter: EnterTransition,
-    exit: ExitTransition,
     openCheckout: (String) -> Boolean,
 ) {
     val activateNotifications = rememberActivateNotifications(onDone = {})
-    NavHost(
-        navController = navController,
-        startDestination = MenuRoute,
-        enterTransition = { enter },
-        exitTransition = { exit },
-        popEnterTransition = { enter },
-        popExitTransition = { exit },
-    ) {
+    SlidingNavHost(navController = navController, isAnimated = sharedTransitionScope != null) {
         menuGraph(
             navController = navController,
             sharedTransitionScope = sharedTransitionScope,
@@ -156,6 +144,36 @@ private fun CantinaNavHost(
         notificationPrompt(navController)
     }
 }
+
+/**
+ * Todas las pantallas, también las que se sumen, avanzan hacia la izquierda y vuelven hacia la derecha, una al lado de
+ * la otra: nunca se ven encimadas. Con movimiento reducido no hay transiciones.
+ */
+@Composable
+private fun SlidingNavHost(
+    navController: NavHostController,
+    isAnimated: Boolean,
+    builder: NavGraphBuilder.() -> Unit,
+) {
+    NavHost(
+        navController = navController,
+        startDestination = MenuRoute,
+        enterTransition = { if (isAnimated) slideIn(SlideDirection.Start) else EnterTransition.None },
+        exitTransition = { if (isAnimated) slideOut(SlideDirection.Start) else ExitTransition.None },
+        popEnterTransition = { if (isAnimated) slideIn(SlideDirection.End) else EnterTransition.None },
+        popExitTransition = { if (isAnimated) slideOut(SlideDirection.End) else ExitTransition.None },
+        // El gesto de volver acompaña al dedo con el mismo movimiento que la flecha.
+        predictivePopEnterTransition = { if (isAnimated) slideIn(SlideDirection.End) else EnterTransition.None },
+        predictivePopExitTransition = { if (isAnimated) slideOut(SlideDirection.End) else ExitTransition.None },
+        builder = builder,
+    )
+}
+
+private fun AnimatedContentTransitionScope<*>.slideIn(direction: SlideDirection) =
+    slideIntoContainer(direction, cantinaTween(AppSpec.SCREEN_MILLIS))
+
+private fun AnimatedContentTransitionScope<*>.slideOut(direction: SlideDirection) =
+    slideOutOfContainer(direction, cantinaTween(AppSpec.SCREEN_MILLIS))
 
 /**
  * Al terminar la sesión no quedan a la vista, ni para volver, Seguimiento, un plato a medio elegir ni Mi pedido con lo
