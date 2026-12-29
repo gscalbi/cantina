@@ -3,7 +3,6 @@ package ar.com.cfbc.cantina.feature.games.presentation.club
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -74,8 +73,6 @@ internal fun TableCodeScreen(
         title = stringResource(Res.string.club_have_code),
         onBackClick = onBackClick,
         orderStrip = orderStrip,
-        // El teclado no tapa el botón.
-        modifier = Modifier.imePadding(),
         footer = {
             PrimaryButton(
                 text = stringResource(Res.string.club_sit),

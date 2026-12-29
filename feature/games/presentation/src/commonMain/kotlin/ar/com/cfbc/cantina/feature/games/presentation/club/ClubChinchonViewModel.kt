@@ -150,6 +150,7 @@ class ClubChinchonViewModel(
         // Quien quedó afuera ya no sigue lo que hacen los demás.
         if (match.value.isLast || table.isLeft) return
         val before = club.show(table)
+        match.update { it.copy(leaveText = table.leaveText()) }
         val isSameHand = before != null && table.isSameHandAs(before)
         cards = if (isSameHand) cards.keepingPlaceIn(view.cards) else view.cards
         pieces.show(table)

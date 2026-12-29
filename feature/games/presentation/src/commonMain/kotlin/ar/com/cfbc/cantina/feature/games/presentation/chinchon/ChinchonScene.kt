@@ -90,7 +90,12 @@ internal fun ChinchonState.handEnding(
 
 /** Antes de repartir: quiénes juegan y cuántos puntos tienen. */
 internal fun ChinchonState.beforeDeal(): ChinchonState =
-    ChinchonState(target = target, seats = seats.map { it.copy(cards = emptyList(), isPlaying = false) })
+    ChinchonState(
+        target = target,
+        seats = seats.map { it.copy(cards = emptyList(), isPlaying = false) },
+        isTimed = isTimed,
+        leaveText = leaveText,
+    )
 
 /** Repartiendo: ya están las cartas, pero todavía no juega nadie. */
 internal fun ChinchonState.dealing(): ChinchonState =
