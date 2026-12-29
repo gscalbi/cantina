@@ -20,3 +20,18 @@ internal fun publicName(
             Regex("""(?U)\b${Regex.escape(lastName)}\b""", RegexOption.IGNORE_CASE).containsMatchIn(name)
         }
     }
+
+/** `Martín G.`, o solo el nombre de pila si no hay apellido. `null` en los mismos casos que [publicName]. */
+internal fun nameWithInitial(
+    firstName: String?,
+    lastName: String?,
+): String? =
+    publicName(firstName, lastName)?.let { name ->
+        lastName?.let { "$name ${it.first().uppercase()}." } ?: name
+    }
+
+/** `Martín Gómez`. `null` en los mismos casos que [publicName]. */
+internal fun fullName(
+    firstName: String?,
+    lastName: String?,
+): String? = publicName(firstName, lastName)?.let { listOfNotNull(it, lastName).joinToString(" ") }

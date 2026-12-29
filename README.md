@@ -134,10 +134,11 @@ guardan hasta 10 de cada uno. Los errores traen `problem`: `invalid_name`, `inva
 `missing_address` o `invalid_delivery_instructions` con `400`, y `duplicate` (la misma calle con las mismas indicaciones, o
 el mismo número, aunque estén escritos distinto) o `limit_reached` con `409`.
 
-Eliminar borra nombre, correo, identificador de Google, direcciones, teléfonos, sesiones y teléfonos para avisos. Los
-pedidos quedan con sus productos, importes y referencias de pago, sin cuenta, nombre, dirección, indicaciones, teléfono
-ni notas, y sin el motivo de los rechazados. Con un pedido sin terminar contesta `409` con `order_in_progress` y con una
-devolución sin confirmar, `refund_pending`. Volver a ingresar crea una cuenta nueva; el rol de cantina sigue saliendo del correo.
+Eliminar borra nombre, correo, identificador de Google, direcciones, teléfonos, sesiones, teléfonos para avisos y los
+tiempos y puntos del sudoku. Los pedidos quedan con sus productos, importes y referencias de pago, sin cuenta, nombre,
+dirección, indicaciones, teléfono ni notas, y sin el motivo de los rechazados. Con un pedido sin terminar contesta `409`
+con `order_in_progress` y con una devolución sin confirmar, `refund_pending`. Volver a ingresar crea una cuenta nueva;
+el rol de cantina sigue saliendo del correo.
 
 ### Pedidos sin respuesta
 
@@ -215,6 +216,31 @@ Las partidas se guardan en la base: después de reiniciar siguen donde estaban y
 Los avisos de cambios van por memoria, así que se usa un solo proceso del servidor. Hay lugar para 100 mesas a la vez y
 cada cuenta puede jugar 50 por día. Las terminadas y las que nadie empezó se borran a las 24 horas. Al eliminar la cuenta,
 la persona sale de su mesa y su nombre deja de verse.
+
+#### Los mejores del sudoku
+
+Dos tablas entre todos, sin premios: los tiempos de cada nivel y los puntos del mes. También piden sesión.
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /games/sudoku/games` | Empieza una partida con `level` (`easy`, `normal`, `hard` o `expert`). Devuelve `id` y `clues`: las 81 casillas, fila por fila, con 0 en las vacías. La solución, que es una sola, no viene. |
+| `POST /games/sudoku/games/{id}/finish` | Manda la partida resuelta: `cells` (las 81 casillas), `seconds` (el tiempo jugado) y `usedHints`. Devuelve los `points` que sumó. |
+| `GET /games/sudoku/times?level=easy` | Los 10 mejores tiempos de ese nivel, cada persona una sola vez. |
+| `GET /games/sudoku/points?month=2026-12` | Los 10 que más sumaron ese mes; sin `month`, este. `months` son los meses que tienen puntos. |
+
+Fácil suma 10, Normal 25, Difícil 50 y Experto 100. Con pistas la partida no cuenta para ninguna tabla. El mes es el de
+Argentina y lo decide cuándo llega la partida resuelta, también si se jugó sin red. En un empate va primero quien llegó antes.
+
+Todas las respuestas traen `mine`, lo de quien consulta aunque no esté entre los 10: `points` y `pointsRank` del mes, y en
+`times` su mejor tiempo y su puesto en cada nivel. En las tablas, `isMine` marca su renglón y `name` es el nombre de pila con
+la inicial del apellido. Si dos quedan iguales en la misma tabla, esos muestran el apellido completo. `name` es `null` si
+no se puede separar el nombre de pila. De las demás personas no se manda nada más.
+
+Cada partida se acepta una sola vez, y repetir el mismo envío contesta lo mismo sin sumar de nuevo. Lo que no se acepta no
+cambia nada: `404` con `not_found` si no existe o es de otra persona, y `409` con `wrong_solution`, `already_finished` (ya
+se aceptó con otro tiempo u otro `usedHints`) o `impossible_time`: más de lo que pasó desde que empezó, o menos de un
+segundo por casilla vacía.
+Cada cuenta puede empezar 50 partidas por día; después, `429`. Se guardan las últimas 20 sin terminar.
 
 ### Avisos
 
