@@ -93,6 +93,8 @@ fun CantinaTextField(
                                     ),
                                 shape = FieldShape,
                             ).padding(12.dp),
+                    // Sin esto, un texto centrado se centra en su propio ancho y no en el del campo.
+                    propagateMinConstraints = true,
                 ) {
                     if (value.isEmpty() && placeholder != null) {
                         Text(

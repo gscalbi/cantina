@@ -236,6 +236,7 @@ fun OpenSeatLabel(
     text: String,
     modifier: Modifier = Modifier,
 ) {
+    val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     Text(
         text = text,
         modifier =
@@ -252,7 +253,7 @@ fun OpenSeatLabel(
                         cornerRadius = CornerRadius(12.dp.toPx() - border / 2),
                         style = Stroke(border, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
                     )
-                }.padding(horizontal = 14.dp, vertical = 8.dp),
+                }.padding(horizontal = 14.dp, vertical = if (isLargeText) 1.dp else 8.dp),
         color = SceneInk,
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 20.sp),
     )
