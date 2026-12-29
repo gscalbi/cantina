@@ -159,7 +159,8 @@ class TrucoViewModel(
     ) {
         val rivalTanto = view.rivalTantoSaid(tanto)
         if (rivalTanto != null || lastSaid?.player == Me) {
-            showWaiting(view, keepsScore = true)
+            // Se lee quién contestó el envido o la flor; un truco sin contestar vuelve a decirse al seguir la mano.
+            showWaiting(view, keepsScore = true, pendingCall = null)
             delay(TrucoPace.SPEECH)
         }
         _state.update {
@@ -188,7 +189,7 @@ class TrucoViewModel(
 
     private suspend fun followMyTurn(view: TrucoView) {
         waitForDeal()
-        _state.update { it.playing(view).saying(view, lastSaid).copy(panel = view.myTurnPanel()) }
+        _state.update { it.playing(view).saying(view.pendingCall(), lastSaid).copy(panel = view.myTurnPanel()) }
         delay(if (view.isUntouched) TrucoPace.DEAL else TrucoPace.HASTY_TAP)
         acceptsMove = true
         // Lo que dijo la máquina queda hasta que se juegue; lo propio taparía las cartas.
@@ -209,8 +210,9 @@ class TrucoViewModel(
     private fun showWaiting(
         view: TrucoView,
         keepsScore: Boolean = false,
+        pendingCall: Said? = view.pendingCall(),
     ) = _state.update { old ->
-        val new = old.playing(view).saying(view, lastSaid).copy(panel = view.waitingPanel())
+        val new = old.playing(view).saying(pendingCall, lastSaid).copy(panel = view.waitingPanel())
         if (keepsScore) new.copy(myScore = old.myScore, rivalScore = old.rivalScore) else new
     }
 }
@@ -260,10 +262,10 @@ private fun TrucoState.playing(view: TrucoView): TrucoState =
 
 /** Los globos: el canto que espera respuesta y lo último que se dijo. */
 private fun TrucoState.saying(
-    view: TrucoView,
+    pendingCall: Said?,
     lastSaid: Said?,
 ): TrucoState {
-    val said = listOfNotNull(view.pendingCall(), lastSaid)
+    val said = listOfNotNull(pendingCall, lastSaid)
     return copy(
         rivalSays = said.find { it.player == Machine }?.toUiText(),
         iSay = said.find { it.player == Me }?.toUiText(),

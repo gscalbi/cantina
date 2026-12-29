@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.Deck
 import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall
 import ar.com.cfbc.cantina.feature.games.domain.Suit
+import ar.com.cfbc.cantina.feature.games.domain.TrucoCall
 import ar.com.cfbc.cantina.feature.games.domain.TrucoGame
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
@@ -121,6 +122,38 @@ class TrucoViewModelTest {
             viewModel.onAction(TrucoAction.OnCardClick(myCards[0]))
             advanceTimeBy(LONG_WAIT)
             assertThat(viewModel.state.value.panel.title).isNull()
+        }
+
+    @Test
+    fun `accepting an envido does not look like accepting the truco it came before`() =
+        runTest(dispatcher) {
+            val start = match(mano = Machine)
+            val moves =
+                listOf(
+                    Machine to TrucoMove.CallTruco(TrucoCall.TRUCO),
+                    Me to TrucoMove.CallEnvido(EnvidoCall.ENVIDO),
+                    Machine to TrucoMove.CallEnvido(EnvidoCall.REAL_ENVIDO),
+                )
+            saved.set(start)
+            moves.forEach { (player, move) ->
+                saved.match.value
+                    ?.game
+                    ?.play(player, move)
+                    ?.onSuccess { saved.set(start.copy(game = it)) }
+            }
+            val viewModel = viewModel()
+            backgroundScope.launch { viewModel.state.collect() }
+            advanceTimeBy(DEALT)
+
+            viewModel.onAction(TrucoAction.OnCallClick(TrucoMove.Accept))
+            advanceTimeBy(1)
+            assertThat(viewModel.state.value.iSay).isNotNull()
+            assertThat(viewModel.state.value.rivalSays).isNull()
+
+            advanceTimeBy(LONG_WAIT)
+            viewModel.onAction(TrucoAction.OnContinueClick)
+            advanceTimeBy(1)
+            assertThat(viewModel.state.value.rivalSays).isNotNull()
         }
 
     private fun TestScope.openTable(mano: TrucoPlayer): TrucoViewModel {

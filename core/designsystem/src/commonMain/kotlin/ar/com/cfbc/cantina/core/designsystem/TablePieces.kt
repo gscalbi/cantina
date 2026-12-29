@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -76,17 +77,22 @@ fun SpeechBubble(
 ) {
     val shape = BubbleShape(tailsDown = isMine)
     val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
+    // Cada texto estrena su entrada: con la del anterior, ya terminada, se vería entero un instante antes de entrar.
+    val entrance =
+        key(text) {
+            Modifier.enterOnChange(
+                key = Unit,
+                fromY = if (isMine) 6.dp else (-6).dp,
+                fromAlpha = BubbleSpec.ENTER_ALPHA,
+                millis = BubbleSpec.ENTER_MILLIS,
+                animateFirst = true,
+            )
+        }
     BasicText(
         text = text,
         modifier =
             modifier
-                .enterOnChange(
-                    key = text,
-                    fromY = if (isMine) 6.dp else (-6).dp,
-                    fromAlpha = BubbleSpec.ENTER_ALPHA,
-                    millis = BubbleSpec.ENTER_MILLIS,
-                    animateFirst = true,
-                )
+                .then(entrance)
                 // El lugar de la punta es parte del globo: si no, se corta mientras aparece.
                 .padding(
                     top = if (isMine) 0.dp else BubbleSpec.TailRoom,
