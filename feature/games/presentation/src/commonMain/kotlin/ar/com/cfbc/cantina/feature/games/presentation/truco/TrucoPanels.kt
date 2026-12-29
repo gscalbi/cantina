@@ -138,9 +138,15 @@ private fun TrucoView.myTurnRows(): List<List<TrucoButtonUi>> {
 
 private fun freeRow(raise: TrucoButtonUi?) = listOfNotNull(raise?.copy(style = CallStyle.Primary), FoldButton)
 
+internal fun TrucoView.waitingPanel(): TrucoPanelUi =
+    when {
+        turn == null -> TrucoPanelUi(rivalPlayed = rivalPlayed())
+        pendingCall()?.player == Me -> TrucoPanelUi(text = text(Res.string.truco_waiting_answer))
+        else -> disabledPanel()
+    }
+
 /** Mientras juega la máquina siguen a la vista, apagados, los botones que se podrán usar después. */
-internal fun TrucoView.waitingPanel(): TrucoPanelUi {
-    if (pendingCall()?.player == Me) return TrucoPanelUi(text = text(Res.string.truco_waiting_answer))
+private fun TrucoView.disabledPanel(): TrucoPanelUi {
     val truco = truco
     val raise =
         when {

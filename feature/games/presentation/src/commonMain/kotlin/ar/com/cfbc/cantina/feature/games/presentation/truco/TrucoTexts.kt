@@ -116,12 +116,13 @@ internal fun TrucoView.saidWith(move: TrucoMove): StringResource? =
         TrucoMove.Fold -> Res.string.truco_say_fold
     }
 
-/** El canto que espera respuesta. El tanto va antes que el truco. */
+/** El canto que espera respuesta: ninguno si terminó la mano. El tanto va antes que el truco. */
 internal fun TrucoView.pendingCall(): Said? {
     val flor = flor
     val envido = envido
     val truco = truco
     return when {
+        turn == null -> null
         tanto == null && flor != null -> Said(flor.by, flor.call.said)
         tanto == null && envido != null -> Said(envido.by, envido.calls.last().said)
         truco?.accepted == false -> Said(truco.by, truco.call.said)

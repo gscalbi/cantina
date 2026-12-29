@@ -11,6 +11,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
+import ar.com.cfbc.cantina.feature.games.domain.viewFor
 import ar.com.cfbc.cantina.feature.games.presentation.FakeGameStore
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
 import assertk.assertThat
@@ -155,6 +156,20 @@ class TrucoViewModelTest {
             advanceTimeBy(1)
             assertThat(viewModel.state.value.rivalSays).isNotNull()
         }
+
+    @Test
+    fun `a truco the machine declined does not wait for an answer`() {
+        val start = match(mano = Me)
+        start.game.play(Me, TrucoMove.CallTruco(TrucoCall.TRUCO)).onSuccess { called ->
+            called.play(Machine, TrucoMove.Decline).onSuccess { saved.set(start.copy(game = it)) }
+        }
+        val view =
+            checkNotNull(saved.match.value)
+                .game
+                .viewFor(Me)
+        assertThat(view.pendingCall()).isNull()
+        assertThat(view.waitingPanel()).isEqualTo(TrucoPanelUi())
+    }
 
     private fun TestScope.openTable(mano: TrucoPlayer): TrucoViewModel {
         saved.set(match(mano))
