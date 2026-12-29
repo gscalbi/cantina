@@ -46,13 +46,14 @@ class ActiveOrder(
 
     val followed: Flow<FollowedOrder?> =
         combine(orderId, sessionStorage.session, reported) { id, session, reported ->
-            val owner = session?.userId?.toString()
-            id?.let {
-                FollowedOrder(
-                    it,
-                    reported?.order?.takeIf { _ -> reported.owner == owner && reported.order.id == it },
-                )
-            }
+            followedOrder(id, session?.userId?.toString(), reported)
+        }
+
+    /** Lo que muestra [followed] en este momento. */
+    val current: FollowedOrder?
+        get() {
+            val owner = currentOwner() ?: return null
+            return followedOrder(store.read(owner), owner, reported.value)
         }
 
     fun set(orderId: Long) {
@@ -81,6 +82,19 @@ class ActiveOrder(
     fun report(order: PlacedOrder) {
         val owner = currentOwner() ?: return
         if (store.read(owner) == order.id) reported.value = Reported(owner, order)
+    }
+
+    private fun followedOrder(
+        id: Long?,
+        owner: String?,
+        reported: Reported?,
+    ) = id?.let {
+        FollowedOrder(
+            it,
+            reported?.order?.takeIf { _ ->
+                reported.owner == owner && reported.order.id == it
+            },
+        )
     }
 
     private fun currentOwner() =

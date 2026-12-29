@@ -2,7 +2,9 @@ package ar.com.cfbc.cantina.feature.menu.presentation
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.runtime.remember
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
@@ -14,8 +16,8 @@ import ar.com.cfbc.cantina.feature.menu.presentation.tracking.TrackingRoot
 
 /**
  * NAV-2: el grafo de la feature. [sharedTransitionScope] es `null` con movimiento reducido: el plato no viaja.
- * NAV-3: ingresar, Mi cuenta y Pedidos de la cantina son de otra feature y se abren por [onSignInRequired],
- * [onAccountClick] y [onKitchenClick].
+ * NAV-3: ingresar, Mi cuenta, Pedidos de la cantina y la Sala de juegos son de otra feature y se abren por
+ * [onSignInRequired], [onAccountClick], [onKitchenClick] y [onGamesClick].
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 fun NavGraphBuilder.menuGraph(
@@ -24,6 +26,7 @@ fun NavGraphBuilder.menuGraph(
     onSignInRequired: (itemCount: Int, formattedTotal: String) -> Unit,
     onAccountClick: () -> Unit,
     onKitchenClick: () -> Unit,
+    onGamesClick: () -> Unit,
     openCheckout: (String) -> Boolean,
     onAskNotifications: (orderId: Long) -> Unit,
 ) {
@@ -34,6 +37,7 @@ fun NavGraphBuilder.menuGraph(
             onTrackingClick = { navController.navigate(TrackingRoute(it)) },
             onAccountClick = onAccountClick,
             onKitchenClick = onKitchenClick,
+            onGamesClick = onGamesClick,
             sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) },
         )
     }
@@ -69,6 +73,9 @@ fun NavGraphBuilder.menuGraph(
     }
     composable<TrackingRoute> { entry ->
         val route = entry.toRoute<TrackingRoute>()
+        // Desde la franja de los juegos se vuelve a donde se estaba.
+        val isOverMenu =
+            remember(entry) { navController.previousBackStackEntry?.destination?.hasRoute<MenuRoute>() != false }
         TrackingRoot(
             orderId = route.orderId,
             checkingPayment = route.checkingPayment,
@@ -76,6 +83,8 @@ fun NavGraphBuilder.menuGraph(
             onDraftRestored = { navController.navigate(OrderRoute()) { popUpTo<MenuRoute>() } },
             onBackToMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
             onAskNotifications = onAskNotifications,
+            onBackClick = if (isOverMenu) null else ({ navController.popBackStack() }),
+            isOverGame = route.isOverGame,
         )
     }
 }

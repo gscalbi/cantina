@@ -8,6 +8,12 @@
     <string name="card_joker">Comodín</string>
     <string name="card_face_down">Carta tapada</string>
 
+    <string name="sudoku_cell_empty">Fila %1$d, columna %2$d, vacía</string>
+    <string name="sudoku_cell_digit">Fila %1$d, columna %2$d, %3$d</string>
+    <string name="sudoku_cell_clue">Fila %1$d, columna %2$d, %3$d, viene con el tablero</string>
+    <string name="sudoku_cell_repeated">Fila %1$d, columna %2$d, %3$d, repetido</string>
+    <string name="sudoku_cell_notes">Fila %1$d, columna %2$d, notas %3$s</string>
+
     <!-- Textos de ejemplo que solo usan los previews del sistema visual. -->
     <string name="sample_button_primary">Continuar para confirmar</string>
     <string name="sample_button_secondary">Sumar algo más</string>

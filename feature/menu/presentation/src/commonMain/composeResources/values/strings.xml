@@ -46,6 +46,7 @@
     <string name="order_total">Total</string>
     <string name="order_continue">Continuar para confirmar</string>
     <string name="menu_account">Mi cuenta</string>
+    <string name="menu_games">Juegos</string>
     <string name="confirm_title">Confirmar pedido</string>
     <string name="confirm_back">Volver a Mi pedido</string>
     <string name="confirm_your_order">Tu pedido</string>
@@ -105,6 +106,8 @@
     <string name="confirm_accept_changes">Aceptar cambios y seguir</string>
     <string name="confirm_back_to_menu">Volver a la carta</string>
     <string name="tracking_title">Pedido %1$d</string>
+    <string name="tracking_back">Volver</string>
+    <string name="tracking_back_to_game">Volver a la partida</string>
     <string name="tracking_back_to_menu">Volver a la carta</string>
     <string name="tracking_loading">Buscando tu pedido…</string>
     <string name="tracking_stale">Sin conexión. Te mostramos lo último que supimos.</string>
