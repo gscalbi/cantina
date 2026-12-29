@@ -12,7 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.error
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -69,6 +69,7 @@ internal fun TableCodeScreen(
     onBackClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     GamesScaffold(
         title = stringResource(Res.string.club_have_code),
         onBackClick = onBackClick,
@@ -76,7 +77,11 @@ internal fun TableCodeScreen(
         footer = {
             PrimaryButton(
                 text = stringResource(Res.string.club_sit),
-                onClick = { onAction(TableCodeAction.OnSitClick) },
+                onClick = {
+                    // Con el teclado abierto, la mesa aparecería achicada y después daría un salto.
+                    focusManager.clearFocus()
+                    onAction(TableCodeAction.OnSitClick)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !state.isSending,
             )
