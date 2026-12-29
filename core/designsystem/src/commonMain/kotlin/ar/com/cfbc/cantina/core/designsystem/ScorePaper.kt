@@ -92,12 +92,7 @@ fun ScorePaper(
     ) {
         scores.forEach { score ->
             Column {
-                Text(
-                    text = "${score.name} ${score.points}",
-                    color = SceneInk,
-                    softWrap = false,
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                NameAndPoints(score, MaterialTheme.typography.labelMedium)
                 Matches(points = score.points, squareSize = matchSize)
             }
         }

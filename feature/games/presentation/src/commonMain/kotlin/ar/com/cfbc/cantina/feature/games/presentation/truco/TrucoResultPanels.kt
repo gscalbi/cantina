@@ -48,31 +48,38 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_
 import org.jetbrains.compose.resources.StringResource
 
 /** Cómo terminó el envido o la flor, si la mano sigue. */
-internal fun TrucoView.tantoPanel(tanto: TantoResult): TrucoPanelUi {
+internal fun TrucoView.tantoPanel(
+    tanto: TantoResult,
+    rival: RivalUi,
+): TrucoPanelUi {
     val rows = continueRow(Res.string.truco_continue_hand)
     if (tanto.manoScore == null) {
         val title = if (tanto.winner == Me) Res.string.truco_you_add else Res.string.truco_rival_adds
-        return TrucoPanelUi(text(title, tanto.points), text(uncontestedText(tanto)), rows = rows)
+        return TrucoPanelUi(
+            text(title, tanto.points, rival.name),
+            text(uncontestedText(tanto), rival.name),
+            rows = rows,
+        )
     }
     val rivals = rivalScore(tanto)
     val detail =
         when {
-            // La máquina dijo «son buenas» sin decir cuánto tenía.
+            // El rival dijo «son buenas» sin decir cuánto tenía.
             rivals == null -> text(Res.string.truco_won_tanto_alone, myTanto, tanto.points)
 
-            tanto.winner == Me -> text(Res.string.truco_won_tanto, myTanto, rivals, tanto.points)
+            tanto.winner == Me -> text(Res.string.truco_won_tanto, myTanto, rivals, tanto.points, rival.nameInside)
 
-            rivals == myTanto -> text(Res.string.truco_lost_tie, rivals, myTanto, tanto.points)
+            rivals == myTanto -> text(Res.string.truco_lost_tie, rivals, myTanto, tanto.points, rival.nameInside)
 
             else -> text(Res.string.truco_lost_tanto, rivals, myTanto, tanto.points)
         }
-    return TrucoPanelUi(text(tantoTitle(tanto)), detail, rows = rows)
+    return TrucoPanelUi(text(tantoTitle(tanto), rival.name), detail, rows = rows)
 }
 
 /** Por qué se suma un tanto que nadie comparó. */
 private fun TrucoView.uncontestedText(tanto: TantoResult): StringResource =
     when {
-        tanto.winner == Machine -> Res.string.truco_rival_flor
+        tanto.winner == Rival -> Res.string.truco_rival_flor
         flor == null -> Res.string.truco_rival_declined
         tanto.points == FlorCall.FLOR.points -> Res.string.truco_rival_no_flor
         else -> Res.string.truco_rival_declined_flor
@@ -80,8 +87,8 @@ private fun TrucoView.uncontestedText(tanto: TantoResult): StringResource =
 
 private val TrucoView.myTanto: Int get() = florScore ?: envidoScore
 
-/** `null` si no se compararon o si la máquina, de pie, no ganaba. */
-private fun TrucoView.rivalScore(tanto: TantoResult): Int? = if (mano == Machine) tanto.manoScore else tanto.pieScore
+/** `null` si no se compararon o si el rival, de pie, no ganaba. */
+private fun TrucoView.rivalScore(tanto: TantoResult): Int? = if (mano == Rival) tanto.manoScore else tanto.pieScore
 
 private fun TrucoView.tantoTitle(tanto: TantoResult): StringResource =
     if (tanto.winner == Me) {
@@ -90,7 +97,7 @@ private fun TrucoView.tantoTitle(tanto: TantoResult): StringResource =
         if (flor != null) Res.string.truco_lost_flor else Res.string.truco_lost_envido
     }
 
-/** Lo que dice la máquina al comparar los tantos: el suyo o, si es pie y no gana, «son buenas». */
+/** Lo que dice el rival al comparar los tantos: el suyo o, si es pie y no gana, «son buenas». */
 internal fun TrucoView.rivalTantoSaid(tanto: TantoResult): UiText? {
     val rivals = rivalScore(tanto)
     return when {
@@ -101,20 +108,20 @@ internal fun TrucoView.rivalTantoSaid(tanto: TantoResult): UiText? {
 }
 
 /** La mano terminó: quién la ganó y de dónde salió cada tanto. */
-internal fun TrucoView.handOverPanel(): TrucoPanelUi {
+internal fun TrucoView.handOverPanel(rival: RivalUi): TrucoPanelUi {
     val tanto = tanto
     val title =
         when {
-            handResult?.winner == Me -> Res.string.truco_won_hand
-            handResult == null && tanto != null -> tantoTitle(tanto)
-            else -> Res.string.truco_lost_hand
+            handResult?.winner == Me -> text(Res.string.truco_won_hand)
+            handResult == null && tanto != null -> text(tantoTitle(tanto), rival.name)
+            else -> text(Res.string.truco_lost_hand, rival.nameInside)
         }
     return TrucoPanelUi(
-        title = text(title),
+        title = title,
         points =
             listOfNotNull(
-                tanto?.let { TrucoPointsUi(tantoLabel(), it.winner == Me, it.points, tantoDetail(it)) },
-                handResult?.let { TrucoPointsUi(handLabel(), it.winner == Me, it.points) },
+                tanto?.let { TrucoPointsUi(text(tantoLabel()), it.winner == Me, it.points, tantoDetail(it)) },
+                handResult?.let { TrucoPointsUi(text(handLabel(), rival.name), it.winner == Me, it.points) },
             ),
         rows = continueRow(if (winner == null) Res.string.truco_next_hand else Res.string.truco_continue),
     )
@@ -132,7 +139,7 @@ private fun TrucoView.tantoLabel(): StringResource {
     }
 }
 
-/** Los dos tantos, primero el que ganó. El de la máquina no se sabe si dijo «son buenas». */
+/** Los dos tantos, primero el que ganó. El del rival no se sabe si dijo «son buenas». */
 private fun TrucoView.tantoDetail(tanto: TantoResult): UiText? {
     val rivals = rivalScore(tanto)
     val isCompared = tanto.manoScore != null

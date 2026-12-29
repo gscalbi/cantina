@@ -23,6 +23,11 @@
     <string name="games_leave">Retirarme</string>
     <string name="games_leave_title">¿Te retirás?</string>
 
+    <plurals name="clock_running_out">
+        <item quantity="one">Te queda %1$d segundo para jugar</item>
+        <item quantity="other">Te quedan %1$d segundos para jugar</item>
+    </plurals>
+
     <string name="setup_sudoku_title">Elegir sudoku</string>
     <string name="setup_level">Dificultad</string>
     <string name="setup_easy">Fácil</string>
@@ -135,8 +140,9 @@
     <string name="truco_hand_over">Fin de la mano</string>
     <string name="truco_you">Vos</string>
     <string name="truco_machine">La máquina</string>
+    <string name="truco_machine_inside">la máquina</string>
     <string name="truco_machine_short">Máquina</string>
-    <string name="truco_leave_text">Se termina el partido y gana la máquina.</string>
+    <string name="truco_leave_text">Se termina el partido y gana %1$s.</string>
 
     <!-- Botones. -->
     <string name="truco_truco">Truco</string>
@@ -170,8 +176,8 @@
     <string name="truco_say_good">Son buenas</string>
 
     <!-- Lo que se lee abajo. Entre asteriscos, lo que se resalta. -->
-    <string name="truco_waiting">Le toca a la máquina</string>
-    <string name="truco_waiting_answer">Esperando que conteste la máquina…</string>
+    <string name="truco_waiting">Le toca a %1$s</string>
+    <string name="truco_waiting_answer">Esperando que conteste %1$s…</string>
     <string name="truco_turn_card">Te toca. Tocá una carta para jugarla.</string>
     <string name="truco_turn_envido">Te toca. Tenés *%1$d* de envido.</string>
     <string name="truco_turn_flor">Te toca. Tenés *flor de %1$d*: cantala antes de jugar.</string>
@@ -183,33 +189,33 @@
     <string name="truco_answer_truco">Si querés, la mano vale %1$d.</string>
     <string name="truco_answer_flor_first">Tenés *flor de %1$d*: cantala antes de contestar.</string>
     <string name="truco_answer_flor">Vos también tenés *flor, de %1$d*.</string>
-    <string name="truco_answer_contraflor">Tenés *flor de %1$d*. Si querés, vale 6. Si no, la máquina suma 4.</string>
-    <string name="truco_answer_contraflor_resto">Tenés *flor de %1$d*. Si querés, la mejor flor gana el partido. Si no, la máquina suma 4.</string>
+    <string name="truco_answer_contraflor">Tenés *flor de %1$d*. Si querés, vale 6. Si no, %2$s suma 4.</string>
+    <string name="truco_answer_contraflor_resto">Tenés *flor de %1$d*. Si querés, la mejor flor gana el partido. Si no, %2$s suma 4.</string>
     <string name="truco_you_add">Sumás %1$d</string>
-    <string name="truco_rival_adds">La máquina suma %1$d</string>
+    <string name="truco_rival_adds">%2$s suma %1$d</string>
     <string name="truco_rival_flor">No tenés flor. En esta mano no hay envido.</string>
-    <string name="truco_rival_no_flor">La máquina no tiene flor. En esta mano no hay envido.</string>
-    <string name="truco_rival_declined">La máquina no quiso.</string>
-    <string name="truco_rival_declined_flor">La máquina no quiso comparar las flores.</string>
+    <string name="truco_rival_no_flor">%1$s no tiene flor. En esta mano no hay envido.</string>
+    <string name="truco_rival_declined">%1$s no quiso.</string>
+    <string name="truco_rival_declined_flor">%1$s no quiso comparar las flores.</string>
     <string name="truco_won_envido">Ganaste el envido</string>
     <string name="truco_won_flor">Ganaste la flor</string>
-    <string name="truco_lost_envido">La máquina ganó el envido</string>
-    <string name="truco_lost_flor">La máquina ganó la flor</string>
-    <string name="truco_won_tanto">Tenés %1$d y la máquina %2$d. Sumás %3$d.</string>
+    <string name="truco_lost_envido">%1$s ganó el envido</string>
+    <string name="truco_lost_flor">%1$s ganó la flor</string>
+    <string name="truco_won_tanto">Tenés %1$d y %4$s %2$d. Sumás %3$d.</string>
     <string name="truco_won_tanto_alone">Tenés %1$d. Sumás %2$d.</string>
     <string name="truco_lost_tanto">Tiene %1$d y vos %2$d. Suma %3$d.</string>
-    <string name="truco_lost_tie">Los dos tienen %2$d y la máquina es mano. Suma %3$d.</string>
+    <string name="truco_lost_tie">Los dos tienen %2$d y %4$s es mano. Suma %3$d.</string>
 
     <!-- Para el lector de pantalla. -->
-    <string name="truco_rival_played_coins">La máquina jugó %1$d de oro</string>
-    <string name="truco_rival_played_cups">La máquina jugó %1$d de copa</string>
-    <string name="truco_rival_played_swords">La máquina jugó %1$d de espada</string>
-    <string name="truco_rival_played_clubs">La máquina jugó %1$d de basto</string>
+    <string name="truco_rival_played_coins">%2$s jugó %1$d de oro</string>
+    <string name="truco_rival_played_cups">%2$s jugó %1$d de copa</string>
+    <string name="truco_rival_played_swords">%2$s jugó %1$d de espada</string>
+    <string name="truco_rival_played_clubs">%2$s jugó %1$d de basto</string>
     <string name="truco_card_won">Ganó la vuelta</string>
 
     <!-- De dónde salieron los tantos de la mano. -->
     <string name="truco_won_hand">Ganaste la mano</string>
-    <string name="truco_lost_hand">Ganó la máquina</string>
+    <string name="truco_lost_hand">Ganó %1$s</string>
     <string name="truco_points_line">%1$s, %2$s</string>
     <string name="truco_points_scores">%1$d a %2$d</string>
     <string name="truco_points_with">con %1$d</string>
@@ -225,13 +231,13 @@
     <string name="truco_points_retruco_declined">Retruco no querido</string>
     <string name="truco_points_vale_cuatro_declined">Vale cuatro no querido</string>
     <string name="truco_points_folded">Te fuiste al mazo</string>
-    <string name="truco_points_rival_folded">La máquina se fue al mazo</string>
+    <string name="truco_points_rival_folded">%1$s se fue al mazo</string>
     <string name="truco_points_mine">Vos +%1$d</string>
-    <string name="truco_points_rival">Máquina +%1$d</string>
-    <string name="truco_total">Vos %1$d · Máquina %2$d</string>
+    <string name="truco_points_rival">%2$s +%1$d</string>
+    <string name="truco_total">Vos %1$d · %3$s %2$d</string>
     <string name="truco_won_match">¡Ganaste!</string>
-    <string name="truco_lost_match">Ganó la máquina</string>
-    <string name="truco_won_match_text">Le ganaste a la máquina %1$d a %2$d.</string>
+    <string name="truco_lost_match">Ganó %1$s</string>
+    <string name="truco_won_match_text">Le ganaste a %3$s %1$d a %2$d.</string>
     <string name="truco_lost_match_text">Terminaron %1$d a %2$d. Otra vez será.</string>
 
     <string name="help_truco_about">Cada uno recibe tres cartas. Se juegan de a una y la más alta gana la vuelta. Quien gana dos vueltas gana la mano. El partido es a 15 o a 30.</string>

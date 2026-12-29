@@ -30,18 +30,19 @@ private val LostCards =
 internal fun TrucoEnd(
     myScore: Int,
     rivalScore: Int,
+    rival: RivalUi,
     onBackToRoomClick: () -> Unit,
     onPlayAgainClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
+    val rivalName = rival.nameInside.asString()
     val hasWon = myScore > rivalScore
-    MatchEnd(
-        game = stringResource(Res.string.games_truco),
-        cards = if (hasWon) WonCards else LostCards,
-        title = stringResource(if (hasWon) Res.string.truco_won_match else Res.string.truco_lost_match),
+    TrucoEnd(
+        hasWon = hasWon,
+        title = stringResource(if (hasWon) Res.string.truco_won_match else Res.string.truco_lost_match, rivalName),
         text =
             if (hasWon) {
-                stringResource(Res.string.truco_won_match_text, myScore, rivalScore)
+                stringResource(Res.string.truco_won_match_text, myScore, rivalScore, rivalName)
             } else {
                 stringResource(Res.string.truco_lost_match_text, rivalScore, myScore)
             },
@@ -50,3 +51,22 @@ internal fun TrucoEnd(
         orderStrip = orderStrip,
     )
 }
+
+/** Cómo terminó el partido, también si alguien se retiró. */
+@Composable
+internal fun TrucoEnd(
+    hasWon: Boolean,
+    title: String,
+    text: String,
+    onBackToRoomClick: () -> Unit,
+    orderStrip: @Composable () -> Unit,
+    onPlayAgainClick: (() -> Unit)? = null,
+) = MatchEnd(
+    game = stringResource(Res.string.games_truco),
+    cards = if (hasWon) WonCards else LostCards,
+    title = title,
+    text = text,
+    onBackToRoomClick = onBackToRoomClick,
+    orderStrip = orderStrip,
+    onPlayAgainClick = onPlayAgainClick,
+)

@@ -8,20 +8,36 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.MatchSheet
+import ar.com.cfbc.cantina.feature.games.presentation.TurnClockUi
 import org.jetbrains.compose.resources.StringResource
 
 @Stable
 data class TrucoState(
     val target: Int = TrucoRules.LONG,
-    val level: TrucoLevel = TrucoLevel.NORMAL,
+    val rival: RivalUi = machineRival(TrucoLevel.NORMAL),
     val myScore: Int = 0,
     val rivalScore: Int = 0,
     val cards: TrucoCardsUi = TrucoCardsUi(),
     val rivalSays: UiText? = null,
     val iSay: UiText? = null,
     val panel: TrucoPanelUi = TrucoPanelUi(),
+    /** Si se juega con tiempo, como contra otra persona. */
+    val isTimed: Boolean = false,
+    /** `null` mientras no corre el tiempo de nadie. */
+    val clock: TurnClockUi? = null,
     val stage: TrucoStage = TrucoStage.PLAYING,
     val sheet: MatchSheet? = null,
+) {
+    val scores: TrucoScoresUi get() = TrucoScoresUi(myScore, rivalScore, rival.shortName)
+}
+
+/** Cómo se nombra a quien está enfrente: suelto, adentro de una frase y donde hay poco lugar. */
+data class RivalUi(
+    val name: UiText,
+    val nameInside: UiText = name,
+    val shortName: UiText = name,
+    /** Debajo del nombre, como el nivel de la máquina. */
+    val detail: UiText? = null,
 )
 
 enum class TrucoStage { PLAYING, HAND_OVER, MATCH_OVER }
@@ -55,9 +71,16 @@ data class TrucoPanelUi(
     val isEnabled: Boolean = true,
 )
 
+/** Los puntos del partido y de quién son los otros. */
+data class TrucoScoresUi(
+    val mine: Int,
+    val rivals: Int,
+    val rivalName: UiText,
+)
+
 /** Un renglón de lo que se anotó en la mano. */
 data class TrucoPointsUi(
-    val label: StringResource,
+    val label: UiText,
     val isMine: Boolean,
     val points: Int,
     val detail: UiText? = null,

@@ -23,8 +23,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco_score
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
 import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SavedSudoku
-import ar.com.cfbc.cantina.feature.games.presentation.truco.Machine
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Me
+import ar.com.cfbc.cantina.feature.games.presentation.truco.Rival
 import ar.com.cfbc.cantina.feature.games.presentation.truco.SavedTruco
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoMatch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,7 +102,7 @@ private fun TrucoMatch.toSavedGameUi(): SavedGameUi? =
     if (game.winner != null) {
         null
     } else {
-        val scores = listOf(Me, Machine).map { game.scores.getValue(it) }
+        val scores = listOf(Me, Rival).map { game.scores.getValue(it) }
         SavedGameUi(
             kind = GameKind.TRUCO,
             title = UiText.Resource(Res.string.truco_title, listOf(game.rules.target)),

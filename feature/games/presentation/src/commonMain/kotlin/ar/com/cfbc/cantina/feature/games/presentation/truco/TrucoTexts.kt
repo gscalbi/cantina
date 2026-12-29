@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.games.presentation.truco
 
+import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall
 import ar.com.cfbc.cantina.feature.games.domain.FlorCall
 import ar.com.cfbc.cantina.feature.games.domain.Suit
@@ -18,6 +19,9 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_decline_flor
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_envido
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_falta_envido
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_machine
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_machine_inside
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_machine_short
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_real_envido
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_retruco
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_rival_played_clubs
@@ -39,9 +43,18 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_vale_cuatro
 import org.jetbrains.compose.resources.StringResource
 
-/** Quien usa la app y, enfrente, la máquina. */
+/** Quien usa la app y, enfrente, la máquina o alguien del club. */
 internal val Me = TrucoPlayer.ONE
-internal val Machine = TrucoPlayer.TWO
+internal val Rival = TrucoPlayer.TWO
+
+/** La máquina en la mesa, con su [level]. */
+internal fun machineRival(level: TrucoLevel) =
+    RivalUi(
+        name = UiText.Resource(Res.string.truco_machine),
+        nameInside = UiText.Resource(Res.string.truco_machine_inside),
+        shortName = UiText.Resource(Res.string.truco_machine_short),
+        detail = UiText.Resource(level.label),
+    )
 
 internal data class Said(
     val player: TrucoPlayer,
@@ -133,7 +146,7 @@ internal fun TrucoView.pendingCall(): Said? {
 /** Hay una flor del rival y la propia para comparar: no quererla es achicarse. */
 private val TrucoView.isFlorPending: Boolean get() = tanto == null && flor?.call == FlorCall.FLOR
 
-/** «La máquina jugó 4 de copa», para el lector de pantalla. */
+/** «Rubén jugó 4 de copa», para el lector de pantalla. */
 internal val Suit.rivalPlayedText: StringResource
     get() =
         when (this) {

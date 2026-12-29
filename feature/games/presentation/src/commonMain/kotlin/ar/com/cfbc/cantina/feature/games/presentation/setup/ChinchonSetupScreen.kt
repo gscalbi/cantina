@@ -10,8 +10,8 @@ import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
-import ar.com.cfbc.cantina.feature.games.presentation.BannerSize
-import ar.com.cfbc.cantina.feature.games.presentation.CardBanner
+import ar.com.cfbc.cantina.core.designsystem.BannerSize
+import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.label
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon

@@ -20,8 +20,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,8 @@ fun CantinaTextField(
     minLines: Int = 1,
     hint: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val isError = errorText != null
     Column(modifier = modifier.fillMaxWidth()) {
@@ -69,10 +73,11 @@ fun CantinaTextField(
                         contentDescription = listOfNotNull(label, hint).joinToString(" ")
                         if (errorText != null) error(errorText)
                     },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+            textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
             singleLine = singleLine,
             minLines = minLines,
             keyboardOptions = keyboardOptions,
+            visualTransformation = visualTransformation,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
             decorationBox = { inner ->
                 Box(
@@ -90,7 +95,12 @@ fun CantinaTextField(
                             ).padding(12.dp),
                 ) {
                     if (value.isEmpty() && placeholder != null) {
-                        Text(text = placeholder, color = Placeholder, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = placeholder,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Placeholder,
+                            style = textStyle,
+                        )
                     }
                     inner()
                 }
