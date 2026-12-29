@@ -37,6 +37,15 @@
     <string name="sudoku_notes">Notas</string>
     <string name="sudoku_notes_list">Notas: %1$s</string>
     <string name="sudoku_hint">Pista</string>
+    <string name="hint_mistake_title">El %1$d no va acá:</string>
+    <string name="hint_mistake">borralo o cambialo.</string>
+    <string name="hint_placement_title">El %1$d iba acá:</string>
+    <string name="hint_spot_box">único lugar en el cuadro.</string>
+    <string name="hint_spot_row">único lugar en la fila.</string>
+    <string name="hint_spot_column">único lugar en la columna.</string>
+    <string name="hint_digit">único número que entra.</string>
+    <string name="hint_crossing">cruzando cuadro y línea.</string>
+    <string name="hint_groups">por pares, tríos o líneas.</string>
     <string name="sudoku_full">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</string>
     <string name="sudoku_solved">¡Lo resolviste!</string>
     <string name="sudoku_solved_time">%1$s, en %2$s</string>
@@ -53,7 +62,7 @@
     <string name="help_notes">anota números chiquitos para no olvidarte.</string>
     <string name="help_undo">vuelve un paso atrás.</string>
     <string name="help_erase">vacía la casilla.</string>
-    <string name="help_hint">completa una casilla.</string>
+    <string name="help_hint">completa una casilla que ya se puede deducir y explica por qué. Si hay un número mal puesto, primero lo marca.</string>
     <string name="help_saved">Todos los tableros tienen una sola solución y salen sin adivinar. Se guarda solo: podés cerrar la app y seguir después.</string>
 
     <string name="truco_title">Truco a %1$d</string>

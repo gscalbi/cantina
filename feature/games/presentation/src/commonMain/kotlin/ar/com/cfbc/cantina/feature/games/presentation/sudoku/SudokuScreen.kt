@@ -2,12 +2,13 @@ package ar.com.cfbc.cantina.feature.games.presentation.sudoku
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,23 +16,22 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -39,12 +39,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
 import ar.com.cfbc.cantina.core.designsystem.SudokuBoard
 import ar.com.cfbc.cantina.core.designsystem.SudokuCell
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
+import ar.com.cfbc.cantina.feature.games.domain.SudokuHint
+import ar.com.cfbc.cantina.feature.games.domain.SudokuHouse
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.GameSheet
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
@@ -54,16 +55,19 @@ import ar.com.cfbc.cantina.feature.games.presentation.SheetRow
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_help
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_full
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_notes_list
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_start_another
 import ar.com.cfbc.cantina.feature.games.presentation.label
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 private object SudokuScreenSpec {
     const val SOLVED_MILLIS = 350
+    const val NOTE_MILLIS = 200
 }
+
+private val BoardMargin = 2.dp
 
 @Composable
 internal fun SudokuRoot(
@@ -114,28 +118,27 @@ internal fun SudokuScreen(
     onPlayAgainClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
-    GamesScaffold(
-        title = stringResource(Res.string.games_sudoku),
-        onBackClick = onBackToRoomClick,
-        orderStrip = orderStrip,
-        onMenuClick = if (state.isSolved) null else ({ onAction(SudokuAction.OnMenuClick) }),
-        footer = if (state.isSolved) ({ SolvedActions(onPlayAgainClick, onBackToRoomClick) }) else null,
-    ) {
-        if (state.cells.isNotEmpty()) {
-            BoxWithConstraints {
-                // Resuelto, el pie achica el lugar: el tablero sigue del tamaño con el que se jugó.
-                var playingHeight by remember { mutableStateOf(maxHeight) }
-                if (!state.isSolved) playingHeight = maxHeight
-                val sizes = sudokuSizes(maxWidth - ScreenPadding * 2, playingHeight)
+    BoxWithConstraints {
+        val sizes = sudokuSizes(maxWidth, maxHeight)
+        GamesScaffold(
+            title = stringResource(Res.string.games_sudoku),
+            onBackClick = onBackToRoomClick,
+            orderStrip = orderStrip,
+            headerHeight = sizes.header,
+            onMenuClick = if (state.isSolved) null else ({ onAction(SudokuAction.OnMenuClick) }),
+            footer = if (state.isSolved) ({ SolvedActions(onPlayAgainClick, onBackToRoomClick) }) else null,
+        ) {
+            if (state.cells.isNotEmpty()) {
+                // Si en una pantalla baja no entra todo, por la franja, se esconde el nivel y no las teclas.
+                val scroll = rememberScrollState(initial = if (sizes.isCompact) Int.MAX_VALUE else 0)
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = ScreenPadding)
-                            .padding(top = 4.dp, bottom = 8.dp),
+                            .verticalScroll(scroll)
+                            .padding(bottom = if (sizes.isCompact) 4.dp else 8.dp),
                 ) {
-                    Game(state, sizes, onAction)
+                    Game(state, sizes, scroll, onAction)
                 }
             }
         }
@@ -147,20 +150,38 @@ internal fun SudokuScreen(
 private fun ColumnScope.Game(
     state: SudokuState,
     sizes: SudokuSizes,
+    scroll: ScrollState,
     onAction: (SudokuAction) -> Unit,
 ) {
     val millis = if (rememberReducedMotion()) 0 else SudokuScreenSpec.SOLVED_MILLIS
+    val scope = rememberCoroutineScope()
+    val hint by rememberUpdatedState(state.hint)
+    var boardTop by remember { mutableFloatStateOf(0f) }
+
+    /** Le hace lugar a la explicación escondiendo, como mucho, el renglón del nivel: el tablero queda entero. */
+    fun showHint() {
+        scope.launch {
+            delay(SudokuScreenSpec.NOTE_MILLIS.toLong())
+            if (hint != null) scroll.animateScrollTo(boardTop.toInt())
+        }
+    }
     AnimatedVisibility(
         visible = !state.isSolved,
         exit = shrinkVertically(cantinaTween(millis)) + fadeOut(cantinaTween(millis)),
     ) {
-        LevelAndTime(state)
+        LevelAndTime(state, sizes.gap)
     }
     SudokuBoard(
         cells = state.cells,
         selectedCell = state.selectedCell.takeUnless { state.isSolved },
         onCellClick = if (state.isSolved) null else ({ onAction(SudokuAction.OnCellClick(it)) }),
-        modifier = Modifier.width(sizes.board).align(Alignment.CenterHorizontally),
+        modifier =
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(horizontal = BoardMargin)
+                .widthIn(max = sizes.maxBoard)
+                .onPlaced { boardTop = it.positionInParent().y },
+        hintMark = state.hint?.toMark(),
     )
     AnimatedContent(
         targetState = state.isSolved,
@@ -169,14 +190,31 @@ private fun ColumnScope.Game(
             fadeIn(tween(millis, delayMillis = millis)) togetherWith fadeOut(tween(millis)) using null
         },
     ) { isSolved ->
-        Column { if (isSolved) SolvedNote(state) else Controls(state, sizes.key, onAction) }
+        Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
+            if (isSolved) {
+                SolvedNote(state, sizes.isCompact)
+            } else {
+                Controls(
+                    state = state,
+                    sizes = sizes,
+                    onHintClick = {
+                        onAction(SudokuAction.OnHintClick)
+                        showHint()
+                    },
+                    onAction = onAction,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun LevelAndTime(state: SudokuState) {
+private fun LevelAndTime(
+    state: SudokuState,
+    gap: Dp,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding).padding(top = gap / 3, bottom = gap),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         val style = MaterialTheme.typography.bodyLarge
@@ -188,46 +226,25 @@ private fun LevelAndTime(state: SudokuState) {
 @Composable
 private fun Controls(
     state: SudokuState,
-    keyHeight: Dp,
+    sizes: SudokuSizes,
+    onHintClick: () -> Unit,
     onAction: (SudokuAction) -> Unit,
 ) {
-    val notes = state.cells[state.selectedCell].notes
-    if (state.isFull) {
-        FullNote()
-    } else if (LocalDensity.current.fontScale > LARGE_FONT_SCALE && notes.isNotEmpty()) {
-        // En la casilla quedan chicas: acá se leen con la letra elegida.
-        Text(
-            text = stringResource(Res.string.sudoku_notes_list, notes.sorted().joinToString()),
-            modifier = Modifier.padding(top = 6.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-        )
+    val millis = if (rememberReducedMotion()) 0 else SudokuScreenSpec.NOTE_MILLIS
+    Column(modifier = Modifier.animateContentSize(cantinaTween(millis)).fillMaxWidth()) {
+        SudokuNote(state, sizes.gap)
     }
     SudokuKeys(
         isNotesOn = state.isNotesOn,
         canUndo = state.canUndo,
-        keyHeight = keyHeight,
+        completeDigits = state.completeDigits,
+        sizes = sizes,
         onUndoClick = { onAction(SudokuAction.OnUndoClick) },
         onEraseClick = { onAction(SudokuAction.OnEraseClick) },
         onNotesToggle = { onAction(SudokuAction.OnNotesToggle) },
         onDigitClick = { onAction(SudokuAction.OnDigitClick(it)) },
-        onHintClick = { onAction(SudokuAction.OnHintClick) },
-        modifier = Modifier.padding(top = 16.dp),
-    )
-}
-
-@Composable
-private fun FullNote() {
-    Text(
-        text = stringResource(Res.string.sudoku_full),
-        modifier =
-            Modifier
-                .padding(top = 12.dp)
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                .padding(14.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyLarge,
+        onHintClick = onHintClick,
+        modifier = Modifier.padding(top = sizes.gap),
     )
 }
 
@@ -235,6 +252,9 @@ private object SudokuPreviewData {
     const val CLUES = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
     const val SOLUTION = "534678912672195348198342567859761423426853791713924856961537284287419635345286179"
     const val CENTER = 40
+    val CompleteDigits = setOf(5)
+    val Box = setOf(0, 1, 2, 9, 10, 11, 18, 19, 20)
+    val Hint = SudokuHint.Placement(cell = 18, digit = 1, SudokuHouse.BOX, SudokuLevel.EASY, area = Box)
 }
 
 private fun previewCells(digits: String) =
@@ -263,6 +283,21 @@ private val PlayingState =
 @Preview
 @Composable
 private fun SudokuPlayingPreview() = SudokuPreview(PlayingState)
+
+@Preview
+@Composable
+private fun SudokuHintPreview() {
+    val hint = SudokuPreviewData.Hint
+    val cells = PlayingState.cells.toMutableList().also { it[hint.cell] = SudokuCell(hint.digit) }
+    SudokuPreview(
+        PlayingState.copy(
+            cells = cells,
+            selectedCell = hint.cell,
+            completeDigits = SudokuPreviewData.CompleteDigits,
+            hint = hint,
+        ),
+    )
+}
 
 @Preview
 @Composable

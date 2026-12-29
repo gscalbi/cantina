@@ -27,7 +27,6 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,9 +45,9 @@ private object BoardSpec {
     /** La letra grande agranda los números hasta esta parte de la casilla. */
     const val MAX_DIGIT = 0.82f
     const val HALF = 0.5f
-    val DigitSize = 24.sp
-    val NoteSize = 11.5.dp
-    val ThickLine = 3.dp
+    val DigitSize = 31.sp
+    val NoteSize = 13.dp
+    val ThickLine = 2.4.dp
     val ThinLine = 1.dp
     val Underline = 3.dp
 }
@@ -62,9 +61,17 @@ data class SudokuCell(
     val isRepeated: Boolean = false,
 )
 
+/** Lo que se marca de una pista: su casilla y las que hay que mirar para entenderla. */
+@Immutable
+data class SudokuHintMark(
+    val cell: Int,
+    val area: Set<Int> = emptySet(),
+)
+
 /**
  * El tablero, con las 81 casillas de [cells] fila por fila. Se marcan la fila, la columna y el cuadro de
- * [selectedCell], y el lector lee la elegida cuando cambia. Sin [onCellClick] es solo para mirar.
+ * [selectedCell] y los números iguales al suyo, y el lector lee la elegida cuando cambia. Con [hintMark] se marca la
+ * pista en su lugar. Sin [onCellClick] es solo para mirar.
  */
 @Composable
 fun SudokuBoard(
@@ -72,19 +79,26 @@ fun SudokuBoard(
     selectedCell: Int?,
     onCellClick: ((cell: Int) -> Unit)?,
     modifier: Modifier = Modifier,
+    hintMark: SudokuHintMark? = null,
 ) {
     val measurer = rememberTextMeasurer()
-    val clueStyle = MaterialTheme.typography.titleMedium
     val digitStyle = MaterialTheme.typography.bodyLarge
     Column(
         modifier =
             modifier.fillMaxWidth().aspectRatio(1f).drawWithCache {
                 val side = size.width / BoardSpec.SIDE
-                val texts = BoardTexts(measurer, clueStyle, digitStyle, side, density = this)
+                val texts = BoardTexts(measurer, digitStyle, side, density = this)
                 onDrawBehind {
+                    val sameDigit = selectedCell?.let { cells[it].digit }?.takeIf { it != 0 }
                     cells.forEachIndexed { index, cell ->
                         val corner = Offset(index % BoardSpec.SIDE * side, index / BoardSpec.SIDE * side)
-                        drawCell(cell, corner, side, index.background(cell, selectedCell), texts)
+                        val background =
+                            if (hintMark == null) {
+                                index.background(cell, selectedCell, sameDigit)
+                            } else {
+                                index.background(cell, hintMark)
+                            }
+                        drawCell(cell, corner, side, background, texts)
                     }
                     drawGrid(side)
                 }
@@ -134,11 +148,24 @@ private fun cellDescription(
 private fun Int.background(
     cell: SudokuCell,
     selectedCell: Int?,
+    sameDigit: Int?,
 ): Color =
     when {
         this == selectedCell -> if (cell.isRepeated) CellSelectedRepeated else CellSelected
         cell.isRepeated -> CellRepeated
+        cell.digit == sameDigit -> CellSameDigit
         selectedCell != null && sharesHouse(selectedCell) -> CardBackBase
+        else -> Color.White
+    }
+
+private fun Int.background(
+    cell: SudokuCell,
+    hintMark: SudokuHintMark,
+): Color =
+    when {
+        this == hintMark.cell -> CellHint
+        cell.isRepeated -> CellRepeated
+        this in hintMark.area -> CardBackBase
         else -> Color.White
     }
 
@@ -154,19 +181,18 @@ private fun Int.sharesHouse(other: Int): Boolean {
 /** Los números ya medidos para una casilla de [side]. */
 private class BoardTexts(
     private val measurer: TextMeasurer,
-    clueStyle: TextStyle,
     digitStyle: TextStyle,
     side: Float,
     density: Density,
 ) {
     private val digitSize =
         with(density) { minOf(BoardSpec.DigitSize.toPx(), side * BoardSpec.MAX_DIGIT).toSp() }
-    private val clue = clueStyle.copy(fontSize = digitSize, color = Ink)
-    private val placed = digitStyle.copy(fontSize = digitSize, color = Teal)
+    private val clue = digitStyle.copy(fontSize = digitSize, color = Ink)
+    private val placed = clue.copy(color = Teal)
 
     // Las notas no crecen con la letra grande: con ella se leen debajo del tablero.
     private val note =
-        clueStyle.copy(fontSize = with(density) { minOf(BoardSpec.NoteSize.toPx(), side / BoardSpec.BOX).toSp() })
+        digitStyle.copy(fontSize = with(density) { minOf(BoardSpec.NoteSize.toPx(), side / BoardSpec.BOX).toSp() })
 
     fun digit(cell: SudokuCell): TextLayoutResult {
         val style = if (cell.isClue) clue else placed
@@ -229,20 +255,4 @@ private fun DrawScope.drawGridLines(
 ) {
     drawLine(color, Offset(at, 0f), Offset(at, size.height), thickness)
     drawLine(color, Offset(0f, at), Offset(size.width, at), thickness)
-}
-
-@Preview
-@Composable
-private fun SudokuBoardPreview() {
-    val clues = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
-    val cells =
-        clues.mapIndexed { index, digit ->
-            when {
-                digit != '0' -> SudokuCell(digit.digitToInt(), isClue = true, isRepeated = index in setOf(39, 76))
-                index == 40 -> SudokuCell(8, isRepeated = true)
-                index == 42 -> SudokuCell(notes = setOf(2, 7, 9))
-                else -> SudokuCell()
-            }
-        }
-    CantinaTheme { SudokuBoard(cells = cells, selectedCell = 40, onCellClick = {}) }
 }

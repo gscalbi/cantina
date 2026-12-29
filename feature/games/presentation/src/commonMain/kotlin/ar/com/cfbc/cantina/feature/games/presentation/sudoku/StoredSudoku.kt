@@ -22,6 +22,8 @@ private data class StoredSudoku(
     val notes: Map<Int, Set<Int>>,
     val steps: List<StoredStep>,
     val elapsedSeconds: Int,
+    // Las partidas guardadas antes no lo tienen.
+    val hasUsedHints: Boolean = false,
 )
 
 @Serializable
@@ -43,6 +45,7 @@ internal fun SudokuGame.encode(): String =
             notes = notes,
             steps = steps.map { StoredStep(it.cell, it.digit, it.notes) },
             elapsedSeconds = elapsedSeconds,
+            hasUsedHints = hasUsedHints,
         ),
     )
 
@@ -63,6 +66,7 @@ private fun StoredSudoku.toSudokuGame() =
         notes = notes,
         steps = steps.map { SudokuStep(it.cell, it.digit, it.notes) },
         elapsedSeconds = elapsedSeconds,
+        hasUsedHints = hasUsedHints,
     )
 
 private fun String.toCells(): List<Int> {

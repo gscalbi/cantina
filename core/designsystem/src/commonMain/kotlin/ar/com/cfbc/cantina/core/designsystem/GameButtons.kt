@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,11 +18,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +36,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.digit_done
+import org.jetbrains.compose.resources.stringResource
 
 private val GameButtonShape = RoundedCornerShape(14.dp)
 
@@ -66,7 +75,7 @@ fun ChoiceButton(
     }
 }
 
-/** Una herramienta del juego, con el ícono arriba. Con letra grande queda solo el texto. */
+/** Una herramienta del juego, con el ícono arriba. Con letra grande, o si es [isCompact], queda solo el texto. */
 @Composable
 fun ToolButton(
     text: String,
@@ -74,18 +83,19 @@ fun ToolButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    isCompact: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = 62.dp),
+        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = if (isCompact) 48.dp else 58.dp),
         enabled = enabled,
         shape = GameButtonShape,
         color = if (enabled) Pale else Disabled,
         contentColor = if (enabled) Ink else OnDisabled,
         interactionSource = interactionSource,
     ) {
-        ToolContent(text, glyph)
+        ToolContent(text, glyph, isCompact)
     }
 }
 
@@ -97,18 +107,19 @@ fun ToolToggle(
     isOn: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    isCompact: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
         checked = isOn,
         onCheckedChange = { onToggle() },
-        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = 62.dp),
+        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = if (isCompact) 48.dp else 58.dp),
         shape = GameButtonShape,
         color = if (isOn) Ink else Pale,
         contentColor = if (isOn) Color.White else Ink,
         interactionSource = interactionSource,
     ) {
-        ToolContent(text, glyph)
+        ToolContent(text, glyph, isCompact)
     }
 }
 
@@ -116,41 +127,75 @@ fun ToolToggle(
 private fun ToolContent(
     text: String,
     glyph: Glyph,
+    isCompact: Boolean,
 ) {
     Column(
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (LocalDensity.current.fontScale <= LARGE_FONT_SCALE) GlyphIcon(glyph, contentDescription = null)
+        val isTextOnly = isCompact || LocalDensity.current.fontScale > LARGE_FONT_SCALE
+        if (!isTextOnly) GlyphIcon(glyph, contentDescription = null)
         Text(text = text, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
     }
 }
 
-/** La tecla de un número. */
+private object DigitKeySpec {
+    val FontSize = 31.sp
+    val LineHeight = 34.sp
+    val MarkSize = 17.dp
+    const val MARK_VIEWPORT = 24f
+    const val MARK_STROKE = 3.4f
+    val Mark = listOf(Offset(5f, 13f), Offset(10f, 18f), Offset(19f, 7f))
+}
+
+/** La tecla de un número. Con [isDone] queda con tilde y no se puede tocar. */
 @Composable
 fun DigitKey(
     digit: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isDone: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val description = if (isDone) stringResource(Res.string.digit_done, digit) else digit.toString()
     Surface(
         onClick = onClick,
-        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = 58.dp),
+        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = 56.dp),
+        enabled = !isDone,
         shape = GameButtonShape,
-        color = Color.White,
-        contentColor = Ink,
-        border = BorderStroke(1.dp, OutlineBorder),
+        color = if (isDone) DigitDone else Color.White,
+        contentColor = if (isDone) Good else Ink,
+        border = if (isDone) BorderStroke(1.5.dp, Good) else BorderStroke(1.dp, OutlineBorder),
         interactionSource = interactionSource,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = digit.toString(),
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 27.sp, lineHeight = 30.sp),
+                modifier = Modifier.semantics { contentDescription = description },
+                style =
+                    MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = DigitKeySpec.FontSize,
+                        lineHeight = DigitKeySpec.LineHeight,
+                    ),
             )
+            if (isDone) DoneMark(Modifier.align(Alignment.TopEnd).padding(3.dp))
         }
     }
+}
+
+/** La tilde de la esquina: más chica y gruesa que [Glyph.Check], para verse sin tocar el número. */
+@Composable
+private fun DoneMark(modifier: Modifier = Modifier) {
+    Spacer(
+        modifier.size(DigitKeySpec.MarkSize).drawBehind {
+            val unit = size.width / DigitKeySpec.MARK_VIEWPORT
+            val points = DigitKeySpec.Mark.map { it * unit }
+            points.zipWithNext { from, to ->
+                drawLine(Good, from, to, DigitKeySpec.MARK_STROKE * unit, StrokeCap.Round)
+            }
+        },
+    )
 }
 
 enum class CallStyle { Primary, Soft, Outline }
@@ -263,7 +308,10 @@ private fun GameButtonsPreview() {
                 ToolButton("Borrar", Glyph.Erase, onClick = {}, modifier = Modifier.weight(1f))
                 ToolToggle("Notas", Glyph.Edit, isOn = true, onToggle = {}, modifier = Modifier.weight(1f))
             }
-            DigitKey(digit = 5, onClick = {})
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DigitKey(digit = 4, onClick = {}, modifier = Modifier.weight(1f))
+                DigitKey(digit = 5, onClick = {}, modifier = Modifier.weight(1f), isDone = true)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CallButton("Quiero", CallStyle.Primary, onClick = {}, Modifier.weight(1f), isSmall = true)
                 CallButton("Quiero retruco", CallStyle.Soft, onClick = {}, Modifier.weight(1f), isSmall = true)

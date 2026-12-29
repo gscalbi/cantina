@@ -43,15 +43,6 @@ class SudokuGameTest {
     }
 
     @Test
-    fun `a hint fixes the chosen cell and otherwise the first one that needs it`() {
-        val wrong = sudoku.solution[empty[3]] % 9 + 1
-
-        assertThat(game.put(empty[3], wrong).hintCell(empty[3])).isEqualTo(empty[3])
-        assertThat(game.hintCell(clue)).isEqualTo(empty[0])
-        assertThat(game.hintCell(null)).isEqualTo(empty[0])
-    }
-
-    @Test
     fun `it is solved with the last right number and then nothing changes`() {
         val almost = empty.dropLast(1).fold(game) { board, cell -> board.put(cell, sudoku.solution[cell]) }
         val last = empty.last()
@@ -61,6 +52,6 @@ class SudokuGameTest {
         assertThat(solved.isSolved).isTrue()
         assertThat(solved.erase(last)).isEqualTo(solved)
         assertThat(solved.undo()).isEqualTo(solved)
-        assertThat(solved.hintCell(last)).isNull()
+        assertThat(solved.hint()).isNull()
     }
 }

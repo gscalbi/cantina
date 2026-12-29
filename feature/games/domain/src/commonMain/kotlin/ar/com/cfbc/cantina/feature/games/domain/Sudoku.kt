@@ -37,4 +37,14 @@ fun repeatedSudokuCells(cells: List<Int>): Set<Int> =
                 .flatten()
         }.toSet()
 
+/** Los números de [cells] que ya están puestos las nueve veces, sin repetirse. */
+fun completeSudokuDigits(cells: List<Int>): Set<Int> {
+    val repeated = repeatedSudokuCells(cells)
+    return cells.indices
+        .filter { cells[it] != 0 && it !in repeated }
+        .groupBy { cells[it] }
+        .filterValues { it.size == SudokuGrid.SIZE }
+        .keys
+}
+
 fun isSudokuComplete(cells: List<Int>): Boolean = 0 !in cells && repeatedSudokuCells(cells).isEmpty()

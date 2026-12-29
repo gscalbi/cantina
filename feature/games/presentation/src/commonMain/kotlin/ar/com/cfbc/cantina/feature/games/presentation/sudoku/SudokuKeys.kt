@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.DigitKey
 import ar.com.cfbc.cantina.core.designsystem.Glyph
@@ -31,14 +30,13 @@ private object KeysSpec {
     const val LARGE_TEXT_COLUMNS = 3
 }
 
-private val KeyGap = 8.dp
-
 /** Lo que se toca con el pulgar: las herramientas, los nueve números y la pista. */
 @Composable
 internal fun SudokuKeys(
     isNotesOn: Boolean,
     canUndo: Boolean,
-    keyHeight: Dp,
+    completeDigits: Set<Int>,
+    sizes: SudokuSizes,
     onUndoClick: () -> Unit,
     onEraseClick: () -> Unit,
     onNotesToggle: () -> Unit,
@@ -46,22 +44,23 @@ internal fun SudokuKeys(
     onHintClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Tools(isNotesOn, canUndo, onUndoClick, onEraseClick, onNotesToggle)
-        Column(verticalArrangement = Arrangement.spacedBy(KeyGap)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(sizes.keyGap + 2.dp)) {
+        Tools(isNotesOn, canUndo, sizes, onUndoClick, onEraseClick, onNotesToggle)
+        Column(verticalArrangement = Arrangement.spacedBy(sizes.keyGap)) {
             val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
             val hint = stringResource(Res.string.sudoku_hint)
             val columns = if (largeText) KeysSpec.LARGE_TEXT_COLUMNS else KeysSpec.COLUMNS
             for (digits in (1..KeysSpec.DIGITS).chunked(columns)) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(KeyGap),
+                    horizontalArrangement = Arrangement.spacedBy(sizes.keyGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     digits.forEach { digit ->
                         DigitKey(
                             digit,
                             onClick = { onDigitClick(digit) },
-                            modifier = Modifier.weight(1f).heightIn(min = keyHeight),
+                            modifier = Modifier.weight(1f).heightIn(min = sizes.key),
+                            isDone = digit in completeDigits,
                         )
                     }
                     // El lugar que queda libre después del 9.
@@ -79,6 +78,7 @@ internal fun SudokuKeys(
 private fun Tools(
     isNotesOn: Boolean,
     canUndo: Boolean,
+    sizes: SudokuSizes,
     onUndoClick: () -> Unit,
     onEraseClick: () -> Unit,
     onNotesToggle: () -> Unit,
@@ -91,11 +91,11 @@ private fun Tools(
 
     fun width(text: String) = if (isEven) 1f else text.length.toFloat()
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(KeyGap),
-        verticalArrangement = Arrangement.spacedBy(KeyGap),
+        horizontalArrangement = Arrangement.spacedBy(sizes.keyGap),
+        verticalArrangement = Arrangement.spacedBy(sizes.keyGap),
     ) {
-        ToolButton(undo, Glyph.Undo, onUndoClick, Modifier.weight(width(undo)), enabled = canUndo)
-        ToolButton(erase, Glyph.Erase, onEraseClick, Modifier.weight(width(erase)))
-        ToolToggle(notes, Glyph.Edit, isNotesOn, onNotesToggle, Modifier.weight(width(notes)))
+        ToolButton(undo, Glyph.Undo, onUndoClick, Modifier.weight(width(undo)), enabled = canUndo, sizes.isCompact)
+        ToolButton(erase, Glyph.Erase, onEraseClick, Modifier.weight(width(erase)), isCompact = sizes.isCompact)
+        ToolToggle(notes, Glyph.Edit, isNotesOn, onNotesToggle, Modifier.weight(width(notes)), sizes.isCompact)
     }
 }

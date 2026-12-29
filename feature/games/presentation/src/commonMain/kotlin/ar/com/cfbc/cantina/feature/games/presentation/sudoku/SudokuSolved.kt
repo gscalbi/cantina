@@ -22,11 +22,14 @@ import ar.com.cfbc.cantina.feature.games.presentation.label
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun SolvedNote(state: SudokuState) {
+internal fun SolvedNote(
+    state: SudokuState,
+    isCompact: Boolean,
+) {
     Text(
         text = stringResource(Res.string.sudoku_solved),
         modifier =
-            Modifier.padding(top = 20.dp).semantics {
+            Modifier.padding(top = if (isCompact) 4.dp else 20.dp).semantics {
                 heading()
                 liveRegion = LiveRegionMode.Polite
             },
@@ -34,7 +37,7 @@ internal fun SolvedNote(state: SudokuState) {
     )
     Text(
         text = stringResource(Res.string.sudoku_solved_time, stringResource(state.level.label), state.formattedElapsed),
-        modifier = Modifier.padding(top = 6.dp),
+        modifier = Modifier.padding(top = if (isCompact) 0.dp else 6.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyLarge,
     )

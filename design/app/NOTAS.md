@@ -122,7 +122,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 | `#truco-tiempo`, `#truco-maquina`, `#truco-maquina-rival`, `#truco-sin-conexion`, `#truco-reconectando` | Tiempo y red. En chinchón va lo mismo en el mismo lugar |
 | `#truco-fin-mano`, `#truco-ganado`, `#truco-perdido`, `#truco-rival-retirado`, `#truco-perdido-tiempo`, `#truco-retirado` | Finales. En el de mano, borde verde y tilde en la carta que ganó |
 | `#chinchon`, `#chinchon-robar`, `#chinchon-descarte`, `#chinchon-pozo`, `#chinchon-cortar`, `#chinchon-fin-mano`, `#chinchon-ganado`, `#chinchon-perdido` | El turno completo. La carta que se tomó del pozo queda apagada: no se puede tirar |
-| `#sudoku`, `#sudoku-repetido`, `#sudoku-completo`, `#sudoku-resuelto`, `#sudoku-menu` | El tablero. Lo repetido va en rojo y subrayado |
+| `#sudoku`, `#sudoku-repetido`, `#sudoku-completo`, `#sudoku-numero-completo`, `#sudoku-pista`, `#sudoku-resuelto`, `#sudoku-menu` | El tablero. Lo repetido va en rojo y subrayado. Al tocar un número se resaltan los iguales, y la tecla de uno ya puesto nueve veces queda con tilde y no se toca. La casilla de la pista va en amarillo y la explicación, debajo del tablero |
 | `#juego-menu`, `#juego-retirarse`, `#ayuda-truco`, `#ayuda-chinchon`, `#ayuda-sudoku` | Menú «⋮», retirarse y reglas en palabras simples |
 
 ### Medidas
@@ -131,7 +131,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 - **Chinchón, desde 380 dp.** Las siete en una fila, con carta de hasta 82 dp y 48 dp visibles de cada una. La octava, recién robada, queda aparte arriba a la derecha hasta tirar. Una raya verde une cada juego.
 - **Chinchón, menos de 380 dp o letra grande.** Dos filas de hasta cuatro. La de atrás muestra 0,64 del ancho de la carta, lo justo para el número y el palo, y la elegida no se levanta para no taparla. La raya del juego va arriba de la carta.
 - **Letra grande.** Los nombres y puntos pasan a una franja arriba de la mesa. Se van los fósforos y los dorsos, que son adorno. Los botones que no entran bajan de renglón.
-- **Sudoku.** La casilla mide 39 dp en 390 y 32 dp en 320: nueve columnas de 48 dp no entran en un teléfono. Todo lo demás mide 48 dp o más. Con letra grande, las notas de la casilla elegida se leen debajo del tablero.
+- **Sudoku.** El tablero deja 2 dp a cada lado: la casilla mide 43 dp en 390 y 35 dp en 320, porque nueve columnas de 48 dp no entran en un teléfono. Todo lo demás mide 48 dp o más. El tablero no se achica nunca. En una pantalla baja se ajusta lo de alrededor: teclas y herramientas de 48 dp, estas sin ícono, y menos aire. La explicación de una pista ocupa un renglón desde 320 dp de ancho con letra normal y empuja las teclas; si no entran, la pantalla sube y esconde el renglón del nivel, nunca el tablero. Los números van en DM Sans fina de 31 dp, los dados en tinta y los puestos en verde azulado. Con letra grande, las notas de la casilla elegida se leen debajo del tablero.
 - **Lector de pantalla.** Cada carta dice número y palo, y si está en un juego o recién robada. La casilla dice fila, columna, número y si está repetido. Los dorsos y adornos no se leen.
 
 ### Movimiento de las cartas
