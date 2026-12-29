@@ -306,6 +306,8 @@ private fun TrackingFooter(
     val order = state.order
     val declined = order?.payment?.status == PaymentStatus.DECLINED
     val cash = state.cash
+    val onLeaveClick = onBackToGameClick ?: onBackToMenuClick
+    val gameLabel = Res.string.tracking_back_to_game.takeIf { onBackToGameClick != null }
     when {
         cash != null && order != null -> {
             PaymentFooter(
@@ -323,15 +325,8 @@ private fun TrackingFooter(
                 onClick = { onAction(TrackingAction.OnOrderAgainClick) },
                 secondary = {
                     LinkButton(
-                        text =
-                            stringResource(
-                                if (onBackToGameClick == null) {
-                                    Res.string.payment_view_menu
-                                } else {
-                                    Res.string.tracking_back_to_game
-                                },
-                            ),
-                        onClick = onBackToGameClick ?: onBackToMenuClick,
+                        text = stringResource(gameLabel ?: Res.string.payment_view_menu),
+                        onClick = onLeaveClick,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 },
@@ -350,12 +345,8 @@ private fun TrackingFooter(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.isChangingPayment,
                     )
-                    if (onBackToGameClick != null) {
-                        LinkButton(
-                            text = stringResource(Res.string.tracking_back_to_game),
-                            onClick = onBackToGameClick,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    if (gameLabel != null) {
+                        LinkButton(stringResource(gameLabel), onLeaveClick, Modifier.fillMaxWidth())
                     }
                 },
             )
@@ -363,15 +354,8 @@ private fun TrackingFooter(
 
         else -> {
             PaymentFooter(
-                label =
-                    stringResource(
-                        if (onBackToGameClick == null) {
-                            Res.string.tracking_back_to_menu
-                        } else {
-                            Res.string.tracking_back_to_game
-                        },
-                    ),
-                onClick = onBackToGameClick ?: onBackToMenuClick,
+                label = stringResource(gameLabel ?: Res.string.tracking_back_to_menu),
+                onClick = onLeaveClick,
             )
         }
     }
