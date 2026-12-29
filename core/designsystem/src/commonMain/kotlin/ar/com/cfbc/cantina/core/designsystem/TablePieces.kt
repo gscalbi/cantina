@@ -59,7 +59,7 @@ private object BubbleSpec {
     val TailHeight = 14.dp
     val TailRoom = 16.dp
     val FontSizes = listOf(27.sp, 24.sp, 21.sp)
-    val LargeTextFontSizes = listOf(20.sp, 18.sp)
+    val LargeTextFontSizes = listOf(20.sp, 18.sp, 16.sp, 14.sp)
 }
 
 private val LabelShape = RoundedCornerShape(12.dp)
@@ -108,8 +108,8 @@ fun SpeechBubble(
     )
 }
 
-/** Achica un poco un canto largo para que entre en un renglón. Si ni así entra, usa los que haga falta. */
-private data class OneLineAutoSize(
+/** Achica un poco un texto para que entre en un renglón. Si ni así entra, usa los que haga falta. */
+internal data class OneLineAutoSize(
     val sizes: List<TextUnit>,
 ) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(
@@ -173,7 +173,7 @@ fun TableLabel(
     }
 }
 
-/** Con letra grande, los puntos de todos en una franja arriba de la mesa, en lugar de [ScorePaper] y los nombres. */
+/** Con letra grande, los puntos de dos jugadores en un renglón arriba de la mesa, en lugar de [ScorePaper]. */
 @Composable
 fun ScoreStrip(
     scores: List<PlayerScore>,
@@ -189,11 +189,12 @@ fun ScoreStrip(
                     val border = BubbleSpec.Border.toPx()
                     drawRect(SceneInk, Offset(0f, size.height - border), Size(size.width, border))
                 }.padding(bottom = BubbleSpec.Border),
+        horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         scores.forEach { score ->
             Text(
-                text = "${score.name}\n${score.points}",
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 4.dp),
+                text = "${score.name} ${score.points}",
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 color = SceneInk,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 19.sp),
                 textAlign = TextAlign.Center,

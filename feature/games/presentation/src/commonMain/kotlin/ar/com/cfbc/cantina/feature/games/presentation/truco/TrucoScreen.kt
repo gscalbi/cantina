@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CallStyle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.Glyph
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
@@ -169,10 +171,13 @@ private fun TrucoPlaying(
 ) {
     BoxWithConstraints {
         // Con el teléfono acostado, la mesa y los botones van al lado: uno arriba del otro no entran.
-        val isLow = maxHeight < TrucoScreenSpec.LowHeight && maxWidth > maxHeight
+        val isBeside = maxHeight < TrucoScreenSpec.LowHeight && maxWidth > maxHeight
+
+        val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
+        val tableHeight = if (isBeside) null else state.minTableHeight(isLargeText)
 
         @Composable
-        fun Panel() = TrucoPanel(state.panel, state.myScore, state.rivalScore, onAction, isBeside = isLow)
+        fun Panel() = TrucoPanel(state.panel, state.myScore, state.rivalScore, onAction, tableHeight)
         GamesScaffold(
             title =
                 if (state.stage == TrucoStage.PLAYING) {
@@ -183,12 +188,12 @@ private fun TrucoPlaying(
             onBackClick = onBackClick,
             orderStrip = orderStrip,
             onMenuClick = { onAction(TrucoAction.OnMenuClick) },
-            footer = if (isLow) null else ({ Panel() }),
+            footer = if (isBeside) null else ({ Panel() }),
         ) {
             Row {
                 val onCardClick = { card: Card.Numbered -> onAction(TrucoAction.OnCardClick(card)) }
                 TrucoTable(state, onCardClick, Modifier.weight(1f))
-                if (isLow) Box(modifier = Modifier.weight(1f).padding(ScreenPadding)) { Panel() }
+                if (isBeside) Box(modifier = Modifier.weight(1f).padding(ScreenPadding)) { Panel() }
             }
         }
     }

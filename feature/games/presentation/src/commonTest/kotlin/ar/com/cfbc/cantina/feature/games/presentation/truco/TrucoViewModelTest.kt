@@ -1,7 +1,9 @@
 package ar.com.cfbc.cantina.feature.games.presentation.truco
 
+import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.Deck
+import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall
 import ar.com.cfbc.cantina.feature.games.domain.Suit
 import ar.com.cfbc.cantina.feature.games.domain.TrucoGame
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
@@ -14,6 +16,8 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -100,6 +104,23 @@ class TrucoViewModelTest {
                     ?.hand
                     ?.mano,
             ).isEqualTo(Machine)
+        }
+
+    @Test
+    fun `playing a card while the envido is explained goes on with the hand`() =
+        runTest(dispatcher) {
+            val start = match(mano = Me)
+            start.game.play(Me, TrucoMove.CallEnvido(EnvidoCall.ENVIDO)).onSuccess { called ->
+                called.play(Machine, TrucoMove.Accept).onSuccess { saved.set(start.copy(game = it)) }
+            }
+            val viewModel = viewModel()
+            backgroundScope.launch { viewModel.state.collect() }
+            advanceTimeBy(LONG_WAIT)
+            assertThat(viewModel.state.value.panel.title).isNotNull()
+
+            viewModel.onAction(TrucoAction.OnCardClick(myCards[0]))
+            advanceTimeBy(LONG_WAIT)
+            assertThat(viewModel.state.value.panel.title).isNull()
         }
 
     private fun TestScope.openTable(mano: TrucoPlayer): TrucoViewModel {

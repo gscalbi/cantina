@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,7 @@ private object TrucoTableSpec {
     val Top = 14.dp
     val PaperRoom = 140.dp
     val MyBubbleGap = 18.dp
+    val LargeMyBubbleGap = 15.dp
 }
 
 /** La mesa: las cartas, quién juega, lo que se dice y los puntos. Al terminar la mano se ven las cartas de los dos. */
@@ -59,13 +62,8 @@ internal fun TrucoTable(
 ) {
     val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     BoxWithConstraints(modifier = modifier.fillMaxSize().cloth()) {
-        val textSize =
-            when {
-                !isLargeText -> TrucoTextSize.Usual
-                state.cards.tricks.isEmpty() -> TrucoTextSize.Large
-                else -> TrucoTextSize.LargeWithTricks
-            }
-        val layout = TrucoLayout(maxWidth, maxHeight, textSize)
+        val layout = TrucoLayout(maxWidth, maxHeight, isLargeText, state)
+        val shownLayout = TrucoShownLayout(maxWidth, maxHeight, isLargeText)
         val isPlaying = state.stage == TrucoStage.PLAYING
         val scores =
             listOf(
@@ -81,13 +79,13 @@ internal fun TrucoTable(
             if (isPlaying) {
                 playingCards(state.cards, layout, hasBacks = !isLargeText, onCardClick)
             } else {
-                shownCards(state.cards, layout)
+                shownCards(state.cards, shownLayout)
             },
         )
         FadingLayer(isVisible = isPlaying) {
             Talk(state, layout, scores.takeIf { isLargeText })
         }
-        FadingLayer(isVisible = !isPlaying) { PlayerNames() }
+        FadingLayer(isVisible = !isPlaying) { PlayerNames(shownLayout) }
     }
 }
 
@@ -115,29 +113,35 @@ private fun BoxScope.Talk(
         }
     }
     state.iSay?.let { text ->
+        val gap = if (strip != null) TrucoTableSpec.LargeMyBubbleGap else TrucoTableSpec.MyBubbleGap
         SpeechBubble(
             text = text.asString(),
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = TrucoTableSpec.Side)
-                    .padding(bottom = layout.handHeight + TrucoTableSpec.MyBubbleGap),
+                    .padding(bottom = layout.handHeight + gap),
             isMine = true,
         )
     }
 }
 
 @Composable
-private fun BoxScope.PlayerNames() {
-    val margin = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 6.dp else 12.dp
-    TableLabel(
-        name = stringResource(Res.string.truco_machine),
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = margin),
-    )
-    TableLabel(
-        name = stringResource(Res.string.truco_you),
-        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = margin),
-    )
+private fun BoxScope.PlayerNames(layout: TrucoShownLayout) {
+    val rival = stringResource(Res.string.truco_machine)
+    val me = stringResource(Res.string.truco_you)
+    if (layout.hasNamesBeside) {
+        val rivalShort = stringResource(Res.string.truco_machine_short)
+        Column(modifier = Modifier.fillMaxHeight().padding(start = 12.dp).width(layout.nameWidth)) {
+            listOf(rivalShort, me).forEach { name ->
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { TableLabel(name) }
+            }
+        }
+    } else {
+        val margin = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 6.dp else 12.dp
+        TableLabel(rival, Modifier.align(Alignment.TopCenter).padding(top = margin))
+        TableLabel(me, Modifier.align(Alignment.BottomCenter).padding(bottom = margin))
+    }
 }
 
 @Composable
@@ -169,12 +173,12 @@ private fun playingCards(
     buildList {
         if (hasBacks) {
             repeat(cards.rivalCount) { index ->
-                val pose = layout.back(index, cards.rivalCount)
+                val pose = layout.back(index)
                 add(TableCard("rival-$index", face = null, pose, Modifier.clearAndSetSemantics { }))
             }
         }
         cards.tricks.forEachIndexed { index, trick ->
-            fun pose(isMine: Boolean) = layout.played(index, cards.tricks.size, isMine)
+            fun pose(isMine: Boolean) = layout.played(index, isMine)
             val rivals = trick.rival?.let { TableCard(rivalKey(index), it.toCardFace(), pose(false), rivalCard(it)) }
             val mine = trick.mine?.let { TableCard(it, it.toCardFace(), pose(true)) }
             addAll(listOfNotNull(rivals, mine))
@@ -188,14 +192,14 @@ private fun playingCards(
                     role = Role.Button,
                     onClick = { onCardClick(card) },
                 )
-            add(TableCard(card, card.toCardFace(), layout.hand(index, cards.mine.size), touch))
+            add(TableCard(card, card.toCardFace(), layout.hand(index), touch))
         }
     }
 
 @Composable
 private fun shownCards(
     cards: TrucoCardsUi,
-    layout: TrucoLayout,
+    layout: TrucoShownLayout,
 ): List<TableCard> {
     if (cards == TrucoCardsUi()) return emptyList()
     val won = stringResource(Res.string.truco_card_won)
@@ -204,20 +208,20 @@ private fun shownCards(
     return buildList {
         cards.tricks.forEachIndexed { index, trick ->
             trick.rival?.let {
-                val pose = layout.shown(index, TrucoTableSpec.HAND_SIZE, isMine = false)
+                val pose = layout.card(index, isMine = false)
                 val modifier = rivalCard(it).markedIf(trick.winner == Machine)
                 add(TableCard(rivalKey(index), it.toCardFace(), pose, modifier))
             }
         }
         val rivalPlayed = cards.tricks.count { it.rival != null }
         repeat(cards.rivalCount) { index ->
-            val pose = layout.shown(rivalPlayed + index, TrucoTableSpec.HAND_SIZE, isMine = false)
+            val pose = layout.card(rivalPlayed + index, isMine = false)
             // Las que asomaban a la derecha se juegan primero: las que quedan van en el mismo orden.
             add(TableCard("rival-$index", cards.rivalShown.getOrNull(index)?.toCardFace(), pose))
         }
         val myPlayed = cards.tricks.filter { it.mine != null }
         (myPlayed.mapNotNull { it.mine } + cards.mine).forEachIndexed { index, card ->
-            val pose = layout.shown(index, TrucoTableSpec.HAND_SIZE, isMine = true)
+            val pose = layout.card(index, isMine = true)
             val isWinner = myPlayed.getOrNull(index)?.winner == Me
             add(TableCard(card, card.toCardFace(), pose, Modifier.markedIf(isWinner)))
         }

@@ -1,6 +1,5 @@
 package ar.com.cfbc.cantina.feature.games.presentation.truco
 
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -17,69 +16,72 @@ private object TrucoLayoutSpec {
     const val TRICK_HEIGHT = 1.3f
     const val BACK_TILT = 8f
     const val CARD_HEIGHT = 1.54f
-    const val SHOWN_WIDTH = 0.27f
-    const val SHOWN_ROWS = 3.2f
     val HandMaxWidth = 112.dp
-    val LargeTextMaxWidth = 84.dp
-    val LargeTextMinWidth = 60.dp
-    val LargeSpeechRoom = 78.dp
-    val StripHeight = 78.dp
     val HandGap = 3.dp
     val HandDrop = 5.dp
     val HandBottom = 14.dp
     val TrickBottom = 30.dp
     val TrickGap = 9.dp
     val NarrowWidth = 365.dp
-    val ShownMaxWidth = 100.dp
-    val ShownGap = 12.dp
-    val ShownRoom = 44.dp
-    val NameRow = 58.dp
-    val LargeNameRow = 52.dp
-    val LargeShownRoom = 30.dp
-    val SpeechBottom = 134.dp
+
+    /** Lo que ocupan arriba el nombre y el globo, o el globo solo. */
+    val NameAndSpeech = 134.dp
+    val Speech = 82.dp
     val PaperHeight = 150.dp
     val PaperRoom = 140.dp
+
+    // Con letra grande.
+    val LargeMaxWidth = 84.dp
+    val LargeMinWidth = 60.dp
+    val LargeSpeech = 78.dp
+    val Strip = 44.dp
+
+    // En una mesa baja.
+    const val LOW_PLAYED_SCALE = 0.75f
+
+    /** Tres cartas en la mano y una jugada, que es lo más ancho. */
+    const val LOW_ROW = 3.75f
+    val LowMinWidth = 40.dp
+
+    /** Con letra grande, los puntos, el globo y los márgenes de la mano. */
+    val LowRoom = 142.dp
+    val LowRowGaps = 40.dp
+    val LowSide = 12.dp
 }
 
-/** Con letra grande la mesa cambia: una franja con los puntos arriba y cartas que dejan lugar para lo que se canta. */
-internal enum class TrucoTextSize { Usual, Large, LargeWithTricks }
+/**
+ * El alto que pide la mesa para que las cartas se puedan leer, hable o no el rival: así no se mueven de lugar. Los
+ * botones se quedan con el resto y se desplazan.
+ */
+internal fun TrucoState.minTableHeight(isLargeText: Boolean): Dp =
+    when {
+        stage != TrucoStage.PLAYING -> TrucoShownLayout.MinHeight
+        isLargeText -> TrucoLayoutSpec.LowRoom + TrucoLayoutSpec.LargeMinWidth * TrucoLayoutSpec.CARD_HEIGHT
+        else -> 0.dp
+    }
 
-/** Dónde va cada carta en una mesa de [width] × [height]. */
+/**
+ * Dónde va cada carta en una mesa de [width] × [height] mientras se juega. Si la mesa es baja, las jugadas van al lado
+ * de las de la mano y no encima: así nada se tapa.
+ */
 internal class TrucoLayout(
     private val width: Dp,
     private val height: Dp,
-    private val textSize: TrucoTextSize,
+    private val isLargeText: Boolean,
+    private val state: TrucoState,
 ) {
     private val isNarrow = width <= TrucoLayoutSpec.NarrowWidth
-    private val handWidth =
-        if (textSize == TrucoTextSize.Usual) {
-            minOf(
-                TrucoLayoutSpec.HandMaxWidth,
-                width * TrucoLayoutSpec.HAND_WIDTH,
-                height * TrucoLayoutSpec.HAND_HEIGHT,
-            )
+    private val roomyWidth = if (isLargeText) roomyLargeWidth() else roomyUsualWidth()
+
+    /** No entran, de arriba abajo, lo que se canta, las cartas jugadas y la mano. */
+    private val isLow =
+        if (isLargeText) {
+            roomyWidth < TrucoLayoutSpec.LargeMinWidth
         } else {
-            // Entran la franja, el globo y las cartas sin taparse, mientras la carta se siga leyendo.
-            val free =
-                height - TrucoLayoutSpec.StripHeight - TrucoLayoutSpec.LargeSpeechRoom - TrucoLayoutSpec.HandBottom
-            val fitting =
-                if (textSize == TrucoTextSize.LargeWithTricks) {
-                    (free - TrucoLayoutSpec.TrickBottom) / (TrucoLayoutSpec.TRICK_HEIGHT + TrucoLayoutSpec.CARD_HEIGHT)
-                } else {
-                    free / TrucoLayoutSpec.CARD_HEIGHT
-                }
-            fitting.coerceIn(TrucoLayoutSpec.LargeTextMinWidth, TrucoLayoutSpec.LargeTextMaxWidth)
+            tricksTop(roomyWidth) < TrucoLayoutSpec.Speech
         }
-    private val nameRow =
-        if (textSize == TrucoTextSize.Usual) TrucoLayoutSpec.NameRow else TrucoLayoutSpec.LargeNameRow
-    private val shownRoom =
-        if (textSize == TrucoTextSize.Usual) TrucoLayoutSpec.ShownRoom else TrucoLayoutSpec.LargeShownRoom
-    private val shownWidth =
-        minOf(
-            TrucoLayoutSpec.ShownMaxWidth,
-            width * TrucoLayoutSpec.SHOWN_WIDTH,
-            (height - nameRow * 2 - shownRoom) / TrucoLayoutSpec.SHOWN_ROWS,
-        )
+
+    private val handWidth = if (isLow) lowWidth() else roomyWidth
 
     /** Lo que ocupa la mano, desde abajo: el globo propio va justo encima. */
     val handHeight: Dp = CardPose(DpOffset.Zero, handWidth).height
@@ -87,25 +89,28 @@ internal class TrucoLayout(
     /** Arriba del papel con los fósforos. */
     val paperTop: Dp = (height - 490.dp).coerceIn(44.dp, 84.dp)
 
-    private val tricksTop =
-        height - handHeight - TrucoLayoutSpec.TrickBottom - handWidth * TrucoLayoutSpec.TRICK_HEIGHT
-
     /** Si entran el nombre del rival y, debajo, su globo. Si no, mientras habla va solo el globo. */
-    val fitsNameAndSpeech: Boolean = tricksTop >= TrucoLayoutSpec.SpeechBottom
+    val fitsNameAndSpeech: Boolean = !isLow && tricksTop(handWidth) >= TrucoLayoutSpec.NameAndSpeech
 
-    fun hand(
-        index: Int,
-        count: Int,
-    ): CardPose {
-        val fromCenter = index - (count - 1) / 2f
-        val drop = TrucoLayoutSpec.HandDrop * abs(fromCenter)
-        val gap = TrucoLayoutSpec.HandGap
-        val top = height - TrucoLayoutSpec.HandBottom - handHeight
+    private val handTop = height - TrucoLayoutSpec.HandBottom - handHeight
+    private val playedWidth =
+        handWidth * if (isLow) TrucoLayoutSpec.LOW_PLAYED_SCALE else TrucoLayoutSpec.PLAYED_SCALE
+    private val handRow = rowWidth(state.cards.mine.size, handWidth, TrucoLayoutSpec.HandGap)
+    private val playedRow = rowWidth(state.cards.tricks.size, playedWidth, TrucoLayoutSpec.TrickGap)
+
+    /** En una mesa baja, las jugadas y la mano son una sola fila. */
+    private val lowGap = if (state.cards.tricks.isEmpty()) 0.dp else TrucoLayoutSpec.TrickGap
+    private val lowRow = playedRow + lowGap + handRow
+    private val lowLeft = rowCenter(lowRow, handTop) - lowRow / 2
+
+    fun hand(index: Int): CardPose {
+        val fromCenter = index - (state.cards.mine.size - 1) / 2f
+        val rowCenter = if (isLow) lowLeft + lowRow - handRow / 2 else rowCenter(handRow, handTop)
         return CardPose(
             center =
                 DpOffset(
-                    rowCenter(count, handWidth, gap, top) + (handWidth + gap) * fromCenter,
-                    top + handHeight / 2 + drop,
+                    rowCenter + (handWidth + TrucoLayoutSpec.HandGap) * fromCenter,
+                    handTop + handHeight / 2 + TrucoLayoutSpec.HandDrop * abs(fromCenter),
                 ),
             width = handWidth,
             rotation = TrucoLayoutSpec.HAND_TILT * fromCenter,
@@ -114,39 +119,25 @@ internal class TrucoLayout(
 
     fun played(
         trick: Int,
-        trickCount: Int,
         isMine: Boolean,
     ): CardPose {
-        val cardWidth = handWidth * TrucoLayoutSpec.PLAYED_SCALE
-        val cardHeight = handHeight * TrucoLayoutSpec.PLAYED_SCALE
-        val bottom = height - handHeight - TrucoLayoutSpec.TrickBottom
-        val top = tricksTop
-        val gap = TrucoLayoutSpec.TrickGap
-        val x = rowCenter(trickCount, cardWidth, gap, tricksTop) + (cardWidth + gap) * (trick - (trickCount - 1) / 2f)
+        val cardHeight = CardPose(DpOffset.Zero, playedWidth).height
+        val top = if (isLow) handTop else tricksTop(handWidth)
+        val bottom = if (isLow) handTop + handHeight else height - handHeight - TrucoLayoutSpec.TrickBottom
+        val left = if (isLow) lowLeft else rowCenter(playedRow, top) - playedRow / 2
         return CardPose(
-            center = DpOffset(x, if (isMine) bottom - cardHeight / 2 else top + cardHeight / 2),
-            width = cardWidth,
+            center =
+                DpOffset(
+                    left + playedWidth / 2 + (playedWidth + TrucoLayoutSpec.TrickGap) * trick,
+                    if (isMine) bottom - cardHeight / 2 else top + cardHeight / 2,
+                ),
+            width = playedWidth,
             rotation = if (isMine) TrucoLayoutSpec.PLAYED_TILT else -TrucoLayoutSpec.PLAYED_TILT,
         )
     }
 
-    /** El medio de una fila de [count] cartas: el de la mesa o, si llega al papel de los puntos, más a la izquierda. */
-    private fun rowCenter(
-        count: Int,
-        cardWidth: Dp,
-        gap: Dp,
-        top: Dp,
-    ): Dp {
-        if (textSize != TrucoTextSize.Usual || top > paperTop + TrucoLayoutSpec.PaperHeight) return width / 2
-        val halfWidth = (cardWidth * count + gap * (count - 1)) / 2
-        return minOf(width / 2, width - TrucoLayoutSpec.PaperRoom - halfWidth)
-    }
-
     /** Las del rival, tapadas, asomando arriba. */
-    fun back(
-        index: Int,
-        count: Int,
-    ): CardPose {
+    fun back(index: Int): CardPose {
         val cardWidth = if (isNarrow) 44.dp else 56.dp
         val step = if (isNarrow) 18.dp else 24.dp
         val left = if (isNarrow) 138.dp else 154.dp
@@ -154,25 +145,55 @@ internal class TrucoLayout(
         return CardPose(
             center = DpOffset(left + cardWidth / 2 + step * index, cardHeight / 2 - 50.dp),
             width = cardWidth,
-            rotation = TrucoLayoutSpec.BACK_TILT * (index - (count - 1) / 2f),
+            rotation = TrucoLayoutSpec.BACK_TILT * (index - (state.cards.rivalCount - 1) / 2f),
         )
     }
 
-    /** Al terminar la mano: arriba las del rival y abajo las propias, en el orden en que se jugaron. */
-    fun shown(
-        index: Int,
-        count: Int,
-        isMine: Boolean,
-    ): CardPose {
-        val rowHeight = (height - nameRow * 2) / 2
-        val fromTop = nameRow + rowHeight / 2
-        return CardPose(
-            center =
-                DpOffset(
-                    width / 2 + (shownWidth + TrucoLayoutSpec.ShownGap) * (index - (count - 1) / 2f),
-                    if (isMine) height - fromTop else fromTop,
-                ),
-            width = shownWidth,
+    private fun roomyUsualWidth(): Dp =
+        minOf(
+            TrucoLayoutSpec.HandMaxWidth,
+            width * TrucoLayoutSpec.HAND_WIDTH,
+            height * TrucoLayoutSpec.HAND_HEIGHT,
         )
+
+    private fun roomyLargeWidth(): Dp {
+        val free = height - TrucoLayoutSpec.Strip - TrucoLayoutSpec.LargeSpeech - TrucoLayoutSpec.HandBottom
+        val fitting =
+            if (state.cards.tricks.isEmpty()) {
+                free / TrucoLayoutSpec.CARD_HEIGHT
+            } else {
+                (free - TrucoLayoutSpec.TrickBottom) / (TrucoLayoutSpec.TRICK_HEIGHT + TrucoLayoutSpec.CARD_HEIGHT)
+            }
+        return minOf(fitting, TrucoLayoutSpec.LargeMaxWidth)
+    }
+
+    private fun lowWidth(): Dp {
+        val side = if (isLargeText) TrucoLayoutSpec.LowSide * 2 else TrucoLayoutSpec.PaperRoom
+        val byWidth = (width - side - TrucoLayoutSpec.LowRowGaps) / TrucoLayoutSpec.LOW_ROW
+        val byHeight =
+            if (isLargeText) {
+                (height - TrucoLayoutSpec.LowRoom) / TrucoLayoutSpec.CARD_HEIGHT
+            } else {
+                roomyWidth
+            }
+        return minOf(byWidth, byHeight).coerceIn(TrucoLayoutSpec.LowMinWidth, TrucoLayoutSpec.LargeMaxWidth)
+    }
+
+    private fun tricksTop(handWidth: Dp): Dp =
+        height - TrucoLayoutSpec.TrickBottom - handWidth * (TrucoLayoutSpec.CARD_HEIGHT + TrucoLayoutSpec.TRICK_HEIGHT)
+
+    /** El medio de una fila de ancho [row]: el de la mesa o, si llega al papel de los puntos, más a la izquierda. */
+    private fun rowCenter(
+        row: Dp,
+        top: Dp,
+    ): Dp {
+        if (isLargeText || top > paperTop + TrucoLayoutSpec.PaperHeight) return width / 2
+        return minOf(width / 2, width - TrucoLayoutSpec.PaperRoom - row / 2)
     }
 }
+
+private fun rowWidth(
+    count: Int,
+    cardWidth: Dp,
+    gap: Dp,
+): Dp = if (count == 0) 0.dp else cardWidth * count + gap * (count - 1)

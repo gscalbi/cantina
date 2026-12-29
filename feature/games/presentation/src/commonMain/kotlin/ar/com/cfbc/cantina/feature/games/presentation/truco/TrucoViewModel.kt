@@ -98,9 +98,9 @@ class TrucoViewModel(
             .play(player, move)
             .onSuccess { game ->
                 lastSaid = match.view.saidWith(move)?.let { Said(player, it) }
-                // Lo que no quiso quien usa la app no hace falta contárselo.
-                val isDeclinedByMe = player == Me && move == TrucoMove.Decline
-                savedTruco.set(match.copy(game = game, isTantoSeen = match.isTantoSeen || isDeclinedByMe))
+                // No hace falta contarle a quien usa la app lo que no quiso, ni otra vez lo que leyó antes de jugar.
+                val isKnownByMe = player == Me && (move == TrucoMove.Decline || match.view.tanto != null)
+                savedTruco.set(match.copy(game = game, isTantoSeen = match.isTantoSeen || isKnownByMe))
             }.onFailure { acceptsMove = player == Me }
     }
 

@@ -24,6 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val StatusAutoSize = OneLineAutoSize(listOf(15.sp, 14.sp, 13.sp))
 
 /** El pedido en curso en un renglón, para las pantallas que no son de pedir. El lector avisa cuando cambia. */
 @Composable
@@ -49,7 +52,7 @@ fun OrderStrip(
         // Con letra grande el número de pedido pasa abajo.
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val style = MaterialTheme.typography.bodyMedium
-            Text(text = status, style = style.copy(fontWeight = FontWeight.Bold))
+            Text(text = status, autoSize = StatusAutoSize, style = style.copy(fontWeight = FontWeight.Bold))
             Text(text = detail, color = Muted, style = style)
         }
         if (LocalDensity.current.fontScale <= LARGE_FONT_SCALE) GlyphIcon(Glyph.Next, contentDescription = null)

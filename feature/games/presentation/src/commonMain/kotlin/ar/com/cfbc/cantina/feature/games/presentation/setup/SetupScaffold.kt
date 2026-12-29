@@ -17,12 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.CallFlow
 import ar.com.cfbc.cantina.core.designsystem.ChoiceButton
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SwitchTrack
@@ -83,7 +86,7 @@ internal fun SetupScaffold(
     }
 }
 
-/** Una pregunta al armar el juego y sus respuestas, de a [perRow] por renglón. */
+/** Una pregunta al armar el juego y sus respuestas, de a [perRow] por renglón o, con letra grande, las que entren. */
 @Composable
 internal fun <T> SetupChoice(
     title: String,
@@ -99,19 +102,23 @@ internal fun <T> SetupChoice(
         modifier = Modifier.padding(top = 12.dp, bottom = 9.dp),
         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
     )
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().selectableGroup().padding(bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = perRow,
-    ) {
-        options.forEach { option ->
-            ChoiceButton(
-                text = label(option),
-                isSelected = option == selected,
-                onClick = { onSelect(option) },
-                modifier = Modifier.weight(1f),
-            )
+    val modifier = Modifier.fillMaxWidth().selectableGroup().padding(bottom = 12.dp)
+
+    @Composable
+    fun Option(
+        option: T,
+        modifier: Modifier = Modifier,
+    ) = ChoiceButton(label(option), isSelected = option == selected, onClick = { onSelect(option) }, modifier)
+    if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+        CallFlow(modifier, gap = 8.dp) { options.forEach { Option(it) } }
+    } else {
+        FlowRow(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = perRow,
+        ) {
+            options.forEach { Option(it, Modifier.weight(1f)) }
         }
     }
 }
