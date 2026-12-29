@@ -234,27 +234,39 @@ function chinchonFinMano(){
 
 /* ---------- Sudoku ---------- */
 const SOLUCION='534678912672195348198342567859761423426853791713924856961537284287419635345286179',FIJOS='530070000600195000098000060800060003400803001700020006060000280000419005000080079';
-const nuevoSudoku=(nivel=2)=>({nivel,n:[...FIJOS].map((d,i)=>Number(d)||{2:4,3:6,10:7,22:3,29:9}[i]||0),notas:{42:[2,7,9]},sel:40,lapiz:false,pasos:[]});
+const nuevoSudoku=(nivel=2)=>({nivel,n:[...FIJOS].map((d,i)=>Number(d)||{2:4,3:6,10:7,21:3,29:9}[i]||0),notas:{42:[2,7,9]},sel:4,lapiz:false,pasos:[],pista:null});
 let S=nuevoSudoku();
 const vecinas=(a,b)=>a!==b&&((a/9|0)===(b/9|0)||a%9===b%9||((a/27|0)===(b/27|0)&&(a%9/3|0)===(b%9/3|0)));
 const repetida=i=>!!S.n[i]&&S.n.some((v,j)=>v===S.n[i]&&vecinas(i,j));
+const casas=['cuadro','fila','columna'].flatMap(tipo=>[...Array(9).keys()].map(k=>({tipo,area:[...Array(81).keys()].filter(i=>k===(tipo==='fila'?i/9|0:tipo==='columna'?i%9:(i/27|0)*3+(i%9/3|0)))})));
+const entra=(i,d)=>!S.n[i]&&!S.n.some((v,j)=>v===d&&vecinas(i,j));
+const completos=()=>[1,2,3,4,5,6,7,8,9].filter(d=>S.n.filter((v,i)=>v===d&&!repetida(i)).length===9);
+// Alcanza para el tablero de ejemplo. La app sigue con las técnicas de los demás niveles y las explica igual.
+function buscarPista(){
+ const mal=S.n.findIndex((v,i)=>v&&v!==Number(SOLUCION[i]));
+ if(mal>=0)return {i:mal,area:[],titulo:`El ${S.n[mal]} no va acá:`,texto:'borralo o cambialo antes de seguir.'};
+ for(const {tipo,area} of casas)for(let d=1;d<=9;d++){
+  const lugares=area.filter(i=>entra(i,d));
+  if(lugares.length===1)return {i:lugares[0],d,area,titulo:`El ${d} iba acá:`,texto:`es el único lugar que queda para ese número en ${tipo==='cuadro'?'el cuadro':'la '+tipo}.`};
+ }
+}
 const tablero=fijo=>`<div class="tablero" role="group" aria-label="Tablero">${S.n.map((v,i)=>{
  const f=i/9|0,c=i%9,mal=repetida(i),notas=S.notas[i]||[];
- return btn('casilla:'+i,v||(notas.length?`<span class="notas">${[1,2,3,4,5,6,7,8,9].map(k=>`<i style="font-style:normal">${notas.includes(k)?k:''}</i>`).join('')}</span>`:''),`celda f${f} c${c} ${FIJOS[i]!=='0'?'fija':''} ${!fijo&&i===S.sel?'sel':!fijo&&vecinas(i,S.sel)?'par':''} ${mal?'mal':''}`,`aria-label="Fila ${f+1}, columna ${c+1}, ${v?v+(mal?', repetido':''):notas.length?'notas '+notas.join(', '):'vacía'}" ${pulsada(!fijo&&i===S.sel)} ${fijo?'disabled':''}`);
+ return btn('casilla:'+i,v||(notas.length?`<span class="notas">${[1,2,3,4,5,6,7,8,9].map(k=>`<i style="font-style:normal">${notas.includes(k)?k:''}</i>`).join('')}</span>`:''),`celda f${f} c${c} ${FIJOS[i]!=='0'?'fija':''} ${fijo?'':S.pista?i===S.pista.i?'pista':S.pista.area.includes(i)?'par':'':i===S.sel?'sel':v&&v===S.n[S.sel]?'igual':vecinas(i,S.sel)?'par':''} ${mal?'mal':''}`,`aria-label="Fila ${f+1}, columna ${c+1}, ${v?v+(mal?', repetido':''):notas.length?'notas '+notas.join(', '):'vacía'}" ${pulsada(!fijo&&i===S.sel)} ${fijo?'disabled':''}`);
 }).join('')}</div>`;
 const pulsada=si=>`aria-pressed="${si}"`;
 function sudoku(){
- const completo=S.n.every(Boolean),notas=S.notas[S.sel]||[];
+ const completo=S.n.every(Boolean),notas=S.notas[S.sel]||[],hechos=completos();
  return cabecera('Sudoku','juegos','sudoku-menu')+franja()+`<main class="pad sudoku"><div class="between"><b>${NIVELES[S.nivel]}</b><span>08:42</span></div>${tablero()}
- ${completo?'<p class="note" role="alert" style="margin-top:12px">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</p>':big()&&notas.length?`<p>Notas: ${notas.join(', ')}</p>`:''}
+ ${S.pista?`<p class="explica" role="status"><b>${S.pista.titulo}</b> ${S.pista.texto}</p>`:completo?'<p class="note" role="alert" style="margin-top:12px">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</p>':big()&&notas.length?`<p>Notas: ${notas.join(', ')}</p>`:''}
  <div class="fila tres">${btn('deshacer',icon('undo')+'Deshacer','soft',S.pasos.length?'':'disabled')}${btn('borrar',icon('era')+'Borrar','soft')}${btn('lapiz',icon('edit')+'Notas',S.lapiz?'primary':'soft',pulsada(S.lapiz))}</div>
- <div class="teclado">${[1,2,3,4,5,6,7,8,9].map(n=>btn('numero:'+n,n,'tecla')).join('')}${btn('pista','Pista','link')}</div></main>`;
+ <div class="teclado">${[1,2,3,4,5,6,7,8,9].map(n=>btn('numero:'+n,n,'tecla',hechos.includes(n)?`disabled aria-label="${n}, completo"`:'')).join('')}${btn('pista','Pista','link')}</div></main>`;
 }
 function sudokuResuelto(){
  return cabecera('Sudoku')+franja()+`<main class="pad sudoku">${tablero(true)}<div class="intro" style="margin-top:20px"><h1>¡Lo resolviste!</h1><p>${NIVELES[S.nivel]}, en 12:08</p></div></main>`+acciones(goBtn('armar-sudoku','Jugar otro','primary')+goBtn('juegos','Volver a la sala'));
 }
 function cambiar(fn){
- S.pasos.push(JSON.stringify([S.n,S.notas]));fn();
+ S.pasos.push(JSON.stringify([S.n,S.notas]));S.pista=null;fn();
  if(S.n.join('')===SOLUCION){S.sel=-1;return navigate('sudoku-resuelto')}
  draw(true);
 }
@@ -321,7 +333,7 @@ const AYUDA={
  <h2>El comodín</h2>${muestra(['C'])}<p>Reemplaza a cualquier carta. Va uno solo por juego y no se puede tirar.</p>`,
  sudoku:`<h2>De qué se trata</h2><p>Hay que llenar el tablero con números del 1 al 9. Ninguno se repite en la misma fila, en la misma columna ni en el mismo cuadro de 3 por 3.</p>
  <h2>Cómo se juega</h2><ol><li>Tocá una casilla vacía.</li><li>Tocá el número.</li></ol><p>Si se repite, lo marcamos en rojo y subrayado.</p>
- <h2>Ayudas</h2><ul><li><b>Notas</b> anota números chiquitos para no olvidarte.</li><li><b>Deshacer</b> vuelve un paso atrás.</li><li><b>Borrar</b> vacía la casilla.</li><li><b>Pista</b> completa una casilla.</li></ul><p>Todos los tableros tienen una sola solución y salen sin adivinar. Se guarda solo: podés cerrar la app y seguir después.</p>`
+ <h2>Ayudas</h2><ul><li><b>Notas</b> anota números chiquitos para no olvidarte.</li><li><b>Deshacer</b> vuelve un paso atrás.</li><li><b>Borrar</b> vacía la casilla.</li><li><b>Pista</b> completa una casilla que ya se puede deducir y explica por qué. Si hay un número mal puesto, primero lo marca.</li></ul><p>Todos los tableros tienen una sola solución y salen sin adivinar. Se guarda solo: podés cerrar la app y seguir después.</p>`
 };
 const ayuda=id=>cabecera('Cómo se juega',ayudaVuelta)+franja()+`<main class="reglas">${AYUDA[id.slice(6)]}</main>`;
 const juegoDe=ruta=>ruta.split('-')[0];
@@ -344,7 +356,7 @@ const views={
  ...Object.fromEntries(Object.keys(TRUCO).map(k=>[k,truco])),'truco-fin-mano':trucoFinMano,
  chinchon,'chinchon-robar':chinchon,'chinchon-descarte':chinchon,'chinchon-pozo':chinchon,'chinchon-cortar':chinchon,'chinchon-fin-mano':chinchonFinMano,
  ...Object.fromEntries(Object.keys(FINALES).map(k=>[k,final])),
- sudoku,'sudoku-repetido':sudoku,'sudoku-completo':sudoku,'sudoku-resuelto':sudokuResuelto,'sudoku-menu':menuJuego,
+ sudoku,'sudoku-repetido':sudoku,'sudoku-completo':sudoku,'sudoku-pista':sudoku,'sudoku-numero-completo':sudoku,'sudoku-resuelto':sudokuResuelto,'sudoku-menu':menuJuego,
  'juego-menu':menuJuego,'juego-retirarse':retirarse,'ayuda-truco':ayuda,'ayuda-chinchon':ayuda,'ayuda-sudoku':ayuda
 };
 const pages={juegos:'Sala de juegos','juegos-retomar':'Sala · seguir una partida','juegos-sin-mesas':'Sala · sin mesas','juegos-sin-conexion':'Sala · sin conexión',
@@ -353,7 +365,7 @@ const pages={juegos:'Sala de juegos','juegos-retomar':'Sala · seguir una partid
  truco:'Truco','truco-pedido':'Truco con pedido en curso','truco-persona':'Truco contra una persona','truco-envido':'Canto · envido','truco-real-envido':'Canto · real envido','truco-falta-envido':'Canto · falta envido','truco-tantos':'Envido ganado','truco-canto':'Canto · truco','truco-mi-canto':'Esperando respuesta','truco-retruco':'Canto · retruco','truco-vale-cuatro':'Canto · vale cuatro','truco-mi-flor':'Tenés flor','truco-flor':'Canto · flor','truco-flor-rival':'Flor del rival','truco-achico':'Con flor me achico','truco-contraflor':'Canto · contraflor','truco-contraflor-resto':'Canto · contraflor al resto',
  'truco-tiempo':'Tiempo por vencer','truco-maquina':'Jugó la máquina por vos','truco-maquina-rival':'Jugó la máquina por el rival','truco-sin-conexion':'Truco sin conexión','truco-reconectando':'Truco reconectando','truco-fin-mano':'Truco · fin de mano','truco-ganado':'Truco ganado','truco-perdido':'Truco perdido','truco-rival-retirado':'El rival se retiró','truco-perdido-tiempo':'Perdido por tiempo','truco-retirado':'Te retiraste',
  chinchon:'Chinchón','chinchon-robar':'Chinchón · robar','chinchon-descarte':'Chinchón · descarte','chinchon-pozo':'Chinchón · del pozo','chinchon-cortar':'Chinchón · cortar','chinchon-fin-mano':'Chinchón · fin de mano','chinchon-ganado':'Chinchón ganado','chinchon-perdido':'Chinchón perdido',
- sudoku:'Sudoku','sudoku-repetido':'Sudoku · repetido','sudoku-completo':'Sudoku · completo con error','sudoku-resuelto':'Sudoku resuelto','sudoku-menu':'Menú del sudoku','juego-menu':'Menú del juego','juego-retirarse':'Retirarse','ayuda-truco':'Ayuda del truco','ayuda-chinchon':'Ayuda del chinchón','ayuda-sudoku':'Ayuda del sudoku'};
+ sudoku:'Sudoku','sudoku-repetido':'Sudoku · repetido','sudoku-completo':'Sudoku · completo con error','sudoku-pista':'Sudoku · pista','sudoku-numero-completo':'Sudoku · número completo','sudoku-resuelto':'Sudoku resuelto','sudoku-menu':'Menú del sudoku','juego-menu':'Menú del juego','juego-retirarse':'Retirarse','ayuda-truco':'Ayuda del truco','ayuda-chinchon':'Ayuda del chinchón','ayuda-sudoku':'Ayuda del sudoku'};
 const seSienta=()=>[A.juego==='chinchon'?['chinchon','Se sienta Marta']:['truco-persona','Se sienta Rubén']];
 const outcomes={
  truco:[['truco','Repartir de nuevo']],get 'truco-mi-canto'(){return [['rival:quiere','Quiere'],...T.pide<4?[['rival:sube','Sube a '+ESCALA[T.pide+1].toLowerCase()]]:[],['rival:no','No quiere']]},
@@ -444,7 +456,7 @@ function preparar(id,externa){
  const nueva=['truco-persona','chinchon'].includes(id)&&(antes==='juegos'?guardada!==id:/^(mesa|esperar|juegos-ingreso)/.test(antes));
  // La partida queda guardada al salir por cualquier lado: la sala, el pedido o su pago.
  if(externa||mesa(id)||FINALES[id])guardada='';
- else if(mesa(antes))guardada=antes==='sudoku-repetido'?'sudoku':antes;
+ else if(mesa(antes))guardada=['sudoku-repetido','sudoku-pista','sudoku-numero-completo'].includes(antes)?'sudoku':antes;
  if(id==='armar-gente')A.contra=1;else if(externa&&id.startsWith('armar-'))A.contra=0;
  // La espera y lo que empieza después son del juego que se armó. Los enlaces abren un ejemplo de cada uno.
  if(id==='armar-chinchon'||externa&&id==='esperar-codigo')A.juego='chinchon';
@@ -468,8 +480,10 @@ function preparar(id,externa){
  if(externa&&id.startsWith('sudoku')){
   S=nuevoSudoku();
   if(id==='sudoku'){S.lapiz=true}
-  if(id==='sudoku-repetido')S.n[40]=8;
-  if(id==='sudoku-completo'){S.n=[...SOLUCION].map(Number);S.notas={};S.n[40]=8}
+  if(id==='sudoku-repetido'){S.sel=40;S.n[40]=8}
+  if(id==='sudoku-pista'){const p=buscarPista();S.sel=p.i;S.n[p.i]=p.d;S.pista=p}
+  if(id==='sudoku-numero-completo')[...SOLUCION].forEach((d,i)=>{if(d==='5')S.n[i]=5});
+  if(id==='sudoku-completo'){S.n=[...SOLUCION].map(Number);S.notas={};S.sel=40;S.n[40]=8}
   if(id==='sudoku-resuelto'){S.n=[...SOLUCION].map(Number);S.notas={}}
  }
 }
@@ -511,7 +525,7 @@ function actuar(act,arg){
   const v=app.querySelector('#codigo').value.replace(/\D/g,'');
   if(v==='482163')navigate('truco-persona');else warn('codigo',v.length===6?'No encontramos esa mesa. Revisá el código.':'Escribí los 6 números del código.');return true;
  }
- case 'casilla':S.sel=Number(arg);draw(true);return true;
+ case 'casilla':S.sel=Number(arg);S.pista=null;draw(true);return true;
  case 'numero':case 'borrar':{
   const i=S.sel,n=Number(arg)||0;
   if(i<0||FIJOS[i]!=='0'){announce('Ese número viene con el tablero');return true}
@@ -519,10 +533,13 @@ function actuar(act,arg){
   cambiar(()=>{if(n&&S.lapiz){const a=S.notas[i]||[];S.n[i]=0;S.notas[i]=a.includes(n)?a.filter(x=>x!==n):[...a,n].sort()}else{S.n[i]=n;delete S.notas[i]}});return true;
  }
  case 'lapiz':S.lapiz=!S.lapiz;draw(true);return true;
- case 'deshacer':[S.n,S.notas]=JSON.parse(S.pasos.pop());draw(true);return true;
+ case 'deshacer':S.pista=null;[S.n,S.notas]=JSON.parse(S.pasos.pop());draw(true);return true;
  case 'pista':{
-  const mal=i=>FIJOS[i]==='0'&&S.n[i]!==Number(SOLUCION[i]),i=S.sel>=0&&mal(S.sel)?S.sel:S.n.findIndex((_,i)=>mal(i));
-  S.sel=i;cambiar(()=>{S.n[i]=Number(SOLUCION[i]);delete S.notas[i]});announce('Pista: '+SOLUCION[i]);return true;
+  const p=buscarPista();
+  if(!p)return true;
+  S.sel=p.i;
+  if(p.d)cambiar(()=>{S.n[p.i]=p.d;delete S.notas[p.i];S.pista=p});else{S.pista=p;draw(true)}
+  announce(p.titulo+' '+p.texto);return true;
  }
  }
  return false;

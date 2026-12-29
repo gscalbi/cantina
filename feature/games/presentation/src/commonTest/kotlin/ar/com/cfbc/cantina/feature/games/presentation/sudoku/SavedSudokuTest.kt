@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.feature.games.domain.generateSudoku
 import ar.com.cfbc.cantina.feature.games.presentation.FakeGameStore
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import kotlin.random.Random
 import kotlin.test.Test
@@ -32,6 +33,16 @@ class SavedSudokuTest {
                 ?.undo()
                 ?.cells,
         ).isEqualTo(game.cells)
+    }
+
+    @Test
+    fun `closing the app remembers that hints were used and an older game opens without them`() {
+        val used = game.use(checkNotNull(game.hint()))
+        val older = game.put(empty[0], 5).encode()
+
+        assertThat(older.contains("hasUsedHints")).isFalse()
+        assertThat(SavedSudoku(FakeGameStore("sudoku" to used.encode())).game.value).isEqualTo(used)
+        assertThat(SavedSudoku(FakeGameStore("sudoku" to older)).game.value).isEqualTo(game.put(empty[0], 5))
     }
 
     @Test

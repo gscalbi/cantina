@@ -30,7 +30,9 @@ Base: reglamentos 2026 de los [Juegos Bonaerenses](https://juegos.gba.gob.ar) pa
 ## Sudoku
 
 - 9 × 9, una sola solución. Fácil, Normal, Difícil y Experto, según las técnicas que hacen falta y no solo por cantidad de números. Todos se resuelven sin adivinar.
-- Notas, borrar, deshacer y pista (completa una casilla). Se guarda solo. Se marca un número repetido en fila, columna o cuadro; no se avisa si está mal puesto hasta completarlo.
+- Notas, borrar, deshacer y pista. Se guarda solo. Se marca un número repetido en fila, columna o cuadro; si está mal puesto sin repetirse, solo lo avisa la pista.
+- La pista elige la casilla: la que se deduce con los números a la vista por la técnica más fácil. La completa, la resalta y explica por qué va ahí. Si hay un número mal puesto, señala ese y no completa nada. No mira las notas ni cambia las de otras casillas. La partida guarda si se usó alguna pista, aunque después se deshaga.
+- Un número puesto las nueve veces sin repetirse está completo: su tecla queda con tilde y no se puede tocar hasta que se borre uno. Al tocar una casilla con número se resaltan todas las iguales.
 
 ## Entre personas
 

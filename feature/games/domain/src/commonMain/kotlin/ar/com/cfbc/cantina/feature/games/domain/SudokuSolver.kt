@@ -11,7 +11,7 @@ internal class SudokuSolver(
     clues: IntArray,
 ) {
     /** Los números que todavía entran en cada casilla; 0 en las completas. */
-    private val candidates = IntArray(CELL_COUNT) { ALL_DIGITS }
+    val candidates = IntArray(CELL_COUNT) { ALL_DIGITS }
     private var emptyCells = CELL_COUNT
 
     init {
@@ -42,7 +42,8 @@ internal class SudokuSolver(
     private fun advanceWithin(limit: SudokuLevel): SudokuLevel? =
         SudokuLevel.entries.firstOrNull { it <= limit && advance(it) }
 
-    private fun advance(level: SudokuLevel): Boolean =
+    /** Avanza con la técnica que suma [level], si sirve. */
+    fun advance(level: SudokuLevel): Boolean =
         when (level) {
             SudokuLevel.EASY -> {
                 SudokuGrid.houses.count { placeOnlySpots(it) } > 0
@@ -80,13 +81,7 @@ internal class SudokuSolver(
     }
 
     private fun placeOnlySpots(house: IntArray): Boolean {
-        var seen = 0
-        var seenTwice = 0
-        for (cell in house) {
-            seenTwice = seenTwice or (seen and candidates[cell])
-            seen = seen or candidates[cell]
-        }
-        val onlySpots = seen and seenTwice.inv()
+        val onlySpots = candidates.onlySpots(house)
         for (cell in house) {
             val digit = candidates[cell] and onlySpots
             if (digit != 0) place(cell, digit)

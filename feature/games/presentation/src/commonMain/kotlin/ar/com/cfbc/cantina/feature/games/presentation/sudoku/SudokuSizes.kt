@@ -7,14 +7,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 
-private val KeyHeight = 58.dp
+private val KeyHeight = 56.dp
 private val MinKeyHeight = 48.dp
 
 // Con menos, las casillas no se tocan bien: ahí la pantalla se desplaza.
 private val MinBoardSize = 264.dp
 
 // Lo que ocupa todo menos el tablero, con las teclas más bajas y sin contar sus dos renglones de texto.
-private val ControlsHeight = 200.dp
+private val ControlsHeight = 190.dp
 private val ControlsTextHeight = 44.sp
 
 internal class SudokuSizes(

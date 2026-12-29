@@ -71,7 +71,12 @@ internal val CardBackStripe = CardSky.copy(alpha = 0.42f)
 internal val MatchWood = Color(0xFFF3D9A4)
 
 // Sudoku (design/app/juegos.css). Las líneas finas son SegmentBorder y las casillas de al lado, CardBackBase.
-internal val CellSelected = Color(0xFF8FDCF5)
+internal val CellSelected = Color(0xFF6FD2F1)
+internal val CellSameDigit = Color(0xFFA9E5F8)
+internal val CellHint = Color(0xFFFFD97A)
 internal val CellRepeated = Color(0xFFFBE1DC)
 internal val CellSelectedRepeated = Color(0xFFF3B9AE)
+internal val HintPale = Color(0xFFFFF4D6)
+internal val DigitDone = Color(0xFFDCEFE4)
+internal val ThumbnailCenter = Color(0xFF8FDCF5)
 internal val ThumbnailBand = Color(0xFFD9F4FD)

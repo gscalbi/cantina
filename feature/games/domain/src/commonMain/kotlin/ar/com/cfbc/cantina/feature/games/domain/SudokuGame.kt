@@ -9,7 +9,8 @@ data class SudokuStep(
 
 /**
  * Una partida de sudoku. [cells] son los números a la vista, los dados y los puestos, con 0 en las vacías; [notes], los
- * anotados en cada casilla. Un número dado no se cambia, y un tablero resuelto tampoco.
+ * anotados en cada casilla. Un número dado no se cambia, y un tablero resuelto tampoco. [hasUsedHints] queda aunque la
+ * pista se deshaga.
  */
 data class SudokuGame(
     val sudoku: Sudoku,
@@ -17,6 +18,7 @@ data class SudokuGame(
     val notes: Map<Int, Set<Int>> = emptyMap(),
     val steps: List<SudokuStep> = emptyList(),
     val elapsedSeconds: Int = 0,
+    val hasUsedHints: Boolean = false,
 ) {
     val isSolved: Boolean get() = cells == sudoku.solution
 
@@ -44,9 +46,22 @@ data class SudokuGame(
         return write(step.cell, step.digit, step.notes).copy(steps = steps.dropLast(1))
     }
 
-    /** La casilla que completa una pista: [preferred] si está vacía o mal, o la primera que lo esté. */
-    fun hintCell(preferred: Int?): Int? =
-        (listOfNotNull(preferred) + cells.indices).firstOrNull { cells[it] != sudoku.solution[it] }
+    /** Primero, un número mal puesto. Si no hay, lo más fácil de deducir con los números a la vista, sin las notas. */
+    fun hint(): SudokuHint? {
+        val mistake = cells.indices.firstOrNull { cells[it] != 0 && cells[it] != sudoku.solution[it] }
+        return if (mistake != null) {
+            SudokuHint.Mistake(mistake, cells[mistake])
+        } else {
+            findSudokuPlacement(cells)
+        }
+    }
+
+    /** Solo completa una casilla si [hint] dice qué va: un número mal puesto lo corrige la persona. */
+    fun use(hint: SudokuHint): SudokuGame =
+        when (hint) {
+            is SudokuHint.Mistake -> this
+            is SudokuHint.Placement -> put(hint.cell, hint.digit)
+        }.copy(hasUsedHints = true)
 
     private fun notesAt(cell: Int) = notes[cell].orEmpty()
 

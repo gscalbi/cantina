@@ -38,6 +38,7 @@ private val KeyGap = 8.dp
 internal fun SudokuKeys(
     isNotesOn: Boolean,
     canUndo: Boolean,
+    completeDigits: Set<Int>,
     keyHeight: Dp,
     onUndoClick: () -> Unit,
     onEraseClick: () -> Unit,
@@ -46,7 +47,7 @@ internal fun SudokuKeys(
     onHintClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Tools(isNotesOn, canUndo, onUndoClick, onEraseClick, onNotesToggle)
         Column(verticalArrangement = Arrangement.spacedBy(KeyGap)) {
             val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
@@ -62,6 +63,7 @@ internal fun SudokuKeys(
                             digit,
                             onClick = { onDigitClick(digit) },
                             modifier = Modifier.weight(1f).heightIn(min = keyHeight),
+                            isDone = digit in completeDigits,
                         )
                     }
                     // El lugar que queda libre después del 9.

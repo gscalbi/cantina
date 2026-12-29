@@ -14,6 +14,8 @@
     <string name="sudoku_cell_repeated">Fila %1$d, columna %2$d, %3$d, repetido</string>
     <string name="sudoku_cell_notes">Fila %1$d, columna %2$d, notas %3$s</string>
 
+    <string name="digit_done">%1$d, completo</string>
+
     <!-- Textos de ejemplo que solo usan los previews del sistema visual. -->
     <string name="sample_button_primary">Continuar para confirmar</string>
     <string name="sample_button_secondary">Sumar algo más</string>

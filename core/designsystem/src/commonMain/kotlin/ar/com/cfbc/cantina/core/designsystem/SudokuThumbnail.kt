@@ -57,7 +57,7 @@ private fun DrawScope.drawThumbnail(
     drawRoundRect(Color.White, corner, Size(outer, outer), radius)
     drawRect(ThumbnailBand, Offset(edges[1], edges[0]), Size(inner, outer))
     drawRect(ThumbnailBand, Offset(edges[0], edges[1]), Size(outer, inner))
-    drawRect(CellSelected, Offset(edges[1], edges[1]), Size(inner, inner))
+    drawRect(ThumbnailCenter, Offset(edges[1], edges[1]), Size(inner, inner))
     for (edge in edges.subList(1, ThumbnailSpec.BOX)) {
         drawLine(SceneInk, Offset(edge, edges.first()), Offset(edge, edges.last()), ThumbnailSpec.LINE * unit)
         drawLine(SceneInk, Offset(edges.first(), edge), Offset(edges.last(), edge), ThumbnailSpec.LINE * unit)
