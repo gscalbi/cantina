@@ -206,7 +206,8 @@ private fun pileCards(
         action: StringResource,
         onDraw: () -> Unit,
     ) = if (canDraw) {
-        cardRing(MaterialTheme.colorScheme.secondary, hasOutline = true)
+        withoutBackSwipe()
+            .cardRing(MaterialTheme.colorScheme.secondary, hasOutline = true)
             .clickable(
                 null,
                 indication = null,

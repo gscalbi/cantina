@@ -84,8 +84,8 @@ internal enum class SeatSide { RIGHT, TOP, LEFT }
 
 /**
  * Dónde va cada cosa en una mesa de [width] × [height]. Si no entran los nombres alrededor de la mesa van en una franja
- * arriba, y si tampoco entra el cartel de a quién le toca, no va. En una pantalla muy baja, los montones van al lado de
- * la mano.
+ * arriba, y si tampoco entra el cartel de a quién le toca, no va. En una pantalla baja, los montones van al lado de la
+ * mano.
  */
 internal class ChinchonTableLayout(
     private val width: Dp,
@@ -134,7 +134,12 @@ internal class ChinchonTableLayout(
                 ChinchonLayoutSpec.MinCard * ChinchonLayoutSpec.CARD_HEIGHT
         ) / handScale
 
-    private val hasPilesBeside = hasTwoRows && !hasSign && cardUnderPiles < ChinchonLayoutSpec.MinCard
+    /** Si arriba no dejan a la vista un dedo de cada carta de atrás. */
+    private val hasPilesBeside =
+        hasTwoRows && !hasSign && cardUnderPiles * TwoRowsSpec.SHOWN_BEHIND < ChinchonLayoutSpec.MinCard
+
+    /** Para las dos filas, con los montones al lado. */
+    private val roomBesidePiles = handBottom - stripHeight - ChinchonLayoutSpec.Gap
 
     private val pileRoom = if (hasSign) ChinchonLayoutSpec.SignRoom else ChinchonLayoutSpec.Gap
     private val cardWidth =
@@ -146,7 +151,7 @@ internal class ChinchonTableLayout(
             hasPilesBeside -> {
                 val piles = ChinchonLayoutSpec.MinCard * 2 + TwoRowsSpec.BesideGap * 4
                 val fittingWidth = (width - piles - TwoRowsSpec.Gap * (TwoRowsSpec.PER_ROW - 1)) / TwoRowsSpec.PER_ROW
-                minOf(fittingWidth, (handBottom - stripHeight - ChinchonLayoutSpec.Gap) / handScale)
+                minOf(fittingWidth, (roomBesidePiles - ChinchonLayoutSpec.MinCard) / ChinchonLayoutSpec.CARD_HEIGHT)
             }
 
             else -> {
@@ -157,7 +162,24 @@ internal class ChinchonTableLayout(
 
     /** De una carta a la siguiente, en una fila. */
     private val step = (width - OneRowSpec.Side * 2 - cardWidth) / (HAND_SIZE - 1)
-    private val handTop = handBottom - cardWidth * handScale
+
+    /** Lo que se ve de la fila de atrás. Con los montones al lado sobra alto: se ve todo lo que entre. */
+    private val shownBehind =
+        when {
+            hasPilesBeside -> {
+                (roomBesidePiles - cardHeight)
+                    .coerceIn(cardWidth * TwoRowsSpec.SHOWN_BEHIND, cardHeight + TwoRowsSpec.Gap)
+            }
+
+            hasTwoRows -> {
+                cardWidth * TwoRowsSpec.SHOWN_BEHIND
+            }
+
+            else -> {
+                0.dp
+            }
+        }
+    private val handTop = handBottom - cardHeight - shownBehind
     private val pilesBottom = if (hasPilesBeside) handBottom else handTop - pileRoom
     private val rowWidth = (cardWidth + TwoRowsSpec.Gap) * TwoRowsSpec.PER_ROW - TwoRowsSpec.Gap
     private val rowLeft = if (hasPilesBeside) TwoRowsSpec.BesideGap else (width - rowWidth) / 2
