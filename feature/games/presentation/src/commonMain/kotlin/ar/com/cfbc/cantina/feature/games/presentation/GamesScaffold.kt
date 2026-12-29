@@ -14,11 +14,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
+import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_back
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_more
@@ -55,13 +57,14 @@ internal fun GamesScaffold(
         orderStrip()
         Column(modifier = Modifier.weight(1f), content = content)
         if (footer != null) {
+            val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = ScreenPadding, vertical = 14.dp),
+                        .padding(horizontal = ScreenPadding, vertical = if (isLargeText) 8.dp else 14.dp),
                 content = footer,
             )
         }

@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.games.presentation.sudoku
 
 import ar.com.cfbc.cantina.feature.games.domain.SudokuGame
+import ar.com.cfbc.cantina.feature.games.presentation.GameStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,9 +12,9 @@ import kotlinx.coroutines.flow.update
  * guardada en el momento; si el disco falla, se sigue jugando igual.
  */
 class SavedSudoku(
-    private val store: SudokuStore,
+    private val store: GameStore,
 ) {
-    private val _game = MutableStateFlow(store.read()?.decodeSudokuGame())
+    private val _game = MutableStateFlow(store.read(KEY)?.decodeSudokuGame())
     val game: StateFlow<SudokuGame?> = _game.asStateFlow()
 
     fun change(transform: (SudokuGame?) -> SudokuGame?) {
@@ -30,6 +31,10 @@ class SavedSudoku(
     }
 
     fun save() {
-        _game.value?.let { store.write(it.encode()) }
+        _game.value?.let { store.write(KEY, it.encode()) }
+    }
+
+    private companion object {
+        const val KEY = "sudoku"
     }
 }

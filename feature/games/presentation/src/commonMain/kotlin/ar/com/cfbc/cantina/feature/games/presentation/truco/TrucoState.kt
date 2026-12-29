@@ -1,0 +1,71 @@
+package ar.com.cfbc.cantina.feature.games.presentation.truco
+
+import androidx.compose.runtime.Stable
+import ar.com.cfbc.cantina.core.designsystem.CallStyle
+import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.games.domain.Card
+import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
+import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
+import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
+import org.jetbrains.compose.resources.StringResource
+
+@Stable
+data class TrucoState(
+    val target: Int = TrucoRules.LONG,
+    val level: TrucoLevel = TrucoLevel.NORMAL,
+    val myScore: Int = 0,
+    val rivalScore: Int = 0,
+    val cards: TrucoCardsUi = TrucoCardsUi(),
+    val rivalSays: UiText? = null,
+    val iSay: UiText? = null,
+    val panel: TrucoPanelUi = TrucoPanelUi(),
+    val stage: TrucoStage = TrucoStage.PLAYING,
+    val sheet: TrucoSheet? = null,
+)
+
+enum class TrucoStage { PLAYING, HAND_OVER, MATCH_OVER }
+
+enum class TrucoSheet { MENU, LEAVE }
+
+/** Lo que hay sobre la mesa. Vacío mientras se junta y todavía no se repartió. */
+@Stable
+data class TrucoCardsUi(
+    val mine: List<Card.Numbered> = emptyList(),
+    val rivalCount: Int = 0,
+    val tricks: List<TrucoTrickUi> = emptyList(),
+    /** Las que el rival muestra al final, entre las [rivalCount] que no jugó. */
+    val rivalShown: List<Card.Numbered> = emptyList(),
+    val isPlayable: Boolean = false,
+)
+
+data class TrucoTrickUi(
+    val rival: Card.Numbered? = null,
+    val mine: Card.Numbered? = null,
+    val winner: TrucoPlayer? = null,
+)
+
+/** La zona de abajo: qué pasa y qué se puede tocar. En los textos, lo que va entre asteriscos se resalta. */
+@Stable
+data class TrucoPanelUi(
+    val title: UiText? = null,
+    val text: UiText? = null,
+    /** La última carta del rival, solo para el lector de pantalla. */
+    val rivalPlayed: UiText? = null,
+    val points: List<TrucoPointsUi> = emptyList(),
+    val rows: List<List<TrucoButtonUi>> = emptyList(),
+    val isEnabled: Boolean = true,
+)
+
+/** Un renglón de lo que se anotó en la mano. */
+data class TrucoPointsUi(
+    val label: StringResource,
+    val isMine: Boolean,
+    val points: Int,
+    val detail: UiText? = null,
+)
+
+data class TrucoButtonUi(
+    val text: StringResource,
+    val action: TrucoAction,
+    val style: CallStyle = CallStyle.Soft,
+)

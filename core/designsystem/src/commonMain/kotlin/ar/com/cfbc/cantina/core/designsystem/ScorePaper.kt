@@ -69,8 +69,8 @@ data class PlayerScore(
 )
 
 /**
- * El papel blanco del truco: nombre y puntos, con los fósforos debajo de cada uno. Con letra grande no va: nombres y
- * puntos pasan a una franja arriba de la mesa (design/app/NOTAS.md).
+ * El papel blanco del truco: nombre y puntos, con los fósforos debajo de cada uno. Con letra grande o en una mesa baja
+ * va [ScoreStrip] (design/app/NOTAS.md).
  */
 @Composable
 fun ScorePaper(
@@ -95,6 +95,7 @@ fun ScorePaper(
                 Text(
                     text = "${score.name} ${score.points}",
                     color = SceneInk,
+                    softWrap = false,
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Matches(points = score.points, squareSize = matchSize)
@@ -105,11 +106,11 @@ fun ScorePaper(
 
 /** Cinco fósforos por cuadrado, el quinto en diagonal. Es adorno: los puntos se leen al lado. */
 @Composable
-private fun Matches(
+internal fun Matches(
     points: Int,
-    squareSize: Dp,
+    squareSize: Dp = MatchSpec.SmallSize,
 ) {
-    FlowRow(modifier = Modifier.heightIn(min = MatchSpec.Size)) {
+    FlowRow(modifier = Modifier.heightIn(min = squareSize)) {
         repeat((points + MatchSpec.PER_SQUARE - 1) / MatchSpec.PER_SQUARE) { index ->
             val count = (points - index * MatchSpec.PER_SQUARE).coerceAtMost(MatchSpec.PER_SQUARE)
             Spacer(

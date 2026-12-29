@@ -11,8 +11,14 @@
     <string name="games_sudoku_normal">Sudoku normal</string>
     <string name="games_sudoku_hard">Sudoku difícil</string>
     <string name="games_sudoku_expert">Sudoku experto</string>
+    <string name="games_truco">Truco</string>
+    <string name="games_truco_text">Mano a mano, a 15 o a 30</string>
+    <string name="games_truco_score">Vas %1$d a %2$d</string>
     <string name="games_help">Cómo se juega</string>
     <string name="games_back_to_room">Volver a la sala</string>
+    <string name="games_play_again">Jugar otra</string>
+    <string name="games_leave">Retirarme</string>
+    <string name="games_leave_title">¿Te retirás?</string>
 
     <string name="setup_sudoku_title">Elegir sudoku</string>
     <string name="setup_level">Dificultad</string>
@@ -21,6 +27,10 @@
     <string name="setup_hard">Difícil</string>
     <string name="setup_expert">Experto</string>
     <string name="setup_start">Empezar</string>
+    <string name="setup_table_title">Armar la mesa</string>
+    <string name="setup_target">Hasta</string>
+    <string name="setup_flor">Con flor</string>
+    <string name="setup_flor_text">Tres del mismo palo valen 3</string>
 
     <string name="sudoku_undo">Deshacer</string>
     <string name="sudoku_erase">Borrar</string>
@@ -45,4 +55,128 @@
     <string name="help_erase">vacía la casilla.</string>
     <string name="help_hint">completa una casilla.</string>
     <string name="help_saved">Todos los tableros tienen una sola solución y salen sin adivinar. Se guarda solo: podés cerrar la app y seguir después.</string>
+
+    <string name="truco_title">Truco a %1$d</string>
+    <string name="truco_hand_over">Fin de la mano</string>
+    <string name="truco_you">Vos</string>
+    <string name="truco_machine">La máquina</string>
+    <string name="truco_machine_short">Máquina</string>
+    <string name="truco_leave_text">Se termina el partido y gana la máquina.</string>
+
+    <!-- Botones. -->
+    <string name="truco_truco">Truco</string>
+    <string name="truco_retruco">Quiero retruco</string>
+    <string name="truco_vale_cuatro">Quiero vale cuatro</string>
+    <string name="truco_envido">Envido</string>
+    <string name="truco_real_envido">Real envido</string>
+    <string name="truco_falta_envido">Falta envido</string>
+    <string name="truco_contraflor">Contraflor</string>
+    <string name="truco_contraflor_resto">Contraflor al resto</string>
+    <string name="truco_accept">Quiero</string>
+    <string name="truco_decline">No quiero</string>
+    <string name="truco_decline_flor">Con flor me achico</string>
+    <string name="truco_fold">Irme al mazo</string>
+    <string name="truco_continue_hand">Seguir la mano</string>
+    <string name="truco_next_hand">Siguiente mano</string>
+    <string name="truco_continue">Seguir</string>
+
+    <!-- Lo que se dice en los globos. -->
+    <string name="truco_say_truco">¡Truco!</string>
+    <string name="truco_say_retruco">¡Quiero retruco!</string>
+    <string name="truco_say_vale_cuatro">¡Quiero vale cuatro!</string>
+    <string name="truco_say_envido">¡Envido!</string>
+    <string name="truco_say_real_envido">¡Real envido!</string>
+    <string name="truco_say_falta_envido">¡Falta envido!</string>
+    <string name="truco_say_flor">¡Flor!</string>
+    <string name="truco_say_contraflor">¡Contraflor!</string>
+    <string name="truco_say_contraflor_resto">¡Contraflor al resto!</string>
+    <string name="truco_say_accept">¡Quiero!</string>
+    <string name="truco_say_fold">Me voy al mazo</string>
+    <string name="truco_say_good">Son buenas</string>
+
+    <!-- Lo que se lee abajo. Entre asteriscos, lo que se resalta. -->
+    <string name="truco_waiting">Le toca a la máquina</string>
+    <string name="truco_waiting_answer">Esperando que conteste la máquina…</string>
+    <string name="truco_turn_card">Te toca. Tocá una carta para jugarla.</string>
+    <string name="truco_turn_envido">Te toca. Tenés *%1$d* de envido.</string>
+    <string name="truco_turn_flor">Te toca. Tenés *flor de %1$d*: cantala antes de jugar.</string>
+    <string name="truco_turn_truco">Te toca. Truco querido: la mano vale %1$d.</string>
+    <string name="truco_turn_retruco">Te toca. Retruco querido: la mano vale %1$d.</string>
+    <string name="truco_turn_vale_cuatro">Te toca. Vale cuatro querido: la mano vale %1$d.</string>
+    <string name="truco_your_envido">Tenés *%1$d* de envido</string>
+    <string name="truco_answer_envido_first">Tenés *%1$d*. El envido está primero.</string>
+    <string name="truco_answer_truco">Si querés, la mano vale %1$d.</string>
+    <string name="truco_answer_flor_first">Tenés *flor de %1$d*: cantala antes de contestar.</string>
+    <string name="truco_answer_flor">Vos también tenés *flor, de %1$d*.</string>
+    <string name="truco_answer_contraflor">Tenés *flor de %1$d*. Si querés, vale 6. Si no, la máquina suma 4.</string>
+    <string name="truco_answer_contraflor_resto">Tenés *flor de %1$d*. Si querés, la mejor flor gana el partido. Si no, la máquina suma 4.</string>
+    <string name="truco_you_add">Sumás %1$d</string>
+    <string name="truco_rival_adds">La máquina suma %1$d</string>
+    <string name="truco_rival_flor">No tenés flor. En esta mano no hay envido.</string>
+    <string name="truco_rival_no_flor">La máquina no tiene flor. En esta mano no hay envido.</string>
+    <string name="truco_rival_declined">La máquina no quiso.</string>
+    <string name="truco_rival_declined_flor">La máquina no quiso comparar las flores.</string>
+    <string name="truco_won_envido">Ganaste el envido</string>
+    <string name="truco_won_flor">Ganaste la flor</string>
+    <string name="truco_lost_envido">La máquina ganó el envido</string>
+    <string name="truco_lost_flor">La máquina ganó la flor</string>
+    <string name="truco_won_tanto">Tenés %1$d y la máquina %2$d. Sumás %3$d.</string>
+    <string name="truco_won_tanto_alone">Tenés %1$d. Sumás %2$d.</string>
+    <string name="truco_lost_tanto">Tiene %1$d y vos %2$d. Suma %3$d.</string>
+    <string name="truco_lost_tie">Los dos tienen %2$d y la máquina es mano. Suma %3$d.</string>
+
+    <!-- Para el lector de pantalla. -->
+    <string name="truco_rival_played_coins">La máquina jugó %1$d de oro</string>
+    <string name="truco_rival_played_cups">La máquina jugó %1$d de copa</string>
+    <string name="truco_rival_played_swords">La máquina jugó %1$d de espada</string>
+    <string name="truco_rival_played_clubs">La máquina jugó %1$d de basto</string>
+    <string name="truco_card_won">Ganó la vuelta</string>
+
+    <!-- De dónde salieron los tantos de la mano. -->
+    <string name="truco_won_hand">Ganaste la mano</string>
+    <string name="truco_lost_hand">Ganó la máquina</string>
+    <string name="truco_points_line">%1$s, %2$s</string>
+    <string name="truco_points_scores">%1$d a %2$d</string>
+    <string name="truco_points_with">con %1$d</string>
+    <string name="truco_points_declined">no querido</string>
+    <string name="truco_points_declined_flor">no querida</string>
+    <string name="truco_points_flor">Flor</string>
+    <string name="truco_points_achico">achicada</string>
+    <string name="truco_points_silent">Mano, sin cantar truco</string>
+    <string name="truco_points_truco">Truco querido</string>
+    <string name="truco_points_retruco">Retruco querido</string>
+    <string name="truco_points_vale_cuatro">Vale cuatro querido</string>
+    <string name="truco_points_truco_declined">Truco no querido</string>
+    <string name="truco_points_retruco_declined">Retruco no querido</string>
+    <string name="truco_points_vale_cuatro_declined">Vale cuatro no querido</string>
+    <string name="truco_points_folded">Te fuiste al mazo</string>
+    <string name="truco_points_rival_folded">La máquina se fue al mazo</string>
+    <string name="truco_points_mine">Vos +%1$d</string>
+    <string name="truco_points_rival">Máquina +%1$d</string>
+    <string name="truco_total">Vos %1$d · Máquina %2$d</string>
+    <string name="truco_won_match">¡Ganaste!</string>
+    <string name="truco_lost_match">Ganó la máquina</string>
+    <string name="truco_won_match_text">Le ganaste a la máquina %1$d a %2$d.</string>
+    <string name="truco_lost_match_text">Terminaron %1$d a %2$d. Otra vez será.</string>
+
+    <string name="help_truco_about">Cada uno recibe tres cartas. Se juegan de a una y la más alta gana la vuelta. Quien gana dos vueltas gana la mano. El partido es a 15 o a 30.</string>
+    <string name="help_truco_order">Qué carta gana</string>
+    <string name="help_truco_order_best">Estas cuatro son las mejores, en este orden:</string>
+    <string name="help_truco_order_rest">Después vienen los 3, los 2, los 1 de copa y oro, los 12, los 11, los 10, los 7 de copa y basto, los 6, los 5 y los 4.</string>
+    <string name="help_truco_ties">Si empatan</string>
+    <string name="help_truco_ties_text">Se llama parda. Si la primera vuelta es parda, gana quien hace la siguiente. Si empatan más adelante, gana quien hizo la primera. Si las tres son pardas, gana la mano: quien jugó primero.</string>
+    <string name="help_truco_calls">Sirve para que la mano valga más. Se puede querer, no querer o subir.</string>
+    <string name="help_truco_silent">Sin cantar: 1</string>
+    <string name="help_truco_truco">Truco: 2</string>
+    <string name="help_truco_retruco">Retruco: 3</string>
+    <string name="help_truco_vale_cuatro">Vale cuatro: 4</string>
+    <string name="help_truco_declined">Si no lo quieren, sumás lo que valía antes.</string>
+    <string name="help_truco_envido">Se canta en la primera vuelta, antes de tirar tu carta. Dos del mismo palo valen 20 más sus números. El 10, el 11 y el 12 suman cero. Acá, 20 + 7 + 6 da 33:</string>
+    <string name="help_truco_envido_points">Envido: 2</string>
+    <string name="help_truco_real_envido_points">Real envido: 3</string>
+    <string name="help_truco_falta_envido_points">Falta envido: si los dos están en la primera mitad, gana el partido. Si no, lo que le falta a quien va ganando.</string>
+    <string name="help_truco_envido_ties">Si empatan, gana la mano. La app canta tus tantos: no te podés equivocar.</string>
+    <string name="help_truco_flor">Solo si la mesa se armó con flor. Tres cartas del mismo palo valen 3 y no hay envido.</string>
+    <string name="help_truco_fold">Irse al mazo</string>
+    <string name="help_truco_fold_text">Dejás la mano y el otro suma. Si te vas antes de jugar y de cantar, suma 2.</string>
 </resources>

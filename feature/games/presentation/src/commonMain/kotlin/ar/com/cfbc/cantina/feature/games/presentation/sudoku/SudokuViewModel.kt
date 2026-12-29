@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.designsystem.SudokuCell
 import ar.com.cfbc.cantina.feature.games.domain.SudokuGame
 import ar.com.cfbc.cantina.feature.games.domain.repeatedSudokuCells
+import ar.com.cfbc.cantina.feature.games.presentation.GameKind
+import ar.com.cfbc.cantina.feature.games.presentation.LastGame
 import ar.com.cfbc.cantina.feature.games.presentation.formatElapsed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,12 +28,14 @@ private object SudokuViewModelSpec {
 
 class SudokuViewModel(
     private val savedSudoku: SavedSudoku,
+    lastGame: LastGame,
 ) : ViewModel() {
     private val _state =
         MutableStateFlow(SudokuState(selectedCell = savedSudoku.game.value?.firstCell() ?: 0))
     val state: StateFlow<SudokuState> = _state.asStateFlow()
 
     init {
+        lastGame.set(GameKind.SUDOKU)
         // El reloj no vuelve a armar el tablero.
         savedSudoku.game
             .filterNotNull()

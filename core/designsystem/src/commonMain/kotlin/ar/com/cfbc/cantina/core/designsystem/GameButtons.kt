@@ -17,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -24,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -149,6 +153,102 @@ fun DigitKey(
     }
 }
 
+enum class CallStyle { Primary, Soft, Outline }
+
+/** Un canto o una respuesta en la mesa. Con [isSmall], la letra con la que entran tres por renglón. */
+@Composable
+fun CallButton(
+    text: String,
+    style: CallStyle,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isSmall: Boolean = false,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    // Con letra grande el texto ya hace alto al botón: sin tanto aire queda más mesa a la vista.
+    val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
+    val container =
+        when {
+            !enabled -> Disabled
+            style == CallStyle.Primary -> Ink
+            style == CallStyle.Soft -> Pale
+            else -> Color.White
+        }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.pressScale(interactionSource).defaultMinSize(minHeight = if (isLargeText) 48.dp else 56.dp),
+        enabled = enabled,
+        shape = GameButtonShape,
+        color = container,
+        contentColor = if (!enabled) OnDisabled else contentColorOn(container),
+        border = if (enabled && style == CallStyle.Outline) BorderStroke(1.dp, OutlineBorder) else null,
+        interactionSource = interactionSource,
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = if (isLargeText) 2.dp else 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val typography = MaterialTheme.typography
+            Text(
+                text = text,
+                style =
+                    if (isSmall) {
+                        typography.labelMedium.copy(
+                            fontSize = 15.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    } else {
+                        typography.labelLarge
+                    },
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** Con letra grande, cada botón mide lo que pide su texto; el que no entra baja y lo que sobra se reparte. */
+@Composable
+fun CallFlow(
+    modifier: Modifier = Modifier,
+    gap: Dp = 10.dp,
+    buttons: @Composable () -> Unit,
+) {
+    Layout(content = buttons, modifier = modifier) { measurables, constraints ->
+        val space = gap.roundToPx()
+        val lines = mutableListOf<MutableList<Pair<Measurable, Int>>>()
+        measurables.forEach { button ->
+            val width = button.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(constraints.maxWidth)
+            val line = lines.lastOrNull()
+            if (line != null && line.sumOf { it.second + space } + width <= constraints.maxWidth) {
+                line += button to width
+            } else {
+                lines += mutableListOf(button to width)
+            }
+        }
+        val placed =
+            lines.map { line ->
+                val free = constraints.maxWidth - line.sumOf { it.second } - space * (line.size - 1)
+                line.map { (button, width) -> button.measure(Constraints.fixedWidth(width + free / line.size)) }
+            }
+        val height = placed.sumOf { line -> line.maxOf { it.height } } + space * (placed.size - 1).coerceAtLeast(0)
+        layout(constraints.maxWidth, height) {
+            var y = 0
+            placed.forEach { line ->
+                var x = 0
+                line.forEach {
+                    it.placeRelative(x, y)
+                    x += it.width + space
+                }
+                y += line.maxOf { it.height } + space
+            }
+        }
+    }
+}
+
+private fun contentColorOn(container: Color) = if (container == Ink) Color.White else Ink
+
 @Preview
 @Composable
 private fun GameButtonsPreview() {
@@ -164,6 +264,11 @@ private fun GameButtonsPreview() {
                 ToolToggle("Notas", Glyph.Edit, isOn = true, onToggle = {}, modifier = Modifier.weight(1f))
             }
             DigitKey(digit = 5, onClick = {})
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CallButton("Quiero", CallStyle.Primary, onClick = {}, Modifier.weight(1f), isSmall = true)
+                CallButton("Quiero retruco", CallStyle.Soft, onClick = {}, Modifier.weight(1f), isSmall = true)
+                CallButton("No quiero", CallStyle.Outline, onClick = {}, Modifier.weight(1f), isSmall = true)
+            }
         }
     }
 }

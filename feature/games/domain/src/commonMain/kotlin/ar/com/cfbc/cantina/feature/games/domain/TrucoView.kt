@@ -14,6 +14,8 @@ data class TrucoView(
     /** Las cartas que le quedan en la mano. */
     val cards: List<Card.Numbered>,
     val envidoScore: Int,
+    /** `null` si no tiene flor o la mesa es sin flor. */
+    val florScore: Int?,
     val rivalCardCount: Int,
     val plays: List<TrucoPlay>,
     /** Quién ganó cada baza completa; `null` si fue parda. */
@@ -38,6 +40,11 @@ fun TrucoGame.viewFor(player: TrucoPlayer): TrucoView =
         turn = turn,
         cards = hand.cardsLeft(player),
         envidoScore = TrucoTanto.envidoScore(hand.dealt.getValue(player)),
+        florScore =
+            hand.dealt
+                .getValue(player)
+                .takeIf { rules.withFlor && TrucoTanto.isFlor(it) }
+                ?.let(TrucoTanto::florScore),
         rivalCardCount = hand.cardsLeft(player.rival).size,
         plays = hand.plays,
         trickWinners = hand.trickWinners,
@@ -50,3 +57,15 @@ fun TrucoGame.viewFor(player: TrucoPlayer): TrucoView =
         winner = winner,
         legalMoves = legalMoves(player),
     )
+
+enum class TrucoHandEnd { TRICKS, DECLINED, FOLDED }
+
+/** Cómo terminó la mano; `null` si sigue o si antes la cortó el tanto que ganó el partido. */
+val TrucoView.handEnd: TrucoHandEnd?
+    get() =
+        when {
+            handResult == null -> null
+            tricks.winner != null -> TrucoHandEnd.TRICKS
+            isTrucoPending && truco?.by == handResult.winner -> TrucoHandEnd.DECLINED
+            else -> TrucoHandEnd.FOLDED
+        }

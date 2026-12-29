@@ -16,3 +16,14 @@ internal data object SudokuRoute
 
 @Serializable
 internal data object SudokuHelpRoute
+
+/** Armar la mesa de truco. */
+@Serializable
+internal data object TrucoSetupRoute
+
+/** El partido de truco guardado. */
+@Serializable
+internal data object TrucoRoute
+
+@Serializable
+internal data object TrucoHelpRoute
