@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.feature.games.domain.FlorCall
 import ar.com.cfbc.cantina.feature.games.domain.TrucoCall
 import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
 import ar.com.cfbc.cantina.feature.games.domain.TrucoView
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_accept
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_answer_contraflor

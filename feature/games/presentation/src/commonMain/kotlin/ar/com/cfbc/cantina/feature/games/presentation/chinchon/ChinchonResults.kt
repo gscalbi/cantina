@@ -37,38 +37,38 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinch
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_subtract
 
 /** Lo que se lee sobre la mesa mientras la carta tapada llega al pozo. */
-internal fun ChinchonGame.handOverSign(): UiText =
-    when (val cutter = hand.result?.cutter) {
+internal fun ChinchonScene.handOverSign(): UiText =
+    when (val cutter = view.handResult?.cutter) {
         null -> text(Res.string.chinchon_stock_over)
         Me -> text(Res.string.chinchon_i_cut)
-        else -> text(Res.string.chinchon_cut_by, rules.inlineNameOf(cutter))
+        else -> text(Res.string.chinchon_cut_by, inlineNameOf(cutter))
     }
 
 /** Lo que bajó cada uno, empezando por quien cortó y en el orden en que acomodaron. */
-internal fun ChinchonMatch.toHandOverUi(result: ChinchonHandResult): ChinchonHandOverUi {
-    val players = game.hand.players
+internal fun ChinchonScene.toHandOverUi(result: ChinchonHandResult): ChinchonHandOverUi {
+    val players = view.players
     val first = result.cutter ?: players.first()
     val ordered = players.dropWhile { it != first } + players.takeWhile { it != first }
     return ChinchonHandOverUi(
-        title = game.handOverTitle(result),
-        text = game.handOverText(result),
-        players = ordered.map { game.resultOf(it, result) },
+        title = handOverTitle(result),
+        text = handOverText(result),
+        players = ordered.map { resultOf(it, result) },
         isLast = isOver,
     )
 }
 
-private fun ChinchonGame.resultOf(
+private fun ChinchonScene.resultOf(
     player: ChinchonPlayer,
     result: ChinchonHandResult,
 ): ChinchonResultUi {
     val cutText = text(if (player == Me) Res.string.chinchon_i_cut else Res.string.chinchon_cut)
     val outText = text(if (player == Me) Res.string.chinchon_im_out else Res.string.chinchon_out)
-    val isOut = scores.getValue(player) > rules.target
+    val isOut = view.scores.getValue(player) > view.rules.target
     // Al que le ganan con chinchón queda afuera sin contar los puntos.
     val isCounted = !result.isWinningChinchon || player == result.cutter
     return ChinchonResultUi(
-        name = rules.nameOf(player),
-        sum = if (isCounted) sumText(scores.getValue(player), result.points.getValue(player)) else outText,
+        name = nameOf(player),
+        sum = if (isCounted) sumText(view.scores.getValue(player), result.points.getValue(player)) else outText,
         notes =
             listOfNotNull(cutText.takeIf { player == result.cutter }) +
                 addedTexts(player, result) +
@@ -94,11 +94,11 @@ private fun sumText(
     }
 
 /** Qué cartas acomodó [player] y en los juegos de quién. */
-private fun ChinchonGame.addedTexts(
+private fun ChinchonScene.addedTexts(
     player: ChinchonPlayer,
     result: ChinchonHandResult,
 ): List<UiText> =
-    hand.players.mapNotNull { owner ->
+    view.players.mapNotNull { owner ->
         val added =
             result.melds
                 .filter { it.owner == owner }
@@ -108,9 +108,9 @@ private fun ChinchonGame.addedTexts(
             added.isEmpty() -> null
             owner == player && player == Me -> text(Res.string.chinchon_i_added_own, added.joined())
             owner == player -> text(Res.string.chinchon_added_own, added.joined())
-            player == Me -> text(Res.string.chinchon_i_added, added.joined(), rules.inlineNameOf(owner))
+            player == Me -> text(Res.string.chinchon_i_added, added.joined(), inlineNameOf(owner))
             owner == Me -> text(Res.string.chinchon_added_to_me, added.joined())
-            else -> text(Res.string.chinchon_added, added.joined(), rules.inlineNameOf(owner))
+            else -> text(Res.string.chinchon_added, added.joined(), inlineNameOf(owner))
         }
     }
 
@@ -130,37 +130,37 @@ private fun looseText(
     }
 }
 
-private fun ChinchonGame.handOverTitle(result: ChinchonHandResult): UiText {
+private fun ChinchonScene.handOverTitle(result: ChinchonHandResult): UiText {
     val cutter = result.cutter ?: return text(Res.string.chinchon_stock_ended)
     val points = result.points.getValue(cutter)
     return when {
         result.isWinningChinchon && cutter == Me -> text(Res.string.chinchon_i_made)
-        result.isWinningChinchon -> text(Res.string.chinchon_made, rules.nameOf(cutter))
+        result.isWinningChinchon -> text(Res.string.chinchon_made, nameOf(cutter))
         points < 0 && cutter == Me -> text(Res.string.chinchon_i_cut_all)
-        points < 0 -> text(Res.string.chinchon_cut_all_by, rules.nameOf(cutter))
+        points < 0 -> text(Res.string.chinchon_cut_all_by, nameOf(cutter))
         cutter == Me -> text(Res.string.chinchon_i_cut_with, points)
-        else -> text(Res.string.chinchon_cut_with, rules.nameOf(cutter), points)
+        else -> text(Res.string.chinchon_cut_with, nameOf(cutter), points)
     }
 }
 
-private fun ChinchonGame.handOverText(result: ChinchonHandResult): UiText {
-    val machinesOut = hand.players.filter { it != Me && scores.getValue(it) > rules.target }
+private fun ChinchonScene.handOverText(result: ChinchonHandResult): UiText {
+    val othersOut = view.players.filter { it != Me && view.scores.getValue(it) > view.rules.target }
     val outcome =
         when {
             result.isWinningChinchon -> text(Res.string.chinchon_made_text)
-            scores.getValue(Me) > rules.target -> text(Res.string.chinchon_im_over, rules.target)
-            machinesOut.isEmpty() -> text(Res.string.chinchon_nobody_out, rules.target)
-            winner == null -> text(Res.string.chinchon_goes_on, overText(machinesOut))
-            else -> overText(machinesOut)
+            view.scores.getValue(Me) > view.rules.target -> text(Res.string.chinchon_im_over, view.rules.target)
+            othersOut.isEmpty() -> text(Res.string.chinchon_nobody_out, view.rules.target)
+            view.winner == null -> text(Res.string.chinchon_goes_on, overText(othersOut))
+            else -> overText(othersOut)
         }
     return if (result.cutter == null) text(Res.string.chinchon_all_loose, outcome) else outcome
 }
 
-internal fun ChinchonGame.overText(machines: List<ChinchonPlayer>): UiText =
+internal fun ChinchonScene.overText(others: List<ChinchonPlayer>): UiText =
     text(
-        if (machines.size == 1) Res.string.chinchon_over else Res.string.chinchon_over_many,
-        machines.map { rules.nameOf(it) }.joined(),
-        rules.target,
+        if (others.size == 1) Res.string.chinchon_over else Res.string.chinchon_over_many,
+        others.map { nameOf(it) }.joined(),
+        view.rules.target,
     )
 
 internal val ChinchonHandResult.isWinningChinchon: Boolean

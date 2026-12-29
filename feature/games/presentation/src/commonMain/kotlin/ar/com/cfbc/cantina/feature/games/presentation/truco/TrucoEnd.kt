@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.feature.games.presentation.MatchEnd
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_lost_match

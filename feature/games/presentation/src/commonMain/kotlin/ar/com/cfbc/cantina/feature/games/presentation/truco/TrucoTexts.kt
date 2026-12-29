@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoView
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_easy
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_hard

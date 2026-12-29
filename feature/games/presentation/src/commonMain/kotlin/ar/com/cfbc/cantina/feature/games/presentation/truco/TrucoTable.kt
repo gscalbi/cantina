@@ -35,6 +35,7 @@ import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.core.designsystem.winnerMark
 import ar.com.cfbc.cantina.feature.games.domain.Card
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_card_won
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_machine

@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoCall
 import ar.com.cfbc.cantina.feature.games.domain.TrucoHandEnd
 import ar.com.cfbc.cantina.feature.games.domain.TrucoView
 import ar.com.cfbc.cantina.feature.games.domain.handEnd
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_continue
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_continue_hand

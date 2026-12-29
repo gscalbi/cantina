@@ -163,7 +163,7 @@ class ChinchonViewModel(
         val match = savedChinchon.match.value ?: return
         val state = _state.value
         if (state.step != ChinchonStep.THROWING || card in state.table.blocked) return
-        _state.update { it.selecting(card.takeIf { card != state.selected }, match) }
+        _state.update { it.selecting(card.takeIf { card != state.selected }, match.scene) }
     }
 
     /** Cambia el orden de la mano, sin la recién robada, que espera aparte hasta tirar. */
@@ -173,7 +173,7 @@ class ChinchonViewModel(
         if (_state.value.table == ChinchonTableUi()) return
         val arranged = match.copy(myCards = change(match.myCards.take(HAND_SIZE)) + match.myCards.drop(HAND_SIZE))
         savedChinchon.set(arranged)
-        _state.update { it.copy(seats = listOf(it.seats.first().copy(cards = arranged.myCards)) + it.seats.drop(1)) }
+        _state.update { it.arranged(arranged.myCards) }
     }
 
     /** «Siguiente mano» o, si el partido terminó, cómo salió. */
@@ -181,7 +181,7 @@ class ChinchonViewModel(
         val match = savedChinchon.match.value?.takeIf { acceptsMove } ?: return
         acceptsMove = false
         if (match.isOver) {
-            _state.update { it.copy(handOver = null, end = match.game.toEndUi()) }
+            _state.update { it.copy(handOver = null, end = match.scene.toEndUi()) }
             return
         }
         val deck = match.game.rules.deck
@@ -189,7 +189,7 @@ class ChinchonViewModel(
             .deal(deck.shuffled(Random.Default), deck.shuffled(Random.Default))
             .onSuccess { game ->
                 val next = ChinchonMatch(match.level, game)
-                _state.value = next.emptyTable()
+                _state.value = ChinchonState().playing(next).beforeDeal()
                 savedChinchon.set(next)
             }
     }
@@ -213,18 +213,9 @@ class ChinchonViewModel(
         val match = savedChinchon.match.value ?: return
         val result = match.game.hand.result ?: return
         if (_state.value.handOver == null && _state.value.end == null) {
-            _state.update {
-                val table = it.playing(match)
-                table.copy(
-                    // Los puntos cambian recién en la cuenta de la mano.
-                    seats = table.seats.zip(it.seats) { new, old -> new.copy(points = old.points, isOut = old.isOut) },
-                    table = table.table.copy(cutCard = cutCard),
-                    sign = match.game.handOverSign(),
-                    text = null,
-                )
-            }
+            _state.update { it.handEnding(it.playing(match), cutCard, match.scene) }
             delay(ChinchonPace.AFTER_HAND)
-            _state.update { it.copy(handOver = match.toHandOverUi(result)) }
+            _state.update { it.copy(handOver = match.scene.toHandOverUi(result)) }
         }
     }
 
@@ -275,73 +266,20 @@ private fun ChinchonMatch?.firstState(): ChinchonState {
             game.hand.cards.values
                 .all { it.size == HAND_SIZE }
     return when {
-        result != null -> state.copy(handOver = toHandOverUi(result))
-        isUntouched && game.scores.values.all { it == 0 } -> emptyTable()
+        result != null -> state.copy(handOver = scene.toHandOverUi(result))
+        isUntouched && game.scores.values.all { it == 0 } -> state.beforeDeal()
         else -> state
     }
 }
 
-/** Antes de repartir: quiénes juegan y cuántos puntos tienen. */
-private fun ChinchonMatch.emptyTable(): ChinchonState {
-    val state = ChinchonState().playing(this)
-    val seats = state.seats.map { it.copy(cards = emptyList(), isPlaying = false) }
-    return ChinchonState(target = state.target, seats = seats)
-}
-
-private fun ChinchonState.dealing(): ChinchonState =
-    copy(
-        seats = seats.map { it.copy(isPlaying = false) },
-        table = table.copy(melds = emptyList(), blocked = emptySet(), isFresh = true),
-        step = ChinchonStep.WAITING,
-        sign = null,
-        text = null,
-    )
-
-/** La mesa como está en [match]. */
+/** Las cartas de las máquinas también se saben: se dibujan tapadas. */
 private fun ChinchonState.playing(match: ChinchonMatch): ChinchonState {
-    val game = match.game
-    val hand = game.hand
-    val moves = game.legalMoves(Me)
-    val throwable = moves.filterIsInstance<ChinchonMove.Discard>().map { it.card }.toSet()
-    val step =
-        when {
-            moves.isEmpty() -> ChinchonStep.WAITING
-            throwable.isEmpty() -> ChinchonStep.DRAWING
-            else -> ChinchonStep.THROWING
-        }
-    return copy(
-        target = game.rules.target,
-        seats =
-            game.scores.map { (player, points) ->
-                ChinchonSeatUi(
-                    name = game.rules.nameOf(player),
-                    points = points,
-                    cards = if (player == Me) match.myCards else hand.cards[player].orEmpty(),
-                    isOut = player !in hand.players,
-                    isPlaying = player == game.turn,
-                )
-            },
-        table =
-            ChinchonTableUi(
-                stock = hand.stock.take(ChinchonStack.SHOWN),
-                pile = hand.pile.takeLast(ChinchonStack.SHOWN),
-                pileCount = hand.pile.size,
-                blocked = if (step == ChinchonStep.THROWING) match.myCards.toSet() - throwable else emptySet(),
-            ),
-        step = step,
-        sign = game.turnSign(),
-        handOver = null,
-    ).selecting(selected?.takeIf { it in throwable }, match)
+    val hand = match.game.hand
+    val piles =
+        ChinchonTableUi(
+            stock = hand.stock.take(ChinchonStack.SHOWN),
+            pile = hand.pile.takeLast(ChinchonStack.SHOWN),
+            pileCount = hand.pile.size,
+        )
+    return playing(match.scene, piles, hand.cards)
 }
-
-/** Con [card] elegida para tirar: qué queda ligado, qué queda suelto y si alcanza para cortar. */
-private fun ChinchonState.selecting(
-    card: Card?,
-    match: ChinchonMatch,
-): ChinchonState =
-    copy(
-        selected = card,
-        canCut = match.game.legalMoves(Me).any { it is ChinchonMove.Cut && it.card == card },
-        table = table.copy(melds = ChinchonLayout.bestOf(match.myCards - setOfNotNull(card)).melds),
-        text = match.turnText(card),
-    )

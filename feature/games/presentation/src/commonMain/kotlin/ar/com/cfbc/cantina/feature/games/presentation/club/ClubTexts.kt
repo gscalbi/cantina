@@ -9,13 +9,18 @@ import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableProblem
+import ar.com.cfbc.cantina.feature.games.domain.TableSeat
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_chinchon
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_chinchon_no_jokers
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_limit
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_missing
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_missing_many
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_rival
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_rival_inside
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_rival_short
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_room_full
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_someone
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_table_closed
@@ -31,6 +36,18 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_
 /** El nombre de pila de alguien que quizás no se sabe. */
 internal fun String?.orSomeone(): UiText =
     if (this == null) UiText.Resource(Res.string.club_someone) else UiText.DynamicString(this)
+
+/** Quien juega en contra. [isOnly]: es el único. */
+internal fun TableSeat.toRivalUi(isOnly: Boolean): RivalUi =
+    if (name == null && isOnly) {
+        RivalUi(
+            name = UiText.Resource(Res.string.club_rival),
+            nameInside = UiText.Resource(Res.string.club_rival_inside),
+            shortName = UiText.Resource(Res.string.club_rival_short),
+        )
+    } else {
+        RivalUi(name.orSomeone())
+    }
 
 internal fun TableSettings.title(): UiText =
     UiText.Resource(

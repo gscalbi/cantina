@@ -311,7 +311,7 @@
     <string name="chinchon_cut_many">*Podés cortar* con %1$s: quedan %2$s</string>
     <string name="chinchon_cut_all">*Podés cortar* con todo ligado: restás 10</string>
     <string name="chinchon_cut_chinchon">*¡Chinchón!* Cortá y ganás el partido.</string>
-    <string name="chinchon_wait">Mirá tus cartas mientras juega la máquina</string>
+    <string name="chinchon_wait">Mirá tus cartas mientras juega %1$s</string>
     <string name="chinchon_wait_many">Mirá tus cartas mientras juegan los demás</string>
     <string name="chinchon_ready_one">Te queda suelto %1$s, podés cortar en tu turno</string>
     <string name="chinchon_ready_many">Te quedan %1$s: podés cortar en tu turno</string>
@@ -430,6 +430,8 @@
     <string name="club_close_table">Cerrar la mesa</string>
     <string name="club_stand">Levantarme</string>
     <string name="club_turn_time">Tenés 60 segundos por jugada</string>
+    <string name="club_waiting_others">Esperando a los demás…</string>
+    <string name="club_leave_chinchon">Quedás afuera y los demás siguen jugando.</string>
     <string name="club_waiting_for">Esperando a %1$s…</string>
     <string name="club_machine_for_me">La máquina jugó por vos</string>
     <string name="club_machine_for_me_text">Se terminó tu tiempo. Si pasa tres veces seguidas, perdés el partido.</string>

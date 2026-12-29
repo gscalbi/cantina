@@ -1,6 +1,5 @@
 package ar.com.cfbc.cantina.feature.games.presentation.club
 
-import androidx.compose.foundation.layout.size
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.designsystem.CallStyle
@@ -10,13 +9,7 @@ import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall
-import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall.ENVIDO
-import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall.FALTA_ENVIDO
-import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall.REAL_ENVIDO
 import ar.com.cfbc.cantina.feature.games.domain.FlorCall
-import ar.com.cfbc.cantina.feature.games.domain.FlorCall.CONTRAFLOR
-import ar.com.cfbc.cantina.feature.games.domain.FlorCall.CONTRAFLOR_AL_RESTO
-import ar.com.cfbc.cantina.feature.games.domain.FlorCall.FLOR
 import ar.com.cfbc.cantina.feature.games.domain.LastMove
 import ar.com.cfbc.cantina.feature.games.domain.MoveKind
 import ar.com.cfbc.cantina.feature.games.domain.SeatStatus
@@ -25,18 +18,10 @@ import ar.com.cfbc.cantina.feature.games.domain.TableConnection
 import ar.com.cfbc.cantina.feature.games.domain.TableSeat
 import ar.com.cfbc.cantina.feature.games.domain.TantoResult
 import ar.com.cfbc.cantina.feature.games.domain.TrucoCall
-import ar.com.cfbc.cantina.feature.games.domain.TrucoCall.RETRUCO
-import ar.com.cfbc.cantina.feature.games.domain.TrucoCall.VALE_CUATRO
 import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
-import ar.com.cfbc.cantina.feature.games.domain.TrucoMove.Accept
-import ar.com.cfbc.cantina.feature.games.domain.TrucoMove.CallEnvido
-import ar.com.cfbc.cantina.feature.games.domain.TrucoMove.CallFlor
-import ar.com.cfbc.cantina.feature.games.domain.TrucoMove.CallTruco
-import ar.com.cfbc.cantina.feature.games.domain.TrucoMove.Decline
-import ar.com.cfbc.cantina.feature.games.domain.TrucoMove.Fold
-import ar.com.cfbc.cantina.feature.games.domain.TrucoMove.PlayCard
 import ar.com.cfbc.cantina.feature.games.domain.TrucoView
 import ar.com.cfbc.cantina.feature.games.presentation.MatchSheet
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_rival
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_rival_inside
@@ -44,7 +29,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_r
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waiting_for
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Me
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Rival
-import ar.com.cfbc.cantina.feature.games.presentation.truco.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Said
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoAction
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoButtonUi
@@ -83,22 +67,16 @@ import kotlinx.coroutines.launch
 
 /** Un partido contra alguien del club. Juega el servidor: acá se muestra cada cambio, con tiempo para leerlo. */
 class ClubTrucoViewModel(
-    private val currentTable: CurrentTable,
+    currentTable: CurrentTable,
 ) : ViewModel() {
+    private val club = ClubMatch(currentTable, viewModelScope)
+
     /** El partido, sin contar los avisos que tapan los botones ni el reloj. */
     private val match = MutableStateFlow(currentTable.value.table.firstState())
-    private val machineNotice = MutableStateFlow<ClubNotice?>(null)
-    private val turnEnd = MutableStateFlow<TurnEnd?>(null)
-    private val connection = currentTable.state.map { it.connection }.distinctUntilChanged()
 
     val state: StateFlow<TrucoState> =
-        combine(match, connection, machineNotice, turnEnd.toClock()) { match, connection, machine, clock ->
-            val offline = connection.toNotice()
-            match.noticing(offline ?: machine).copy(clock = clock.takeIf { offline == null })
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), match.value)
-
-    /** La última que se mostró. */
-    private var shown: ClubTable? = null
+        combine(match, club.overlay) { match, overlay -> match.noticing(overlay.notice).copy(clock = overlay.clock) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), match.value)
 
     /** Lo último que se dijo en voz alta; `null` después de jugar una carta. */
     private var lastSaid: Said? = null
@@ -106,30 +84,15 @@ class ClubTrucoViewModel(
     /** La mano de la que ya se contó cómo terminó el envido o la flor. */
     private var tantoSeenIn: Set<Card>? = null
 
-    /** La versión de la mesa para la que se mandó la última jugada. */
-    private var playedVersion: Long? = null
-    private var acceptsMove = false
-    private var settling: Job? = null
-
-    /** Si el servidor no aceptó una jugada, la mesa vuelve a mostrarse aunque no haya cambiado. */
-    private val redraws = MutableStateFlow(0)
-
     init {
-        viewModelScope.launch {
-            combine(currentTable.state.mapNotNull { it.table }, redraws, ::Pair)
-                .distinctUntilChanged()
-                .buffer(Channel.UNLIMITED)
-                .collect { (table) -> table.truco?.let { show(table, it) } }
-        }
-        // Lo que aparece o se va con la conexión no se toca sin querer.
-        viewModelScope.launch { connection.collect { settle() } }
+        viewModelScope.launch { club.tables.collect { table -> table.truco?.let { show(table, it) } } }
     }
 
     fun onAction(action: TrucoAction) {
         when (action) {
             is TrucoAction.OnCardClick -> play(TrucoMove.PlayCard(action.card))
             is TrucoAction.OnCallClick -> play(action.move)
-            TrucoAction.OnContinueClick -> goOn()
+            TrucoAction.OnContinueClick -> club.onContinue(::goOn)
             TrucoAction.OnMenuClick -> match.update { it.copy(sheet = MatchSheet.MENU) }
             TrucoAction.OnLeaveClick -> match.update { it.copy(sheet = MatchSheet.LEAVE) }
             TrucoAction.OnSheetDismiss -> match.update { it.copy(sheet = null) }
@@ -139,52 +102,37 @@ class ClubTrucoViewModel(
 
     private fun leave() {
         match.update { it.copy(sheet = null) }
-        viewModelScope.launch { currentTable.leave() }
+        // Si ya terminó, no queda nada que dejar.
+        if (club.shown?.truco?.winner == null) club.leave() else goOn()
     }
 
     private fun play(move: TrucoMove) {
-        val view = shown?.truco ?: return
-        val isUpToDate = currentTable.value.table?.version == shown?.version
-        if (!acceptsMove || !isSettled || !isUpToDate || machineNotice.value != null) return
+        val view = club.shown?.truco ?: return
+        if (!club.canPlay) return
         // No hace falta contarle a quien usa la app lo que no quiso.
         if (move == TrucoMove.Decline) tantoSeenIn = view.dealt
-        playedVersion = shown?.version
         send(TableAction.PlayTruco(move))
     }
 
     /** Los botones y las cartas se apagan hasta que conteste el servidor. */
     private fun send(action: TableAction) {
-        acceptsMove = false
         match.update {
             it.copy(cards = it.cards.copy(isPlayable = false), panel = it.panel.copy(isEnabled = false))
         }
-        viewModelScope.launch { currentTable.act(action).onFailure { redraws.update { it + 1 } } }
+        club.send(action)
     }
 
-    /** El botón de un aviso, «Seguir la mano», «Siguiente mano» o, si el partido terminó, cómo salió. */
+    /** «Seguir la mano», «Siguiente mano» o, si el partido terminó, cómo salió. */
     private fun goOn() {
-        val table = shown ?: return
+        val view = club.shown?.truco ?: return
         when {
-            currentTable.value.connection != TableConnection.CONNECTED -> {
-                currentTable.retry()
-            }
-
-            !isSettled -> {}
-
-            machineNotice.value != null -> {
-                settle()
-                machineNotice.value = null
-            }
-
-            !acceptsMove -> {}
-
             match.value.stage == TrucoStage.PLAYING -> {
-                tantoSeenIn = table.truco?.dealt
+                tantoSeenIn = view.dealt
                 lastSaid = null
-                redraws.update { it + 1 }
+                club.redraw()
             }
 
-            table.truco?.winner != null -> {
+            view.winner != null -> {
                 match.update { it.copy(stage = TrucoStage.MATCH_OVER) }
             }
 
@@ -194,32 +142,17 @@ class ClubTrucoViewModel(
         }
     }
 
-    private val isSettled: Boolean get() = settling?.isActive != true
-
-    /** Un toque apurado, pensado para lo que había antes, no cuenta. */
-    private fun settle(millis: Long = TrucoPace.HASTY_TAP) {
-        settling?.cancel()
-        settling = viewModelScope.launch { delay(millis) }
-    }
-
     private suspend fun show(
         table: ClubTable,
         view: TrucoView,
     ) {
-        val before = shown?.takeIf { it.id == table.id }
-        val isNews = before != null && before.version != table.version
-        // Si alguien dejó el partido, lo cuenta otra pantalla.
-        if (match.value.stage == TrucoStage.MATCH_OVER || table.seats.any { it.status != SeatStatus.PLAYING }) return
-        acceptsMove = false
-        shown = table
-        turnEnd.value = table.turnEndsAt?.takeIf { view.turn != null }?.let { TurnEnd(it, view.turn == Me) }
+        if (match.value.stage == TrucoStage.MATCH_OVER || table.isLeft) return
+        val before = club.show(table)
         if (before == null) {
             // Lo que pasó antes de abrir la mesa ya no se cuenta.
             if (view.tanto != null) tantoSeenIn = view.dealt
-        } else if (isNews) {
+        } else if (before.version != table.version) {
             lastSaid = table.lastMove?.said(before.truco ?: view)
-            val hasMissedTurn = before.truco?.turn == Me && playedVersion != before.version
-            showMachineNotice(table, view, hasMissedTurn)
             if (before.truco?.dealt != view.dealt) gather()
         }
         val tanto = view.tanto?.takeIf { tantoSeenIn != view.dealt }
@@ -231,24 +164,8 @@ class ClubTrucoViewModel(
         }
     }
 
-    /** El de la jugada propia queda hasta leerlo; el del rival, hasta que juegue. */
-    private fun showMachineNotice(
-        table: ClubTable,
-        view: TrucoView,
-        hasMissedTurn: Boolean,
-    ) {
-        val notice = table.machineNotice(isMyTurn = view.turn == Me, hasMissedTurn)
-        if (notice != null) {
-            settle()
-            machineNotice.value = notice
-        } else if (table.lastMove?.seat != 0 && machineNotice.value?.isAboutMe == false) {
-            settle()
-            machineNotice.value = null
-        }
-    }
-
     private suspend fun gather() {
-        machineNotice.update { notice -> notice?.takeIf { it.isAboutMe } }
+        club.forgetRivalNotice()
         match.update { it.copy(cards = TrucoCardsUi(), stage = TrucoStage.PLAYING, panel = TrucoPanelUi()) }
         delay(TrucoPace.GATHER)
     }
@@ -260,7 +177,7 @@ class ClubTrucoViewModel(
         if (match.value.stage == TrucoStage.PLAYING) {
             showWaiting(view, keepsScore = true)
             delay(if (lastSaid == null) TrucoPace.AFTER_HAND else TrucoPace.SPEECH)
-            settle()
+            club.settle()
         }
         match.update { old ->
             val new = old.handOver(view)
@@ -268,7 +185,7 @@ class ClubTrucoViewModel(
             val waiting = UiText.Resource(Res.string.club_waiting_for, listOf(old.rival.nameInside))
             new.copy(panel = new.panel.copy(text = waiting, rows = emptyList()))
         }
-        acceptsMove = true
+        club.acceptsMove = true
     }
 
     private suspend fun showTanto(
@@ -281,12 +198,12 @@ class ClubTrucoViewModel(
             showWaiting(view, keepsScore = true, pendingCall = null)
             delay(TrucoPace.SPEECH)
         }
-        if (!isShown) settle()
+        if (!isShown) club.settle()
         match.update {
             val rivalSays = rivalTanto ?: lastSaid?.takeIf { said -> said.player == Rival }?.toUiText()
             it.playing(view).copy(rivalSays = rivalSays, iSay = null, panel = view.tantoPanel(tanto, it.rival))
         }
-        acceptsMove = true
+        club.acceptsMove = true
     }
 
     private suspend fun showRivalTurn(view: TrucoView) {
@@ -297,15 +214,15 @@ class ClubTrucoViewModel(
 
     private suspend fun showMyTurn(view: TrucoView) {
         waitForDeal()
-        settle(if (view.isUntouched) TrucoPace.DEAL else TrucoPace.HASTY_TAP)
+        club.settle(if (view.isUntouched) TrucoPace.DEAL else TrucoPace.HASTY_TAP)
         match.update { it.playing(view).saying(view.pendingCall(), lastSaid).copy(panel = view.myTurnPanel(it.rival)) }
-        acceptsMove = true
+        club.acceptsMove = true
         // Lo que dijo el rival queda hasta que se juegue; lo propio taparía las cartas.
         if (lastSaid?.player == Me) {
             lastSaid = null
             viewModelScope.launch {
                 delay(TrucoPace.SPEECH)
-                match.update { if (shown?.truco === view) it.copy(iSay = null) else it }
+                match.update { if (club.shown?.truco === view) it.copy(iSay = null) else it }
             }
         }
     }
@@ -391,7 +308,12 @@ private fun MoveKind.toMove(): TrucoMove? =
 /** Un partido que recién empieza abre sin cartas, para que se las vea repartir; uno retomado, como estaba. */
 private fun ClubTable?.firstState(): TrucoState {
     val view = this?.truco ?: return TrucoState(isTimed = true)
-    val state = TrucoState(target = settings.target, rival = seats[1].toRivalUi(), isTimed = true).playing(view)
+    val state =
+        TrucoState(
+            target = settings.target,
+            rival = seats[1].toRivalUi(isOnly = true),
+            isTimed = true,
+        ).playing(view)
     val isNew = view.isUntouched && view.scores.values.all { it == 0 }
     return when {
         view.turn == null -> state.handOver(view)
@@ -399,10 +321,3 @@ private fun ClubTable?.firstState(): TrucoState {
         else -> state.copy(panel = view.waitingPanel(state.rival))
     }
 }
-
-private fun TableSeat.toRivalUi(): RivalUi =
-    name?.let { RivalUi(UiText.DynamicString(it)) } ?: RivalUi(
-        name = UiText.Resource(Res.string.club_rival),
-        nameInside = UiText.Resource(Res.string.club_rival_inside),
-        shortName = UiText.Resource(Res.string.club_rival_short),
-    )

@@ -8,6 +8,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.MatchSheet
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.TurnClockUi
 import org.jetbrains.compose.resources.StringResource
 
@@ -30,15 +31,6 @@ data class TrucoState(
 ) {
     val scores: TrucoScoresUi get() = TrucoScoresUi(myScore, rivalScore, rival.shortName)
 }
-
-/** Cómo se nombra a quien está enfrente: suelto, adentro de una frase y donde hay poco lugar. */
-data class RivalUi(
-    val name: UiText,
-    val nameInside: UiText = name,
-    val shortName: UiText = name,
-    /** Debajo del nombre, como el nivel de la máquina. */
-    val detail: UiText? = null,
-)
 
 enum class TrucoStage { PLAYING, HAND_OVER, MATCH_OVER }
 
