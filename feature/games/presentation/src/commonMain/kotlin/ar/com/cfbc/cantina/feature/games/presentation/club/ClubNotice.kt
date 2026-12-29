@@ -18,7 +18,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku
 import org.jetbrains.compose.resources.StringResource
 
 /** Lo que tapa los botones de una partida entre gente. Sin [button] se va solo. */
-internal data class ClubNotice(
+data class ClubNotice(
     val title: UiText,
     val text: UiText,
     val button: StringResource?,

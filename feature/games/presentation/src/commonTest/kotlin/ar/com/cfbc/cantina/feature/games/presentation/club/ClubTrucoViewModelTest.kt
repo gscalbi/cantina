@@ -168,31 +168,26 @@ private val myCards = listOf(Card.Numbered(4, Suit.CUPS), Card.Numbered(5, Suit.
 private val rivalCards =
     listOf(Card.Numbered(10, Suit.CUPS), Card.Numbered(11, Suit.CLUBS), Card.Numbered(12, Suit.COINS))
 
-private object SignedIn : SessionStorage {
-    override val session =
-        MutableStateFlow<AuthSession?>(
-            AuthSession("ingreso", "acceso", "renovación", "ana@example.com", Role.CUSTOMER, SignInProvider.GOOGLE, 1),
-        )
-
-    override suspend fun set(session: AuthSession?) = error("no se usa")
-
-    override suspend fun replace(
-        expected: AuthSession,
-        new: AuthSession?,
-    ) = error("no se usa")
-}
-
 /** Un servidor con un partido de truco, visto por quien usa la app. */
-private class FakeTrucoTable : GameTablesRemoteDataSource {
-    var isOffline = false
-
+private class FakeTrucoTable : FakeClubTable() {
     /** Las jugadas que llegaron de la app. */
     val moves = mutableListOf<TrucoMove>()
     private lateinit var game: TrucoGame
-    private var version = 0L
-    private var lastMove: LastMove? = null
-    private var isReady = false
-    private var changed = CompletableDeferred<Unit>()
+
+    override val table: ClubTable
+        get() =
+            ClubTable(
+                id = 7,
+                version = version,
+                settings = TableSettings(CardGame.TRUCO, target = 15),
+                code = null,
+                status = TableStatus.PLAYING,
+                seats = listOf(TableSeat("Ana"), TableSeat("Rubén")),
+                isOpener = true,
+                isReady = isReady,
+                lastMove = lastMove,
+                truco = game.viewFor(Me),
+            )
 
     fun start(mano: TrucoPlayer) = change(null) { game = TrucoGame.start(TrucoRules(target = 15), mano, deckFor(mano)) }
 
@@ -211,92 +206,15 @@ private class FakeTrucoTable : GameTablesRemoteDataSource {
             game.deal(Deck.FORTY.cards).onSuccess { game = it }
         }
 
-    private fun change(
-        move: LastMove?,
-        block: () -> Unit,
-    ) {
-        block()
-        version++
-        lastMove = move
-        changed.complete(Unit)
-        changed = CompletableDeferred()
-    }
-
     private fun deckFor(mano: TrucoPlayer): List<Card> {
         val rounds = if (mano == Me) myCards.zip(rivalCards) else rivalCards.zip(myCards)
         val dealt = rounds.flatMap { it.toList() }
         return dealt + (Deck.FORTY.cards - dealt.toSet())
     }
 
-    private fun answer(): Result<ClubTable, TableError> =
-        if (isOffline) {
-            Result.Failure(TableError.Network(DataError.Network.NO_INTERNET))
-        } else {
-            Result.Success(
-                ClubTable(
-                    id = 7,
-                    version = version,
-                    settings = TableSettings(CardGame.TRUCO, target = 15),
-                    code = null,
-                    status = TableStatus.PLAYING,
-                    seats = listOf(TableSeat("Ana"), TableSeat("Rubén")),
-                    isOpener = true,
-                    isReady = isReady,
-                    lastMove = lastMove,
-                    truco = game.viewFor(Me),
-                ),
-            )
-        }
-
-    override suspend fun current(sessionId: String) = answer()
-
-    override suspend fun awaitChange(
-        sessionId: String,
-        table: ClubTable,
-    ): Result<ClubTable?, TableError> {
-        if (table.version >= version) changed.await()
-        return answer()
+    override fun play(action: TableAction) {
+        val move = (action as TableAction.PlayTruco).move
+        moves += move
+        play(Me, move)
     }
-
-    override suspend fun act(
-        sessionId: String,
-        table: ClubTable,
-        action: TableAction,
-    ): Result<ClubTable, TableError> {
-        if (isOffline) return answer()
-        when (action) {
-            is TableAction.PlayTruco -> {
-                moves += action.move
-                play(Me, action.move)
-            }
-
-            else -> {
-                change(null) { isReady = true }
-            }
-        }
-        return answer()
-    }
-
-    override suspend fun openTables(sessionId: String): Result<List<OpenTable>, TableError> = error("no se usa")
-
-    override suspend fun open(
-        sessionId: String,
-        settings: TableSettings,
-        withCode: Boolean,
-    ): Result<ClubTable, TableError> = error("no se usa")
-
-    override suspend fun sit(
-        sessionId: String,
-        tableId: Long,
-    ): Result<ClubTable, TableError> = error("no se usa")
-
-    override suspend fun sitWithCode(
-        sessionId: String,
-        code: String,
-    ): Result<ClubTable, TableError> = error("no se usa")
-
-    override suspend fun stand(
-        sessionId: String,
-        tableId: Long,
-    ): EmptyResult<TableError> = error("no se usa")
 }

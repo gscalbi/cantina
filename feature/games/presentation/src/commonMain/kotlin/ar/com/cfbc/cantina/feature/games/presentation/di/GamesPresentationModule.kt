@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.LastGame
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTableViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTablesViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTrucoViewModel
@@ -38,10 +39,11 @@ val gamesPresentationModule =
         viewModel { (level: SudokuLevel) -> SudokuBestViewModel(level, get(), get()) }
         viewModel { params -> TrucoSetupViewModel(params.get(), get(), get(), get()) }
         viewModel { TrucoViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
-        viewModelOf(::ChinchonSetupViewModel)
+        viewModel { params -> ChinchonSetupViewModel(params.get(), get(), get(), get()) }
         viewModel { ChinchonViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModel { params -> ClubTablesViewModel(params.getOrNull(), get(), get(), get()) }
         viewModelOf(::TableCodeViewModel)
         viewModelOf(::ClubTableViewModel)
         viewModelOf(::ClubTrucoViewModel)
+        viewModelOf(::ClubChinchonViewModel)
     }

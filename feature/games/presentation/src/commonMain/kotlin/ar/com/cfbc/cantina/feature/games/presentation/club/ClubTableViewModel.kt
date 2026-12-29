@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.MoveKind
@@ -15,6 +16,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TableConnection
 import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableStatus
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_im_out
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_i_timed_out
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_i_withdrew
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_rival_timed_out
@@ -68,6 +70,11 @@ class ClubTableViewModel(
             // El final queda hasta que se vuelve a la sala, aunque la mesa ya no esté.
             stage == ClubStage.OVER || !mine.isKnown -> {}
 
+            // En el chinchón los demás siguen: no hay un final para contar.
+            table?.winner == null && table?.seats?.first()?.status == SeatStatus.WITHDRAWN -> {
+                eventChannel.send(ClubTableEvent.Left)
+            }
+
             table != null -> {
                 _state.update { it.showing(table) }
             }
@@ -101,7 +108,13 @@ private fun ClubTableState.showing(table: ClubTable): ClubTableState {
         return copy(stage = ClubStage.WAITING, waiting = table.toWaitingTableUi())
     }
     val end = table.earlyEnd()
-    return copy(stage = if (end == null) ClubStage.TRUCO else ClubStage.OVER, end = end)
+    val stage =
+        when {
+            end != null -> ClubStage.OVER
+            table.settings.game == CardGame.TRUCO -> ClubStage.TRUCO
+            else -> ClubStage.CHINCHON
+        }
+    return copy(stage = stage, end = end)
 }
 
 private fun ClubTable.toWaitingTableUi() =
@@ -116,35 +129,40 @@ private fun ClubTable.toWaitingTableUi() =
 
 /** Cómo terminó si alguien se retiró o dejó pasar su tiempo; `null` si sigue o si terminó jugando. */
 private fun ClubTable.earlyEnd(): TableEndUi? {
-    val leaver = lastMove?.takeIf { it.kind == MoveKind.WITHDRAWN || it.kind == MoveKind.TIMED_OUT }
-    val leaverName = leaver?.let { seats[it.seat].name.orSomeone() }
-    val winnerName = seats[winner ?: 1].name.orSomeone()
+    val leaver = lastMove?.takeIf { it.kind.isLeaving }
+    val winnerName = winner?.let { seats[it].name.orSomeone() }
+    val mine = seats.first().status
     return when {
-        seats.first().status == SeatStatus.WITHDRAWN -> {
+        mine == SeatStatus.WITHDRAWN && winnerName != null -> {
             TableEndUi(
+                game = settings.game,
                 hasWon = false,
                 title = UiText.Resource(Res.string.club_i_withdrew),
                 text = UiText.Resource(Res.string.club_winner_text, listOf(winnerName)),
             )
         }
 
-        seats.first().status == SeatStatus.TIMED_OUT -> {
+        mine == SeatStatus.TIMED_OUT -> {
             TableEndUi(
+                game = settings.game,
                 hasWon = false,
-                title = UiText.Resource(Res.string.truco_lost_match, listOf(winnerName)),
+                title =
+                    winnerName?.let { UiText.Resource(Res.string.truco_lost_match, listOf(it)) }
+                        ?: UiText.Resource(Res.string.chinchon_im_out),
                 text = UiText.Resource(Res.string.club_i_timed_out),
             )
         }
 
-        winner == 0 && leaverName != null -> {
+        winner == 0 && leaver != null -> {
             val isTimedOut = leaver.kind == MoveKind.TIMED_OUT
             TableEndUi(
+                game = settings.game,
                 hasWon = true,
                 title = UiText.Resource(Res.string.truco_won_match),
                 text =
                     UiText.Resource(
                         if (isTimedOut) Res.string.club_rival_timed_out else Res.string.club_rival_withdrew,
-                        listOf(leaverName),
+                        listOf(seats[leaver.seat].name.orSomeone()),
                     ),
             )
         }

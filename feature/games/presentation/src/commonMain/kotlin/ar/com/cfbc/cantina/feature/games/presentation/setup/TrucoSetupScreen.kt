@@ -47,9 +47,9 @@ internal fun TrucoSetupRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
-            TrucoSetupEvent.Started -> onStarted()
-            TrucoSetupEvent.TableOpened -> onTableOpened()
-            TrucoSetupEvent.SignInRequired -> onSignInRequired()
+            SetupEvent.Started -> onStarted()
+            SetupEvent.TableOpened -> onTableOpened()
+            SetupEvent.SignInRequired -> onSignInRequired()
         }
     }
     TrucoSetupScreen(

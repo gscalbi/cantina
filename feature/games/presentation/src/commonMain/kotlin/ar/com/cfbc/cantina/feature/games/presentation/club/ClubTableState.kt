@@ -20,6 +20,7 @@ enum class ClubStage {
     LOADING,
     WAITING,
     TRUCO,
+    CHINCHON,
 
     /** El partido terminó porque alguien se retiró o no jugó. Si terminó jugando, lo cuenta la mesa. */
     OVER,
@@ -43,6 +44,7 @@ data class WaitingTableUi(
 }
 
 data class TableEndUi(
+    val game: CardGame,
     val hasWon: Boolean,
     val title: UiText,
     val text: UiText,

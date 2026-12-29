@@ -12,6 +12,8 @@ import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonEnd
+import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonEndUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_share_chinchon
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_share_truco
@@ -62,18 +64,45 @@ internal fun ClubTableRoot(
                 )
             }
 
+            ClubStage.CHINCHON -> {
+                ClubChinchonRoot(
+                    onBackToRoomClick = onBackToRoomClick,
+                    onHelpClick = { onHelpClick(CardGame.CHINCHON) },
+                    onPlayAgainClick = { onPlayAgainClick(CardGame.CHINCHON) },
+                    orderStrip = orderStrip,
+                )
+            }
+
             ClubStage.OVER -> {
-                state.end?.let { end ->
-                    TrucoEnd(
-                        hasWon = end.hasWon,
-                        title = end.title.asString(),
-                        text = end.text.asString(),
-                        onBackToRoomClick = onBackToRoomClick,
-                        orderStrip = orderStrip,
-                    )
-                }
+                state.end?.let { TableEnd(it, onBackToRoomClick, orderStrip) }
             }
         }
+    }
+}
+
+@Composable
+private fun TableEnd(
+    end: TableEndUi,
+    onBackToRoomClick: () -> Unit,
+    orderStrip: @Composable () -> Unit,
+) = when (end.game) {
+    CardGame.TRUCO -> {
+        TrucoEnd(
+            hasWon = end.hasWon,
+            title = end.title.asString(),
+            text = end.text.asString(),
+            onBackToRoomClick = onBackToRoomClick,
+            orderStrip = orderStrip,
+        )
+    }
+
+    CardGame.CHINCHON -> {
+        ChinchonEnd(
+            end = ChinchonEndUi(end.hasWon, end.title, end.text, standings = emptyList()),
+            onBackToRoomClick = onBackToRoomClick,
+            onPlayAgainClick = null,
+            orderStrip = orderStrip,
+        )
     }
 }
 

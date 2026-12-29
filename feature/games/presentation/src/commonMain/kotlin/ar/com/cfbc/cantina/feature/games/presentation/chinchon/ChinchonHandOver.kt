@@ -37,6 +37,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.PanelButton
 import ar.com.cfbc.cantina.feature.games.presentation.PanelButtonRow
 import ar.com.cfbc.cantina.feature.games.presentation.PanelGap
 import ar.com.cfbc.cantina.feature.games.presentation.PanelTexts
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubNotice
+import ar.com.cfbc.cantina.feature.games.presentation.club.title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_continue
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_hand_over
@@ -65,6 +67,7 @@ private data class FanSize(
 @Composable
 internal fun ChinchonHandOver(
     handOver: ChinchonHandOverUi,
+    notice: ClubNotice?,
     onBackClick: () -> Unit,
     onMenuClick: () -> Unit,
     onContinueClick: () -> Unit,
@@ -76,16 +79,10 @@ internal fun ChinchonHandOver(
         orderStrip = orderStrip,
         onMenuClick = onMenuClick,
         footer = {
-            val next = if (handOver.isLast) Res.string.truco_continue else Res.string.truco_next_hand
-            val button = PanelButton(stringResource(next), CallStyle.Primary, isEnabled = true, onContinueClick)
-            GamePanel(
-                tableHeight = HandOverSpec.ListHeight,
-                minHeight = 0.dp,
-                pinned = { PanelButtonRow(listOf(button)) },
-            ) {
-                Column(modifier = Modifier.padding(bottom = PanelGap)) {
-                    PanelTexts(title = null, text = "*${handOver.title.asString()}* ${handOver.text.asString()}")
-                }
+            if (notice != null) {
+                NoticePanel(notice, clock = null, onContinueClick, HandOverSpec.ListHeight)
+            } else {
+                HandOverPanel(handOver, onContinueClick)
             }
         },
     ) {
@@ -103,6 +100,26 @@ internal fun ChinchonHandOver(
             ) {
                 handOver.players.forEach { PlayerResult(it, fan, room) }
             }
+        }
+    }
+}
+
+/** Cómo terminó la mano y el botón, que se apaga mientras se espera a los demás. */
+@Composable
+private fun HandOverPanel(
+    handOver: ChinchonHandOverUi,
+    onContinueClick: () -> Unit,
+) {
+    val next = if (handOver.isLast) Res.string.truco_continue else Res.string.truco_next_hand
+    val button = PanelButton(stringResource(next), CallStyle.Primary, handOver.waiting == null, onContinueClick)
+    GamePanel(
+        tableHeight = HandOverSpec.ListHeight,
+        minHeight = 0.dp,
+        pinned = { PanelButtonRow(listOf(button)) },
+    ) {
+        Column(modifier = Modifier.padding(bottom = PanelGap)) {
+            val text = (handOver.waiting ?: handOver.text).asString()
+            PanelTexts(title = null, text = "*${handOver.title.asString()}* $text")
         }
     }
 }

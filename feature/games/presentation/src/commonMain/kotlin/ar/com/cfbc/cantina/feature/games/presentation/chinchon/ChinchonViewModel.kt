@@ -31,13 +31,13 @@ import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /** Las pausas de la mesa, con las de `design/app/NOTAS.md`. */
-private object ChinchonPace {
+internal object ChinchonPace {
     /** La pantalla termina de aparecer antes de repartir. */
     const val BEFORE_DEAL = 350L
 
     /** Se reparte una carta cada 70 ms y la última tarda en llegar y darse vuelta. */
-    const val DEAL_CARD = 70L
-    const val DEAL_LAST = 450L
+    private const val DEAL_CARD = 70L
+    private const val DEAL_LAST = 450L
 
     /** Se nota quién juega antes de que robe. */
     const val BEFORE_DRAW = 600L
@@ -46,11 +46,16 @@ private object ChinchonPace {
     const val BEFORE_THROW = 800L
     const val AFTER_HAND = 1_600L
 
+    /** Lo que hizo otra persona se llega a ver aunque la siguiente juegue enseguida. */
+    const val AFTER_OTHERS = 700L
+
     /** Un toque apurado, pensado para lo que había antes, no juega lo que acaba de aparecer. */
     const val HASTY_TAP = 500L
+
+    fun dealing(players: Int): Long = DEAL_CARD * (players * HAND_SIZE + ChinchonStack.SHOWN + 1) + DEAL_LAST
 }
 
-private object ChinchonStack {
+internal object ChinchonStack {
     /** Alcanza con las dos de arriba de cada montón: las de abajo no se ven. */
     const val SHOWN = 2
 }
@@ -244,17 +249,11 @@ class ChinchonViewModel(
         if (_state.value.table == ChinchonTableUi()) {
             delay(ChinchonPace.BEFORE_DEAL)
             _state.update { state -> savedChinchon.match.value?.let { state.playing(it).dealing() } ?: state }
-            delay(game.dealTime)
+            delay(ChinchonPace.dealing(game.hand.players.size))
         }
         _state.update { state -> savedChinchon.match.value?.let(state::playing) ?: state }
     }
 }
-
-private val ChinchonGame.dealTime: Long
-    get() {
-        val dealt = hand.players.size * HAND_SIZE + ChinchonStack.SHOWN + 1
-        return ChinchonPace.DEAL_CARD * dealt + ChinchonPace.DEAL_LAST
-    }
 
 /** Un partido que recién empieza abre sin cartas, para que se las vea repartir; uno retomado, como estaba. */
 private fun ChinchonMatch?.firstState(): ChinchonState {

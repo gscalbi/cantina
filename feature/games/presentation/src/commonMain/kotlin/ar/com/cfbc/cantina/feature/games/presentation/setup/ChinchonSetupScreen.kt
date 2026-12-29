@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
+import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
@@ -18,7 +19,9 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_jokers
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_jokers_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_level
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_open_table
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_players
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_table_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_target
 import org.jetbrains.compose.resources.stringResource
@@ -31,19 +34,24 @@ internal fun ChinchonSetupRoot(
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
     onStarted: () -> Unit,
+    onTableOpened: () -> Unit,
+    onSignInRequired: () -> Unit,
     orderStrip: @Composable () -> Unit,
-    viewModel: ChinchonSetupViewModel = koinViewModel(),
+    viewModel: ChinchonSetupViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            SetupEvent.Started -> onStarted()
+            SetupEvent.TableOpened -> onTableOpened()
+            SetupEvent.SignInRequired -> onSignInRequired()
+        }
+    }
     ChinchonSetupScreen(
         state = state,
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
-        onStartClick = {
-            viewModel.onAction(ChinchonSetupAction.OnStartClick)
-            onStarted()
-        },
         orderStrip = orderStrip,
     )
 }
@@ -54,7 +62,6 @@ internal fun ChinchonSetupScreen(
     onAction: (ChinchonSetupAction) -> Unit,
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
-    onStartClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
     SetupScaffold(
@@ -62,18 +69,25 @@ internal fun ChinchonSetupScreen(
         game = stringResource(Res.string.games_chinchon),
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
-        onStartClick = onStartClick,
+        onStartClick = { onAction(ChinchonSetupAction.OnStartClick) },
         isStarting = state.isStarting,
         orderStrip = orderStrip,
+        startText = stringResource(if (state.withPeople) Res.string.setup_open_table else Res.string.setup_start),
+        error = state.error?.asString(),
         banner = { CardBanner(BannerCards, BannerSize.Low) },
     ) {
-        SetupChoice(
-            title = stringResource(Res.string.setup_level),
-            options = ChinchonLevel.entries,
-            selected = state.level,
-            label = { stringResource(it.label) },
-            onSelect = { onAction(ChinchonSetupAction.OnLevelSelect(it)) },
-        )
+        OpponentChoice(state.withPeople) { onAction(ChinchonSetupAction.OnOpponentSelect(it)) }
+        if (state.withPeople) {
+            AccessChoice(state.withCode) { onAction(ChinchonSetupAction.OnAccessSelect(it)) }
+        } else {
+            SetupChoice(
+                title = stringResource(Res.string.setup_level),
+                options = ChinchonLevel.entries,
+                selected = state.level,
+                label = { stringResource(it.label) },
+                onSelect = { onAction(ChinchonSetupAction.OnLevelSelect(it)) },
+            )
+        }
         SetupChoice(
             title = stringResource(Res.string.setup_players),
             options = (2..ChinchonPlayer.entries.size).toList(),
@@ -100,5 +114,5 @@ internal fun ChinchonSetupScreen(
 @Preview
 @Composable
 private fun ChinchonSetupPreview() {
-    CantinaTheme { ChinchonSetupScreen(ChinchonSetupState(), {}, {}, {}, {}, {}) }
+    CantinaTheme { ChinchonSetupScreen(ChinchonSetupState(), {}, {}, {}, {}) }
 }

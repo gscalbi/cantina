@@ -6,6 +6,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestRoot
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonRoot
@@ -135,8 +136,22 @@ private fun NavGraphBuilder.clubScreens(
             onClosed = {
                 navController.navigate(ClubTablesRoute(TablesNotice.TABLE_CLOSED)) { popUpTo<GamesRoute>() }
             },
-            onHelpClick = { navController.navigate(TrucoHelpRoute) { launchSingleTop = true } },
-            onPlayAgainClick = { navController.navigate(TrucoSetupRoute(withPeople = true)) { popUpTo<GamesRoute>() } },
+            onHelpClick = { game ->
+                val help =
+                    when (game) {
+                        CardGame.TRUCO -> TrucoHelpRoute
+                        CardGame.CHINCHON -> ChinchonHelpRoute
+                    }
+                navController.navigate(help) { launchSingleTop = true }
+            },
+            onPlayAgainClick = { game ->
+                val setup =
+                    when (game) {
+                        CardGame.TRUCO -> TrucoSetupRoute(withPeople = true)
+                        CardGame.CHINCHON -> ChinchonSetupRoute(withPeople = true)
+                    }
+                navController.navigate(setup) { popUpTo<GamesRoute>() }
+            },
             orderStrip = { orderStrip(true) },
         )
     }
@@ -149,12 +164,15 @@ private fun NavGraphBuilder.chinchonScreens(
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
     val onHelpClick: () -> Unit = { navController.navigate(ChinchonHelpRoute) { launchSingleTop = true } }
-    composable<ChinchonSetupRoute> {
+    composable<ChinchonSetupRoute> { entry ->
         ChinchonSetupRoot(
             onBackClick = onBackClick,
             onHelpClick = onHelpClick,
             onStarted = { navController.navigate(ChinchonRoute) { popUpTo<GamesRoute>() } },
+            onTableOpened = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } },
+            onSignInRequired = onSignInRequired,
             orderStrip = { orderStrip(false) },
+            viewModel = koinViewModel { parametersOf(entry.toRoute<ChinchonSetupRoute>().withPeople) },
         )
     }
     composable<ChinchonRoute> {

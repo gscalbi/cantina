@@ -34,7 +34,7 @@ class TrucoSetupViewModel(
     private val _state = MutableStateFlow(lastSetup(withPeople))
     val state: StateFlow<TrucoSetupState> = _state.asStateFlow()
 
-    private val eventChannel = Channel<TrucoSetupEvent>()
+    private val eventChannel = Channel<SetupEvent>()
     val events = eventChannel.receiveAsFlow()
 
     fun onAction(action: TrucoSetupAction) {
@@ -89,11 +89,11 @@ class TrucoSetupViewModel(
                 !setup.withPeople -> {
                     _state.update { it.copy(isStarting = true) }
                     startMatch(setup)
-                    eventChannel.send(TrucoSetupEvent.Started)
+                    eventChannel.send(SetupEvent.Started)
                 }
 
                 sessionStorage.session.value == null -> {
-                    eventChannel.send(TrucoSetupEvent.SignInRequired)
+                    eventChannel.send(SetupEvent.SignInRequired)
                 }
 
                 else -> {
@@ -119,7 +119,7 @@ class TrucoSetupViewModel(
         val settings = TableSettings(CardGame.TRUCO, setup.target, withFlor = setup.withFlor)
         val result = currentTable.open(settings, setup.withCode)
         if (result.hasTable) {
-            eventChannel.send(TrucoSetupEvent.TableOpened)
+            eventChannel.send(SetupEvent.TableOpened)
         } else {
             result.onFailure { error -> _state.update { it.copy(isStarting = false, error = error.toUiText()) } }
         }
