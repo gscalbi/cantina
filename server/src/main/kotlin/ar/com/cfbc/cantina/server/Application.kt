@@ -12,6 +12,11 @@ import ar.com.cfbc.cantina.server.database.isHealthy
 import ar.com.cfbc.cantina.server.database.loadSampleMenu
 import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.database.startEmbeddedPostgres
+import ar.com.cfbc.cantina.server.game.MatchClock
+import ar.com.cfbc.cantina.server.game.PostgresLobbyDataSource
+import ar.com.cfbc.cantina.server.game.PostgresMatchDataSource
+import ar.com.cfbc.cantina.server.game.TableWaits
+import ar.com.cfbc.cantina.server.game.gameRoutes
 import ar.com.cfbc.cantina.server.menu.PostgresMenuDataSource
 import ar.com.cfbc.cantina.server.menu.menuRoutes
 import ar.com.cfbc.cantina.server.notification.FirebaseClient
@@ -114,6 +119,8 @@ internal fun Application.module(
     paymentCheckEvery: Duration = 5.seconds,
     firebase: FirebaseConfig? = null,
     notificationCheckEvery: Duration = 2.seconds,
+    gameCheckEvery: Duration = 1.seconds,
+    gameUpdatesWait: Duration = UpdatesWait,
 ) {
     installRequestProtection(limits)
     install(ContentNegotiation) { json() }
@@ -133,6 +140,8 @@ internal fun Application.module(
         val notifier = Notifier(notifications, FirebaseClient(firebase, clock))
         launch { notifier.run(notificationCheckEvery) }
     }
+    val tableWaits = TableWaits()
+    launch { MatchClock(dataSource, clock, tableWaits).run(gameCheckEvery) }
     installSessionAuth(sessions, authConfig, limits)
     routing {
         get("/health") {
@@ -147,6 +156,13 @@ internal fun Application.module(
         accountRoutes(PostgresAccountDataSource(dataSource))
         deviceRoutes(dataSource)
         orderRoutes(orders, payments)
+        gameRoutes(
+            PostgresLobbyDataSource(dataSource, clock, tableWaits),
+            PostgresMatchDataSource(dataSource, clock, tableWaits),
+            tableWaits,
+            gameUpdatesWait,
+            clock,
+        )
         if (payments != null) paymentRoutes(payments, mercadoPago.webhookSecret)
     }
 }

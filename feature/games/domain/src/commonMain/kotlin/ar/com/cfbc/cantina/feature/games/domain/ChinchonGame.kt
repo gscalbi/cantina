@@ -79,6 +79,13 @@ data class ChinchonGame(
             }
         }
 
+    /**
+     * [player] se retira y queda afuera. Los demás siguen la mano sin sus cartas. No cambia nada si ya no jugaba o si
+     * el partido terminó.
+     */
+    fun withdraw(player: ChinchonPlayer): ChinchonGame =
+        if (winner != null || player !in playersIn()) this else copy(hand = hand.withoutPlayer(player))
+
     private fun apply(
         player: ChinchonPlayer,
         move: ChinchonMove,

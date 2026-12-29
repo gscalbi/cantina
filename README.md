@@ -109,9 +109,11 @@ En producción, configurá el proxy para **reemplazar** `X-Real-IP` con la IP de
 al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 240 solicitudes por IP y 120 por cuenta.
 En IPv6 cada red /64 cuenta como una sola IP. Se admiten 1024 conexiones a la vez y 64 por IP, salvo las del proxy. Una
 conexión se cierra si pasa 15 segundos sin completar las cabeceras o la respuesta, o sin uso.
-Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta. El cuerpo admite hasta 64 KiB y el
-procesamiento HTTP dispone de 10 segundos. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso verifican los
-tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen rol cantina.
+Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta. La Sala de juegos cuenta aparte, con 600
+por IP y 120 por cuenta. El cuerpo admite hasta 64 KiB y el procesamiento HTTP dispone de 10 segundos; la espera de
+novedades de una mesa, de 35. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso
+verifican los tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen
+rol cantina.
 
 ### Mi cuenta
 
@@ -167,6 +169,49 @@ Lo que no paga el pedido se devuelve solo y por el total: al rechazar uno pagado
 monto. Mientras Mercado Pago no contesta se reintenta, cada vez más espaciado hasta una hora. `refund` es `in_progress`,
 `confirmed` o `failed`, y falta si no hay nada que devolver. Con `failed`, Mercado Pago la rechazó (por ejemplo, por falta de saldo) o
 pasó cerca de un día sin confirmarla: devolvela desde el panel de Mercado Pago y el servidor la pasa a `confirmed`.
+
+### Sala de juegos
+
+Truco y chinchón [entre personas](docs/juegos.md#entre-personas). El servidor mezcla, reparte y valida cada jugada, y a
+cada uno le manda solo lo que puede ver. Todas las rutas piden sesión y empiezan con `/games`: si el proxy tiene una lista de rutas, hay que sumar ese
+prefijo. `GET /games/tables/{id}/updates` tarda hasta 25 segundos en contestar, así que el proxy tiene que esperar por lo
+menos 40 (nginx trae 60).
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /games/tables` | Mesas abiertas que esperan gente. |
+| `POST /games/tables` | Abre una con `game` (`truco` o `chinchon`), `target` (15 o 30; 50 o 100), `seats` (de 2 a 4 en el chinchón), `withFlor`, `withJokers` y `withCode`. |
+| `POST /games/tables/{id}/seat` | Se sienta en una mesa abierta. Con la última silla empieza la partida. |
+| `POST /games/seat` | Lo mismo con `{"code":"000000"}`. Admite 20 intentos por hora y por cuenta; después, `429`. |
+| `POST /games/tables/{id}/start` | Quien la abrió empieza con los que estén, si son dos o más. |
+| `DELETE /games/tables/{id}/seat` | Se levanta antes de empezar o al terminar, y contesta `204`. Si es quien la abrió y nadie empezó, la mesa se cierra. |
+| `GET /games/table` | Mi mesa, o `404` si no estoy en ninguna. |
+| `GET /games/tables/{id}/updates?version=N` | Mi mesa apenas deja de estar en la versión `N`; `204` si en 25 segundos no cambió. |
+| `POST /games/tables/{id}/moves` | Juega: `version` y, tal como viene en `legalMoves`, `type` y `card`. |
+| `POST /games/tables/{id}/next-hand` | Terminada una mano, con su `version`: ya la miré. |
+| `POST /games/tables/{id}/withdraw` | Se retira de la partida. |
+
+Las que cambian algo devuelven la mesa como queda. Trae en `truco` o `chinchon` lo que ve esa persona, y las sillas se
+cuentan desde 0 en el orden en que se sentaron. `version` cambia con cada novedad. Repetir una jugada con la misma versión
+no la hace dos veces, y una pensada para una mesa que ya cambió contesta `409` con `stale_version`. Los errores traen
+`problem` y, si la persona está en una mesa, `table`:
+
+| Código | `problem` |
+|---|---|
+| `400` | `invalid_table` |
+| `403` | `not_opener` |
+| `404` | `not_found`: no existe, no es la suya o el código no es de ninguna. |
+| `409` | `already_seated`, `table_full`, `not_enough_players`, `game_not_started`, `game_started`, `game_over`, `hand_over`, `stale_version`, `not_your_turn`, `illegal_move`, `limit_reached` |
+| `503` | `room_full` |
+
+Cada jugada tiene 60 segundos, y robar y tirar son dos. Al vencer juega la máquina en nivel fácil, que en el chinchón
+completa el turno, y a la tercera seguida la persona queda afuera (`timed_out`). La mano siguiente se reparte cuando
+todos avisaron que la miraron o a los 60 segundos.
+
+Las partidas se guardan en la base: después de reiniciar siguen donde estaban y cada turno vuelve a tener 60 segundos.
+Los avisos de cambios van por memoria, así que se usa un solo proceso del servidor. Hay lugar para 100 mesas a la vez y
+cada cuenta puede jugar 50 por día. Las terminadas y las que nadie empezó se borran a las 24 horas. Al eliminar la cuenta,
+la persona sale de su mesa y su nombre deja de verse.
 
 ### Avisos
 

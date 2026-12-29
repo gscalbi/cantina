@@ -12,9 +12,11 @@ import io.ktor.server.engine.defaultExceptionStatusCode
 import io.ktor.server.plugins.PayloadTooLargeException
 import io.ktor.server.request.PipelineRequest
 import io.ktor.server.request.contentLength
+import io.ktor.server.request.path
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.util.AttributeKey
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.InternalAPI
 import io.ktor.utils.io.readBuffer
@@ -22,13 +24,50 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.readByteArray
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private object HttpBounds {
     const val BODY_BYTES = 64L * 1024
     const val IN_FLIGHT = 24
+
+    /** The game room has its own slots: no matter how much it is used, it does not take the ones for orders. */
+    const val GAMES_IN_FLIGHT = 8
     val Deadline = 10.seconds
+}
+
+/** How long a request for news of a game table waits for a change before answering that there is none. */
+internal val UpdatesWait = 25.seconds
+
+/** The path of `GET /games/tables/{id}/updates`, the only request that may take longer than the rest. */
+internal fun isUpdatesPath(path: String): Boolean = path.startsWith("/games/") && path.endsWith("/updates")
+
+private val ApplicationCall.isGame get() = request.path().let { it == "/games" || it.startsWith("/games/") }
+
+private val SlotKey = AttributeKey<RequestSlot>("RequestSlot")
+
+/** Runs [block] without the slot of this call: while it only waits, the others can use it. */
+internal suspend fun <T> ApplicationCall.withoutSlot(block: suspend () -> T): T = attributes[SlotKey].releasedFor(block)
+
+/** The place of a call among those in flight. Releasing it twice does nothing. */
+private class RequestSlot(
+    private val slots: Semaphore,
+) {
+    private var isHeld = true
+
+    fun release() {
+        if (isHeld) slots.release()
+        isHeld = false
+    }
+
+    suspend fun <T> releasedFor(block: suspend () -> T): T {
+        release()
+        val result = block()
+        slots.acquire()
+        isHeld = true
+        return result
+    }
 }
 
 private val StartedAt = TimeSource.Monotonic.markNow()
@@ -36,19 +75,26 @@ private val StartedAt = TimeSource.Monotonic.markNow()
 @Suppress("TooGenericExceptionCaught") // All route failures need a public status without exception details.
 internal fun Application.installRequestProtection(limits: RequestLimits?) {
     val inFlight = Semaphore(HttpBounds.IN_FLIGHT)
+    val gamesInFlight = Semaphore(HttpBounds.GAMES_IN_FLIGHT)
     intercept(ApplicationCallPipeline.Setup) {
         try {
             limits?.checkAddress(call)
             checkBodySize(call.request.contentLength() ?: 0)
+            val slots = if (call.isGame) gamesInFlight else inFlight
+            val wait = if (isUpdatesPath(call.request.path())) UpdatesWait else Duration.ZERO
             val completed =
-                withTimeoutOrNull(HttpBounds.Deadline) {
+                withTimeoutOrNull(HttpBounds.Deadline + wait) {
                     // The body is read before taking a slot: slow clients must not use up the ones shared by everybody.
                     call.request.bufferBody()
-                    if (inFlight.tryAcquire()) {
+                    // A game waits for its slot: everybody at a table asks again at the same time.
+                    if (call.isGame) slots.acquire()
+                    if (call.isGame || slots.tryAcquire()) {
+                        val slot = RequestSlot(slots)
+                        call.attributes.put(SlotKey, slot)
                         try {
                             proceed()
                         } finally {
-                            inFlight.release()
+                            slot.release()
                         }
                     } else {
                         call.rejectRequest(HttpStatusCode.ServiceUnavailable)
@@ -104,18 +150,24 @@ internal fun Route.limitSignInRequests(limits: RequestLimits) {
     )
 }
 
+/** The game room counts apart: a night of truco on the club's network must not leave anybody without ordering. */
 internal class RequestLimits(
     private val trustedProxy: String?,
     minute: () -> Long = { StartedAt.elapsedNow().inWholeMinutes },
 ) {
-    private val addresses = MinuteLimit(MAX_REQUESTS_PER_ADDRESS, minute)
-    private val accounts = MinuteLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
-    private val signInAddresses = MinuteLimit(MAX_SIGN_INS_PER_ADDRESS, minute)
-    private val signInAccounts = MinuteLimit(MAX_SIGN_INS_PER_ACCOUNT, minute)
+    private val addresses = WindowLimit(MAX_REQUESTS_PER_ADDRESS, minute)
+    private val accounts = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
+    private val gameAddresses = WindowLimit(MAX_GAME_REQUESTS_PER_ADDRESS, minute)
+    private val gameAccounts = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
+    private val signInAddresses = WindowLimit(MAX_SIGN_INS_PER_ADDRESS, minute)
+    private val signInAccounts = WindowLimit(MAX_SIGN_INS_PER_ACCOUNT, minute)
 
-    fun checkAddress(call: ApplicationCall) = addresses.check(addressOf(call))
+    fun checkAddress(call: ApplicationCall) = (if (call.isGame) gameAddresses else addresses).check(addressOf(call))
 
-    fun checkAccount(id: Long) = accounts.check(id)
+    fun checkAccount(
+        call: ApplicationCall,
+        id: Long,
+    ) = (if (call.isGame) gameAccounts else accounts).check(id)
 
     fun checkSignInAddress(call: ApplicationCall) = signInAddresses.check(addressOf(call))
 
@@ -140,21 +192,23 @@ internal class RequestLimits(
         const val REAL_IP_HEADER = "X-Real-IP"
         const val MAX_REQUESTS_PER_ADDRESS = 240
         const val MAX_REQUESTS_PER_ACCOUNT = 120
+        const val MAX_GAME_REQUESTS_PER_ADDRESS = 600
         const val MAX_SIGN_INS_PER_ADDRESS = 20
         const val MAX_SIGN_INS_PER_ACCOUNT = 10
     }
 }
 
-private class MinuteLimit(
+/** Up to [maximum] per key while [currentWindow] returns the same number. */
+internal class WindowLimit(
     private val maximum: Int,
-    private val minute: () -> Long,
+    private val currentWindow: () -> Long,
 ) {
     private var window = -1L
     private val counts = mutableMapOf<Any, Int>()
 
     @Synchronized
     fun check(key: Any) {
-        val now = minute()
+        val now = currentWindow()
         if (now != window) {
             counts.clear()
             window = now

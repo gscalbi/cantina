@@ -33,6 +33,7 @@ tasks.register<Sync>("containerLibs") {
 }
 
 dependencies {
+    implementation(projects.feature.games.domain)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
