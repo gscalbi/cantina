@@ -443,6 +443,42 @@ class GameTablesTest : GameServerTest() {
         }
 
     @Test
+    fun aDeletedAccountIsNoLongerSeatedEvenBeforeTheClockNotices() =
+        withStoppedClock {
+            val (ruben, marta, tito, elsa) = signInAll("Rubén", "Marta", "Tito", "Elsa")
+            val open = ruben.create(TRUCO)
+            val hidden = marta.create("""{"game":"truco","target":15,"withCode":true}""")
+            listOf(ruben, marta).forEach { it.send(HttpMethod.Delete, "/me") }
+            // Sin quien la abrió, la mesa ya no es de nadie.
+            assertThat(tito.sit(open.id).problem()).isEqualTo("not_found")
+            assertThat(tito.post("/games/seat", """{"code":"${hidden.code}"}""").problem()).isEqualTo("not_found")
+
+            val table = tito.create("""{"game":"chinchon","target":100,"seats":3}""")
+            signIn("Nora").also { it.sit(table.id) }.send(HttpMethod.Delete, "/me")
+            assertThat(tito.post("/games/tables/${table.id}/start").problem()).isEqualTo("not_enough_players")
+            val seated = elsa.sit(table.id).table()
+            assertThat(seated.status).isEqualTo("waiting")
+            assertThat(seated.players.map { it.name }).containsExactly("Tito", "Elsa")
+        }
+
+    @Test
+    fun startingLeavesOutTheAccountsThatWereDeleted() =
+        withStoppedClock {
+            val (ruben, marta, tito) = signInAll("Rubén", "Marta", "Tito")
+            val table = ruben.create("""{"game":"chinchon","target":100,"seats":4}""")
+            listOf(marta, tito).forEach { it.sit(table.id) }
+            marta.send(HttpMethod.Delete, "/me")
+
+            val started = ruben.post("/games/tables/${table.id}/start").table()
+
+            assertThat(started.players.map { it.name }).containsExactly("Rubén", "Tito")
+            assertThat(started.chinchon?.hand).isEqualTo(listOf(1, 0))
+            assertThat(tito.table().mySeat).isEqualTo(1)
+            tito.playTurn()
+            assertThat(ruben.table().turn).isEqualTo(0)
+        }
+
+    @Test
     fun oldTablesAreDeletedAfterADayAndTheOneBeingPlayedIsNot() =
         withServer {
             val (ruben, marta, tito) = signInAll("Rubén", "Marta", "Tito")

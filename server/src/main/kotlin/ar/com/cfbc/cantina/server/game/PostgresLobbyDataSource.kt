@@ -82,11 +82,12 @@ internal class PostgresLobbyDataSource(
         tableId: Long,
     ): TableChange =
         dataSource.changeTable(userId, tableId, waits, turns) { table, seat ->
+            val people = table.seats.count { it.userId != null }
             when {
                 table.status != TableStatus.WAITING -> TableChange.Unchanged(table, seat)
                 seat != 0 -> TableChange.Refused(TableProblem.NOT_OPENER, table to seat)
-                table.seats.size < 2 -> TableChange.Refused(TableProblem.NOT_ENOUGH_PLAYERS, table to seat)
-                else -> TableChange.Changed(startMatch(table), seat)
+                people < 2 -> TableChange.Refused(TableProblem.NOT_ENOUGH_PLAYERS, table to seat)
+                else -> TableChange.Changed(startMatch(withoutDeletedAccounts(table)), seat)
             }
         }
 
@@ -141,11 +142,23 @@ internal class PostgresLobbyDataSource(
         userId: Long,
         table: GameTable?,
     ): TableChange =
-        when (table?.status) {
-            null -> TableChange.Refused(TableProblem.NOT_FOUND)
-            TableStatus.WAITING -> sitDown(userId, table.id)
-            else -> TableChange.Refused(TableProblem.TABLE_FULL)
+        when {
+            table == null -> TableChange.Refused(TableProblem.NOT_FOUND)
+
+            table.status != TableStatus.WAITING -> TableChange.Refused(TableProblem.TABLE_FULL)
+
+            // Quien la abrió eliminó su cuenta: ya no es de nadie, y [MatchClock] la cierra y avisa.
+            table.seats.first().userId == null -> TableChange.Refused(TableProblem.NOT_FOUND)
+
+            else -> sitDown(userId, withoutDeletedAccounts(table).id)
         }
+
+    /** Al eliminar la cuenta la silla queda sin nadie hasta que pasa [MatchClock]: no se la cuenta como ocupada. */
+    private fun Connection.withoutDeletedAccounts(table: GameTable): GameTable {
+        val (deleted, seats) = table.seats.partition { it.userId == null }
+        for (seat in deleted) update("DELETE FROM game_seat WHERE id = ?", seat.id)
+        return table.copy(seats = seats)
+    }
 
     /** Ocupa la silla que sigue. Con la última empieza la partida. */
     private fun Connection.sitDown(

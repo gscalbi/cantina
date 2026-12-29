@@ -189,6 +189,23 @@ class GameRulesTest : GameServerTest() {
         }
 
     @Test
+    fun aCardInAMoveThatTakesNoneIsRejected() =
+        withServer {
+            val (opener, mano) = listOf("Rubén", "Marta").map { signIn(it) }
+            val chinchon = """{"game":"chinchon","target":100}"""
+            for ((game, type) in listOf(TRUCO to "fold", chinchon to "draw_from_stock", chinchon to "draw_from_pile")) {
+                mano.sit(opener.create(game).id)
+                val table = mano.table()
+                val before = storedTables()
+
+                assertThat(mano.play(table, MoveDto(type, "8-coins")).problem()).isEqualTo("illegal_move")
+                assertThat(storedTables()).isEqualTo(before)
+                mano.play(table, MoveDto(type, null)).table()
+                mano.post("/games/tables/${table.id}/withdraw").table()
+            }
+        }
+
+    @Test
     fun aRepeatedMoveCountsOnceEvenWhenSentAtTheSameTime() =
         withServer {
             val (mano, dealer) = trucoTable()

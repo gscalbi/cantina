@@ -197,15 +197,15 @@ private val CallMoves: Map<MoveKind, TrucoMove> =
     )
 private val CallKinds = CallMoves.entries.associate { (kind, move) -> move to kind }
 
-/** `null` si no es una jugada de truco. */
+/** `null` si no es una jugada de truco o trae una carta que no lleva. */
 private fun GameMove.toTrucoMove(): TrucoMove? =
-    if (kind == MoveKind.PLAY_CARD) card?.let(TrucoMove::PlayCard) else CallMoves[kind]
+    if (kind == MoveKind.PLAY_CARD) card?.let(TrucoMove::PlayCard) else CallMoves[kind].takeIf { card == null }
 
-/** `null` si no es una jugada de chinchón. */
+/** `null` si no es una jugada de chinchón o trae una carta que no lleva. */
 private fun GameMove.toChinchonMove(): ChinchonMove? =
     when (kind) {
-        MoveKind.DRAW_FROM_STOCK -> ChinchonMove.DrawFromStock
-        MoveKind.DRAW_FROM_PILE -> ChinchonMove.DrawFromPile
+        MoveKind.DRAW_FROM_STOCK -> ChinchonMove.DrawFromStock.takeIf { card == null }
+        MoveKind.DRAW_FROM_PILE -> ChinchonMove.DrawFromPile.takeIf { card == null }
         MoveKind.DISCARD -> card?.let(ChinchonMove::Discard)
         MoveKind.CUT -> card?.let(ChinchonMove::Cut)
         else -> null
