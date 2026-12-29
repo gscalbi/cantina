@@ -5,7 +5,7 @@ import kotlin.time.TimeMark
 /** Los juegos que se juegan entre gente del club. */
 enum class CardGame { TRUCO, CHINCHON }
 
-/** Cómo se arma una mesa. [target] es hasta cuánto se juega; el truco no mira [withJokers] ni el chinchón, [withFlor]. */
+/** Cómo se arma una mesa. [target] es hasta cuánto se juega. El truco no mira [withJokers]; el chinchón, [withFlor]. */
 data class TableSettings(
     val game: CardGame,
     val target: Int,

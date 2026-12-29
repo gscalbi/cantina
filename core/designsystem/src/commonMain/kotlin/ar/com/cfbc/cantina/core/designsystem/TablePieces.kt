@@ -34,7 +34,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -43,8 +42,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -74,7 +71,7 @@ private object BubbleSpec {
     val LargeTextFontSizes = listOf(20.sp, 18.sp, 16.sp, 14.sp)
 }
 
-private val LabelShape = RoundedCornerShape(12.dp)
+internal val LabelShape = RoundedCornerShape(12.dp)
 
 /**
  * Lo que alguien canta en la mesa. La punta va hacia arriba, donde está el rival, o hacia abajo si lo dice
@@ -219,70 +216,6 @@ fun TableSign(
                 .padding(horizontal = 14.dp, vertical = 7.dp),
         color = SceneInk,
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-    )
-}
-
-private object SeatSpec {
-    val Border = 2.dp
-    val CodeBorder = 2.5.dp
-    val Dash = 5.dp
-    val CodeShape = RoundedCornerShape(14.dp)
-    val CodeSizes = listOf(40.sp, 34.sp, 28.sp, 24.sp, 20.sp, 17.sp)
-}
-
-/** Una silla que espera a alguien. */
-@Composable
-fun OpenSeatLabel(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
-    Text(
-        text = text,
-        modifier =
-            modifier
-                .background(SignPaper, LabelShape)
-                .drawWithContent {
-                    drawContent()
-                    val border = SeatSpec.Border.toPx()
-                    val dash = SeatSpec.Dash.toPx()
-                    drawRoundRect(
-                        color = SceneInk,
-                        topLeft = Offset(border / 2, border / 2),
-                        size = Size(size.width - border, size.height - border),
-                        cornerRadius = CornerRadius(12.dp.toPx() - border / 2),
-                        style = Stroke(border, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
-                    )
-                }.padding(horizontal = 14.dp, vertical = if (isLargeText) 1.dp else 8.dp),
-        color = SceneInk,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 20.sp),
-    )
-}
-
-/** Un código corto para dictar o copiar, en el medio de la mesa. [description] lo dice de a un número. */
-@Composable
-fun TableCode(
-    code: String,
-    description: String,
-    modifier: Modifier = Modifier,
-) {
-    BasicText(
-        text = code,
-        modifier =
-            modifier
-                .background(SignPaper, SeatSpec.CodeShape)
-                .border(SeatSpec.CodeBorder, SceneInk, SeatSpec.CodeShape)
-                .padding(horizontal = 22.dp, vertical = 12.dp)
-                .clearAndSetSemantics { contentDescription = description },
-        style =
-            MaterialTheme.typography.bodyLarge.copy(
-                color = SceneInk,
-                fontWeight = FontWeight.ExtraBold,
-                lineHeight = 1.1.em,
-                letterSpacing = 0.06.em,
-            ),
-        autoSize = OneLineAutoSize(SeatSpec.CodeSizes),
-        maxLines = 1,
     )
 }
 
@@ -478,8 +411,6 @@ private fun TablePiecesPreview() {
                 TableLabel(name = "Máquina 1", detail = "61 puntos", isActive = true)
                 TableSign("Le toca a Máquina 1")
                 PlayingCard(PreviewRingCard, Modifier.width(60.dp).cardRing(Sky, hasOutline = true))
-                TableCode(code = "482 163", description = "4 8 2 1 6 3")
-                OpenSeatLabel(text = "Lugar libre")
             }
         }
     }

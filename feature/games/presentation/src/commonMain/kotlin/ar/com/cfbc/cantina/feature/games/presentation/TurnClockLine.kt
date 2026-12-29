@@ -18,8 +18,10 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.clock_running_out
 import org.jetbrains.compose.resources.pluralStringResource
 
-private const val TURN_SECONDS = 60
-private const val FEW_SECONDS = 10
+private object TurnClockSpec {
+    const val TURN_SECONDS = 60
+    const val FEW_SECONDS = 10
+}
 
 /** Lo que suma el reloj arriba de los textos. */
 internal val TurnClockRoom = 16.dp
@@ -29,7 +31,7 @@ data class TurnClockUi(
     val secondsLeft: Int,
     val isMine: Boolean,
 ) {
-    val isRunningOut: Boolean get() = isMine && secondsLeft <= FEW_SECONDS
+    val isRunningOut: Boolean get() = isMine && secondsLeft <= TurnClockSpec.FEW_SECONDS
 }
 
 /** El reloj y, si queda poco, cuánto. El lector de pantalla lo avisa una sola vez, no en cada segundo. */
@@ -37,7 +39,12 @@ data class TurnClockUi(
 internal fun TurnClockLine(clock: TurnClockUi) {
     Column(modifier = Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (clock.isRunningOut) {
-            val warning = pluralStringResource(Res.plurals.clock_running_out, FEW_SECONDS, FEW_SECONDS)
+            val warning =
+                pluralStringResource(
+                    Res.plurals.clock_running_out,
+                    TurnClockSpec.FEW_SECONDS,
+                    TurnClockSpec.FEW_SECONDS,
+                )
             Text(
                 text = pluralStringResource(Res.plurals.clock_running_out, clock.secondsLeft, clock.secondsLeft),
                 modifier =
@@ -49,6 +56,6 @@ internal fun TurnClockLine(clock: TurnClockUi) {
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
             )
         }
-        TurnClock(left = clock.secondsLeft.toFloat() / TURN_SECONDS, isLow = clock.isRunningOut)
+        TurnClock(left = clock.secondsLeft.toFloat() / TurnClockSpec.TURN_SECONDS, isLow = clock.isRunningOut)
     }
 }

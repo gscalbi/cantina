@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TableAction
 import ar.com.cfbc.cantina.feature.games.domain.TableConnection
 import ar.com.cfbc.cantina.feature.games.domain.TableStatus
 import ar.com.cfbc.cantina.feature.games.presentation.TurnClockUi
+import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoPace
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -22,9 +23,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** Un toque apurado, pensado para lo que había antes, no juega lo que acaba de aparecer. */
-private const val HASTY_TAP = 500L
 
 /** Lo que va encima de la partida: el aviso que tapa los botones y el tiempo que queda. */
 internal data class ClubOverlay(
@@ -83,7 +81,7 @@ internal class ClubMatch(
             acceptsMove && isSettled && machineNotice.value == null &&
                 currentTable.value.table?.version == shown?.version
 
-    fun settle(millis: Long = HASTY_TAP) {
+    fun settle(millis: Long = TrucoPace.HASTY_TAP) {
         settling?.cancel()
         settling = scope.launch { delay(millis) }
     }

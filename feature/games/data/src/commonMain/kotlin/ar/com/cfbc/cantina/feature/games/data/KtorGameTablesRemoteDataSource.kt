@@ -29,6 +29,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.time.TimeSource
 
+@Suppress("TooManyFunctions") // Una por pedido al servidor, más las que leen la respuesta.
 class KtorGameTablesRemoteDataSource(
     private val httpClient: HttpClient,
 ) : GameTablesRemoteDataSource {

@@ -23,7 +23,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
 
-private const val STAGE_MILLIS = 350
+private object ClubTableSpec {
+    const val STAGE_MILLIS = 350
+}
 
 /** La mesa propia: la espera, el partido y, si alguien lo dejó, cómo terminó. */
 @Composable
@@ -43,7 +45,7 @@ internal fun ClubTableRoot(
             ClubTableEvent.Left -> onBackToRoomClick()
         }
     }
-    val millis = if (rememberReducedMotion()) 0 else STAGE_MILLIS
+    val millis = if (rememberReducedMotion()) 0 else ClubTableSpec.STAGE_MILLIS
     AnimatedContent(
         targetState = state.stage,
         transitionSpec = { fadeIn(cantinaTween(millis)) togetherWith fadeOut(cantinaTween(millis)) },

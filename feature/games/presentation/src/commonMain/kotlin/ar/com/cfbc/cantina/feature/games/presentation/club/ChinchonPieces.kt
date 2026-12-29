@@ -7,19 +7,22 @@ import ar.com.cfbc.cantina.feature.games.domain.ChinchonView
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.LastMove
 import ar.com.cfbc.cantina.feature.games.domain.MoveKind
+import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonStack
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonTableUi
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.HAND_SIZE
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.Me
-import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonStack
 import kotlinx.coroutines.flow.first
 
-/** Los comodines del mazo son el 1 y el 2. */
-private const val DECK_JOKERS = 2
+private object DeckSpec {
+    /** Los comodines del mazo son el 1 y el 2. */
+    const val JOKERS = 2
+}
 
 /**
  * Las cartas de la mesa entre gente, para verlas ir de un lugar a otro. El servidor no dice cuáles están tapadas: en su
  * lugar va una inventada, que se dibuja boca abajo. Cuando se da vuelta, la verdadera sigue con su clave.
  */
+@Suppress("TooManyFunctions") // Una por cada forma en que una carta cambia de lugar.
 internal class ChinchonPieces {
     private var shown: ClubTable? = null
     private var invented = 0
@@ -179,9 +182,9 @@ internal class ChinchonPieces {
         return next
     }
 
-    private fun hiddenCard(): Card = Card.Joker(id = DECK_JOKERS + ++invented)
+    private fun hiddenCard(): Card = Card.Joker(id = DeckSpec.JOKERS + ++invented)
 
-    private val Card.isHidden: Boolean get() = this is Card.Joker && id > DECK_JOKERS
+    private val Card.isHidden: Boolean get() = this is Card.Joker && id > DeckSpec.JOKERS
 
     private val Card.key: Card get() = keys[this] ?: this
 }

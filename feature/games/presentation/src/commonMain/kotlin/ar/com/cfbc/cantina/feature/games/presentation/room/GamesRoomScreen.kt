@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // Una pieza por parte de la pantalla y un preview por estado (UI-10).
+
 package ar.com.cfbc.cantina.feature.games.presentation.room
 
 import androidx.compose.foundation.clickable

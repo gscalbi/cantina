@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Un partido de dos a cuatro del club. Juega el servidor: acá se muestra cada cambio, con tiempo para verlo. */
+@Suppress("TooManyFunctions") // Una por acción y por momento de la mano.
 class ClubChinchonViewModel(
     currentTable: CurrentTable,
 ) : ViewModel() {
@@ -80,8 +81,8 @@ class ClubChinchonViewModel(
             is ChinchonAction.OnCardClick -> select(action.card)
             is ChinchonAction.OnCardMove -> arrange { (it - action.card).inserting(action.index, action.card) }
             ChinchonAction.OnSortClick -> arrange { it.sortedByMelds() }
-            ChinchonAction.OnThrowClick -> selectedCard()?.let { play(ChinchonMove.Discard(it)) }
-            ChinchonAction.OnCutClick -> selectedCard()?.let { play(ChinchonMove.Cut(it)) }
+            ChinchonAction.OnThrowClick -> playSelected(ChinchonMove::Discard)
+            ChinchonAction.OnCutClick -> playSelected(ChinchonMove::Cut)
             ChinchonAction.OnContinueClick -> if (match.value.isLast) goOn() else club.onContinue(::goOn)
             ChinchonAction.OnMenuClick -> match.update { it.copy(sheet = MatchSheet.MENU) }
             ChinchonAction.OnLeaveClick -> match.update { it.copy(sheet = MatchSheet.LEAVE) }
@@ -90,7 +91,10 @@ class ClubChinchonViewModel(
         }
     }
 
-    private fun selectedCard(): Card.Numbered? = match.value.selected as? Card.Numbered
+    private fun playSelected(move: (Card.Numbered) -> ChinchonMove) {
+        val card = match.value.selected as? Card.Numbered ?: return
+        play(move(card))
+    }
 
     private fun play(move: ChinchonMove) {
         if (club.canPlay) send(TableAction.PlayChinchon(move))

@@ -1,6 +1,8 @@
 package ar.com.cfbc.cantina.feature.games.presentation.chinchon
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +37,7 @@ private object ChinchonPanelSpec {
     const val LINES = 2
     const val NARROW_LINES = 3
     const val LARGE_TEXT_LINES = 4
+    val ButtonHeight = 56.dp
 }
 
 /**
@@ -63,28 +66,7 @@ internal fun ChinchonPanel(
             MaterialTheme.typography.bodyLarge.lineHeight
                 .toDp()
         }
-    val turnButtons =
-        if (state.step == ChinchonStep.DRAWING) {
-            listOf(
-                panelButton(Res.string.chinchon_from_stock, CallStyle.Primary, !state.isSending) {
-                    onAction(ChinchonAction.OnStockClick)
-                },
-                panelButton(Res.string.chinchon_from_pile, CallStyle.Soft, !state.isSending) {
-                    onAction(ChinchonAction.OnPileClick)
-                },
-            )
-        } else {
-            val cutStyle = if (state.canCut) CallStyle.Primary else CallStyle.Outline
-            val throwStyle = if (state.canCut) CallStyle.Outline else CallStyle.Primary
-            listOf(
-                panelButton(Res.string.chinchon_cut_button, cutStyle, state.canCut && !state.isSending) {
-                    onAction(ChinchonAction.OnCutClick)
-                },
-                panelButton(Res.string.chinchon_throw_button, throwStyle, state.selected != null && !state.isSending) {
-                    onAction(ChinchonAction.OnThrowClick)
-                },
-            )
-        }
+    val turnButtons = turnButtons(state, onAction)
     val sortButton = panelButton(Res.string.chinchon_sort, CallStyle.Soft) { onAction(ChinchonAction.OnSortClick) }
     GamePanel(
         tableHeight = tableHeight,
@@ -100,6 +82,34 @@ internal fun ChinchonPanel(
         if (isLargeText) Column(Modifier.padding(bottom = PanelGap)) { PanelButtonRow(listOf(sortButton)) }
     }
 }
+
+/** Robar o, con la carta ya robada, cortar y tirar. */
+@Composable
+private fun turnButtons(
+    state: ChinchonState,
+    onAction: (ChinchonAction) -> Unit,
+): List<PanelButton> =
+    if (state.step == ChinchonStep.DRAWING) {
+        listOf(
+            panelButton(Res.string.chinchon_from_stock, CallStyle.Primary, !state.isSending) {
+                onAction(ChinchonAction.OnStockClick)
+            },
+            panelButton(Res.string.chinchon_from_pile, CallStyle.Soft, !state.isSending) {
+                onAction(ChinchonAction.OnPileClick)
+            },
+        )
+    } else {
+        val cutStyle = if (state.canCut) CallStyle.Primary else CallStyle.Outline
+        val throwStyle = if (state.canCut) CallStyle.Outline else CallStyle.Primary
+        listOf(
+            panelButton(Res.string.chinchon_cut_button, cutStyle, state.canCut && !state.isSending) {
+                onAction(ChinchonAction.OnCutClick)
+            },
+            panelButton(Res.string.chinchon_throw_button, throwStyle, state.selected != null && !state.isSending) {
+                onAction(ChinchonAction.OnThrowClick)
+            },
+        )
+    }
 
 @Composable
 private fun TurnTexts(
@@ -137,7 +147,16 @@ internal fun NoticePanel(
     GamePanel(
         tableHeight = tableHeight,
         minHeight = 0.dp,
-        pinned = button?.let { { PanelButtonRow(listOf(it)) } },
+        pinned = {
+            // El aviso que se va solo no tiene botón. Con su lugar vacío, las cartas no se mueven.
+            if (button ==
+                null
+            ) {
+                Spacer(Modifier.height(ChinchonPanelSpec.ButtonHeight))
+            } else {
+                PanelButtonRow(listOf(button))
+            }
+        },
     ) {
         Column(modifier = Modifier.padding(bottom = PanelGap)) {
             clock?.let { TurnClockLine(it) }

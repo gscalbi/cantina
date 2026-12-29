@@ -49,6 +49,7 @@ data class MyTable(
 )
 
 /** La mesa del club de quien tiene la sesión. La comparten todas las pantallas de juegos, solo en memoria. */
+@Suppress("TooManyFunctions") // Lo que se le pide a la mesa y cómo se la sigue comparten el mismo estado.
 class CurrentTable(
     private val remote: GameTablesRemoteDataSource,
     private val sessionStorage: SessionStorage,
@@ -101,9 +102,12 @@ class CurrentTable(
 
     /** Se levanta de la mesa que no empezó o se retira de la partida. */
     suspend fun leave(): EmptyResult<TableError> {
-        val table = value.table ?: return Result.Success(Unit)
-        if (table.status != TableStatus.WAITING) return act(TableAction.Withdraw)
-        return change { sessionId -> remote.stand(sessionId, table.id).map { null } }
+        val table = value.table
+        return when (table?.status) {
+            null -> Result.Success(Unit)
+            TableStatus.WAITING -> change { sessionId -> remote.stand(sessionId, table.id).map { null } }
+            else -> act(TableAction.Withdraw)
+        }
     }
 
     override suspend fun leaveBeforeSignOut() {

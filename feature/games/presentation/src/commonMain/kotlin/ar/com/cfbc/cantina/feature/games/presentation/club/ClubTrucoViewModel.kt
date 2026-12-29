@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Un partido contra alguien del club. Juega el servidor: acá se muestra cada cambio, con tiempo para leerlo. */
+@Suppress("TooManyFunctions") // Una por acción y por momento de la mano.
 class ClubTrucoViewModel(
     currentTable: CurrentTable,
 ) : ViewModel() {

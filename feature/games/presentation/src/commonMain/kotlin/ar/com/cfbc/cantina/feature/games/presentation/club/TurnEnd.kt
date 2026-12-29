@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.games.presentation.club
 
 import ar.com.cfbc.cantina.feature.games.presentation.TurnClockUi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.transformLatest
@@ -18,6 +19,7 @@ internal data class TurnEnd(
 )
 
 /** El tiempo que queda, segundo a segundo. */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal fun Flow<TurnEnd?>.toClock(): Flow<TurnClockUi?> =
     transformLatest { end ->
         if (end == null) {
