@@ -109,11 +109,13 @@ La URL, el usuario y la contraseña de la base, el ID de Google, ambas listas de
 Mercado Pago y Firebase admiten el sufijo `_FILE`. Definí la variable directa o la que apunta al archivo.
 
 En producción, configurá el proxy para **reemplazar** `X-Real-IP` con la IP del cliente y limitá el acceso al puerto HTTP
-al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 240 solicitudes por IP y 120 por cuenta.
+al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 3000 solicitudes por IP, para
+150 personas en el mismo Wi-Fi, y 120 por cuenta: lo que una cuenta pide de más no gasta el cupo de su IP.
 En IPv6 cada red /64 cuenta como una sola IP. Se admiten 1024 conexiones a la vez y 64 por IP, salvo las del proxy. Una
 conexión se cierra si pasa 15 segundos sin completar las cabeceras o la respuesta, o sin uso.
-Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta. La Sala de juegos cuenta aparte, con 600
-por IP y 120 por cuenta. El cuerpo admite hasta 64 KiB y el procesamiento HTTP dispone de 10 segundos; la espera de
+El ingreso admite 20 solicitudes por IP. Renovar la sesión cuenta aparte, con 300 por IP: una por persona y un reintento.
+Entre ingresos y renovaciones, cada cuenta tiene 10. La Sala de juegos también cuenta aparte, con 6000 por IP y 120 por
+cuenta. El cuerpo admite hasta 64 KiB y el procesamiento HTTP dispone de 10 segundos; la espera de
 novedades de una mesa, de 35. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso
 verifican los tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen
 rol cantina.

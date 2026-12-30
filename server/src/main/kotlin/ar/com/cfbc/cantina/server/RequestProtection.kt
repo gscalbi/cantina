@@ -2,13 +2,18 @@ package ar.com.cfbc.cantina.server
 
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLDecodeException
+import io.ktor.http.auth.HttpAuthHeader
+import io.ktor.http.decodeURLPart
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.call
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
+import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.engine.defaultExceptionStatusCode
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.PayloadTooLargeException
 import io.ktor.server.request.PipelineRequest
 import io.ktor.server.request.contentLength
@@ -45,6 +50,16 @@ internal fun isUpdatesPath(path: String): Boolean = path.startsWith("/games/") &
 
 private val ApplicationCall.isGame get() = request.path().let { it == "/games" || it.startsWith("/games/") }
 
+/** Read like the routing does, which also accepts `/auth//refresh` or `/auth/%72efresh`: all of them count together. */
+private val ApplicationCall.isRefresh
+    get() =
+        try {
+            val segments = request.path().decodeURLPart().split('/')
+            segments.filter(String::isNotEmpty) == listOf("auth", "refresh")
+        } catch (_: URLDecodeException) {
+            false
+        }
+
 private val SlotKey = AttributeKey<RequestSlot>("RequestSlot")
 
 /** Runs [block] without the slot of this call: while it only waits, the others can use it. */
@@ -78,6 +93,7 @@ internal fun Application.installRequestProtection(limits: RequestLimits?) {
     val gamesInFlight = Semaphore(HttpBounds.GAMES_IN_FLIGHT)
     intercept(ApplicationCallPipeline.Setup) {
         try {
+            limits?.checkToken(call)
             limits?.checkAddress(call)
             checkBodySize(call.request.contentLength() ?: 0)
             val slots = if (call.isGame) gamesInFlight else inFlight
@@ -86,18 +102,14 @@ internal fun Application.installRequestProtection(limits: RequestLimits?) {
                 withTimeoutOrNull(HttpBounds.Deadline + wait) {
                     // The body is read before taking a slot: slow clients must not use up the ones shared by everybody.
                     call.request.bufferBody()
-                    // A game waits for its slot: everybody at a table asks again at the same time.
-                    if (call.isGame) slots.acquire()
-                    if (call.isGame || slots.tryAcquire()) {
-                        val slot = RequestSlot(slots)
-                        call.attributes.put(SlotKey, slot)
-                        try {
-                            proceed()
-                        } finally {
-                            slot.release()
-                        }
-                    } else {
-                        call.rejectRequest(HttpStatusCode.ServiceUnavailable)
+                    // Everybody waits for a slot: a whole table, or 150 phones opening the menu, ask at the same time.
+                    slots.acquire()
+                    val slot = RequestSlot(slots)
+                    call.attributes.put(SlotKey, slot)
+                    try {
+                        proceed()
+                    } finally {
+                        slot.release()
                     }
                 }
             if (completed == null && !call.response.isCommitted) call.rejectRequest(HttpStatusCode.RequestTimeout)
@@ -159,19 +171,55 @@ internal class RequestLimits(
     private val accounts = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
     private val gameAddresses = WindowLimit(MAX_GAME_REQUESTS_PER_ADDRESS, minute)
     private val gameAccounts = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
+    private val tokens = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
+    private val gameTokens = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
+    private val refreshAddresses = WindowLimit(MAX_REFRESHES_PER_ADDRESS, minute)
     private val signInAddresses = WindowLimit(MAX_SIGN_INS_PER_ADDRESS, minute)
     private val signInAccounts = WindowLimit(MAX_SIGN_INS_PER_ACCOUNT, minute)
 
-    fun checkAddress(call: ApplicationCall) = (if (call.isGame) gameAddresses else addresses).check(addressOf(call))
+    /** Goes first: what one session has in excess must not use up the address or the slots shared by the whole club. */
+    fun checkToken(call: ApplicationCall) {
+        tokenOf(call)?.let { call.tokenLimit.check(it) }
+    }
+
+    fun checkAddress(call: ApplicationCall) = call.addressLimit.check(addressOf(call))
 
     fun checkAccount(
         call: ApplicationCall,
         id: Long,
-    ) = (if (call.isGame) gameAccounts else accounts).check(id)
+    ) = try {
+        (if (call.isGame) gameAccounts else accounts).check(id)
+    } catch (error: RateLimitExceeded) {
+        // The account may have other sessions: this one stops here and the address gets its request back.
+        tokenOf(call)?.let { call.tokenLimit.useUp(it) }
+        call.addressLimit.giveBack(addressOf(call))
+        throw error
+    }
 
-    fun checkSignInAddress(call: ApplicationCall) = signInAddresses.check(addressOf(call))
+    fun checkSignInAddress(call: ApplicationCall) {
+        if (!call.isRefresh) signInAddresses.check(addressOf(call))
+    }
 
     fun checkSignInAccount(email: String) = signInAccounts.check(email.lowercase())
+
+    private val ApplicationCall.tokenLimit get() = if (isGame) gameTokens else tokens
+
+    private val ApplicationCall.addressLimit
+        get() =
+            when {
+                isGame -> gameAddresses
+                isRefresh -> refreshAddresses
+                else -> addresses
+            }
+
+    /** What tells a session apart, read like the authentication does: the same token can be sent in several ways. */
+    private fun tokenOf(call: ApplicationCall): Int? =
+        try {
+            // The hash is enough, and neither tokens nor long headers stay in memory.
+            (call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single)?.blob?.hashCode()
+        } catch (_: BadRequestException) {
+            null
+        }
 
     private fun addressOf(call: ApplicationCall): String {
         val peer = call.request.local.remoteAddress
@@ -190,9 +238,16 @@ internal class RequestLimits(
 
     private companion object {
         const val REAL_IP_HEADER = "X-Real-IP"
-        const val MAX_REQUESTS_PER_ADDRESS = 240
+
+        /** 150 people on the same Wi-Fi: following an order takes 12 each, and browsing the menu fits in up to 20. */
+        const val MAX_REQUESTS_PER_ADDRESS = 3000
         const val MAX_REQUESTS_PER_ACCOUNT = 120
-        const val MAX_GAME_REQUESTS_PER_ADDRESS = 600
+
+        /** The same 150 at a table: about 30 each, one per move and one per piece of news, plus a third of margin. */
+        const val MAX_GAME_REQUESTS_PER_ADDRESS = 6000
+
+        /** The same 150 opening the app at once: one renewal each, and one retry. */
+        const val MAX_REFRESHES_PER_ADDRESS = 300
         const val MAX_SIGN_INS_PER_ADDRESS = 20
         const val MAX_SIGN_INS_PER_ACCOUNT = 10
     }
@@ -218,6 +273,18 @@ internal class WindowLimit(
         // Forgetting the oldest key bounds the memory without rejecting new clients.
         if (count == 0 && counts.size >= MAX_KEYS) counts.remove(counts.keys.first())
         counts[key] = count + 1
+    }
+
+    /** Leaves nothing for [key] in this window. */
+    @Synchronized
+    fun useUp(key: Any) {
+        if (key in counts) counts[key] = maximum
+    }
+
+    /** Undoes one [check] of [key]. */
+    @Synchronized
+    fun giveBack(key: Any) {
+        counts.computeIfPresent(key) { _, count -> (count - 1).takeIf { it > 0 } }
     }
 
     private companion object {
