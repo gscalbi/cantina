@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -21,7 +25,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.BubbleTarget
 import ar.com.cfbc.cantina.core.designsystem.CardTable
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PlayerScore
@@ -90,17 +96,21 @@ internal fun TrucoTable(
     }
 }
 
-/** Quién está enfrente y lo que dice cada uno. Con las cartas en fila, los nombres y los puntos van en [strip]. */
+/**
+ * Quién está enfrente y lo que dice cada uno. Con las cartas en fila, los nombres y los puntos van en [strip], y el
+ * globo del rival sale debajo del suyo.
+ */
 @Composable
 private fun BoxScope.Talk(
     state: TrucoState,
     layout: TrucoLayout,
     strip: List<PlayerScore>?,
 ) {
+    var rivalX by remember { mutableStateOf<Dp?>(null) }
     // El globo trae el lugar de su punta, que toca el nombre o, si no entra, el borde de arriba.
     val showsName = strip == null && (state.rivalSays == null || layout.fitsNameAndSpeech)
     Column {
-        if (strip != null) ScoreStrip(strip)
+        if (strip != null) ScoreStrip(strip, onLastPlaced = { rivalX = it })
         Column(
             modifier =
                 Modifier
@@ -110,7 +120,14 @@ private fun BoxScope.Talk(
             if (showsName) {
                 TableLabel(state.rival.name.asString(), detail = state.rival.detail?.asString())
             }
-            state.rivalSays?.let { SpeechBubble(it.asString()) }
+            val target =
+                rivalX?.takeIf { strip != null }?.let {
+                    BubbleTarget(x = it - TrucoTableSpec.Side, room = layout.width - TrucoTableSpec.Side * 2)
+                }
+            // Con la franja, recién sale cuando se sabe dónde quedó el nombre: si no, se vería saltar.
+            if (strip == null || target != null) {
+                state.rivalSays?.let { SpeechBubble(it.asString(), target = target, isTight = !showsName) }
+            }
         }
     }
     state.iSay?.let { text ->
