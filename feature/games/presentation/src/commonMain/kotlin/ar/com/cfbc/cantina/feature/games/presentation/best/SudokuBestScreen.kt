@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.CantinaSheet
 import ar.com.cfbc.cantina.core.designsystem.CantinaTabs
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.Glyph
@@ -51,7 +52,6 @@ import ar.com.cfbc.cantina.core.designsystem.TrophyArt
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
-import ar.com.cfbc.cantina.feature.games.presentation.GameSheet
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.SheetRow
@@ -103,7 +103,7 @@ internal fun SudokuBestRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     SudokuBestScreen(state, viewModel::onAction, onBackClick, onSignInClick, orderStrip)
     if (state.isMonthsOpen) {
-        GameSheet(
+        CantinaSheet(
             title = stringResource(Res.string.best_other_months),
             onDismiss = { viewModel.onAction(SudokuBestAction.OnMonthsDismiss) },
         ) {

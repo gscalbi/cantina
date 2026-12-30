@@ -35,6 +35,7 @@ import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.GlyphTile
+import ar.com.cfbc.cantina.core.designsystem.LeaveMatchSheet
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
@@ -45,12 +46,15 @@ import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_back_to_menu
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_delete
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_edit_menu
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_keep_playing
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_kitchen
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_notifications
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_notifications_off
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_notifications_on
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_phones
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_sign_out
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_sign_out_match
+import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_sign_out_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.name_title
 import org.jetbrains.compose.resources.stringResource
@@ -134,12 +138,22 @@ internal fun AccountScreen(
                     }
                 }
                 LeaveCard(
-                    enabled = !state.isSigningOut,
+                    enabled = state.signOut == SignOutStep.IDLE,
                     onSignOutClick = { onAction(AccountAction.OnSignOutClick) },
                     onDeleteAccountClick = onDeleteAccountClick,
                 )
             }
         }
+    }
+    if (state.signOut == SignOutStep.CONFIRMING) {
+        LeaveMatchSheet(
+            title = stringResource(Res.string.account_sign_out_title),
+            text = stringResource(Res.string.account_sign_out_match),
+            stayText = stringResource(Res.string.account_keep_playing),
+            leaveText = stringResource(Res.string.account_sign_out),
+            onLeaveClick = { onAction(AccountAction.OnSignOutConfirm) },
+            onDismiss = { onAction(AccountAction.OnSignOutDismiss) },
+        )
     }
 }
 

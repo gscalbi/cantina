@@ -47,4 +47,5 @@ Base: reglamentos 2026 de los [Juegos Bonaerenses](https://juegos.gba.gob.ar) pa
 - Hay que ingresar con la cuenta. Se ve solo el nombre de pila. Sin chat, ranking, plata, premios ni consumiciones.
 - Mesa abierta (la ve cualquiera con sesión) o con código para compartir. Una mesa por persona a la vez.
 - 60 segundos por jugada; al vencer, juega sola la máquina en nivel fácil. A la tercera seguida, o si se retira, pierde (truco) o queda afuera (chinchón).
+- Cerrar sesión en plena partida es retirarse: la app pregunta antes. Sin partida en curso, o si no hay conexión para saberlo, cierra directo.
 - El servidor decide todo y a cada uno le manda solo lo que puede ver.

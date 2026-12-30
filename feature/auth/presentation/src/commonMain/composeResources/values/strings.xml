@@ -34,6 +34,9 @@
     <string name="account_edit_menu">Editar menú</string>
     <string name="account_kitchen">Pedidos</string>
     <string name="account_sign_out">Cerrar sesión</string>
+    <string name="account_sign_out_title">¿Cerrar sesión?</string>
+    <string name="account_sign_out_match">Si cerrás sesión, perdés la partida.</string>
+    <string name="account_keep_playing">Seguir jugando</string>
     <string name="account_delete">Eliminar mi cuenta</string>
     <string name="account_load_failed">No pudimos cargar tus datos.</string>
     <string name="account_retry">Reintentar</string>

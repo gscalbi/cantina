@@ -82,6 +82,7 @@ class AccountViewModelTest {
     }
 
     private val signedOutUsers = mutableListOf<Long>()
+    private var isInMatch = false
     private var onLeaveSeat: () -> Unit = {}
 
     private fun viewModel(
@@ -101,6 +102,8 @@ class AccountViewModelTest {
             override fun clear(userId: Long) = error("no se usa")
         },
         object : GameSeat {
+            override suspend fun isInMatch() = this@AccountViewModelTest.isInMatch
+
             override suspend fun leaveBeforeSignOut() = onLeaveSeat()
         },
         FakePushNotifications(),
@@ -146,6 +149,30 @@ class AccountViewModelTest {
             assertThat(auth.signedOutSessions).isEqualTo(listOf<AuthSession?>(signedIn))
             // Con la sesión cerrada, el servidor no dejaría retirarse de la mesa.
             assertThat(signedOutBeforeLeaving).isEqualTo(0)
+            collecting.cancel()
+        }
+
+    @Test
+    fun aMatchIsLostOnlyAfterConfirming() =
+        runTest(UnconfinedTestDispatcher()) {
+            val storage = BusyStorage(signedIn).apply { released.complete(Unit) }
+            val viewModel = viewModel(storage, OfflineAuth(storage))
+            isInMatch = true
+            var leaves = 0
+            onLeaveSeat = { leaves++ }
+            val collecting = launch { viewModel.state.collect {} }
+
+            viewModel.onAction(AccountAction.OnSignOutClick)
+            assertThat(viewModel.state.value.signOut).isEqualTo(SignOutStep.CONFIRMING)
+            viewModel.onAction(AccountAction.OnSignOutDismiss)
+            assertThat(viewModel.state.value.signOut).isEqualTo(SignOutStep.IDLE)
+            assertThat(storage.session.value).isEqualTo(signedIn)
+            assertThat(leaves).isEqualTo(0)
+
+            viewModel.onAction(AccountAction.OnSignOutClick)
+            viewModel.onAction(AccountAction.OnSignOutConfirm)
+            assertThat(leaves).isEqualTo(1)
+            assertThat(storage.session.value).isNull()
             collecting.cancel()
         }
 

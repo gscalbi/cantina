@@ -129,6 +129,14 @@ class CurrentTable(
         }
     }
 
+    override suspend fun isInMatch(): Boolean {
+        val sessionId = sessionStorage.session.value?.id ?: return false
+        val answer = withTimeoutOrNull(SignOutPatience) { remote.current(sessionId) }
+        // Sin conexión vale lo último que se vio: al volver la señal, salir lo retiraría igual.
+        val table = if (answer is Result.Success) answer.data else value.table
+        return table?.isInMatch == true
+    }
+
     override suspend fun leaveBeforeSignOut() {
         val sessionId = sessionStorage.session.value?.id ?: return
         withTimeoutOrNull(SignOutPatience) {
@@ -149,7 +157,7 @@ class CurrentTable(
     }
 
     private suspend fun ClubTable.withdraw(sessionId: String) {
-        if (status == TableStatus.PLAYING && isTaken) remote.act(sessionId, this, TableAction.Withdraw)
+        if (isInMatch) remote.act(sessionId, this, TableAction.Withdraw)
     }
 
     private suspend fun keepUp(sessionId: String) {
@@ -235,6 +243,9 @@ class CurrentTable(
 /** Todavía puede cambiar para quien la mira. */
 private val ClubTable.hasNews: Boolean
     get() = status != TableStatus.FINISHED && seats.first().status != SeatStatus.WITHDRAWN
+
+private val ClubTable.isInMatch: Boolean
+    get() = status == TableStatus.PLAYING && isTaken
 
 /** El servidor contestó, aunque sea que no. Una sesión que no se pudo renovar puede ser falta de conexión. */
 private val TableError.isAnswer: Boolean

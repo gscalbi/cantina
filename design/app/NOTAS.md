@@ -128,6 +128,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 | `#sudoku-sin-sumar`, `#sudoku-resuelto-pista`, `#sudoku-resuelto-espera` | La partida que no suma y el resultado que se manda solo cuando vuelve la conexión |
 | `#mejores-tiempos`, `#mejores-puntos`, `#mejores-lejos`, `#mejores-pocos`, `#mejores-sin-nadie`, `#mejores-otro-mes`, `#mejores-meses`, `#mejores-sin-conexion`, `#mejores-sin-sesion` | Las dos tablas, con mucha gente, con uno solo y sin nadie, y los otros meses |
 | `#juego-menu`, `#juego-retirarse`, `#ayuda-truco`, `#ayuda-chinchon`, `#ayuda-sudoku` | Menú «⋮», retirarse y reglas en palabras simples |
+| `#cuenta-cerrar-sesion` | Cerrar sesión en plena partida con otras personas: pregunta antes, con la misma hoja que «Retirarme». Sin partida en curso, cierra directo |
 
 ### Medidas
 
