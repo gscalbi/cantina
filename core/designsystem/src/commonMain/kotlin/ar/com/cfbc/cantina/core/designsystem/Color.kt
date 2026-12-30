@@ -82,3 +82,9 @@ internal val HintPale = Color(0xFFFFF4D6)
 internal val DigitDone = Color(0xFFDCEFE4)
 internal val ThumbnailCenter = Color(0xFF8FDCF5)
 internal val ThumbnailBand = Color(0xFFD9F4FD)
+
+// Copas del podio (design/app/juegos.js). El contorno es SceneInk.
+internal val TrophyGold = Color(0xFFFFCF4D)
+internal val TrophySilver = Color(0xFFD5DFE4)
+internal val TrophyBronze = Color(0xFFE09A5F)
+internal val TrophyWood = Color(0xFF7A4B22)

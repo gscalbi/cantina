@@ -34,10 +34,11 @@ fun NavGraphBuilder.authGraph(
             formattedTotal = route.formattedTotal,
         )
     }
-    composable<GamesSignInRoute> {
+    composable<GamesSignInRoute> { entry ->
+        val isForScores = entry.toRoute<GamesSignInRoute>().isForScores
         val back: () -> Unit = { navController.popBackStack() }
         SignInRoot(
-            purpose = SignInPurpose.TABLES,
+            purpose = if (isForScores) SignInPurpose.SCORES else SignInPurpose.TABLES,
             onBackClick = back,
             onSignedIn = back,
         )

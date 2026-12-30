@@ -18,12 +18,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
-/** La explicación de una pista, en un renglón desde 320 dp y del color de su casilla. El lector la lee al aparecer. */
+/**
+ * La explicación de una pista, en un renglón desde 320 dp y del color de su casilla. [detail] va abajo, más suave. El
+ * lector la lee al aparecer.
+ */
 @Composable
 fun HintNote(
     title: String,
     text: String,
     modifier: Modifier = Modifier,
+    detail: String? = null,
 ) {
     Text(
         text =
@@ -31,6 +35,10 @@ fun HintNote(
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(title) }
                 append(" ")
                 append(text)
+                if (detail != null) {
+                    append("\n")
+                    withStyle(SpanStyle(color = Muted)) { append(detail) }
+                }
             },
         modifier =
             modifier
@@ -46,5 +54,5 @@ fun HintNote(
 @Preview
 @Composable
 private fun HintNotePreview() {
-    CantinaTheme { HintNote("El 1 iba acá:", "único lugar en el cuadro.") }
+    CantinaTheme { HintNote("El 1 iba acá:", "único lugar en el cuadro.", detail = "Con pistas, ya no suma.") }
 }

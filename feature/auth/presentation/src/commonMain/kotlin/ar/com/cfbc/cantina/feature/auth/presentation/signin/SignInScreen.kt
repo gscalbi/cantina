@@ -268,6 +268,12 @@ private fun SignInDevelopmentPreview() = SignInPreview(SignInState(isDevLoginAva
 
 @Preview
 @Composable
+private fun SignInForScoresPreview() {
+    CantinaTheme { SignInScreen(SignInState(), {}, SignInPurpose.SCORES, onBackClick = {}) }
+}
+
+@Preview
+@Composable
 private fun SignInToPlayPreview() {
     CantinaTheme { SignInScreen(SignInState(), {}, SignInPurpose.TABLES, onBackClick = {}) }
 }

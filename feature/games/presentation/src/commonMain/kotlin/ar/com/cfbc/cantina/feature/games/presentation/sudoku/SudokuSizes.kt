@@ -10,28 +10,24 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 
-// Lo que ocupa todo menos el tablero, con la franja del pedido y sin contar el renglón del nivel.
+// Lo que ocupa todo menos el tablero, con la franja del pedido y sin contar los renglones del nivel y el tiempo.
 private val AroundBoardHeight = 326.dp
-private val LevelTextHeight = 22.sp
-
-private object SudokuSizesSpec {
-    const val SIDE = 9
-}
-
-// Nueve casillas de 48 dp.
-private val MinBoard = 432.dp
+private val StatsHeight = 45.sp
 private val MinSolvedBoard = 240.dp
 internal val BoardMargin = 2.dp
 
+private object SudokuSizesSpec {
+    /** Los renglones del cartel de resuelto debajo del título: el tiempo, los puntos y el récord. */
+    const val SOLVED_LINES = 3
+}
+
 /**
- * Lo que cambia en una pantalla baja: el tablero no se achica, y se ajusta lo de alrededor.
- * Cada casilla de [board] mide 48 dp o más: en un teléfono el tablero no entra a lo ancho y se desplaza.
- * Resuelto ya no se toca: se achica a [solvedBoard] y se ve entero.
+ * Lo que cambia en una pantalla baja: el tablero va siempre de borde a borde, y se ajusta lo de alrededor.
+ * [board] es más angosto solo con el teléfono acostado, para que entre entero.
  */
 internal class SudokuSizes(
     val isCompact: Boolean,
     val board: Dp,
-    private val fittingBoard: Dp,
     private val solvedTextHeight: Dp,
 ) {
     val header: Dp = if (isCompact) 48.dp else 68.dp
@@ -45,25 +41,14 @@ internal class SudokuSizes(
     val bottom: Dp = if (isCompact) 2.dp else 8.dp
 
     // El aire del cartel de resuelto, arriba y entre renglones.
-    private val solvedPadding: Dp = if (isCompact) 8.dp else 28.dp
-
-    /** Deja ver también el cartel, en el alto [height] que queda entre la franja y los botones. */
-    fun solvedBoard(height: Dp): Dp =
-        min(fittingBoard, max(MinSolvedBoard, height - solvedTextHeight - solvedPadding - bottom))
+    private val solvedPadding: Dp = if (isCompact) 8.dp else 36.dp
 
     /**
-     * Cuánto se desplaza el tablero de costado al abrir: centrado, así lo que no entra en [width] se reparte entre los
-     * dos lados, o lo justo para que [selectedCell] se vea entera.
+     * Resuelto ya no se toca: si en el alto [height] que queda entre la franja y los botones no entra también el
+     * cartel, se achica lo justo para que se vean los dos enteros.
      */
-    fun boardStart(
-        width: Dp,
-        selectedCell: Int,
-    ): Dp {
-        val cell = board / SudokuSizesSpec.SIDE
-        val cellStart = BoardMargin + cell * (selectedCell % SudokuSizesSpec.SIDE)
-        val centered = (board + BoardMargin * 2 - width) / 2
-        return min(max(centered, cellStart + cell - width), cellStart).coerceAtLeast(0.dp)
-    }
+    fun solvedBoard(height: Dp): Dp =
+        min(board, max(MinSolvedBoard, height - solvedTextHeight - solvedPadding - bottom))
 }
 
 /** Con letra grande no se ajusta nada: la pantalla se desplaza igual. */
@@ -74,15 +59,14 @@ internal fun sudokuSizes(
 ): SudokuSizes {
     val density = LocalDensity.current
     val typography = MaterialTheme.typography
-    // Con el teléfono acostado no pasa del alto, para que entre entero si puede.
-    val fitting = min(width - BoardMargin * 2, height)
-    val board = max(MinBoard, fitting)
-    val needed = board + AroundBoardHeight + with(density) { LevelTextHeight.toDp() }
+    val needed = width + AroundBoardHeight + with(density) { StatsHeight.toDp() }
     return SudokuSizes(
         isCompact = density.fontScale <= LARGE_FONT_SCALE && height < needed,
-        board = board,
-        fittingBoard = fitting,
+        board = min(width - BoardMargin * 2, height),
         solvedTextHeight =
-            with(density) { typography.headlineLarge.lineHeight.toDp() + typography.bodyLarge.lineHeight.toDp() },
+            with(density) {
+                typography.headlineLarge.lineHeight.toDp() +
+                    typography.bodyLarge.lineHeight.toDp() * SudokuSizesSpec.SOLVED_LINES
+            },
     )
 }

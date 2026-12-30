@@ -879,7 +879,7 @@ const outcomes={
  'devolucion-tarde':[['devolucion-confirmada','Devolución confirmada']]
 };
 function draw(keep=false,effect=''){
- const pos=keep?$('main')?.scrollTop||0:0,lado=keep?$('.corre')?.scrollLeft:null,focus=keep?document.activeElement?.dataset?.act:null;
+ const pos=keep?$('main')?.scrollTop||0:0,focus=keep?document.activeElement?.dataset?.act:null;
  const id=route();
  app.innerHTML=views[id](id);
  jump.value=id;
@@ -898,7 +898,6 @@ function draw(keep=false,effect=''){
  requestAnimationFrame(()=>app.querySelectorAll('.ticket[data-ticket]').forEach(card=>{const button=card.querySelector('.expand-ticket');if(button&&!card.classList.contains('expanded'))button.hidden=![...card.querySelectorAll('.clipped')].some(el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)}));
  main.tabIndex=-1;
  main.scrollTop=pos;
- juegos.correr(lado);
  if(focus)app.querySelector(`[data-act="${focus}"]`)?.focus({preventScroll:true});
  if(effect==='list')animate(main,{opacity:.25,transform:'translateY(6px)'},200);
  if(effect==='add'){
