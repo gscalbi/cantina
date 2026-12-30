@@ -137,20 +137,24 @@ internal fun SudokuScreen(
             if (state.cells.isNotEmpty()) {
                 // Si en una pantalla baja no entra todo, por la franja, se esconde el nivel, nunca el tablero.
                 val scroll = rememberScrollState(initial = if (sizes.isCompact) Int.MAX_VALUE else 0)
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(scroll)
-                            .padding(bottom = sizes.bottom),
-                ) {
-                    Game(
-                        state = state,
-                        sizes = sizes,
-                        scroll = scroll,
-                        boardScroll = boardScroll,
-                        onAction = onAction,
-                    )
+                BoxWithConstraints {
+                    val boardSize = if (state.isSolved) sizes.solvedBoard(maxHeight) else sizes.board
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(scroll)
+                                .padding(bottom = sizes.bottom),
+                    ) {
+                        Game(
+                            state = state,
+                            sizes = sizes,
+                            boardSize = boardSize,
+                            scroll = scroll,
+                            boardScroll = boardScroll,
+                            onAction = onAction,
+                        )
+                    }
                 }
             }
         }
@@ -162,6 +166,7 @@ internal fun SudokuScreen(
 private fun ColumnScope.Game(
     state: SudokuState,
     sizes: SudokuSizes,
+    boardSize: Dp,
     scroll: ScrollState,
     boardScroll: ScrollState,
     onAction: (SudokuAction) -> Unit,
@@ -182,13 +187,16 @@ private fun ColumnScope.Game(
             if (hint != null && boardHeight <= scroll.viewportSize) scroll.animateScrollTo(boardTop.toInt())
         }
     }
-    if (sizes.isCompact) {
+    if (state.isSolved) {
+        // A la par del nivel que se va: la primera fila queda a la vista aunque se haya bajado hasta las teclas.
+        LaunchedEffect(scroll) { scroll.animateScrollTo(0, cantinaTween(millis)) }
+    } else if (sizes.isCompact) {
         // Al abrir, y si la franja llega después, la pantalla sube lo que haga falta pero nunca pasa del tablero.
         LaunchedEffect(scroll) {
             snapshotFlow { scroll.viewportSize }.filter { it > 0 }.collect { scroll.scrollTo(boardTop.toInt()) }
         }
     }
-    val board by animateDpAsState(if (state.isSolved) sizes.solvedBoard else sizes.board, cantinaTween(millis))
+    val board by animateDpAsState(boardSize, cantinaTween(millis))
     AnimatedVisibility(
         visible = !state.isSolved,
         exit = shrinkVertically(cantinaTween(millis)) + fadeOut(cantinaTween(millis)),
