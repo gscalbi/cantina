@@ -27,8 +27,8 @@ internal class PostgresMatchDataSource(
     ): Pair<GameTable, Int>? = dataSource.transaction { findOwn(userId, tableId) }
 
     /**
-     * Juega si la mesa sigue en la [version] que vio el jugador. La misma jugada repetida, por ejemplo porque se perdió
-     * la respuesta, no se hace dos veces.
+     * Juega si la mesa sigue en la [version] que vio el jugador. La misma jugada repetida se rechaza y la
+     * respuesta trae la mesa como está, por si se había perdido la primera.
      */
     suspend fun play(
         userId: Long,
@@ -44,8 +44,7 @@ internal class PostgresMatchDataSource(
                 }
 
                 table.version != version -> {
-                    val isRepeated = wasPlayed(tableId, version, seat, move)
-                    if (isRepeated) TableChange.Unchanged(table, seat) else refused(TableProblem.STALE_VERSION)
+                    refused(TableProblem.STALE_VERSION)
                 }
 
                 table.status == TableStatus.FINISHED -> {
