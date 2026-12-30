@@ -211,18 +211,28 @@ class GameRulesTest : GameServerTest() {
             val (mano, dealer) = trucoTable()
             val table = mano.table()
             val moves = table.legalMoves.filter { it.type == "play_card" }
-            val statuses = CopyOnWriteArrayList<HttpStatusCode>()
+            val responses = CopyOnWriteArrayList<HttpResponse>()
 
-            launchAll(*Array(6) { { statuses += mano.play(table, moves[0]).status } })
-            assertThat(statuses.distinct()).containsExactly(HttpStatusCode.OK)
+            launchAll(*Array(6) { { responses += mano.play(table, moves[0]) } })
+            val (accepted, rejected) = responses.partition { it.status == HttpStatusCode.OK }
+            assertThat(accepted.size).isEqualTo(1)
+            assertThat(rejected.map { it.status }.distinct()).containsExactly(HttpStatusCode.Conflict)
+            assertThat(rejected.map { it.problem() }.distinct()).containsExactly("stale_version")
             assertThat(checkNotNull(dealer.table().truco).plays.map { it.card }).containsExactly(moves[0].card)
             assertThat(mano.table().version).isEqualTo(table.version + 1)
+
+            // El rechazo trae la mesa como quedó, con las cartas propias y ninguna ajena.
+            val played = storedTables()
+            val again = mano.play(table, moves[0])
+            assertThat(again.status).isEqualTo(HttpStatusCode.Conflict)
+            assertThat(again.bodyAsText()).isEqualTo("""{"problem":"stale_version","table":${mano.rawTable()}}""")
+            assertThat(storedTables()).isEqualTo(played)
 
             // Tampoco vuelve a valer después de que contestó el otro.
             val answer = dealer.table()
             dealer.play(answer, answer.legalMoves.first { it.type == "play_card" }).table()
             val after = storedTables()
-            assertThat(mano.play(table, moves[0]).status).isEqualTo(HttpStatusCode.OK)
+            assertThat(mano.play(table, moves[0]).problem()).isEqualTo("stale_version")
             assertThat(mano.play(table, moves[1]).problem()).isEqualTo("stale_version")
             assertThat(storedTables()).isEqualTo(after)
         }

@@ -154,20 +154,3 @@ internal fun Connection.record(
     }
     return next
 }
-
-/** Si [seat] ya hizo [move] viendo la versión [version] de la mesa. */
-internal fun Connection.wasPlayed(
-    tableId: Long,
-    version: Long,
-    seat: Int,
-    move: GameMove,
-): Boolean =
-    query(
-        "SELECT 1 FROM game_event WHERE table_id = ? AND version = ? AND seat = ? AND kind = ? " +
-            "AND card IS NOT DISTINCT FROM ? AND NOT by_machine",
-        tableId,
-        version + 1,
-        seat,
-        move.kind.code,
-        move.card?.code,
-    ) { }.isNotEmpty()
