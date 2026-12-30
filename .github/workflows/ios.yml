@@ -1,7 +1,7 @@
 name: iOS
 
-# Los PRs ya compilan el código de iOS en Linux con verifyAll. Acá se enlaza el framework y se corren las pruebas
-# en simulador, que necesitan una Mac.
+# Los PRs ya compilan el código de iOS en Linux con verifyAll. Acá se enlaza el framework, se corren las pruebas
+# en simulador y se compila la app, que necesitan una Mac.
 on:
   push:
     branches: [main]
@@ -28,3 +28,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test --continue
+      # Solo arm64: el código compartido no se compila para simuladores Intel.
+      - run: >-
+          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp
+          -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO

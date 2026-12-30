@@ -63,8 +63,22 @@ a la red local: `adb -s <serie> shell pm grant ar.com.cfbc.cantina android.permi
 
 El puerto se cambia con `CANTINA_PORT` (`CANTINA_PORT=9090 ./gradlew :server:run`). La carta está en `GET /menu`. La base
 vive en `server/build/postgres`: borrarla vuelve a empezar desde cero. La URL del servidor y el ID de cliente web de Google están en `gradle.properties`. Son públicos; se pueden
-cambiar con `-P` o en `~/.gradle/gradle.properties`. iOS: abrir `iosApp/iosApp.xcodeproj` en Xcode.
-El framework de iOS y sus pruebas en simulador corren en una Mac al integrar a `main` ([`ios.yml`](.github/workflows/ios.yml)).
+cambiar con `-P` o en `~/.gradle/gradle.properties`.
+
+### iPhone
+
+En una Mac con Xcode y JDK 21, abrí `iosApp/iosApp.xcodeproj`: Xcode baja el SDK de Google con las versiones fijadas en
+`Package.resolved` y compila el código compartido. Como Xcode no recibe `-P`, poné la URL del servidor en
+`~/.gradle/gradle.properties`: `cantina.apiBaseUrl=http://localhost:8080` para el simulador, o la dirección HTTPS para un
+iPhone. Para un iPhone completá además `TEAM_ID` en
+[`Config.xcconfig`](iosApp/Configuration/Config.xcconfig) con tu equipo de Apple, sin subirlo al repo.
+
+En ese mismo archivo está `GOOGLE_IOS_CLIENT_ID`, el ID de cliente de tipo iOS de Google Cloud para el bundle
+`ar.com.cfbc.cantina`, sin `.apps.googleusercontent.com`. Es público y tiene que ser del mismo proyecto que el ID web,
+que sigue siendo la audiencia que valida el servidor.
+
+El framework, sus pruebas y la app en simulador se compilan en una Mac al integrar a `main`
+([`ios.yml`](.github/workflows/ios.yml)).
 
 ## Configurar el servidor
 

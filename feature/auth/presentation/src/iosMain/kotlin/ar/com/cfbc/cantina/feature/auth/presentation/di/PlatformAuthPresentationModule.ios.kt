@@ -9,5 +9,5 @@ import kotlin.native.Platform
 @OptIn(ExperimentalNativeApi::class)
 internal actual val platformAuthPresentationModule: Module =
     module {
-        single { SignInOptions(isGoogleAvailable = false, isDevLoginAvailable = Platform.isDebugBinary) }
+        single { SignInOptions(isDevLoginAvailable = Platform.isDebugBinary) }
     }
