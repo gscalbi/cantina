@@ -85,7 +85,11 @@ struct ContentView: View {
         ComposeView(coordinator: coordinator)
             .ignoresSafeArea()
             .onOpenURL { url in
-                if GIDSignIn.sharedInstance.handle(url) { return }
+                // El SDK también atiende rutas de otros esquemas: solo recibe las del suyo.
+                if url.scheme?.hasPrefix("com.googleusercontent.apps.") == true {
+                    GIDSignIn.sharedInstance.handle(url)
+                    return
+                }
                 guard AppKt.receivePaymentReturn(url: url.absoluteString) else { return }
                 coordinator.browser?.dismiss(animated: true)
             }
