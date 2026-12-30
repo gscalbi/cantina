@@ -3,12 +3,14 @@ package ar.com.cfbc.cantina.feature.games.presentation.sudoku
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,7 +18,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -69,8 +72,6 @@ private object SudokuScreenSpec {
     const val SOLVED_MILLIS = 350
     const val NOTE_MILLIS = 200
 }
-
-private val BoardMargin = 2.dp
 
 @Composable
 internal fun SudokuRoot(
@@ -123,6 +124,8 @@ internal fun SudokuScreen(
 ) {
     BoxWithConstraints {
         val sizes = sudokuSizes(maxWidth, maxHeight)
+        val boardStart = sizes.boardStart(maxWidth, state.selectedCell)
+        val boardScroll = rememberScrollState(with(LocalDensity.current) { boardStart.roundToPx() })
         GamesScaffold(
             title = stringResource(Res.string.games_sudoku),
             onBackClick = onBackToRoomClick,
@@ -141,7 +144,13 @@ internal fun SudokuScreen(
                             .verticalScroll(scroll)
                             .padding(bottom = sizes.bottom),
                 ) {
-                    Game(state, sizes, scroll, onAction)
+                    Game(
+                        state = state,
+                        sizes = sizes,
+                        scroll = scroll,
+                        boardScroll = boardScroll,
+                        onAction = onAction,
+                    )
                 }
             }
         }
@@ -154,18 +163,23 @@ private fun ColumnScope.Game(
     state: SudokuState,
     sizes: SudokuSizes,
     scroll: ScrollState,
+    boardScroll: ScrollState,
     onAction: (SudokuAction) -> Unit,
 ) {
     val millis = if (rememberReducedMotion()) 0 else SudokuScreenSpec.SOLVED_MILLIS
     val scope = rememberCoroutineScope()
     val hint by rememberUpdatedState(state.hint)
+    val boardHeight = with(LocalDensity.current) { sizes.board.roundToPx() }
     var boardTop by remember { mutableFloatStateOf(0f) }
 
-    /** Le hace lugar a la explicación escondiendo, como mucho, el renglón del nivel: el tablero queda entero. */
+    /**
+     * Le hace lugar a la explicación escondiendo, como mucho, el renglón del nivel: el tablero queda entero.
+     * Donde no entra entero alcanza con ver la casilla, y de eso se ocupa el tablero.
+     */
     fun showHint() {
         scope.launch {
             delay(SudokuScreenSpec.NOTE_MILLIS.toLong())
-            if (hint != null) scroll.animateScrollTo(boardTop.toInt())
+            if (hint != null && boardHeight <= scroll.viewportSize) scroll.animateScrollTo(boardTop.toInt())
         }
     }
     if (sizes.isCompact) {
@@ -174,6 +188,7 @@ private fun ColumnScope.Game(
             snapshotFlow { scroll.viewportSize }.filter { it > 0 }.collect { scroll.scrollTo(boardTop.toInt()) }
         }
     }
+    val board by animateDpAsState(if (state.isSolved) sizes.solvedBoard else sizes.board, cantinaTween(millis))
     AnimatedVisibility(
         visible = !state.isSolved,
         exit = shrinkVertically(cantinaTween(millis)) + fadeOut(cantinaTween(millis)),
@@ -187,9 +202,10 @@ private fun ColumnScope.Game(
         modifier =
             Modifier
                 .align(Alignment.CenterHorizontally)
+                .onPlaced { boardTop = it.positionInParent().y }
+                .horizontalScroll(boardScroll)
                 .padding(horizontal = BoardMargin)
-                .widthIn(max = sizes.maxBoard)
-                .onPlaced { boardTop = it.positionInParent().y },
+                .size(board),
         hintMark = state.hint?.toMark(),
     )
     AnimatedContent(
