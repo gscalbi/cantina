@@ -135,17 +135,16 @@ internal class PostgresSudokuDataSource(
 /** @property seconds y [points] son `null` hasta que se termina. */
 private data class StoredSudoku(
     val level: SudokuLevel,
-    val clues: String,
     val solution: String,
     val startedAt: Instant,
     val seconds: Int?,
     val points: Int?,
 ) {
-    /** Ni más de lo que pasó desde que empezó, ni menos de un segundo por casilla vacía: elegirla y tocar el número. */
+    /** Ni más de lo que pasó desde que empezó, ni menos que el mínimo de su nivel. */
     fun canTake(
         seconds: Int,
         now: Instant,
-    ): Boolean = seconds in clues.count { it == '0' }..(now - startedAt).inWholeSeconds
+    ): Boolean = seconds in level.minSeconds..(now - startedAt).inWholeSeconds
 }
 
 private fun Connection.lockSudoku(
@@ -153,14 +152,13 @@ private fun Connection.lockSudoku(
     gameId: Long,
 ): StoredSudoku? =
     query(
-        "SELECT level, clues, solution, started_at, seconds, points FROM sudoku_game " +
+        "SELECT level, solution, started_at, seconds, points FROM sudoku_game " +
             "WHERE id = ? AND user_id = ? FOR UPDATE",
         gameId,
         userId,
     ) {
         StoredSudoku(
             level = enumOf(getString("level")),
-            clues = getString("clues"),
             solution = getString("solution"),
             startedAt = getTimestamp("started_at").toInstant().toKotlinInstant(),
             seconds = getObject("seconds", Int::class.javaObjectType),
@@ -175,4 +173,14 @@ private val SudokuLevel.points: Int
             SudokuLevel.NORMAL -> 25
             SudokuLevel.HARD -> 50
             SudokuLevel.EXPERT -> 100
+        }
+
+/** El tiempo más corto que suma. */
+private val SudokuLevel.minSeconds: Int
+    get() =
+        when (this) {
+            SudokuLevel.EASY -> 90
+            SudokuLevel.NORMAL -> 120
+            SudokuLevel.HARD -> 150
+            SudokuLevel.EXPERT -> 180
         }
