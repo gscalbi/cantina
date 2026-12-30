@@ -45,7 +45,6 @@ import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_dev_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_error
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_google
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_google_unavailable
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_order
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_title
 import ar.com.cfbc.cantina.feature.auth.presentation.google.rememberGoogleIdTokenRequester
@@ -147,7 +146,13 @@ internal fun SignInScreen(
                     modifier = Modifier.padding(top = 12.dp, bottom = 28.dp),
                 )
                 if (state.isFailed) FailedNotice()
-                GoogleButton(state, onGoogleClick = { onAction(SignInAction.OnGoogleClick) })
+                OutlineButton(
+                    text = stringResource(Res.string.signin_google),
+                    onClick = { onAction(SignInAction.OnGoogleClick) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isSigningIn,
+                    leadingIcon = painterResource(Res.drawable.ic_google),
+                )
                 // Sin productos se vuelve a ingresar después de que venció la sesión.
                 if (itemCount > 0) {
                     CenteredText(
@@ -163,26 +168,6 @@ internal fun SignInScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun GoogleButton(
-    state: SignInState,
-    onGoogleClick: () -> Unit,
-) {
-    OutlineButton(
-        text = stringResource(Res.string.signin_google),
-        onClick = onGoogleClick,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = state.isGoogleAvailable && !state.isSigningIn,
-        leadingIcon = painterResource(Res.drawable.ic_google),
-    )
-    if (!state.isGoogleAvailable) {
-        CenteredText(
-            text = stringResource(Res.string.signin_google_unavailable),
-            modifier = Modifier.padding(top = 12.dp),
-        )
     }
 }
 
@@ -257,10 +242,6 @@ private fun SignInDefaultPreview() = SignInPreview(SignInState())
 @Preview
 @Composable
 private fun SignInFailedPreview() = SignInPreview(SignInState(isFailed = true))
-
-@Preview
-@Composable
-private fun SignInWithoutGooglePreview() = SignInPreview(SignInState(isGoogleAvailable = false))
 
 @Preview
 @Composable

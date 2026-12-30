@@ -1,3 +1,7 @@
 TEAM_ID=
 BUNDLE_ID=ar.com.cfbc.cantina
 APP_NAME=Cantina CFBC
+
+// ID de cliente de iOS de Google, sin «.apps.googleusercontent.com». Es público. De acá salen GIDClientID y el
+// esquema de URL con el que vuelve Google. El ID web sigue en gradle.properties.
+GOOGLE_IOS_CLIENT_ID=692060796182-9pqktn2mn2nsmt3792u7eo902vpmdhkn

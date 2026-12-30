@@ -10,6 +10,6 @@ internal actual val platformAuthPresentationModule: Module =
     module {
         single {
             val isDebuggable = get<Context>().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-            SignInOptions(isGoogleAvailable = true, isDevLoginAvailable = isDebuggable)
+            SignInOptions(isDevLoginAvailable = isDebuggable)
         }
     }

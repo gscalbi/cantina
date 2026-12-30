@@ -25,13 +25,7 @@ class SignInViewModel(
     private val localAccountData: LocalAccountData,
     options: SignInOptions,
 ) : ViewModel() {
-    private val _state =
-        MutableStateFlow(
-            SignInState(
-                isGoogleAvailable = options.isGoogleAvailable,
-                isDevLoginAvailable = options.isDevLoginAvailable,
-            ),
-        )
+    private val _state = MutableStateFlow(SignInState(isDevLoginAvailable = options.isDevLoginAvailable))
     val state: StateFlow<SignInState> = _state.asStateFlow()
 
     private val eventChannel = Channel<SignInEvent>()

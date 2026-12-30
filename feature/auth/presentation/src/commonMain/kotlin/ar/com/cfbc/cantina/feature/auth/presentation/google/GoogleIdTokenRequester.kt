@@ -12,9 +12,8 @@ fun interface GoogleIdTokenRequester {
 enum class GoogleSignInError : Error {
     CANCELLED,
     FAILED,
-    UNAVAILABLE,
 }
 
-/** MOD-5: en Android usa Credential Manager con la pantalla actual. En iOS todavía no hay ingreso con Google. */
+/** MOD-5: en Android usa Credential Manager con la pantalla actual. En iOS, el SDK de Google desde Swift. */
 @Composable
 internal expect fun rememberGoogleIdTokenRequester(): GoogleIdTokenRequester
