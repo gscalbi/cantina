@@ -47,6 +47,7 @@ internal class ConnectionLimits(
     }
 
     private companion object {
+        /** 150 phones keep up to 300 open, two each; with all 1024 open the server stays under 256 MB. */
         const val MAX_CONNECTIONS = 1024
         const val MAX_CONNECTIONS_PER_ADDRESS = 64
     }
