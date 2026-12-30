@@ -2,7 +2,9 @@ package ar.com.cfbc.cantina.server
 
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLDecodeException
 import io.ktor.http.auth.HttpAuthHeader
+import io.ktor.http.decodeURLPart
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
@@ -48,8 +50,15 @@ internal fun isUpdatesPath(path: String): Boolean = path.startsWith("/games/") &
 
 private val ApplicationCall.isGame get() = request.path().let { it == "/games" || it.startsWith("/games/") }
 
-/** Only this exact path renews apart: any other way to write it that Ktor accepts counts as a sign-in. */
-private val ApplicationCall.isRefresh get() = request.path() == "/auth/refresh"
+/** Read like the routing does, which also accepts `/auth//refresh` or `/auth/%72efresh`: all of them count together. */
+private val ApplicationCall.isRefresh
+    get() =
+        try {
+            val segments = request.path().decodeURLPart().split('/')
+            segments.filter(String::isNotEmpty) == listOf("auth", "refresh")
+        } catch (_: URLDecodeException) {
+            false
+        }
 
 private val SlotKey = AttributeKey<RequestSlot>("RequestSlot")
 

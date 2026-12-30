@@ -93,10 +93,13 @@ class AbuseProtectionTest {
             assertThat(statusesOf(21, "/auth/nonce", ip = "203.0.113.9")).isEqualTo(signIns)
 
             assertThat(statusesOf(21, "/auth/nonce", ip = "203.0.113.10")).isEqualTo(signIns)
+            assertThat(statusesOf(3001, "/auth//refresh", ip = "203.0.113.10")).isEqualTo(renewals)
             // Written in another way, it is not a second counter to try tokens.
-            assertThat(statusesOf(1, "/auth//refresh", ip = "203.0.113.10"))
-                .isEqualTo(mapOf(HttpStatusCode.TooManyRequests to 1))
-            assertThat(statusesOf(3001, "/auth/refresh", ip = "203.0.113.10")).isEqualTo(renewals)
+            listOf("/auth/refresh", "/auth/%72efresh").forEach {
+                assertThat(statusesOf(1, it, ip = "203.0.113.10"))
+                    .isEqualTo(mapOf(HttpStatusCode.TooManyRequests to 1))
+            }
+            assertThat(client.get("/menu") { header("X-Real-IP", "203.0.113.10") }.status).isEqualTo(HttpStatusCode.OK)
         }
 
     @Test
