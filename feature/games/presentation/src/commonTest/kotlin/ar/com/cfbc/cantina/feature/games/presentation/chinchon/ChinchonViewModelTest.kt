@@ -105,7 +105,8 @@ class ChinchonViewModelTest {
             assertThat(viewModel.state.value.handOver).isNotNull()
 
             viewModel.onAction(ChinchonAction.OnContinueClick)
-            advanceTimeBy(LONG_WAIT)
+            // Hasta que termina de repartir: las cartas son al azar y, después, la máquina podría cortar enseguida.
+            advanceTimeBy(DEALT)
             assertThat(viewModel.state.value.handOver).isNull()
             assertThat(
                 viewModel.state.value.seats
