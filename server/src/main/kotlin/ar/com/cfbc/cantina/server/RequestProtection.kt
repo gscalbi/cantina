@@ -2,13 +2,16 @@ package ar.com.cfbc.cantina.server
 
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.auth.HttpAuthHeader
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.call
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
+import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.engine.defaultExceptionStatusCode
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.PayloadTooLargeException
 import io.ktor.server.request.PipelineRequest
 import io.ktor.server.request.contentLength
@@ -163,21 +166,39 @@ internal class RequestLimits(
 
     /** Goes first: what one session has in excess must not use up the address or the slots shared by the whole club. */
     fun checkToken(call: ApplicationCall) {
-        // The hash is enough to tell sessions apart, and neither tokens nor long headers stay in memory.
-        val token = call.request.headers[HttpHeaders.Authorization]?.hashCode() ?: return
-        (if (call.isGame) gameTokens else tokens).check(token)
+        tokenOf(call)?.let { call.tokenLimit.check(it) }
     }
 
-    fun checkAddress(call: ApplicationCall) = (if (call.isGame) gameAddresses else addresses).check(addressOf(call))
+    fun checkAddress(call: ApplicationCall) = call.addressLimit.check(addressOf(call))
 
     fun checkAccount(
         call: ApplicationCall,
         id: Long,
-    ) = (if (call.isGame) gameAccounts else accounts).check(id)
+    ) = try {
+        (if (call.isGame) gameAccounts else accounts).check(id)
+    } catch (error: RateLimitExceeded) {
+        // The account may have other sessions: this one stops here and the address gets its request back.
+        tokenOf(call)?.let { call.tokenLimit.useUp(it) }
+        call.addressLimit.giveBack(addressOf(call))
+        throw error
+    }
 
     fun checkSignInAddress(call: ApplicationCall) = signInAddresses.check(addressOf(call))
 
     fun checkSignInAccount(email: String) = signInAccounts.check(email.lowercase())
+
+    private val ApplicationCall.tokenLimit get() = if (isGame) gameTokens else tokens
+
+    private val ApplicationCall.addressLimit get() = if (isGame) gameAddresses else addresses
+
+    /** What tells a session apart, read like the authentication does: the same token can be sent in several ways. */
+    private fun tokenOf(call: ApplicationCall): Int? =
+        try {
+            // The hash is enough, and neither tokens nor long headers stay in memory.
+            (call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single)?.blob?.hashCode()
+        } catch (_: BadRequestException) {
+            null
+        }
 
     private fun addressOf(call: ApplicationCall): String {
         val peer = call.request.local.remoteAddress
@@ -228,6 +249,18 @@ internal class WindowLimit(
         // Forgetting the oldest key bounds the memory without rejecting new clients.
         if (count == 0 && counts.size >= MAX_KEYS) counts.remove(counts.keys.first())
         counts[key] = count + 1
+    }
+
+    /** Leaves nothing for [key] in this window. */
+    @Synchronized
+    fun useUp(key: Any) {
+        if (key in counts) counts[key] = maximum
+    }
+
+    /** Undoes one [check] of [key]. */
+    @Synchronized
+    fun giveBack(key: Any) {
+        counts.computeIfPresent(key) { _, count -> (count - 1).takeIf { it > 0 } }
     }
 
     private companion object {

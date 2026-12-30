@@ -110,7 +110,7 @@ Mercado Pago y Firebase admiten el sufijo `_FILE`. Definí la variable directa o
 
 En producción, configurá el proxy para **reemplazar** `X-Real-IP` con la IP del cliente y limitá el acceso al puerto HTTP
 al proxy. Sin proxy configurado se usa la IP de la conexión. Los límites por minuto son 3000 solicitudes por IP, para
-150 personas en el mismo Wi-Fi, y 120 por cuenta: lo que una sesión pide de más no gasta el cupo de su IP.
+150 personas en el mismo Wi-Fi, y 120 por cuenta: lo que una cuenta pide de más no gasta el cupo de su IP.
 En IPv6 cada red /64 cuenta como una sola IP. Se admiten 1024 conexiones a la vez y 64 por IP, salvo las del proxy. Una
 conexión se cierra si pasa 15 segundos sin completar las cabeceras o la respuesta, o sin uso.
 Ingreso y renovación tienen sus propios límites, de 20 por IP y 10 por cuenta. La Sala de juegos cuenta aparte, con 6000

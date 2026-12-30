@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.server
 
 import ar.com.cfbc.cantina.server.auth.AuthConfig
+import ar.com.cfbc.cantina.server.auth.PostgresSessionDataSource
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import io.ktor.client.request.get
@@ -14,6 +15,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse.BodyHandlers
 import kotlin.test.Test
+import kotlin.time.Clock
 
 class AbuseProtectionTest {
     @Test
@@ -32,17 +34,30 @@ class AbuseProtectionTest {
         }
 
     @Test
-    fun oneSessionInExcessDoesNotUseUpTheRequestsOfItsNetwork() =
+    fun oneAccountInExcessDoesNotUseUpTheRequestsOfItsNetwork() =
         testApplication {
-            application {
-                module(TestDatabase.create(), AuthConfig(), limits = RequestLimits(trustedProxy = null) { 0 })
-            }
+            val dataSource = TestDatabase.create()
+            val auth = AuthConfig(devLogin = true)
+            application { module(dataSource, auth, limits = RequestLimits(trustedProxy = null) { 0 }) }
+            val sessions = PostgresSessionDataSource(dataSource, Clock.System, allowDevSessions = true)
 
-            suspend fun statusFor(token: String) = client.get("/missing") { header("Authorization", token) }.status
+            suspend fun statusFor(authorization: String) =
+                client.get("/me") { header("Authorization", authorization) }.status
 
-            repeat(120) { assertThat(statusFor("Bearer abusive")).isEqualTo(HttpStatusCode.NotFound) }
-            repeat(3000) { assertThat(statusFor("Bearer abusive")).isEqualTo(HttpStatusCode.TooManyRequests) }
-            assertThat(statusFor("Bearer other")).isEqualTo(HttpStatusCode.NotFound)
+            // More than the address admits, from many sessions and in many ways that Ktor reads as the same token.
+            val statuses =
+                List(30) { sessions.startDevSession("customer", AuthConfig.DEV_CUSTOMER_EMAIL).accessToken }
+                    .flatMap { token ->
+                        List(110) {
+                            val scheme = if (it % 2 == 0) "Bearer" else "bEARER"
+                            statusFor(scheme + " ".repeat(1 + it / 2) + token)
+                        }
+                    }
+
+            assertThat(statuses.count { it == HttpStatusCode.OK }).isEqualTo(120)
+            assertThat(statuses.count { it == HttpStatusCode.TooManyRequests }).isEqualTo(3180)
+            val other = sessions.startDevSession("staff", AuthConfig.DEV_STAFF_EMAIL).accessToken
+            assertThat(statusFor("Bearer $other")).isEqualTo(HttpStatusCode.OK)
         }
 
     @Test
