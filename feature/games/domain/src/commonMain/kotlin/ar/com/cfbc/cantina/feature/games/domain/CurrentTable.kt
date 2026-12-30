@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.core.domain.asEmptyResult
 import ar.com.cfbc.cantina.core.domain.map
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -88,11 +90,28 @@ class CurrentTable(
     suspend fun open(
         settings: TableSettings,
         withCode: Boolean,
-    ): EmptyResult<TableError> = takeSeat { remote.open(it, settings, withCode) }
+    ): EmptyResult<TableError> = change { remote.open(it, settings, withCode) }
 
-    suspend fun sit(tableId: Long): EmptyResult<TableError> = takeSeat { remote.sit(it, tableId) }
+    suspend fun sit(tableId: Long): EmptyResult<TableError> = change { remote.sit(it, tableId) }
 
-    suspend fun sitWithCode(code: String): EmptyResult<TableError> = takeSeat { remote.sitWithCode(it, code) }
+    suspend fun sitWithCode(code: String): EmptyResult<TableError> = change { remote.sitWithCode(it, code) }
+
+    /**
+     * Para cuando se pidió una silla y no se sabe si el servidor la dio ([TableError.isLostAnswer]): la busca sin
+     * pedirla de nuevo. Insiste mientras se la llama, hasta que el servidor conteste.
+     *
+     * @return si está en una mesa.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    suspend fun find(): Boolean {
+        // Si la sesión termina no hay a quién buscar.
+        sessionStorage.session
+            .map { it?.id }
+            .distinctUntilChanged()
+            .mapLatest { it?.let { id -> load(id) } }
+            .first()
+        return value.table?.isTaken == true
+    }
 
     /** Vale para la mesa como se la ve ahora. Si no hubo respuesta, vuelve a mirarla: pudo haberse hecho igual. */
     suspend fun act(action: TableAction): EmptyResult<TableError> {
@@ -171,20 +190,6 @@ class CurrentTable(
     }
 
     /**
-     * Si la respuesta se pierde pudo haberse sentado igual, y la partida empezar: no se pide de nuevo, se busca su
-     * mesa. Si sigue sin conexión la encuentra [follow], cuando vuelva.
-     */
-    private suspend fun takeSeat(
-        request: suspend (sessionId: String) -> Result<ClubTable, TableError>,
-    ): EmptyResult<TableError> {
-        val result = change(request)
-        val sessionId = sessionStorage.session.value?.id
-        if (sessionId == null || (result as? Result.Failure)?.error?.isLostAnswer != true) return result
-        withTimeoutOrNull(SeatPatience) { load(sessionId) }
-        return if (value.table?.isTaken == true) Result.Success(Unit) else result.also { retry() }
-    }
-
-    /**
      * No se cancela aunque se deje la pantalla: el servidor pudo haberlo hecho y la mesa tiene que mostrarlo. Si la
      * respuesta es que no, trae la mesa como está.
      */
@@ -223,7 +228,6 @@ class CurrentTable(
     private companion object {
         val RetryPause = 2.seconds
         val LoadPatience = 5.seconds
-        val SeatPatience = 10.seconds
         val SignOutPatience = 5.seconds
     }
 }
@@ -235,16 +239,3 @@ private val ClubTable.hasNews: Boolean
 /** El servidor contestó, aunque sea que no. Una sesión que no se pudo renovar puede ser falta de conexión. */
 private val TableError.isAnswer: Boolean
     get() = this is TableError.Refused || this == TableError.Network(DataError.Network.NOT_FOUND)
-
-/** No se sabe si el servidor lo hizo. */
-private val TableError.isLostAnswer: Boolean
-    get() =
-        when ((this as? TableError.Network)?.error) {
-            DataError.Network.REQUEST_TIMEOUT,
-            DataError.Network.NO_INTERNET,
-            DataError.Network.SERVER_ERROR,
-            DataError.Network.UNKNOWN,
-            -> true
-
-            else -> false
-        }

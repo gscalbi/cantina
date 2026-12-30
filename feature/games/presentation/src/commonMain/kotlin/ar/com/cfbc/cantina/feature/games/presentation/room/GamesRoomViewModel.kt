@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
@@ -22,9 +21,9 @@ import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonMatch
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.pointsText
 import ar.com.cfbc.cantina.feature.games.presentation.club.TablesNotice
-import ar.com.cfbc.cantina.feature.games.presentation.club.hasTable
 import ar.com.cfbc.cantina.feature.games.presentation.club.orSomeone
 import ar.com.cfbc.cantina.feature.games.presentation.club.rules
+import ar.com.cfbc.cantina.feature.games.presentation.club.takeSeat
 import ar.com.cfbc.cantina.feature.games.presentation.club.title
 import ar.com.cfbc.cantina.feature.games.presentation.club.toUiText
 import ar.com.cfbc.cantina.feature.games.presentation.club.watchOpenTables
@@ -48,6 +47,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.truco.Me
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Rival
 import ar.com.cfbc.cantina.feature.games.presentation.truco.SavedTruco
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoMatch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +82,7 @@ class GamesRoomViewModel(
     /** Lo último que se supo de las mesas; `null` si nada. */
     private val openTables = MutableStateFlow<Result<List<OpenTable>, TableError>?>(null)
     private val refreshes = MutableStateFlow(0)
+    private var seating: Job? = null
 
     /** Se pidió ver las mesas sin haber ingresado. */
     private var isSigningIn = false
@@ -144,22 +145,21 @@ class GamesRoomViewModel(
     private fun sit(tableId: Long) {
         if (_state.value.isSitting) return
         _state.update { it.copy(isSitting = true, error = null) }
-        viewModelScope.launch {
-            val result = currentTable.sit(tableId)
-            if (result.hasTable) {
-                eventChannel.send(GamesRoomEvent.Seated)
-            } else {
-                result.onFailure { error ->
-                    val notice = error.toTablesNotice()
-                    if (notice == null) {
-                        _state.update { it.copy(error = error.toUiText()) }
-                    } else {
-                        eventChannel.send(GamesRoomEvent.OpenTables(notice))
+        seating?.cancel()
+        seating =
+            viewModelScope.launch {
+                val isSeated =
+                    currentTable.takeSeat(_state.isWatched, { sit(tableId) }) { error ->
+                        val notice = error.toTablesNotice()
+                        if (notice == null) {
+                            _state.update { it.copy(error = error.toUiText(), isSitting = false) }
+                        } else {
+                            eventChannel.send(GamesRoomEvent.OpenTables(notice))
+                        }
                     }
-                }
+                if (isSeated) eventChannel.send(GamesRoomEvent.Seated)
+                _state.update { it.copy(isSitting = false) }
             }
-            _state.update { it.copy(isSitting = false) }
-        }
     }
 }
 

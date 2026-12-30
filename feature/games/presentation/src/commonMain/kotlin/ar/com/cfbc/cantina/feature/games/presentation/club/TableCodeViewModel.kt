@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
-import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.TableError
@@ -13,6 +12,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_code_attempts
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_code_short
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_code_wrong
+import ar.com.cfbc.cantina.feature.games.presentation.isWatched
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,8 @@ class TableCodeViewModel(
 
     private val eventChannel = Channel<TableCodeEvent>()
     val events = eventChannel.receiveAsFlow()
+
+    private var seating: Job? = null
 
     fun onAction(action: TableCodeAction) {
         when (action) {
@@ -53,15 +56,16 @@ class TableCodeViewModel(
             return
         }
         _state.update { it.copy(isSending = true, error = null) }
-        viewModelScope.launch {
-            val result = currentTable.sitWithCode(current.code)
-            if (result.hasTable) {
-                eventChannel.send(TableCodeEvent.Seated)
-            } else {
-                result.onFailure { error -> _state.update { it.copy(error = error.toCodeText()) } }
+        seating?.cancel()
+        seating =
+            viewModelScope.launch {
+                val isSeated =
+                    currentTable.takeSeat(_state.isWatched, { sitWithCode(current.code) }) { error ->
+                        _state.update { it.copy(error = error.toCodeText(), isSending = false) }
+                    }
+                if (isSeated) eventChannel.send(TableCodeEvent.Seated)
+                _state.update { it.copy(isSending = false) }
             }
-            _state.update { it.copy(isSending = false) }
-        }
     }
 
     private companion object {

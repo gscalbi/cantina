@@ -11,12 +11,10 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
-import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -121,42 +119,6 @@ class CurrentTableTest {
         }
 
     @Test
-    fun aSeatWithoutAnswerIsFoundWithoutAskingAgain() =
-        runTest {
-            // Con la última silla la partida empieza, y ya no está en la lista de mesas.
-            server.onSit = {
-                server.table = table(version = 1)
-                server.isOffline = true
-                launch {
-                    delay(3_000)
-                    server.isOffline = false
-                }
-                Result.Failure(TableError.Network(DataError.Network.NO_INTERNET))
-            }
-
-            assertThat(current.sit(tableId = 7)).isEqualTo(Result.Success(Unit))
-            assertThat(current.value.table?.version).isEqualTo(1L)
-        }
-
-    @Test
-    fun aSeatFoundLateShowsUpWhileTheRoomIsOpen() =
-        runTest {
-            val following = launch { current.follow() }
-            runCurrent()
-            server.onSit = {
-                server.table = table(version = 1)
-                server.isOffline = true
-                Result.Failure(TableError.Network(DataError.Network.NO_INTERNET))
-            }
-            assertThat(current.sit(tableId = 7)).isInstanceOf<Result.Failure<TableError>>()
-
-            server.isOffline = false
-            advanceTimeBy(3_000)
-            assertThat(current.value.table?.version).isEqualTo(1L)
-            following.cancel()
-        }
-
-    @Test
     fun signingOutLeavesAMatchThatHasJustStarted() =
         runTest {
             server.table = table(version = 1).copy(status = TableStatus.WAITING)
@@ -237,7 +199,6 @@ private class FakeTables : GameTablesRemoteDataSource {
     var table: ClubTable? = null
     var isOffline = false
     var onAct: () -> Result<ClubTable, TableError> = { error("no se usa") }
-    var onSit: () -> Result<ClubTable, TableError> = { error("no se usa") }
     var onStand: () -> EmptyResult<TableError> = { error("no se usa") }
     val actions = mutableListOf<TableAction>()
     var requestCount = 0
@@ -289,7 +250,7 @@ private class FakeTables : GameTablesRemoteDataSource {
     override suspend fun sit(
         sessionId: String,
         tableId: Long,
-    ): Result<ClubTable, TableError> = onSit()
+    ): Result<ClubTable, TableError> = error("no se usa")
 
     override suspend fun sitWithCode(
         sessionId: String,

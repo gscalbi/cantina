@@ -3,7 +3,6 @@ package ar.com.cfbc.cantina.feature.games.presentation.setup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.Deck
@@ -12,10 +11,12 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoGame
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
-import ar.com.cfbc.cantina.feature.games.presentation.club.hasTable
+import ar.com.cfbc.cantina.feature.games.presentation.club.takeSeat
 import ar.com.cfbc.cantina.feature.games.presentation.club.toUiText
+import ar.com.cfbc.cantina.feature.games.presentation.isWatched
 import ar.com.cfbc.cantina.feature.games.presentation.truco.SavedTruco
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoMatch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +40,7 @@ class TrucoSetupViewModel(
 
     /** Se tocó «Abrir la mesa» sin haber ingresado. */
     private var isSigningIn = false
+    private var starting: Job? = null
 
     fun onAction(action: TrucoSetupAction) {
         when (action) {
@@ -91,24 +93,27 @@ class TrucoSetupViewModel(
     private fun start() {
         val setup = _state.value
         if (setup.isStarting) return
-        viewModelScope.launch {
-            when {
-                !setup.withPeople -> {
-                    _state.update { it.copy(isStarting = true) }
-                    startMatch(setup)
-                    eventChannel.send(SetupEvent.Started)
-                }
+        // Lo que se pide ahora reemplaza a la mesa que todavía se estuviera buscando.
+        starting?.cancel()
+        starting =
+            viewModelScope.launch {
+                when {
+                    !setup.withPeople -> {
+                        _state.update { it.copy(isStarting = true) }
+                        startMatch(setup)
+                        eventChannel.send(SetupEvent.Started)
+                    }
 
-                sessionStorage.session.value == null -> {
-                    isSigningIn = true
-                    eventChannel.send(SetupEvent.SignInRequired)
-                }
+                    sessionStorage.session.value == null -> {
+                        isSigningIn = true
+                        eventChannel.send(SetupEvent.SignInRequired)
+                    }
 
-                else -> {
-                    openTable(setup)
+                    else -> {
+                        openTable(setup)
+                    }
                 }
             }
-        }
     }
 
     /** Al volver del ingreso se abre la mesa que se había pedido. Si no ingresó, no. */
@@ -132,11 +137,10 @@ class TrucoSetupViewModel(
     private suspend fun openTable(setup: TrucoSetupState) {
         _state.update { it.copy(isStarting = true, error = null) }
         val settings = TableSettings(CardGame.TRUCO, setup.target, withFlor = setup.withFlor)
-        val result = currentTable.open(settings, setup.withCode)
-        if (result.hasTable) {
-            eventChannel.send(SetupEvent.TableOpened)
-        } else {
-            result.onFailure { error -> _state.update { it.copy(isStarting = false, error = error.toUiText()) } }
-        }
+        val isSeated =
+            currentTable.takeSeat(_state.isWatched, { open(settings, setup.withCode) }) { error ->
+                _state.update { it.copy(isStarting = false, error = error.toUiText()) }
+            }
+        if (isSeated) eventChannel.send(SetupEvent.TableOpened)
     }
 }

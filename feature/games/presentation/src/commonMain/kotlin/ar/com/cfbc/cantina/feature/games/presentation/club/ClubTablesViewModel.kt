@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
@@ -12,6 +11,7 @@ import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.presentation.isWatched
 import ar.com.cfbc.cantina.feature.games.presentation.truco.text
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +38,7 @@ class ClubTablesViewModel(
     val events = eventChannel.receiveAsFlow()
 
     private val refreshes = MutableStateFlow(0)
+    private var seating: Job? = null
 
     init {
         viewModelScope.launch {
@@ -67,15 +68,16 @@ class ClubTablesViewModel(
     private fun sit(tableId: Long) {
         if (_state.value.isSitting) return
         _state.update { it.copy(isSitting = true) }
-        viewModelScope.launch {
-            val result = currentTable.sit(tableId)
-            if (result.hasTable) {
-                eventChannel.send(ClubTablesEvent.Seated)
-            } else {
-                result.onFailure { error -> _state.update { it.copy(notice = error.toUiText()) } }
-                refreshes.update { it + 1 }
+        seating?.cancel()
+        seating =
+            viewModelScope.launch {
+                val isSeated =
+                    currentTable.takeSeat(_state.isWatched, { sit(tableId) }) { error ->
+                        _state.update { it.copy(notice = error.toUiText(), isSitting = false) }
+                        refreshes.update { it + 1 }
+                    }
+                if (isSeated) eventChannel.send(ClubTablesEvent.Seated)
+                _state.update { it.copy(isSitting = false) }
             }
-            _state.update { it.copy(isSitting = false) }
-        }
     }
 }

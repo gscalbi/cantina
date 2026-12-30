@@ -16,6 +16,19 @@ sealed interface TableError : Error {
     ) : TableError
 }
 
+/** No se sabe si el servidor hizo lo que se le pidió. */
+val TableError.isLostAnswer: Boolean
+    get() =
+        when ((this as? TableError.Network)?.error) {
+            DataError.Network.REQUEST_TIMEOUT,
+            DataError.Network.NO_INTERNET,
+            DataError.Network.SERVER_ERROR,
+            DataError.Network.UNKNOWN,
+            -> true
+
+            else -> false
+        }
+
 /** Los motivos del servidor, con el mismo nombre. */
 enum class TableProblem {
     INVALID_TABLE,
