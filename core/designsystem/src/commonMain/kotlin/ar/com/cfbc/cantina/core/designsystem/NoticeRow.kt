@@ -29,7 +29,7 @@ fun NoticeRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = text, style = MaterialTheme.typography.bodyLarge)
+            Text(text = text, modifier = Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyLarge)
             LinkButton(text = actionText, onClick = onActionClick)
         }
     }

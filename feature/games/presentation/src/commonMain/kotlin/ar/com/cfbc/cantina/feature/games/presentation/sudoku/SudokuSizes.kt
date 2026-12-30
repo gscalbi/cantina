@@ -7,9 +7,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 
-// Lo que ocupa todo menos el tablero, con la franja del pedido y sin contar el renglón del nivel.
+// Lo que ocupa todo menos el tablero, con la franja del pedido y sin contar los renglones del nivel y el tiempo.
 private val AroundBoardHeight = 326.dp
-private val LevelTextHeight = 22.sp
+private val StatsHeight = 45.sp
 
 /**
  * Lo que cambia en una pantalla baja: el tablero va siempre de borde a borde, y se ajusta lo de alrededor.
@@ -32,6 +32,6 @@ internal fun sudokuSizes(
     height: Dp,
 ): SudokuSizes {
     val density = LocalDensity.current
-    val needed = width + AroundBoardHeight + with(density) { LevelTextHeight.toDp() }
+    val needed = width + AroundBoardHeight + with(density) { StatsHeight.toDp() }
     return SudokuSizes(isCompact = density.fontScale <= LARGE_FONT_SCALE && height < needed, maxBoard = height)
 }

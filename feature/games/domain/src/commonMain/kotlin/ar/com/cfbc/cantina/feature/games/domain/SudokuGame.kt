@@ -10,7 +10,7 @@ data class SudokuStep(
 /**
  * Una partida de sudoku. [cells] son los números a la vista, los dados y los puestos, con 0 en las vacías; [notes], los
  * anotados en cada casilla. Un número dado no se cambia, y un tablero resuelto tampoco. [hasUsedHints] queda aunque la
- * pista se deshaga.
+ * pista se deshaga. Sin [entry] se empezó sin ingresar.
  */
 data class SudokuGame(
     val sudoku: Sudoku,
@@ -19,6 +19,7 @@ data class SudokuGame(
     val steps: List<SudokuStep> = emptyList(),
     val elapsedSeconds: Int = 0,
     val hasUsedHints: Boolean = false,
+    val entry: SudokuEntry? = null,
 ) {
     val isSolved: Boolean get() = cells == sudoku.solution
 

@@ -28,6 +28,12 @@ internal data object ChinchonRoute
 @Serializable
 internal data object ChinchonHelpRoute
 
+/** Los mejores del sudoku. Se abre en los tiempos de [level], el nombre de un `SudokuLevel`. */
+@Serializable
+internal data class SudokuBestRoute(
+    val level: String,
+)
+
 /** Armar la mesa de truco. */
 @Serializable
 internal data object TrucoSetupRoute

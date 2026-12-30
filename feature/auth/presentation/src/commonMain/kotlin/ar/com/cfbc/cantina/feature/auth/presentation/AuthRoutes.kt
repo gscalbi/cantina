@@ -3,11 +3,15 @@ package ar.com.cfbc.cantina.feature.auth.presentation
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import kotlinx.serialization.Serializable
 
-/** NAV-1. El ingreso muestra cuánto suma el pedido que espera: [itemCount] productos por [formattedTotal]. */
+/**
+ * NAV-1. El ingreso muestra cuánto suma el pedido que espera: [itemCount] productos por [formattedTotal]. Con
+ * [isForGames] se ingresa desde la Sala de juegos y se vuelve ahí.
+ */
 @Serializable
 data class SignInRoute(
     val itemCount: Int,
     val formattedTotal: String,
+    val isForGames: Boolean = false,
 )
 
 @Serializable

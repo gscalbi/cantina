@@ -10,6 +10,7 @@ kotlin {
             implementation(projects.core.designsystem)
             implementation(projects.feature.auth.data)
             implementation(projects.feature.auth.presentation)
+            implementation(projects.feature.games.data)
             implementation(projects.feature.games.presentation)
             implementation(projects.feature.kitchen.data)
             implementation(projects.feature.kitchen.presentation)
