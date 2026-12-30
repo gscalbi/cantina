@@ -13,11 +13,12 @@ private class SharedPreferencesGameStore(
 
     override fun read(key: String): String? = preferences.getString(key, null)
 
-    // `commit` espera al disco; `apply` se pierde si Android mata el proceso antes de escribir.
+    // Se guarda en cada jugada desde el hilo principal: `commit` esperaría al disco y frena la mesa. Con `apply` ya se
+    // puede leer, y Android termina de escribirlo antes de dejar la pantalla en segundo plano.
     override fun write(
         key: String,
         value: String?,
-    ) = preferences.edit(commit = true) { putString(key, value) }
+    ) = preferences.edit { putString(key, value) }
 }
 
 internal actual val platformGamesPresentationModule: Module =

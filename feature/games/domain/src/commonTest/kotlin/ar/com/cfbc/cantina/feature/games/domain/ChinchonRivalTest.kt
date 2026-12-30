@@ -134,6 +134,31 @@ class ChinchonRivalTest {
         assertThat(choice(HARD, own = 97, other = 90)).isEqualTo(Cut(12 of SWORDS))
     }
 
+    @Test
+    fun `normal takes the card that lets it cut with nothing loose`() {
+        val oneLoose = run(COINS, 4, 5, 6) + run(CUPS, 9, 10, 11) + run(CLUBS, 4)
+
+        assertThat(turn(oneLoose, top = 7 of COINS).choose(NORMAL)).isEqualTo(DrawFromPile)
+    }
+
+    @Test
+    fun `easy and normal do not cut when that puts them out`() {
+        val hand = run(COINS, 4, 5, 6) + run(CUPS, 9, 10, 11) + run(CLUBS, 1)
+
+        fun choice(
+            level: ChinchonLevel,
+            own: Int,
+        ) = turn(hand, next = 12 of SWORDS)
+            .copy(scores = mapOf(ONE to own, TWO to 0))
+            .then(DrawFromStock)
+            .choose(level)
+
+        listOf(EASY, NORMAL).forEach { level ->
+            assertThat(choice(level, own = 99)).isEqualTo(Cut(12 of SWORDS))
+            assertThat(choice(level, own = 100)).isEqualTo(Discard(12 of SWORDS))
+        }
+    }
+
     private fun checkBeats(
         stronger: ChinchonLevel,
         weaker: ChinchonLevel,

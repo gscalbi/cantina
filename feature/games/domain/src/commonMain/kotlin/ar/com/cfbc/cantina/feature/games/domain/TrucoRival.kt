@@ -66,6 +66,28 @@ internal val TrucoView.tricks: TrucoTricks
         )
     }
 
+/**
+ * Las cartas entre las que hay algo para pensar, de menor a mayor. Si una gana la mano ya mismo, solo esa. Para
+ * contestar alcanzan la más baja, la que empata y la más baja que gana la baza; y si con una se pierde la mano ahí
+ * mismo, no se la tira pudiendo seguir.
+ */
+internal val TrucoView.sensibleCards: List<Card.Numbered>
+    get() {
+        val tricks = tricks
+        val sorted = cards.sortedBy { it.trucoStrength }
+        val lead = tricks.lead ?: return sorted
+
+        fun winnerWith(card: Card.Numbered) = tricks.play(card.trucoStrength).winner
+        sorted.find { winnerWith(it) == player }?.let { return listOf(it) }
+        val answers =
+            listOfNotNull(
+                sorted.first(),
+                sorted.find { it.trucoStrength == lead },
+                sorted.find { it.trucoStrength > lead },
+            ).distinct()
+        return answers.filter { winnerWith(it) != player.rival }.ifEmpty { answers.take(1) }
+    }
+
 internal val TrucoView.strengths: List<Int> get() = cards.map { it.trucoStrength }
 
 /** El truco que se puede cantar o subir ahora. */

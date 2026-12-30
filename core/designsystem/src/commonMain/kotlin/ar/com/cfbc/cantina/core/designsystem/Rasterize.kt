@@ -20,11 +20,18 @@ private const val MARGIN = 1
  * Dibuja una sola vez, al tamaño real en píxeles, como los vectores de los platos: los bordes salen suaves en cualquier
  * placa de video y mover la pieza es mover una imagen, no volver a trazarla en cada cuadro.
  */
-internal fun CacheDrawScope.drawOnce(block: DrawScope.() -> Unit): DrawResult {
+internal fun CacheDrawScope.drawOnce(block: DrawScope.() -> Unit): DrawResult = drawRaster(raster(block))
+
+/** El dibujo de [drawOnce] sin ponerlo todavía: varias piezas iguales pueden mostrar el mismo con [drawRaster]. */
+internal fun CacheDrawScope.raster(block: DrawScope.() -> Unit): ImageBitmap {
     val image = ImageBitmap(ceil(size.width).toInt() + 2 * MARGIN, ceil(size.height).toInt() + 2 * MARGIN)
     val canvas = Canvas(image)
     canvas.translate(MARGIN.toFloat(), MARGIN.toFloat())
     CanvasDrawScope().draw(this, layoutDirection, canvas, size, block)
+    return image
+}
+
+internal fun CacheDrawScope.drawRaster(image: ImageBitmap): DrawResult {
     val corner = Offset(-MARGIN.toFloat(), -MARGIN.toFloat())
     return onDrawBehind { drawImage(image, topLeft = corner) }
 }

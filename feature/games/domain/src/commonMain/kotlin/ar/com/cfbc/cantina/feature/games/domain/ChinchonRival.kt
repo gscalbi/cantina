@@ -57,9 +57,9 @@ private class EasyChinchonRival(
     private val view: ChinchonView,
 ) : ChinchonRival {
     override fun wants(card: Card.Numbered): Boolean =
-        view.cards.count { it is Card.Numbered && it.number == card.number } >= 2
+        view.cards.count { it is Card.Numbered && it.number == card.number } >= 2 && view.improvesTaking(card)
 
-    override fun cutsWith(points: Int): Boolean = points <= PatientCut.MAX_POINTS
+    override fun cutsWith(points: Int): Boolean = points <= PatientCut.MAX_POINTS && view.staysInCuttingWith(points)
 
     override fun costOfThrowing(card: Card.Numbered): Double = view.pointsWithout(card).toDouble()
 }
@@ -71,9 +71,10 @@ private class NormalChinchonRival(
     private val unseen = view.unseenCards()
 
     override fun wants(card: Card.Numbered): Boolean =
-        ChinchonLayout.bestOf(view.cards + card).points < ChinchonLayout.bestOf(view.cards).points
+        ChinchonLayout.bestOf(view.cards + card).points < ChinchonLayout.bestOf(view.cards).points ||
+            cutsWith(view.pointsTaking(card))
 
-    override fun cutsWith(points: Int): Boolean = points <= PatientCut.MAX_POINTS
+    override fun cutsWith(points: Int): Boolean = points <= PatientCut.MAX_POINTS && view.staysInCuttingWith(points)
 
     override fun costOfThrowing(card: Card.Numbered): Double =
         ChinchonOutlook(view.cards - card).averagePoints(drawing = unseen)
@@ -89,6 +90,17 @@ internal fun ChinchonView.unseenCards(): List<Card> = rules.deck.cards - cards.t
 
 /** Los puntos sueltos que le quedan si tira [card]. */
 internal fun ChinchonView.pointsWithout(card: Card): Int = ChinchonLayout.bestOf(cards - card).points
+
+/** Los puntos sueltos que le quedan si toma [card] del pozo: en ese turno no la puede tirar, así que tira otra. */
+internal fun ChinchonView.pointsTaking(card: Card.Numbered): Int =
+    cards.filterIsInstance<Card.Numbered>().minOf { ChinchonLayout.bestOf(cards + card - it).points }
+
+private fun ChinchonView.improvesTaking(card: Card.Numbered): Boolean =
+    pointsTaking(card) < ChinchonLayout.bestOf(cards).points
+
+/** Si sigue en el partido después de cortar con esos [points]: con todo ligado, resta. */
+internal fun ChinchonView.staysInCuttingWith(points: Int): Boolean =
+    points == 0 || scores.getValue(player) + points <= rules.target
 
 /** Los puntos sueltos que se esperan para el turno que viene, robando cualquiera de [drawing]. */
 internal fun ChinchonOutlook.averagePoints(drawing: List<Card>): Double = drawing.map(::pointsAfterDrawing).average()
