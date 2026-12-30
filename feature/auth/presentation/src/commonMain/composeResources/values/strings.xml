@@ -4,6 +4,9 @@
     <string name="signin_back">Volver a Mi pedido</string>
     <string name="signin_heading">Ya falta poco</string>
     <string name="signin_text">Ingresá para confirmar. Guardamos tu pedido tal como lo armaste.</string>
+    <string name="signin_scores_back">Volver al sudoku</string>
+    <string name="signin_scores_heading">Para sumar puntos, ingresá</string>
+    <string name="signin_scores_text">En las tablas se ve tu nombre con la inicial del apellido o, si hay dos iguales, el apellido entero. También podés jugar sin cuenta.</string>
     <string name="signin_games_back">Volver a los juegos</string>
     <string name="signin_games_heading">Para jugar con otros, ingresá</string>
     <string name="signin_games_text">En la mesa se ve solo tu nombre de pila. Contra la máquina podés jugar sin cuenta.</string>

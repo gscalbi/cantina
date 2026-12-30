@@ -81,17 +81,23 @@ internal fun GamesScaffold(
         }
         orderStrip()
         Column(modifier = Modifier.weight(1f), content = content)
-        if (footer != null) {
-            val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = ScreenPadding, vertical = if (isLargeText) 8.dp else 14.dp),
-                content = footer,
-            )
-        }
+        if (footer != null) GamesFooter(content = footer)
+    }
+}
+
+/** El pie fijo, con su raya arriba. */
+@Composable
+internal fun GamesFooter(content: @Composable ColumnScope.() -> Unit) {
+    val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
+    Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = ScreenPadding, vertical = if (isLargeText) 8.dp else 14.dp),
+            content = content,
+        )
     }
 }

@@ -1,6 +1,5 @@
 package ar.com.cfbc.cantina.feature.games.presentation.sudoku
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -10,29 +9,22 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 
-// Lo que ocupa todo menos el tablero, con la franja del pedido y sin contar el renglón del nivel.
+// Lo que ocupa todo menos el tablero, con la franja del pedido y sin contar los renglones del nivel y el tiempo.
 private val AroundBoardHeight = 326.dp
-private val LevelTextHeight = 22.sp
-
-private object SudokuSizesSpec {
-    const val SIDE = 9
-}
-
-// Nueve casillas de 48 dp.
-private val MinBoard = 432.dp
+private val StatsHeight = 45.sp
 private val MinSolvedBoard = 240.dp
+private val SolvedActionsHeight = 138.dp
+private val LargeSolvedActionsHeight = 180.dp
 internal val BoardMargin = 2.dp
 
 /**
- * Lo que cambia en una pantalla baja: el tablero no se achica, y se ajusta lo de alrededor.
- * Cada casilla de [board] mide 48 dp o más: en un teléfono el tablero no entra a lo ancho y se desplaza.
- * Resuelto ya no se toca: se achica a [solvedBoard] y se ve entero.
+ * Lo que cambia en una pantalla baja: el tablero va siempre de borde a borde, y se ajusta lo de alrededor.
+ * [board] es más angosto solo con el teléfono acostado, para que entre entero.
  */
 internal class SudokuSizes(
     val isCompact: Boolean,
     val board: Dp,
-    private val fittingBoard: Dp,
-    private val solvedTextHeight: Dp,
+    private val solvedActions: Dp,
 ) {
     val header: Dp = if (isCompact) 48.dp else 68.dp
     val key: Dp = if (isCompact) 48.dp else 56.dp
@@ -44,26 +36,20 @@ internal class SudokuSizes(
     val gap: Dp = if (isCompact) 3.dp else 12.dp
     val bottom: Dp = if (isCompact) 2.dp else 8.dp
 
-    // El aire del cartel de resuelto, arriba y entre renglones.
-    private val solvedPadding: Dp = if (isCompact) 8.dp else 28.dp
-
-    /** Deja ver también el cartel, en el alto [height] que queda entre la franja y los botones. */
-    fun solvedBoard(height: Dp): Dp =
-        min(fittingBoard, max(MinSolvedBoard, height - solvedTextHeight - solvedPadding - bottom))
+    /** Si en [height] no entran el tablero, el cartel [note] y los botones, estos se desplazan con el cartel. */
+    fun areSolvedActionsFixed(
+        height: Dp,
+        note: Dp,
+    ): Boolean = height >= MinSolvedBoard + note + bottom + solvedActions
 
     /**
-     * Cuánto se desplaza el tablero de costado al abrir: centrado, así lo que no entra en [width] se reparte entre los
-     * dos lados, o lo justo para que [selectedCell] se vea entera.
+     * Resuelto ya no se toca: si en el alto visible [height] no entra también el cartel [note], se achica lo justo para
+     * que se vean los dos. Nunca es más alto que lo visible.
      */
-    fun boardStart(
-        width: Dp,
-        selectedCell: Int,
-    ): Dp {
-        val cell = board / SudokuSizesSpec.SIDE
-        val cellStart = BoardMargin + cell * (selectedCell % SudokuSizesSpec.SIDE)
-        val centered = (board + BoardMargin * 2 - width) / 2
-        return min(max(centered, cellStart + cell - width), cellStart).coerceAtLeast(0.dp)
-    }
+    fun solvedBoard(
+        height: Dp,
+        note: Dp,
+    ): Dp = minOf(board, height, max(MinSolvedBoard, height - note - bottom))
 }
 
 /** Con letra grande no se ajusta nada: la pantalla se desplaza igual. */
@@ -73,16 +59,11 @@ internal fun sudokuSizes(
     height: Dp,
 ): SudokuSizes {
     val density = LocalDensity.current
-    val typography = MaterialTheme.typography
-    // Con el teléfono acostado no pasa del alto, para que entre entero si puede.
-    val fitting = min(width - BoardMargin * 2, height)
-    val board = max(MinBoard, fitting)
-    val needed = board + AroundBoardHeight + with(density) { LevelTextHeight.toDp() }
+    val isLargeText = density.fontScale > LARGE_FONT_SCALE
+    val needed = width + AroundBoardHeight + with(density) { StatsHeight.toDp() }
     return SudokuSizes(
-        isCompact = density.fontScale <= LARGE_FONT_SCALE && height < needed,
-        board = board,
-        fittingBoard = fitting,
-        solvedTextHeight =
-            with(density) { typography.headlineLarge.lineHeight.toDp() + typography.bodyLarge.lineHeight.toDp() },
+        isCompact = !isLargeText && height < needed,
+        board = min(width - BoardMargin * 2, height),
+        solvedActions = if (isLargeText) LargeSolvedActionsHeight else SolvedActionsHeight,
     )
 }
