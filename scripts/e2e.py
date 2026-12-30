@@ -19,6 +19,10 @@ SERIAL = os.environ.get("ANDROID_SERIAL")
 if not SERIAL:
     sys.exit("Definí ANDROID_SERIAL con el emulador dedicado a la prueba.")
 ADB = ["adb", "-s", SERIAL]
+CARD = re.compile(r"\d+ de (oro|copa|espada|basto)")
+# Lo primero que se pueda, en este orden; si no hay ninguno, una carta.
+CLUB_CALLS = ("truco", "retruco", "vale_cuatro", "accept", "play_card")
+MACHINE_CALLS = ("Siguiente mano", "Seguir la mano", "Seguir", "Quiero", "Truco")
 
 
 def run(*args, **kwargs):
@@ -228,20 +232,28 @@ def add_item(screen, quantity=1):
     screen.find("Mi pedido")
 
 
-def rejected_order(server_port, problem):
-    base = f"http://localhost:{server_port}"
-    def post(path, body, headers=None):
-        request = urllib.request.Request(base + path, json.dumps(body).encode(), method="POST",
-                                         headers={"Content-Type": "application/json", **(headers or {})})
-        return urllib.request.urlopen(request, timeout=10)
+def api(server_port, method, path, payload=None, token=None, headers=None):
+    request = urllib.request.Request(f"http://localhost:{server_port}{path}", method=method,
+                                     data=None if payload is None else json.dumps(payload).encode(),
+                                     headers={"Content-Type": "application/json", **(headers or {})})
+    if token:
+        request.add_header("Authorization", "Bearer " + token)
+    with urllib.request.urlopen(request, timeout=10) as response:
+        body = response.read()
+        return json.loads(body) if body else None
 
-    with post("/auth/dev", {"account": "customer"}) as response:
-        token = json.load(response)["accessToken"]
+
+def dev_token(server_port, account):
+    return api(server_port, "POST", "/auth/dev", {"account": account})["accessToken"]
+
+
+def rejected_order(server_port, problem):
     order = {"pickup": True, "phone": "0000000000", "expectedDeliveryFeeCents": 0,
              "lines": [{"productId": "mila", "quantity": 1, "expectedUnitPriceCents": 990000,
                         "options": {"guarnicion": "ensalada", "tamano": "individual"}}]}
+    token = dev_token(server_port, "customer")
     try:
-        post("/orders", order, {"Authorization": "Bearer " + token, "Idempotency-Key": "e2e-" + problem})
+        api(server_port, "POST", "/orders", order, token, {"Idempotency-Key": "e2e-" + problem})
     except urllib.error.HTTPError as error:
         assert error.code == 409 and json.load(error)["problem"] == problem
         print("Servidor rechazó:", problem, flush=True)
@@ -250,30 +262,95 @@ def rejected_order(server_port, problem):
 
 
 def advance_from_server(server_port, order_id, status="in_kitchen"):
-    base = f"http://localhost:{server_port}"
-    def post(path, payload, headers=None):
-        request = urllib.request.Request(base + path, json.dumps(payload).encode(), method="POST",
-                                         headers={"Content-Type": "application/json", **(headers or {})})
-        with urllib.request.urlopen(request, timeout=10) as response:
-            return json.load(response)
-
-    token = post("/auth/dev", {"account": "staff"})["accessToken"]
-    post(f"/staff/orders/{order_id}/status", {"status": status}, {"Authorization": "Bearer " + token})
+    api(server_port, "POST", f"/staff/orders/{order_id}/status", {"status": status}, dev_token(server_port, "staff"))
 
 
 def change_price_from_server(server_port, cents):
-    base = f"http://localhost:{server_port}"
-    def send(method, path, payload=None, headers=None):
-        request = urllib.request.Request(base + path, payload and json.dumps(payload).encode(), method=method,
-                                         headers={"Content-Type": "application/json", **(headers or {})})
-        with urllib.request.urlopen(request, timeout=10) as response:
-            return json.load(response)
-
-    products = [product for category in send("GET", "/menu")["categories"] for product in category["products"]]
+    products = [product for category in api(server_port, "GET", "/menu")["categories"]
+                for product in category["products"]]
     version = next(product["version"] for product in products if product["id"] == "mila")
-    token = send("POST", "/auth/dev", {"account": "staff"})["accessToken"]
-    send("PATCH", "/staff/products/mila", {"version": version, "priceCents": cents},
-         {"Authorization": "Bearer " + token})
+    api(server_port, "PATCH", "/staff/products/mila", {"version": version, "priceCents": cents},
+        dev_token(server_port, "staff"))
+
+
+def club_table(server_port):
+    """Un partido de truco entre las dos cuentas, cada una con lo que le contesta el servidor."""
+    tokens = [dev_token(server_port, account) for account in ("customer", "staff")]
+    table_id = api(server_port, "POST", "/games/tables",
+                   {"game": "truco", "target": 15, "seats": 2, "withFlor": False, "withJokers": False,
+                    "withCode": True}, tokens[0])["id"]
+    path = f"/games/tables/{table_id}"
+    code = api(server_port, "GET", "/games/table", token=tokens[0])["code"]
+    api(server_port, "POST", "/games/seat", {"code": code}, tokens[1])
+
+    def views():
+        return [api(server_port, "GET", "/games/table", token=token) for token in tokens]
+
+    tables = views()
+    moves = 0
+    while tables[0]["status"] == "playing":
+        assert moves < 300, "La partida entre cuentas no termina"
+        turn = tables[0]["truco"]["turn"]
+        if turn is None:
+            for token in tokens:
+                version = api(server_port, "GET", "/games/table", token=token)["version"]
+                api(server_port, "POST", path + "/next-hand", {"version": version}, token)
+        else:
+            assert not set(tables[0]["truco"]["cards"]) & set(tables[1]["truco"]["cards"]), "Se ven cartas ajenas"
+            legal = tables[turn]["truco"]["legalMoves"]
+            assert legal and not tables[1 - turn]["truco"]["legalMoves"], "Puede jugar quien no tiene el turno"
+            # Subir el truco siempre que se pueda termina el partido en pocas manos.
+            move = min(legal, key=lambda each: (CLUB_CALLS + (each["type"],)).index(each["type"]))
+            api(server_port, "POST", path + "/moves", {"version": tables[turn]["version"], **move}, tokens[turn])
+            moves += 1
+        tables = views()
+    winner = tables[0]["winner"]
+    assert winner == tables[1]["winner"] and tables[0]["truco"]["scores"][winner] >= 15, tables
+    for token in tokens:
+        api(server_port, "DELETE", path + "/seat", token=token)
+    print(f"OK: truco entre dos cuentas, {tables[0]['truco']['scores']} en {moves} jugadas", flush=True)
+
+
+def machine_match(screen, server_port, order_id):
+    """Un partido contra la máquina. En el medio el pedido queda listo, se lo mira y se vuelve a la misma mano."""
+    screen.tap("Juegos")
+    screen.tap("Truco")
+    screen.tap("Fácil")
+    screen.tap("15")
+    screen.tap("Empezar")
+    order_seen = False
+    deadline = time.monotonic() + 900
+    while time.monotonic() < deadline:
+        nodes = list(screen.dump().iter("node"))
+        if any(node.get("text") == "Jugar otra" for node in nodes):
+            break
+        # El texto de un botón apagado figura prendido, y una carta en la mesa se llama igual que en la mano.
+        active = [node for node in nodes if node.get("clickable") == node.get("enabled") == "true"]
+        calls = [label for text in MACHINE_CALLS for node in active for label in node if label.get("text") == text]
+        hand = [node for node in active if CARD.fullmatch(node.get("content-desc"))]
+        if hand and not order_seen:
+            advance_from_server(server_port, order_id, "ready_for_pickup")
+            screen.tap("¡Ya podés pasar!")
+            screen.find(f"Pedido {order_id}")
+            screen.tap("Volver a la partida")
+            screen.find("Truco a 15")
+            assert cards_on(screen.nodes) == cards_on(nodes), "La partida no siguió igual"
+            order_seen = True
+        elif calls or hand:
+            node = (calls or hand)[0]
+            screen.touch(screen.node_center(node), node.get("text") or node.get("content-desc"))
+    screen.find("Jugar otra")
+    assert order_seen
+    texts = [node.get("text") for node in screen.nodes]
+    assert {"¡Ganaste!", "Ganó la máquina"} & set(texts), texts
+    screen.tap("Volver a la sala")
+    screen.find("Sala de juegos")
+    screen.tap("Volver")
+    print("OK: partido contra la máquina mientras avanza el pedido", flush=True)
+
+
+def cards_on(nodes):
+    return sorted(node.get("content-desc") for node in nodes if CARD.search(node.get("content-desc")))
 
 
 def scenario(server_port):
@@ -415,7 +492,8 @@ def paid_scenarios(server_port):
     s.find("Tenés un pedido en curso o una devolución pendiente. Esperá a que termine para eliminar tu cuenta.")
     s.tap("Volver a Mi cuenta")
     s.tap("Volver a La carta")
-    advance_from_server(server_port, 3, "ready_for_pickup")
+    club_table(server_port)
+    machine_match(s, server_port, 3)
     s.find("¡Ya podés pasar!")
     s.tap("Pedido 3")
     check_step_times(s, ["Recibido", "En cocina", "Listo para retirar"], ["Retirado"])
