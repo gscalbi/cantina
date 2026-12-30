@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 
@@ -11,13 +13,23 @@ import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 private val AroundBoardHeight = 326.dp
 private val LevelTextHeight = 22.sp
 
+private object SudokuSizesSpec {
+    const val SIDE = 9
+}
+
+// Nueve casillas de 48 dp.
+private val MinBoard = 432.dp
+internal val BoardMargin = 2.dp
+
 /**
- * Lo que cambia en una pantalla baja: el tablero va siempre de borde a borde, y se ajusta lo de alrededor.
- * [maxBoard] solo cuenta con el teléfono acostado, para que el tablero entre entero.
+ * Lo que cambia en una pantalla baja: el tablero no se achica, y se ajusta lo de alrededor.
+ * Cada casilla de [board] mide 48 dp o más: en un teléfono el tablero no entra a lo ancho y se desplaza.
+ * Resuelto ya no se toca: mide [solvedBoard] y se ve entero.
  */
 internal class SudokuSizes(
     val isCompact: Boolean,
-    val maxBoard: Dp,
+    val board: Dp,
+    val solvedBoard: Dp,
 ) {
     val header: Dp = if (isCompact) 48.dp else 68.dp
     val key: Dp = if (isCompact) 48.dp else 56.dp
@@ -28,6 +40,20 @@ internal class SudokuSizes(
     val keyRowGap: Dp = if (isCompact) 3.dp else 8.dp
     val gap: Dp = if (isCompact) 3.dp else 12.dp
     val bottom: Dp = if (isCompact) 2.dp else 8.dp
+
+    /**
+     * Cuánto se desplaza el tablero de costado al abrir: centrado, así lo que no entra en [width] se reparte entre los
+     * dos lados, o lo justo para que [selectedCell] se vea entera.
+     */
+    fun boardStart(
+        width: Dp,
+        selectedCell: Int,
+    ): Dp {
+        val cell = board / SudokuSizesSpec.SIDE
+        val cellStart = BoardMargin + cell * (selectedCell % SudokuSizesSpec.SIDE)
+        val centered = (board + BoardMargin * 2 - width) / 2
+        return min(max(centered, cellStart + cell - width), cellStart).coerceAtLeast(0.dp)
+    }
 }
 
 /** Con letra grande no se ajusta nada: la pantalla se desplaza igual. */
@@ -37,6 +63,13 @@ internal fun sudokuSizes(
     height: Dp,
 ): SudokuSizes {
     val density = LocalDensity.current
-    val needed = width + AroundBoardHeight + with(density) { LevelTextHeight.toDp() }
-    return SudokuSizes(isCompact = density.fontScale <= LARGE_FONT_SCALE && height < needed, maxBoard = height)
+    // Con el teléfono acostado no pasa del alto, para que entre entero si puede.
+    val fitting = min(width - BoardMargin * 2, height)
+    val board = max(MinBoard, fitting)
+    val needed = board + AroundBoardHeight + with(density) { LevelTextHeight.toDp() }
+    return SudokuSizes(
+        isCompact = density.fontScale <= LARGE_FONT_SCALE && height < needed,
+        board = board,
+        solvedBoard = fitting,
+    )
 }

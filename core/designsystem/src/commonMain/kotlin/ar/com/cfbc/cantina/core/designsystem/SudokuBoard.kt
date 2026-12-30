@@ -8,10 +8,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -39,6 +46,9 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.sudoku_cell_dig
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sudoku_cell_empty
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sudoku_cell_notes
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.sudoku_cell_repeated
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.stringResource
 
 private object BoardSpec {
@@ -74,7 +84,8 @@ data class SudokuHintMark(
 /**
  * El tablero, con las 81 casillas de [cells] fila por fila. Se marcan la fila, la columna y el cuadro de
  * [selectedCell] y los números iguales al suyo, y el lector lee la elegida cuando cambia. Con [hintMark] se marca la
- * pista en su lugar. Sin [onCellClick] es solo para mirar.
+ * pista en su lugar. Sin [onCellClick] es solo para mirar. Si está dentro de algo que se desplaza, al elegir otra
+ * casilla la muestra entera.
  */
 @Composable
 fun SudokuBoard(
@@ -86,6 +97,12 @@ fun SudokuBoard(
 ) {
     val measurer = rememberTextMeasurer()
     val digitStyle = MaterialTheme.typography.bodyLarge
+    val selectedInView = remember { BringIntoViewRequester() }
+    val selected by rememberUpdatedState(selectedCell)
+    LaunchedEffect(selectedInView) {
+        // Al abrir no mueve nada: de eso se ocupa la pantalla.
+        snapshotFlow { selected }.drop(1).filterNotNull().collectLatest { selectedInView.bringIntoView() }
+    }
     Box(modifier = modifier.fillMaxWidth().aspectRatio(1f)) {
         // En su propia capa queda dibujado: el reloj o el toque de una tecla no lo vuelven a trazar en cada cuadro.
         val drawing = Modifier.matchParentSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
@@ -121,6 +138,7 @@ fun SudokuBoard(
                             Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .then(if (isSelected) Modifier.bringIntoViewRequester(selectedInView) else Modifier)
                                 .then(
                                     if (onCellClick == null) {
                                         Modifier

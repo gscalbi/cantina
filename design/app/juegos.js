@@ -250,10 +250,19 @@ function buscarPista(){
   if(lugares.length===1)return {i:lugares[0],d,area,titulo:`El ${d} iba acá:`,texto:`único lugar en ${tipo==='cuadro'?'el cuadro':'la '+tipo}.`};
  }
 }
-const tablero=fijo=>`<div class="tablero" role="group" aria-label="Tablero">${S.n.map((v,i)=>{
+const tablero=fijo=>`<div class="corre"><div class="tablero ${fijo?'fijo':''}" role="group" aria-label="Tablero">${S.n.map((v,i)=>{
  const f=i/9|0,c=i%9,mal=repetida(i),notas=S.notas[i]||[];
  return btn('casilla:'+i,v||(notas.length?`<span class="notas">${[1,2,3,4,5,6,7,8,9].map(k=>`<i style="font-style:normal">${notas.includes(k)?k:''}</i>`).join('')}</span>`:''),`celda f${f} c${c} ${FIJOS[i]!=='0'?'fija':''} ${fijo?'':S.pista?i===S.pista.i?'pista':S.pista.area.includes(i)?'par':'':i===S.sel?'sel':v&&v===S.n[S.sel]?'igual':vecinas(i,S.sel)?'par':''} ${mal?'mal':''}`,`aria-label="Fila ${f+1}, columna ${c+1}, ${v?v+(mal?', repetido':''):notas.length?'notas '+notas.join(', '):'vacía'}" ${pulsada(!fijo&&i===S.sel)} ${fijo?'disabled':''}`);
-}).join('')}</div>`;
+}).join('')}</div></div>`;
+// Empieza centrado y después se corre lo justo para que la elegida se vea entera.
+function correr(lado){
+ const caja=document.querySelector('.corre'),elegida=caja?.querySelector('.sel,.pista');
+ if(!caja)return;
+ caja.scrollLeft=lado??(caja.scrollWidth-caja.clientWidth)/2;
+ if(!elegida)return;
+ const c=caja.getBoundingClientRect(),e=elegida.getBoundingClientRect();
+ caja.scrollLeft+=Math.min(0,e.left-c.left)+Math.max(0,e.right-c.right);
+}
 const pulsada=si=>`aria-pressed="${si}"`;
 function sudoku(){
  const completo=S.n.every(Boolean),notas=S.notas[S.sel]||[],hechos=completos();
@@ -549,5 +558,5 @@ function cerrar(){
  if(!['juego-menu','juego-retirarse','sudoku-menu'].includes(route()))return false;
  navigate(route()==='sudoku-menu'?'sudoku':mesaActual);return true;
 }
-return {views,pages,outcomes,preparar,entrar,actuar,cerrar,mesa,deCuenta,pendiente:()=>pendiente};
+return {views,pages,outcomes,preparar,entrar,actuar,correr,cerrar,mesa,deCuenta,pendiente:()=>pendiente};
 }
