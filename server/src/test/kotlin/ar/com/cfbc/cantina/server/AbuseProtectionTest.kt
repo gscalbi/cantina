@@ -25,10 +25,24 @@ class AbuseProtectionTest {
 
             suspend fun statusFor(ip: String) = client.get("/missing") { header("X-Real-IP", ip) }.status
 
-            repeat(240) { assertThat(statusFor("2001:db8::$it")).isEqualTo(HttpStatusCode.NotFound) }
+            repeat(3000) { assertThat(statusFor("2001:db8::$it")).isEqualTo(HttpStatusCode.NotFound) }
             assertThat(statusFor("2001:db8::ffff")).isEqualTo(HttpStatusCode.TooManyRequests)
             repeat(4096) { statusFor("2001:db8:1:${it.toString(16)}::1") }
             assertThat(statusFor("203.0.113.9")).isEqualTo(HttpStatusCode.NotFound)
+        }
+
+    @Test
+    fun oneSessionInExcessDoesNotUseUpTheRequestsOfItsNetwork() =
+        testApplication {
+            application {
+                module(TestDatabase.create(), AuthConfig(), limits = RequestLimits(trustedProxy = null) { 0 })
+            }
+
+            suspend fun statusFor(token: String) = client.get("/missing") { header("Authorization", token) }.status
+
+            repeat(120) { assertThat(statusFor("Bearer abusive")).isEqualTo(HttpStatusCode.NotFound) }
+            repeat(3000) { assertThat(statusFor("Bearer abusive")).isEqualTo(HttpStatusCode.TooManyRequests) }
+            assertThat(statusFor("Bearer other")).isEqualTo(HttpStatusCode.NotFound)
         }
 
     @Test

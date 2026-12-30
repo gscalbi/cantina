@@ -78,6 +78,7 @@ internal fun Application.installRequestProtection(limits: RequestLimits?) {
     val gamesInFlight = Semaphore(HttpBounds.GAMES_IN_FLIGHT)
     intercept(ApplicationCallPipeline.Setup) {
         try {
+            limits?.checkToken(call)
             limits?.checkAddress(call)
             checkBodySize(call.request.contentLength() ?: 0)
             val slots = if (call.isGame) gamesInFlight else inFlight
@@ -86,18 +87,14 @@ internal fun Application.installRequestProtection(limits: RequestLimits?) {
                 withTimeoutOrNull(HttpBounds.Deadline + wait) {
                     // The body is read before taking a slot: slow clients must not use up the ones shared by everybody.
                     call.request.bufferBody()
-                    // A game waits for its slot: everybody at a table asks again at the same time.
-                    if (call.isGame) slots.acquire()
-                    if (call.isGame || slots.tryAcquire()) {
-                        val slot = RequestSlot(slots)
-                        call.attributes.put(SlotKey, slot)
-                        try {
-                            proceed()
-                        } finally {
-                            slot.release()
-                        }
-                    } else {
-                        call.rejectRequest(HttpStatusCode.ServiceUnavailable)
+                    // Everybody waits for a slot: a whole table, or 150 phones opening the menu, ask at the same time.
+                    slots.acquire()
+                    val slot = RequestSlot(slots)
+                    call.attributes.put(SlotKey, slot)
+                    try {
+                        proceed()
+                    } finally {
+                        slot.release()
                     }
                 }
             if (completed == null && !call.response.isCommitted) call.rejectRequest(HttpStatusCode.RequestTimeout)
@@ -159,8 +156,17 @@ internal class RequestLimits(
     private val accounts = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
     private val gameAddresses = WindowLimit(MAX_GAME_REQUESTS_PER_ADDRESS, minute)
     private val gameAccounts = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
+    private val tokens = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
+    private val gameTokens = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
     private val signInAddresses = WindowLimit(MAX_SIGN_INS_PER_ADDRESS, minute)
     private val signInAccounts = WindowLimit(MAX_SIGN_INS_PER_ACCOUNT, minute)
+
+    /** Goes first: what one session has in excess must not use up the address or the slots shared by the whole club. */
+    fun checkToken(call: ApplicationCall) {
+        // The hash is enough to tell sessions apart, and neither tokens nor long headers stay in memory.
+        val token = call.request.headers[HttpHeaders.Authorization]?.hashCode() ?: return
+        (if (call.isGame) gameTokens else tokens).check(token)
+    }
 
     fun checkAddress(call: ApplicationCall) = (if (call.isGame) gameAddresses else addresses).check(addressOf(call))
 
@@ -190,9 +196,13 @@ internal class RequestLimits(
 
     private companion object {
         const val REAL_IP_HEADER = "X-Real-IP"
-        const val MAX_REQUESTS_PER_ADDRESS = 240
+
+        /** 150 people on the same Wi-Fi: following an order takes 12 each, and browsing the menu fits in up to 20. */
+        const val MAX_REQUESTS_PER_ADDRESS = 3000
         const val MAX_REQUESTS_PER_ACCOUNT = 120
-        const val MAX_GAME_REQUESTS_PER_ADDRESS = 600
+
+        /** The same 150 at a table: about 30 each, one per move and one per piece of news, plus a third of margin. */
+        const val MAX_GAME_REQUESTS_PER_ADDRESS = 6000
         const val MAX_SIGN_INS_PER_ADDRESS = 20
         const val MAX_SIGN_INS_PER_ACCOUNT = 10
     }
