@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.CantinaSheet
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
@@ -52,7 +53,6 @@ import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.feature.games.domain.SudokuHint
 import ar.com.cfbc.cantina.feature.games.domain.SudokuHouse
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
-import ar.com.cfbc.cantina.feature.games.presentation.GameSheet
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.KeepPlayingButton
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
@@ -92,7 +92,7 @@ internal fun SudokuRoot(
     )
     if (state.isMenuOpen) {
         val dismiss = { viewModel.onAction(SudokuAction.OnMenuDismiss) }
-        GameSheet(title = stringResource(Res.string.games_sudoku), onDismiss = dismiss) {
+        CantinaSheet(title = stringResource(Res.string.games_sudoku), onDismiss = dismiss) {
             SheetRow(
                 glyph = Glyph.Note,
                 text = stringResource(Res.string.games_help),

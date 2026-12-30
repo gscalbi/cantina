@@ -555,8 +555,13 @@ function actuar(act,arg){
 }
 // Tocar afuera de la hoja o Escape vuelve a la partida.
 function cerrar(){
+ if(route()==='cuenta-cerrar-sesion'){navigate('cuenta');return true}
  if(!['juego-menu','juego-retirarse','sudoku-menu'].includes(route()))return false;
  navigate(route()==='sudoku-menu'?'sudoku':mesaActual);return true;
 }
-return {views,pages,outcomes,preparar,entrar,actuar,correr,cerrar,mesa,deCuenta,pendiente:()=>pendiente};
+// Cerrar sesión en plena partida con otras personas la pierde: se pregunta con la misma hoja.
+const cerrarSesion=()=>hoja('¿Cerrar sesión?',`<p>Si cerrás sesión, perdés la partida.</p><div class="gap">${goBtn('cuenta','Seguir jugando','primary')}${btn('logout:si','Cerrar sesión','outline bad')}</div>`);
+const enPartida=()=>!!guardada&&guardada!=='sudoku'&&conPersonas(guardada);
+const olvidar=()=>{guardada=''};
+return {cerrarSesion,enPartida,olvidar,views,pages,outcomes,preparar,entrar,actuar,correr,cerrar,mesa,deCuenta,pendiente:()=>pendiente};
 }
