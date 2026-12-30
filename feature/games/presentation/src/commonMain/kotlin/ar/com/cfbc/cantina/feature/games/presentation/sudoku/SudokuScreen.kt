@@ -20,12 +20,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
@@ -55,6 +57,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.tally_signed_out
 import ar.com.cfbc.cantina.feature.games.presentation.label
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -142,14 +145,14 @@ internal fun SudokuScreen(
                 },
         ) {
             if (state.cells.isNotEmpty()) {
-                // Si en una pantalla baja no entra todo, por la franja, se esconde el tiempo y no las teclas.
+                // Si en una pantalla baja no entra todo, por la franja, se esconde el tiempo, nunca el tablero.
                 val scroll = rememberScrollState(initial = if (sizes.isCompact) Int.MAX_VALUE else 0)
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .verticalScroll(scroll)
-                            .padding(bottom = if (sizes.isCompact) 4.dp else 8.dp),
+                            .padding(bottom = sizes.bottom),
                 ) {
                     Game(state, sizes, scroll, onAction)
                 }
@@ -176,6 +179,12 @@ private fun ColumnScope.Game(
         scope.launch {
             delay(SudokuScreenSpec.NOTE_MILLIS.toLong())
             if (hint != null) scroll.animateScrollTo(boardTop.toInt())
+        }
+    }
+    if (sizes.isCompact) {
+        // Al abrir, y si la franja llega después, la pantalla sube lo que haga falta pero nunca pasa del tablero.
+        LaunchedEffect(scroll) {
+            snapshotFlow { scroll.viewportSize }.filter { it > 0 }.collect { scroll.scrollTo(boardTop.toInt()) }
         }
     }
     AnimatedVisibility(

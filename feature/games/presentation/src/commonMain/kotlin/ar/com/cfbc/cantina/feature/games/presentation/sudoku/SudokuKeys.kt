@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.DigitKey
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
@@ -44,9 +43,9 @@ internal fun SudokuKeys(
     onHintClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(sizes.keyGap + 2.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(sizes.toolGap)) {
         Tools(isNotesOn, canUndo, sizes, onUndoClick, onEraseClick, onNotesToggle)
-        Column(verticalArrangement = Arrangement.spacedBy(sizes.keyGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(sizes.keyRowGap)) {
             val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
             val hint = stringResource(Res.string.sudoku_hint)
             val columns = if (largeText) KeysSpec.LARGE_TEXT_COLUMNS else KeysSpec.COLUMNS

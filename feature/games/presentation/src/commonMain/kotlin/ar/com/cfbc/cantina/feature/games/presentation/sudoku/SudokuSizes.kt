@@ -22,7 +22,12 @@ internal class SudokuSizes(
     val header: Dp = if (isCompact) 48.dp else 68.dp
     val key: Dp = if (isCompact) 48.dp else 56.dp
     val keyGap: Dp = if (isCompact) 6.dp else 8.dp
-    val gap: Dp = if (isCompact) 6.dp else 12.dp
+
+    // En una pantalla baja, de arriba abajo se ajusta más: con la franja tienen que entrar el tablero y las teclas.
+    val toolGap: Dp = if (isCompact) 3.dp else 10.dp
+    val keyRowGap: Dp = if (isCompact) 3.dp else 8.dp
+    val gap: Dp = if (isCompact) 3.dp else 12.dp
+    val bottom: Dp = if (isCompact) 2.dp else 8.dp
 }
 
 /** Con letra grande no se ajusta nada: la pantalla se desplaza igual. */
