@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaSheet
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
@@ -47,6 +48,7 @@ import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.feature.games.domain.SudokuHint
 import ar.com.cfbc.cantina.feature.games.domain.SudokuHouse
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
+import ar.com.cfbc.cantina.feature.games.presentation.GamesFooter
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.KeepPlayingButton
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
@@ -128,34 +130,37 @@ internal fun SudokuScreen(
             orderStrip = orderStrip,
             headerHeight = sizes.header,
             onMenuClick = if (state.isSolved) null else ({ onAction(SudokuAction.OnMenuClick) }),
-            footer =
-                if (state.isSolved) {
-                    (
-                        {
-                            SolvedActions(
-                                onPlayAgainClick,
-                                onBestClick,
-                                onBackToRoomClick,
-                            )
-                        }
-                    )
-                } else {
-                    null
-                },
         ) {
             if (state.cells.isNotEmpty()) {
                 // Si en una pantalla baja no entra todo, por la franja, se esconde el tiempo, nunca el tablero.
                 val scroll = rememberScrollState(initial = if (sizes.isCompact) Int.MAX_VALUE else 0)
+                val solvedActions: @Composable ColumnScope.() -> Unit = {
+                    SolvedActions(onPlayAgainClick, onBestClick, onBackToRoomClick)
+                }
                 BoxWithConstraints {
-                    val boardSize = if (state.isSolved) sizes.solvedBoard(maxHeight) else sizes.board
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(scroll)
-                                .padding(bottom = sizes.bottom),
-                    ) {
-                        Game(state, sizes, boardSize, scroll, onAction)
+                    val note = if (state.isSolved) solvedNoteHeight(state, maxWidth, sizes.isCompact) else 0.dp
+                    val areActionsFixed = sizes.areSolvedActionsFixed(maxHeight, note)
+                    Column {
+                        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                            val boardSize = if (state.isSolved) sizes.solvedBoard(maxHeight, note) else sizes.board
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(scroll)
+                                        .padding(bottom = sizes.bottom),
+                            ) {
+                                Game(
+                                    state = state,
+                                    sizes = sizes,
+                                    boardSize = boardSize,
+                                    scroll = scroll,
+                                    onAction = onAction,
+                                    solvedActions = solvedActions.takeUnless { areActionsFixed },
+                                )
+                            }
+                        }
+                        if (state.isSolved && areActionsFixed) GamesFooter(content = solvedActions)
                     }
                 }
             }
@@ -171,6 +176,7 @@ private fun ColumnScope.Game(
     boardSize: Dp,
     scroll: ScrollState,
     onAction: (SudokuAction) -> Unit,
+    solvedActions: (@Composable ColumnScope.() -> Unit)?,
 ) {
     val millis = if (rememberReducedMotion()) 0 else SudokuScreenSpec.SOLVED_MILLIS
     val scope = rememberCoroutineScope()
@@ -227,7 +233,7 @@ private fun ColumnScope.Game(
     ) { isSolved ->
         Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
             if (isSolved) {
-                SolvedNote(state, sizes.isCompact)
+                SolvedNote(state, sizes.isCompact, solvedActions)
             } else {
                 Controls(
                     state = state,

@@ -38,7 +38,7 @@ val gamesPresentationModule =
         viewModelOf(::GamesRoomViewModel)
         viewModelOf(::SudokuSetupViewModel)
         viewModelOf(::SudokuViewModel)
-        viewModel { (level: SudokuLevel) -> SudokuBestViewModel(level, get(), get()) }
+        viewModel { (level: SudokuLevel) -> SudokuBestViewModel(level, get(), get(), get()) }
         viewModel { params -> TrucoSetupViewModel(params.get(), get(), get(), get()) }
         viewModel { TrucoViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModel { params -> ChinchonSetupViewModel(params.get(), get(), get(), get()) }

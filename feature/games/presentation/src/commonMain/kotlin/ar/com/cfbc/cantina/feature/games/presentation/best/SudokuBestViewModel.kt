@@ -14,6 +14,7 @@ import ar.com.cfbc.cantina.feature.games.domain.SudokuRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.SudokuStanding
 import ar.com.cfbc.cantina.feature.games.domain.SudokuTimes
 import ar.com.cfbc.cantina.feature.games.presentation.formatElapsed
+import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SudokuResults
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +37,7 @@ class SudokuBestViewModel(
     level: SudokuLevel,
     sessionStorage: SessionStorage,
     private val remote: SudokuRemoteDataSource,
+    private val results: SudokuResults,
 ) : ViewModel() {
     private val query = MutableStateFlow(BestQuery(level))
     private var currentMonth: String? = null
@@ -94,9 +96,14 @@ class SudokuBestViewModel(
             )
         }
         if (sessionId == null) return
-        load(sessionId, query)
-            .onSuccess { places -> _state.update { it.copy(status = SudokuBestStatus.READY, places = places) } }
-            .onFailure { _state.update { it.copy(status = SudokuBestStatus.FAILED) } }
+        // Si mientras se mira se suma una partida pendiente, se vuelve a pedir. Hasta que llega queda la anterior.
+        results.accepted.collectLatest {
+            load(sessionId, query)
+                .onSuccess { places -> _state.update { it.copy(status = SudokuBestStatus.READY, places = places) } }
+                .onFailure {
+                    _state.update { if (it.places.isEmpty()) it.copy(status = SudokuBestStatus.FAILED) else it }
+                }
+        }
     }
 
     private suspend fun load(

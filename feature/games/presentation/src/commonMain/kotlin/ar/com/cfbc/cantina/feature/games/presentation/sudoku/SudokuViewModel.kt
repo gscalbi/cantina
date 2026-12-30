@@ -128,8 +128,7 @@ class SudokuViewModel(
             savedSudoku.change { game ->
                 val entry = game?.entry
                 if (entry == null || entry.gameId != started.gameId || game.isSolved) return@change game
-                val best = points.mine.times[game.sudoku.level]?.seconds
-                game.copy(entry = entry.copy(bestSeconds = best, monthPoints = points.mine.points))
+                game.copy(entry = entry.with(points.mine, game.sudoku.level))
             }
         }
     }

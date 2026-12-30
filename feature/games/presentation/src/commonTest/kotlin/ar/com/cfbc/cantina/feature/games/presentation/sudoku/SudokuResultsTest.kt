@@ -17,6 +17,7 @@ import ar.com.cfbc.cantina.feature.games.domain.SudokuOwnTime
 import ar.com.cfbc.cantina.feature.games.domain.SudokuPoints
 import ar.com.cfbc.cantina.feature.games.domain.SudokuRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.SudokuResult
+import ar.com.cfbc.cantina.feature.games.domain.SudokuStanding
 import ar.com.cfbc.cantina.feature.games.domain.SudokuTimes
 import ar.com.cfbc.cantina.feature.games.domain.generateSudoku
 import ar.com.cfbc.cantina.feature.games.presentation.FakeGameStore
@@ -118,6 +119,23 @@ class SudokuResultsTest {
             ).isEqualTo(SudokuResult(points = 10, isRecord = false))
         }
 
+    @Test
+    fun `a late result updates what the board being played shows`() =
+        runTest {
+            val saved = SavedSudoku(store)
+            val results = open(saved)
+            results.add(solved)
+            runCurrent()
+            val other = SudokuGame(board, entry = SudokuEntry(userId = 1, gameId = 6, bestSeconds = 700))
+            saved.change { other }
+
+            remote.answer = Result.Success(scored(seconds = 600))
+            advanceTimeBy(RETRY)
+
+            assertThat(saved.game.value)
+                .isEqualTo(other.copy(entry = SudokuEntry(1, gameId = 6, bestSeconds = 600, monthPoints = 35)))
+        }
+
     private fun TestScope.open(
         saved: SavedSudoku = SavedSudoku(store),
         scope: CoroutineScope = backgroundScope,
@@ -153,6 +171,7 @@ internal class FakeSession : SessionStorage {
 internal class FakeSudokuRemote : SudokuRemoteDataSource {
     val sent = mutableListOf<Long>()
     var answer: Result<ScoredSudoku, DataError.Network> = Result.Failure(DataError.Network.NO_INTERNET)
+    var best = emptyList<SudokuStanding>()
 
     override suspend fun finish(
         sessionId: String,
@@ -170,7 +189,8 @@ internal class FakeSudokuRemote : SudokuRemoteDataSource {
     override suspend fun times(
         sessionId: String,
         level: SudokuLevel,
-    ): Result<SudokuTimes, DataError.Network> = error("No se usa")
+    ): Result<SudokuTimes, DataError.Network> =
+        Result.Success(SudokuTimes(best, SudokuMine(points = 0, pointsRank = null, times = emptyMap())))
 
     override suspend fun points(
         sessionId: String,
