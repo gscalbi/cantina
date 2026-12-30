@@ -138,9 +138,7 @@ private fun CantinaNavHost(
         )
         gamesGraph(
             navController = navController,
-            onSignInRequired = { isForScores ->
-                navController.navigate(GamesSignInRoute(isForScores)) { launchSingleTop = true }
-            },
+            onSignInRequired = { navController.navigate(GamesSignInRoute) { launchSingleTop = true } },
             // El pedido se abre encima del juego: al volver, la partida sigue igual.
             orderStrip = { isPlaying ->
                 OrderStripRoot(onClick = { navController.navigate(TrackingRoute(it, isOverGame = isPlaying)) })

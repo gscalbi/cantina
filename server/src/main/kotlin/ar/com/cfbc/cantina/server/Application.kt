@@ -15,11 +15,9 @@ import ar.com.cfbc.cantina.server.database.startEmbeddedPostgres
 import ar.com.cfbc.cantina.server.game.MatchClock
 import ar.com.cfbc.cantina.server.game.PostgresLobbyDataSource
 import ar.com.cfbc.cantina.server.game.PostgresMatchDataSource
-import ar.com.cfbc.cantina.server.game.PostgresSudokuDataSource
 import ar.com.cfbc.cantina.server.game.TableWaits
 import ar.com.cfbc.cantina.server.game.TurnTimer
 import ar.com.cfbc.cantina.server.game.gameRoutes
-import ar.com.cfbc.cantina.server.game.sudokuRoutes
 import ar.com.cfbc.cantina.server.menu.PostgresMenuDataSource
 import ar.com.cfbc.cantina.server.menu.menuRoutes
 import ar.com.cfbc.cantina.server.notification.FirebaseClient
@@ -167,7 +165,6 @@ internal fun Application.module(
             gameUpdatesWait,
             clock,
         )
-        sudokuRoutes(PostgresSudokuDataSource(dataSource, clock), clock)
         if (payments != null) paymentRoutes(payments, mercadoPago.webhookSecret)
     }
 }

@@ -87,7 +87,7 @@ private fun Route.tableRoutes(
     }
 }
 
-internal val RoutingCall.userId get() = checkNotNull(principal<AuthenticatedUser>()).id
+private val RoutingCall.userId get() = checkNotNull(principal<AuthenticatedUser>()).id
 
 private val RoutingCall.tableId get() = parameters["id"]?.toLongOrNull()
 

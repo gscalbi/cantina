@@ -1,8 +1,6 @@
 package ar.com.cfbc.cantina.feature.games.presentation.di
 
-import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
-import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubChinchonViewModel
@@ -16,7 +14,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.setup.ChinchonSetupViewMod
 import ar.com.cfbc.cantina.feature.games.presentation.setup.SudokuSetupViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.setup.TrucoSetupViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SavedSudoku
-import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SudokuResults
 import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SudokuViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.truco.SavedTruco
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoViewModel
@@ -31,14 +28,12 @@ val gamesPresentationModule =
         includes(platformGamesPresentationModule)
         singleOf(::LastGame)
         singleOf(::SavedSudoku)
-        singleOf(::SudokuResults)
         singleOf(::SavedTruco)
         singleOf(::SavedChinchon)
         singleOf(::SeenTable)
         viewModelOf(::GamesRoomViewModel)
         viewModelOf(::SudokuSetupViewModel)
         viewModelOf(::SudokuViewModel)
-        viewModel { (level: SudokuLevel) -> SudokuBestViewModel(level, get(), get()) }
         viewModel { params -> TrucoSetupViewModel(params.get(), get(), get(), get()) }
         viewModel { TrucoViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModel { params -> ChinchonSetupViewModel(params.get(), get(), get(), get()) }
