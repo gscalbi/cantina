@@ -39,7 +39,7 @@ private object AccountViewModelSpec {
  * Salir se levanta de la mesa de juegos, cierra la sesión en el servidor y la borra del teléfono, con el pedido armado,
  * aunque el servidor no conteste. El borrado puede esperar a una renovación que se está guardando: no se cancela aunque
  * se deje la pantalla, y se avisa [AccountEvent.SignedOut] cuando terminó. Si mientras tanto ingresó otra persona, lo
- * suyo no se toca.
+ * suyo no se toca. En pleno partido con otras personas, antes se pregunta: salir lo hace perder.
  */
 class AccountViewModel(
     private val sessionStorage: SessionStorage,
@@ -49,7 +49,7 @@ class AccountViewModel(
     private val gameSeat: GameSeat,
     push: PushNotifications,
 ) : ViewModel() {
-    private val isSigningOut = MutableStateFlow(false)
+    private val signOutStep = MutableStateFlow(SignOutStep.IDLE)
     private val isLoadFailed = MutableStateFlow(false)
 
     val state: StateFlow<AccountState> =
@@ -57,11 +57,11 @@ class AccountViewModel(
             sessionStorage.session,
             currentAccount.account,
             push.status,
-            isSigningOut,
+            signOutStep,
             isLoadFailed,
-        ) { session, account, notifications, signingOut, loadFailed ->
+        ) { session, account, notifications, signOut, loadFailed ->
             accountState(session, account, notifications)
-                .copy(isSigningOut = signingOut, isLoadFailed = loadFailed && account == null)
+                .copy(signOut = signOut, isLoadFailed = loadFailed && account == null)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(AccountViewModelSpec.STOP_TIMEOUT_MILLIS),
@@ -82,7 +82,9 @@ class AccountViewModel(
     fun onAction(action: AccountAction) {
         when (action) {
             AccountAction.OnRetryClick -> load()
-            AccountAction.OnSignOutClick -> signOut()
+            AccountAction.OnSignOutClick -> signOut(from = SignOutStep.IDLE)
+            AccountAction.OnSignOutConfirm -> signOut(from = SignOutStep.CONFIRMING)
+            AccountAction.OnSignOutDismiss -> signOutStep.compareAndSet(SignOutStep.CONFIRMING, SignOutStep.IDLE)
         }
     }
 
@@ -91,12 +93,15 @@ class AccountViewModel(
         viewModelScope.launch { currentAccount.refresh().onFailure { isLoadFailed.value = true } }
     }
 
-    private fun signOut() {
-        if (isSigningOut.value) return
+    private fun signOut(from: SignOutStep) {
         val session = sessionStorage.session.value ?: return
-        isSigningOut.value = true
+        if (!signOutStep.compareAndSet(from, SignOutStep.IN_PROGRESS)) return
         viewModelScope.launch {
             withContext(NonCancellable) {
+                if (from == SignOutStep.IDLE && gameSeat.isInMatch()) {
+                    signOutStep.value = SignOutStep.CONFIRMING
+                    return@withContext
+                }
                 gameSeat.leaveBeforeSignOut()
                 authRemoteDataSource.signOut(session.id)
                 localAccountData.signOut(session.userId)

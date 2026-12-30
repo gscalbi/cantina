@@ -12,6 +12,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -129,6 +130,38 @@ class CurrentTableTest {
             current.leaveBeforeSignOut()
 
             assertThat(server.actions).containsExactly(TableAction.Withdraw)
+        }
+
+    @Test
+    fun onlyAMatchBeingPlayedIsLostBySigningOut() =
+        runTest {
+            val playing = table(version = 1)
+            val eliminated = listOf(TableSeat("Ana", SeatStatus.ELIMINATED), TableSeat("Rubén"), TableSeat("Inés"))
+            val cases =
+                listOf(
+                    playing to true,
+                    playing.copy(status = TableStatus.WAITING) to false,
+                    playing.copy(status = TableStatus.FINISHED) to false,
+                    playing.copy(seats = eliminated) to false,
+                    null to false,
+                )
+            for ((table, isInMatch) in cases) {
+                server.table = table
+                assertThat(current.isInMatch()).isEqualTo(isInMatch)
+            }
+        }
+
+    @Test
+    fun withoutConnectionTheLastTableSeenTellsIfAMatchIsLost() =
+        runTest {
+            server.isOffline = true
+            assertThat(current.isInMatch()).isFalse()
+
+            server.isOffline = false
+            server.table = table(version = 1)
+            current.find()
+            server.isOffline = true
+            assertThat(current.isInMatch()).isTrue()
         }
 
     @Test

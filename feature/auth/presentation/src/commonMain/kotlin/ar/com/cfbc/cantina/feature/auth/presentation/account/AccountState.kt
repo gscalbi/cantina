@@ -16,8 +16,16 @@ data class AccountState(
     val addresses: UiText? = null,
     val phones: UiText? = null,
     val hasNotifications: Boolean? = null,
-    val isSigningOut: Boolean = false,
+    val signOut: SignOutStep = SignOutStep.IDLE,
 ) {
     /** Sin nombre, la cuenta se presenta con el correo. */
     val title: String get() = name.ifEmpty { email }
+}
+
+enum class SignOutStep {
+    IDLE,
+
+    /** Está jugando con otras personas y salir le hace perder: falta que lo confirme. */
+    CONFIRMING,
+    IN_PROGRESS,
 }

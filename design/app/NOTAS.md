@@ -124,6 +124,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 | `#chinchon`, `#chinchon-robar`, `#chinchon-descarte`, `#chinchon-pozo`, `#chinchon-cortar`, `#chinchon-fin-mano`, `#chinchon-ganado`, `#chinchon-perdido` | El turno completo. La carta que se tomó del pozo queda apagada: no se puede tirar |
 | `#sudoku`, `#sudoku-repetido`, `#sudoku-completo`, `#sudoku-numero-completo`, `#sudoku-pista`, `#sudoku-resuelto`, `#sudoku-menu` | El tablero. Lo repetido va en rojo y subrayado. Al tocar un número se resaltan los iguales, y la tecla de uno ya puesto nueve veces queda con tilde y no se toca. La casilla de la pista va en amarillo y la explicación, debajo del tablero |
 | `#juego-menu`, `#juego-retirarse`, `#ayuda-truco`, `#ayuda-chinchon`, `#ayuda-sudoku` | Menú «⋮», retirarse y reglas en palabras simples |
+| `#cuenta-cerrar-sesion` | Cerrar sesión en plena partida con otras personas: pregunta antes, con la misma hoja que «Retirarme». Sin partida en curso, cierra directo |
 
 ### Medidas
 
