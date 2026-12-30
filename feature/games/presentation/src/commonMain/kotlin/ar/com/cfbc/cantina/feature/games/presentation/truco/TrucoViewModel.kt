@@ -193,8 +193,9 @@ class TrucoViewModel(
 
     /** Si las cartas todavía no están sobre la mesa. Al volver de otra pantalla ya están. */
     private suspend fun waitForDeal(): Boolean {
-        val isDealing = _state.value.cards == TrucoCardsUi() && _state.value.stage == TrucoStage.PLAYING
-        if (isDealing) delay(TrucoPace.BEFORE_DEAL)
+        val isDealing = _state.value.cards == TrucoCardsUi()
+        // Entre una mano y otra la pantalla ya está quieta: solo se espera al abrir la mesa.
+        if (isDealing && _state.value.stage == TrucoStage.PLAYING) delay(TrucoPace.BEFORE_DEAL)
         return isDealing
     }
 

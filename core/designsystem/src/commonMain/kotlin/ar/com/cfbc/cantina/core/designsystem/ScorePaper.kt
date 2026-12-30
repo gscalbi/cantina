@@ -67,6 +67,9 @@ private object PaperSpec {
     val Border = 2.5.dp
     val Start = 12.5.dp
     val End = 8.5.dp
+
+    /** Lo más chica que queda la letra: con esto entra «Máquina 29» y un nombre más largo se corta. */
+    val MinText = 14.dp
     val Shape = RoundedCornerShape(6.dp)
 }
 
@@ -107,16 +110,25 @@ fun ScorePaper(
     }
 }
 
-/** El papel no se ensancha, porque taparía las cartas: si «Máquina 29» no entra, la letra baja lo justo para todos. */
+/**
+ * El papel no se ensancha, porque taparía las cartas: si «Máquina 29» no entra, la letra baja lo justo para todos,
+ * hasta [PaperSpec.MinText].
+ */
 @Composable
 private fun fittingStyle(
     scores: List<PlayerScore>,
     style: TextStyle,
 ): TextStyle {
     val measurer = rememberTextMeasurer()
-    val room = with(LocalDensity.current) { (PaperSpec.Width - PaperSpec.Start - PaperSpec.End).toPx() }
-    val widest = scores.maxOf { measurer.measure("${it.name}  ${it.points}", style, softWrap = false).size.width }
-    return if (widest > room) style.copy(fontSize = style.fontSize * (room / widest)) else style
+    val widest =
+        scores.maxOfOrNull { measurer.measure("${it.name}  ${it.points}", style, softWrap = false).size.width } ?: 0
+    return with(LocalDensity.current) {
+        val room = (PaperSpec.Width - PaperSpec.Start - PaperSpec.End).toPx()
+        if (widest <= room) return style
+        val chosen = style.fontSize.toPx()
+        val least = minOf(PaperSpec.MinText.toPx(), chosen)
+        style.copy(fontSize = (chosen * room / widest).coerceAtLeast(least).toSp())
+    }
 }
 
 /** Cinco fósforos por cuadrado, el quinto en diagonal. Es adorno: los puntos se leen al lado. */

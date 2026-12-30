@@ -18,8 +18,10 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -106,6 +108,29 @@ class TrucoViewModelTest {
                     ?.hand
                     ?.mano,
             ).isEqualTo(Rival)
+        }
+
+    @Test
+    fun `the next hand turns the buttons on once it is dealt`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(mano = Rival)
+            advanceTimeBy(LONG_WAIT)
+            viewModel.onAction(TrucoAction.OnCallClick(TrucoMove.Fold))
+            advanceTimeBy(LONG_WAIT)
+            viewModel.onAction(TrucoAction.OnContinueClick)
+            advanceTimeBy(DEALING)
+            val card =
+                viewModel.state.value.cards.mine
+                    .first()
+
+            assertThat(viewModel.state.value.panel.isEnabled).isFalse()
+            viewModel.onAction(TrucoAction.OnCardClick(card))
+            assertThat(playedBy(Me)).isEmpty()
+
+            advanceTimeBy(DEALT)
+            assertThat(viewModel.state.value.panel.isEnabled).isTrue()
+            viewModel.onAction(TrucoAction.OnCardClick(card))
+            assertThat(playedBy(Me)).containsExactly(card)
         }
 
     @Test
@@ -198,6 +223,9 @@ class TrucoViewModelTest {
 
     private companion object {
         const val DEALT = 2_000L
+
+        /** Se juntaron las cartas y las nuevas todavía están llegando. */
+        const val DEALING = 1_400L
         const val LONG_WAIT = 10_000L
         val myCards =
             listOf(Card.Numbered(4, Suit.CUPS), Card.Numbered(5, Suit.CLUBS), Card.Numbered(6, Suit.COINS))
