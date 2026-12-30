@@ -84,10 +84,13 @@ internal fun ChinchonTable(
     BoxWithConstraints(modifier = modifier.fillMaxSize().cloth()) {
         val layout = ChinchonTableLayout(maxWidth, maxHeight, isLargeText, state.seats.size - 1)
         val mine = state.seats.first().cards
+        val isDrawing = state.step == ChinchonStep.DRAWING
+        // Con un aviso puesto no se roba: primero hay que cerrarlo.
+        val canDraw = isDrawing && state.notice == null
         if (layout.hasSeats) Seats(state.seats, layout)
         if (!layout.hasTwoRows) MeldLines(mine.take(HAND_SIZE), state.table.melds, layout)
         val cards =
-            pileCards(state.table, layout, state.step == ChinchonStep.DRAWING, onStockClick, onPileClick) +
+            pileCards(state.table, layout, canDraw, onStockClick, onPileClick) +
                 rivalCards(state.seats.drop(1), state.table, layout) +
                 handCards(mine, state, layout, onCardClick, onCardMove)
         CardTable(cards)
@@ -101,7 +104,7 @@ internal fun ChinchonTable(
                 )
             }
         }
-        val sign = state.sign
+        val sign = state.sign.takeIf { canDraw || !isDrawing }
         if (layout.hasSign && sign != null) {
             // El cartel no se lee aparte: ya lo dice el texto de abajo.
             TableSign(
