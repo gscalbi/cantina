@@ -6,7 +6,11 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import java.net.ServerSocket
 import java.net.Socket
@@ -58,6 +62,41 @@ class AbuseProtectionTest {
             assertThat(statuses.count { it == HttpStatusCode.TooManyRequests }).isEqualTo(3180)
             val other = sessions.startDevSession("staff", AuthConfig.DEV_STAFF_EMAIL).accessToken
             assertThat(statusFor("Bearer $other")).isEqualTo(HttpStatusCode.OK)
+        }
+
+    @Test
+    fun renewalsAndSignInsOfOneNetworkCountApart() =
+        testApplication {
+            application {
+                module(TestDatabase.create(), AuthConfig(), limits = RequestLimits(trustedProxy = "localhost") { 0 })
+            }
+
+            suspend fun statusesOf(
+                times: Int,
+                path: String,
+                ip: String,
+            ) = List(times) {
+                client
+                    .post(path) {
+                        header("X-Real-IP", ip)
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"refreshToken":"invented"}""")
+                    }.status
+            }.groupingBy { it }.eachCount()
+
+            val signIns = mapOf(HttpStatusCode.OK to 20, HttpStatusCode.TooManyRequests to 1)
+            // More than the 3000 requests that the address has for everything else.
+            val renewals = mapOf(HttpStatusCode.Unauthorized to 300, HttpStatusCode.TooManyRequests to 2701)
+
+            assertThat(statusesOf(3001, "/auth/refresh", ip = "203.0.113.9")).isEqualTo(renewals)
+            assertThat(client.get("/menu") { header("X-Real-IP", "203.0.113.9") }.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(statusesOf(21, "/auth/nonce", ip = "203.0.113.9")).isEqualTo(signIns)
+
+            assertThat(statusesOf(21, "/auth/nonce", ip = "203.0.113.10")).isEqualTo(signIns)
+            // Written in another way, it is not a second counter to try tokens.
+            assertThat(statusesOf(1, "/auth//refresh", ip = "203.0.113.10"))
+                .isEqualTo(mapOf(HttpStatusCode.TooManyRequests to 1))
+            assertThat(statusesOf(3001, "/auth/refresh", ip = "203.0.113.10")).isEqualTo(renewals)
         }
 
     @Test

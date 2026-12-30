@@ -48,6 +48,9 @@ internal fun isUpdatesPath(path: String): Boolean = path.startsWith("/games/") &
 
 private val ApplicationCall.isGame get() = request.path().let { it == "/games" || it.startsWith("/games/") }
 
+/** Only this exact path renews apart: any other way to write it that Ktor accepts counts as a sign-in. */
+private val ApplicationCall.isRefresh get() = request.path() == "/auth/refresh"
+
 private val SlotKey = AttributeKey<RequestSlot>("RequestSlot")
 
 /** Runs [block] without the slot of this call: while it only waits, the others can use it. */
@@ -161,6 +164,7 @@ internal class RequestLimits(
     private val gameAccounts = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
     private val tokens = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
     private val gameTokens = WindowLimit(MAX_REQUESTS_PER_ACCOUNT, minute)
+    private val refreshAddresses = WindowLimit(MAX_REFRESHES_PER_ADDRESS, minute)
     private val signInAddresses = WindowLimit(MAX_SIGN_INS_PER_ADDRESS, minute)
     private val signInAccounts = WindowLimit(MAX_SIGN_INS_PER_ACCOUNT, minute)
 
@@ -183,13 +187,21 @@ internal class RequestLimits(
         throw error
     }
 
-    fun checkSignInAddress(call: ApplicationCall) = signInAddresses.check(addressOf(call))
+    fun checkSignInAddress(call: ApplicationCall) {
+        if (!call.isRefresh) signInAddresses.check(addressOf(call))
+    }
 
     fun checkSignInAccount(email: String) = signInAccounts.check(email.lowercase())
 
     private val ApplicationCall.tokenLimit get() = if (isGame) gameTokens else tokens
 
-    private val ApplicationCall.addressLimit get() = if (isGame) gameAddresses else addresses
+    private val ApplicationCall.addressLimit
+        get() =
+            when {
+                isGame -> gameAddresses
+                isRefresh -> refreshAddresses
+                else -> addresses
+            }
 
     /** What tells a session apart, read like the authentication does: the same token can be sent in several ways. */
     private fun tokenOf(call: ApplicationCall): Int? =
@@ -224,6 +236,9 @@ internal class RequestLimits(
 
         /** The same 150 at a table: about 30 each, one per move and one per piece of news, plus a third of margin. */
         const val MAX_GAME_REQUESTS_PER_ADDRESS = 6000
+
+        /** The same 150 opening the app at once: one renewal each, and one retry. */
+        const val MAX_REFRESHES_PER_ADDRESS = 300
         const val MAX_SIGN_INS_PER_ADDRESS = 20
         const val MAX_SIGN_INS_PER_ACCOUNT = 10
     }
