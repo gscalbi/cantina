@@ -74,12 +74,14 @@ private fun NavGraphBuilder.sudokuScreens(
     val onBestClick: (SudokuLevel) -> Unit = { level ->
         navController.navigate(SudokuBestRoute(level.name)) { launchSingleTop = true }
     }
+    // Volver desde el tablero lleva a la sala, no a elegir de nuevo.
+    val openGame: () -> Unit = { navController.navigate(SudokuRoute) { popUpTo<GamesRoute>() } }
     composable<SudokuSetupRoute> {
         SudokuSetupRoot(
             onBackClick = onBackClick,
             onHelpClick = onHelpClick,
-            // Volver desde el tablero lleva a la sala, no a elegir de nuevo.
-            onStarted = { navController.navigate(SudokuRoute) { popUpTo<GamesRoute>() } },
+            onStarted = openGame,
+            onResumeClick = openGame,
             onBestClick = onBestClick,
             onSignInClick = onSignInClick,
             orderStrip = { orderStrip(false) },
@@ -164,11 +166,14 @@ private fun NavGraphBuilder.chinchonScreens(
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
     val onHelpClick: () -> Unit = { navController.navigate(ChinchonHelpRoute) { launchSingleTop = true } }
+    // Volver desde el partido lleva a la sala, no a armar otro.
+    val openGame: () -> Unit = { navController.navigate(ChinchonRoute) { popUpTo<GamesRoute>() } }
     composable<ChinchonSetupRoute> { entry ->
         ChinchonSetupRoot(
             onBackClick = onBackClick,
             onHelpClick = onHelpClick,
-            onStarted = { navController.navigate(ChinchonRoute) { popUpTo<GamesRoute>() } },
+            onStarted = openGame,
+            onResumeClick = openGame,
             onTableOpened = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } },
             onSignInRequired = onSignInRequired,
             orderStrip = { orderStrip(false) },
@@ -195,11 +200,14 @@ private fun NavGraphBuilder.trucoScreens(
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
     val onHelpClick: () -> Unit = { navController.navigate(TrucoHelpRoute) { launchSingleTop = true } }
+    // Volver desde el partido lleva a la sala, no a armar otro.
+    val openGame: () -> Unit = { navController.navigate(TrucoRoute) { popUpTo<GamesRoute>() } }
     composable<TrucoSetupRoute> { entry ->
         TrucoSetupRoot(
             onBackClick = onBackClick,
             onHelpClick = onHelpClick,
-            onStarted = { navController.navigate(TrucoRoute) { popUpTo<GamesRoute>() } },
+            onStarted = openGame,
+            onResumeClick = openGame,
             onTableOpened = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } },
             onSignInRequired = onSignInRequired,
             orderStrip = { orderStrip(false) },

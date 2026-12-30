@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.setup
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
+import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 
 /** [withCode]: solo se sienta quien tenga el código. Vale entre gente del club, como [level] contra la máquina. */
 data class ChinchonSetupState(
@@ -14,4 +15,6 @@ data class ChinchonSetupState(
     val withJokers: Boolean = true,
     val isStarting: Boolean = false,
     val error: UiText? = null,
+    /** La de este juego contra la máquina. */
+    val savedGame: SavedGameUi? = null,
 )

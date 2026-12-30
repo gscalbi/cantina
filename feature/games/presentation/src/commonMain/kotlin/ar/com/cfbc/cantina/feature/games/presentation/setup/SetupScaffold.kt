@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.games.presentation.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -28,14 +29,18 @@ import ar.com.cfbc.cantina.core.designsystem.CallFlow
 import ar.com.cfbc.cantina.core.designsystem.ChoiceButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
-import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SwitchTrack
 import ar.com.cfbc.cantina.core.designsystem.touchMark
+import ar.com.cfbc.cantina.feature.games.presentation.GamesFooter
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
+import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
+import ar.com.cfbc.cantina.feature.games.presentation.club.FooterLink
+import ar.com.cfbc.cantina.feature.games.presentation.club.MainAction
 import ar.com.cfbc.cantina.feature.games.presentation.club.Notice
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_help
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_resume
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access_anyone
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access_code
@@ -43,10 +48,18 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_against_machine
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_against_people
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start_another
 import ar.com.cfbc.cantina.feature.games.presentation.label
+import ar.com.cfbc.cantina.feature.games.presentation.room.OfferTexts
 import org.jetbrains.compose.resources.stringResource
 
-/** Lo común al armar cualquier juego: el dibujo, el nombre con la ayuda al lado, las opciones y «Empezar». */
+/** Con menos alto, como al girar el teléfono, lo que se ofrece seguir taparía las opciones: se desplaza con ellas. */
+private val MinHeightForFixedOffer = 360.dp
+
+/**
+ * Lo común al armar cualquier juego: el dibujo, el nombre con la ayuda al lado, las opciones y «Empezar». Con
+ * [savedGame] se ofrece seguir esa partida, y empezar otra la reemplaza.
+ */
 @Composable
 internal fun SetupScaffold(
     title: String,
@@ -54,6 +67,8 @@ internal fun SetupScaffold(
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
     onStartClick: () -> Unit,
+    savedGame: SavedGameUi?,
+    onResumeClick: () -> Unit,
     isStarting: Boolean,
     orderStrip: @Composable () -> Unit,
     startText: String = stringResource(Res.string.setup_start),
@@ -61,37 +76,43 @@ internal fun SetupScaffold(
     banner: @Composable () -> Unit,
     options: @Composable ColumnScope.() -> Unit,
 ) {
-    GamesScaffold(
-        title = title,
-        onBackClick = onBackClick,
-        orderStrip = orderStrip,
-        footer = {
+    val footer: @Composable () -> Unit = {
+        GamesFooter {
             if (error != null) Notice(error)
-            PrimaryButton(
-                text = startText,
-                onClick = onStartClick,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isStarting,
-            )
-        },
-    ) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            banner()
-            Column(modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 20.dp)) {
-                // Con letra grande la ayuda pasa abajo.
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = game,
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineLarge,
-                    )
-                    LinkButton(text = stringResource(Res.string.games_help), onClick = onHelpClick)
+            if (savedGame == null) {
+                MainAction(startText, onStartClick, isEnabled = !isStarting)
+            } else {
+                OfferTexts(savedGame.title.asString(), savedGame.detail.asString())
+                MainAction(stringResource(Res.string.games_resume), onResumeClick, isEnabled = !isStarting)
+                FooterLink(stringResource(Res.string.setup_start_another), onStartClick, isEnabled = !isStarting)
+            }
+        }
+    }
+    GamesScaffold(title = title, onBackClick = onBackClick, orderStrip = orderStrip) {
+        BoxWithConstraints {
+            val isFooterFixed = savedGame == null || maxHeight >= MinHeightForFixedOffer
+            Column {
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    banner()
+                    Column(modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 20.dp)) {
+                        // Con letra grande la ayuda pasa abajo.
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = game,
+                                modifier = Modifier.semantics { heading() },
+                                style = MaterialTheme.typography.headlineLarge,
+                            )
+                            LinkButton(text = stringResource(Res.string.games_help), onClick = onHelpClick)
+                        }
+                        options()
+                    }
+                    if (!isFooterFixed) footer()
                 }
-                options()
+                if (isFooterFixed) footer()
             }
         }
     }

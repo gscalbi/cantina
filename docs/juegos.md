@@ -2,6 +2,8 @@
 
 Base: reglamentos 2026 de los [Juegos Bonaerenses](https://juegos.gba.gob.ar) para personas mayores, de la provincia de Buenos Aires: [chinchón](https://juegos.gba.gob.ar/wp-content/uploads/2026/reglamentos/especificos/deportes_adultos_mayores/chin_chon.pdf) y [truco](https://juegos.gba.gob.ar/wp-content/uploads/2026/reglamentos/especificos/deportes_adultos_mayores/truco.pdf). Acá está lo que se programa; donde se aparta del reglamento lo dice.
 
+De cada juego se guarda en el teléfono una partida contra la máquina, o un sudoku. Si quedó sin terminar, al armar ese juego se ofrece seguirla; empezar otra la reemplaza.
+
 ## Truco, mano a mano
 
 - 40 cartas (sin 8, 9 ni comodines). Tres por jugador. La mano alterna en cada reparto.

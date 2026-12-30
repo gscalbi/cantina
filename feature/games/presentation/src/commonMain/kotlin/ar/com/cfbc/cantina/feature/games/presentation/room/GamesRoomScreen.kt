@@ -49,6 +49,7 @@ import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
+import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.club.FooterLink
 import ar.com.cfbc.cantina.feature.games.presentation.club.MainAction
@@ -269,7 +270,7 @@ private fun PlayWithPeople(onClick: () -> Unit) =
     )
 
 @Composable
-private fun OfferTexts(
+internal fun OfferTexts(
     title: String,
     detail: String,
 ) {

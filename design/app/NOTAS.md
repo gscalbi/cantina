@@ -115,7 +115,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 | Hash | Qué resuelve |
 | --- | --- |
 | `#juegos`, `#juegos-retomar`, `#juegos-sin-mesas`, `#juegos-sin-conexion` | La sala. Abajo va una sola cosa: seguir la partida empezada o, si no hay, la primera mesa que espera |
-| `#armar-truco`, `#armar-chinchon`, `#armar-sudoku`, `#armar-gente` | Rival, nivel y reglas. Con «Gente del club» el nivel deja lugar a mesa abierta o con código |
+| `#armar-truco`, `#armar-chinchon`, `#armar-sudoku`, `#armar-gente`, `#armar-guardada` | Rival, nivel y reglas. Con «Gente del club» el nivel deja lugar a mesa abierta o con código. Con una partida de ese juego contra la máquina sin terminar, abajo se ofrece seguirla o empezar otra; en una pantalla baja, eso se desplaza con las opciones |
 | `#mesas`, `#mesas-vacias`, `#mesa-completa`, `#mesas-sin-conexion` | Mesas abiertas |
 | `#mesa-codigo`, `#mesa-codigo-error`, `#esperar-rival`, `#esperar-codigo`, `#juegos-ingreso` | Entrar con código, esperar y jugar sin sesión. La espera, abierta o con código, es del juego que se armó, con su límite y sus lugares; los enlaces abren una de truco y una de chinchón |
 | `#truco`, `#truco-pedido`, `#truco-persona` | La mesa. Se juega tocando las cartas. Con pedido en curso, la franja lo abre, también si el pago se está confirmando, y al volver la mano sigue igual |

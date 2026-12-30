@@ -15,6 +15,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
 import ar.com.cfbc.cantina.feature.games.presentation.club.takeSeat
 import ar.com.cfbc.cantina.feature.games.presentation.club.toUiText
 import ar.com.cfbc.cantina.feature.games.presentation.isWatched
+import ar.com.cfbc.cantina.feature.games.presentation.toSavedGameUi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,7 +86,12 @@ class ChinchonSetupViewModel(
                 ?.settings
                 ?.takeIf { withPeople && it.game == CardGame.CHINCHON }
         val rules = table?.let { ChinchonRules(it.seatCount, it.target, it.withJokers) } ?: match?.game?.rules
-        val setup = ChinchonSetupState(withPeople = withPeople, level = match?.level ?: ChinchonLevel.NORMAL)
+        val setup =
+            ChinchonSetupState(
+                withPeople = withPeople,
+                level = match?.level ?: ChinchonLevel.NORMAL,
+                savedGame = match?.toSavedGameUi(),
+            )
         return rules?.let { setup.copy(playerCount = it.playerCount, target = it.target, withJokers = it.withJokers) }
             ?: setup
     }
