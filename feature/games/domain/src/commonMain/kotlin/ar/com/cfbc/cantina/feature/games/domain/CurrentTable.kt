@@ -171,8 +171,8 @@ class CurrentTable(
     }
 
     /**
-     * Si la respuesta se pierde pudo haberse sentado igual, y la partida empezar: no se pide de nuevo, se busca su mesa.
-     * Si sigue sin conexión la encuentra [follow], cuando vuelva.
+     * Si la respuesta se pierde pudo haberse sentado igual, y la partida empezar: no se pide de nuevo, se busca su
+     * mesa. Si sigue sin conexión la encuentra [follow], cuando vuelva.
      */
     private suspend fun takeSeat(
         request: suspend (sessionId: String) -> Result<ClubTable, TableError>,
@@ -181,9 +181,7 @@ class CurrentTable(
         val sessionId = sessionStorage.session.value?.id
         if (sessionId == null || (result as? Result.Failure)?.error?.isLostAnswer != true) return result
         withTimeoutOrNull(SeatPatience) { load(sessionId) }
-        if (value.table?.isTaken == true) return Result.Success(Unit)
-        retry()
-        return result
+        return if (value.table?.isTaken == true) Result.Success(Unit) else result.also { retry() }
     }
 
     /**

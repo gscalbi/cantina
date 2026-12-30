@@ -56,7 +56,9 @@ class TrucoSetupViewModelTest {
                 )
             viewModel.onAction(TrucoSetupAction.OnTargetSelect(15))
             val events = mutableListOf<SetupEvent>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.events.collect { events += it }
+            }
 
             viewModel.onAction(TrucoSetupAction.OnStartClick)
             viewModel.onAction(TrucoSetupAction.OnResume)
