@@ -81,7 +81,7 @@ internal fun TrucoState.minTableHeight(isLargeText: Boolean): Dp =
  * entran ahí, en su misma fila ([isRow]). Ninguna tapa a otra.
  */
 internal class TrucoLayout(
-    private val width: Dp,
+    val width: Dp,
     private val height: Dp,
     isLargeText: Boolean,
     private val cards: TrucoCardsUi,

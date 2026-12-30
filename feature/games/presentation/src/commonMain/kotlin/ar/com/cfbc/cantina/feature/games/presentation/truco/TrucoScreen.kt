@@ -205,6 +205,7 @@ private fun TrucoPreview(state: TrucoState) {
 private fun TrucoPlayingPreview() = TrucoPreview(PlayingState)
 
 @Preview
+@Preview(widthDp = 320, heightDp = 569)
 @Composable
 private fun TrucoCalledPreview() =
     TrucoPreview(
