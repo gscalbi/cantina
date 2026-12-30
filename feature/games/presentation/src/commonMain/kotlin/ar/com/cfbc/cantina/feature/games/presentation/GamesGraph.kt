@@ -53,7 +53,7 @@ fun NavGraphBuilder.gamesGraph(
                 }
             },
             onOpenMyTable = { navController.navigate(ClubTableRoute) { launchSingleTop = true } },
-            onOpenTables = { navController.navigate(ClubTablesRoute(it)) { launchSingleTop = true } },
+            onOpenTables = { navController.navigate(ClubTablesRoute(it?.name)) { launchSingleTop = true } },
             onSignInRequired = onSignInToPlay,
             orderStrip = { orderStrip(false) },
         )
@@ -117,7 +117,7 @@ private fun NavGraphBuilder.clubScreens(
     val openTable = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } }
     composable<ClubTablesRoute> { entry ->
         ClubTablesRoot(
-            notice = entry.toRoute<ClubTablesRoute>().notice,
+            notice = entry.toRoute<ClubTablesRoute>().notice?.let(TablesNotice::valueOf),
             onBackClick = onBackClick,
             onOpenTableClick = {
                 navController.navigate(TrucoSetupRoute(withPeople = true)) { launchSingleTop = true }
@@ -134,7 +134,7 @@ private fun NavGraphBuilder.clubScreens(
         ClubTableRoot(
             onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
             onClosed = {
-                navController.navigate(ClubTablesRoute(TablesNotice.TABLE_CLOSED)) { popUpTo<GamesRoute>() }
+                navController.navigate(ClubTablesRoute(TablesNotice.TABLE_CLOSED.name)) { popUpTo<GamesRoute>() }
             },
             onHelpClick = { game ->
                 val help =

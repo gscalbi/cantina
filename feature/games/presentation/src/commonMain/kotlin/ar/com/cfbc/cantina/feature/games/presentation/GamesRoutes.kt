@@ -1,6 +1,5 @@
 package ar.com.cfbc.cantina.feature.games.presentation
 
-import ar.com.cfbc.cantina.feature.games.presentation.club.TablesNotice
 import kotlinx.serialization.Serializable
 
 /** La Sala de juegos. */
@@ -54,10 +53,13 @@ internal data object TrucoHelpRoute
 @Serializable
 data object ClubGamesRoute
 
-/** Las mesas que esperan gente. [notice]: por qué hay que elegir otra. */
+/**
+ * Las mesas que esperan gente. [notice]: por qué hay que elegir otra, el nombre de un `TablesNotice`. En iOS una ruta
+ * no admite enums.
+ */
 @Serializable
 internal data class ClubTablesRoute(
-    val notice: TablesNotice? = null,
+    val notice: String? = null,
 )
 
 @Serializable
