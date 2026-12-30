@@ -38,8 +38,8 @@ private object GamesScaffoldSpec {
 }
 
 /**
- * Lo común a todas las pantallas de juegos: el encabezado, la franja del pedido y, si hay, el pie. Con [isLow] el título
- * se achica hasta entrar en un renglón, para dejarle el alto a la mesa.
+ * Lo común a todas las pantallas de juegos: el encabezado, la franja del pedido y, si hay, el pie. Con [isLow] el
+ * título se achica hasta entrar en un renglón, para dejarle el alto a la mesa.
  */
 @Composable
 internal fun GamesScaffold(
