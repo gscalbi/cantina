@@ -34,6 +34,7 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 private object MoveSpec {
     const val DEAL_MILLIS = 240
@@ -45,6 +46,9 @@ private object MoveSpec {
     const val GATHER_STEP = 30
     const val GATHER_SPREAD = 240
     const val FADE = 0.3f
+
+    /** Desde media carta hacia arriba o abajo ya es otro lugar de la mesa, no acomodarse en la mano. */
+    const val OTHER_ROW = 0.5f
 
     /** Lo que tarda en saberse a qué lugar va una carta que se soltó. */
     const val DROP_FRAMES = 3
@@ -96,13 +100,14 @@ fun CardTable(
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotion()
+    val backs = rememberCardBacks()
     var slots by remember { mutableStateOf(cards.map { CardSlot(it) }) }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dealer = CardPose(DpOffset(maxWidth / 2, MoveSpec.DealerY), MoveSpec.DealerWidth)
         LaunchedEffect(cards) { slots = slots.seat(cards, dealer.takeUnless { reducedMotion }) }
         slots.forEach { slot ->
             key(slot) {
-                SlotCard(slot, dealer, reducedMotion, onGathered = { slots = slots - slot })
+                SlotCard(slot, backs, dealer, reducedMotion, onGathered = { slots = slots - slot })
             }
         }
     }
@@ -111,6 +116,7 @@ fun CardTable(
 @Composable
 private fun SlotCard(
     slot: CardSlot,
+    backs: CardBacks,
     dealer: CardPose,
     reducedMotion: Boolean,
     onGathered: () -> Unit,
@@ -123,6 +129,7 @@ private fun SlotCard(
     }
     PlayingCard(
         face = slot.shownFace,
+        backs = backs,
         modifier =
             Modifier
                 .zIndex(if (slot.isRaised) 1f else 0f)
@@ -213,7 +220,7 @@ internal class CardSlot(
     var dropCount by mutableIntStateOf(0)
         private set
 
-    /** Va por encima de las demás desde que se la mueve hasta que llega. */
+    /** Va por encima de las demás desde que se la mueve, o cambia de fila en la mesa, hasta que llega. */
     var isRaised by mutableStateOf(false)
         private set
 
@@ -267,7 +274,9 @@ internal class CardSlot(
                         isDropped = false
                         repeat(MoveSpec.DROP_FRAMES) { withFrameNanos { } }
                     }
-                    if (restPose != card.pose) travel(Trip(restPose, card.pose), MoveSpec.PLAY_MILLIS)
+                    val from = restPose
+                    if (abs((card.pose.center.y - from.center.y) / from.height) > MoveSpec.OTHER_ROW) isRaised = true
+                    if (from != card.pose) travel(Trip(from, card.pose), MoveSpec.PLAY_MILLIS)
                     isRaised = dragged != null
                     turnTo(card.face)
                 }

@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.core.designsystem
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,8 +17,10 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -83,12 +86,15 @@ fun SudokuBoard(
 ) {
     val measurer = rememberTextMeasurer()
     val digitStyle = MaterialTheme.typography.bodyLarge
-    Column(
-        modifier =
-            modifier.fillMaxWidth().aspectRatio(1f).drawWithCache {
+    Box(modifier = modifier.fillMaxWidth().aspectRatio(1f)) {
+        // En su propia capa queda dibujado: el reloj o el toque de una tecla no lo vuelven a trazar en cada cuadro.
+        val drawing = Modifier.matchParentSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        Spacer(
+            drawing.drawWithCache {
                 val side = size.width / BoardSpec.SIDE
                 val texts = BoardTexts(measurer, digitStyle, side, density = this)
                 onDrawBehind {
+                    drawRect(Color.White)
                     val sameDigit = selectedCell?.let { cells[it].digit }?.takeIf { it != 0 }
                     cells.forEachIndexed { index, cell ->
                         val corner = Offset(index % BoardSpec.SIDE * side, index / BoardSpec.SIDE * side)
@@ -103,28 +109,30 @@ fun SudokuBoard(
                     drawGrid(side)
                 }
             },
-    ) {
-        repeat(BoardSpec.SIDE) { row ->
-            Row(modifier = Modifier.weight(1f)) {
-                repeat(BoardSpec.SIDE) { column ->
-                    val index = row * BoardSpec.SIDE + column
-                    val description = cellDescription(row + 1, column + 1, cells[index])
-                    val isSelected = index == selectedCell
-                    Spacer(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .then(
-                                if (onCellClick == null) {
-                                    Modifier
-                                } else {
-                                    Modifier.selectable(isSelected) { onCellClick(index) }
+        )
+        Column {
+            repeat(BoardSpec.SIDE) { row ->
+                Row(modifier = Modifier.weight(1f)) {
+                    repeat(BoardSpec.SIDE) { column ->
+                        val index = row * BoardSpec.SIDE + column
+                        val description = cellDescription(row + 1, column + 1, cells[index])
+                        val isSelected = index == selectedCell
+                        Spacer(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .then(
+                                    if (onCellClick == null) {
+                                        Modifier
+                                    } else {
+                                        Modifier.selectable(isSelected) { onCellClick(index) }
+                                    },
+                                ).semantics {
+                                    contentDescription = description
+                                    if (isSelected) liveRegion = LiveRegionMode.Polite
                                 },
-                            ).semantics {
-                                contentDescription = description
-                                if (isSelected) liveRegion = LiveRegionMode.Polite
-                            },
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -209,7 +217,7 @@ private fun DrawScope.drawCell(
     background: Color,
     texts: BoardTexts,
 ) {
-    drawRect(background, corner, Size(side, side))
+    if (background != Color.White) drawRect(background, corner, Size(side, side))
     if (cell.digit != 0) {
         val center = corner + Offset(side, side) * BoardSpec.HALF
         val text = texts.digit(cell)

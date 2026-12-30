@@ -174,9 +174,14 @@ class TrucoViewModel(
     }
 
     private suspend fun followMyTurn(view: TrucoView) {
-        waitForDeal()
+        val isDealing = waitForDeal()
+        if (isDealing) {
+            // Los botones se prenden con las cartas ya repartidas: antes no contestan.
+            showWaiting(view)
+            delay(TrucoPace.DEAL)
+        }
         _state.update { it.playing(view).saying(view.pendingCall(), lastSaid).copy(panel = view.myTurnPanel(it.rival)) }
-        delay(if (view.isUntouched) TrucoPace.DEAL else TrucoPace.HASTY_TAP)
+        if (!isDealing) delay(view.pauseBeforeMe(lastSaid))
         acceptsMove = true
         // Lo que dijo la máquina queda hasta que se juegue; lo propio taparía las cartas.
         if (lastSaid?.player == Me) {
@@ -186,10 +191,12 @@ class TrucoViewModel(
         }
     }
 
-    private suspend fun waitForDeal() {
-        if (_state.value.cards == TrucoCardsUi() && _state.value.stage == TrucoStage.PLAYING) {
-            delay(TrucoPace.BEFORE_DEAL)
-        }
+    /** Si las cartas todavía no están sobre la mesa. Al volver de otra pantalla ya están. */
+    private suspend fun waitForDeal(): Boolean {
+        val isDealing = _state.value.cards == TrucoCardsUi()
+        // Entre una mano y otra la pantalla ya está quieta: solo se espera al abrir la mesa.
+        if (isDealing && _state.value.stage == TrucoStage.PLAYING) delay(TrucoPace.BEFORE_DEAL)
+        return isDealing
     }
 
     /** Con [keepsScore], los puntos cambian recién al contar de dónde salieron. */
@@ -212,6 +219,9 @@ private fun TrucoView.pauseBeforeMachine(lastSaid: Said?): Long =
         plays.size % 2 == 0 -> TrucoPace.AFTER_TRICK
         else -> TrucoPace.AFTER_CARD
     }
+
+private fun TrucoView.pauseBeforeMe(lastSaid: Said?): Long =
+    if (lastSaid == null && plays.lastOrNull()?.player == Rival) TrucoPace.CARD_LANDS else TrucoPace.HASTY_TAP
 
 /** Un partido que recién empieza abre sin cartas, para que se las vea repartir; uno retomado, como estaba. */
 private fun TrucoMatch?.firstState(): TrucoState {

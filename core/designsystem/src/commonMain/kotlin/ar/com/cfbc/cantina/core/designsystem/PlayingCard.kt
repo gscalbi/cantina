@@ -8,9 +8,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -82,6 +86,13 @@ private object IndexSpec {
 fun PlayingCard(
     face: CardFace?,
     modifier: Modifier = Modifier,
+) = PlayingCard(face, rememberCardBacks(), modifier)
+
+@Composable
+internal fun PlayingCard(
+    face: CardFace?,
+    backs: CardBacks,
+    modifier: Modifier = Modifier,
 ) {
     val name = cardName(face)
     val named =
@@ -89,7 +100,7 @@ fun PlayingCard(
             contentDescription = name
             role = Role.Image
         }
-    if (face == null) CardBack(named) else CardFront(face, named)
+    if (face == null) CardBack(backs, named) else CardFront(face, named)
 }
 
 @Composable
@@ -125,20 +136,35 @@ private fun CardFront(
 }
 
 @Composable
-private fun CardBack(modifier: Modifier) {
+private fun CardBack(
+    backs: CardBacks,
+    modifier: Modifier,
+) = Spacer(modifier.aspectRatio(CardSpec.WIDTH / CardSpec.HEIGHT).drawWithCache { drawRaster(backs.at(this)) })
+
+/** El dorso ya dibujado en cada tamaño: al repartir aparecen treinta juntos y son todos iguales. */
+internal class CardBacks(
+    private val crest: ImageBitmap,
+) {
+    private val images = mutableMapOf<Size, ImageBitmap>()
+
+    fun at(scope: CacheDrawScope): ImageBitmap = images.getOrPut(scope.size) { scope.rasterize() }
+
+    private fun CacheDrawScope.rasterize(): ImageBitmap {
+        val unit = size.width / CardSpec.WIDTH
+        val crestSide = (CardSpec.CREST_SIZE * unit).roundToInt()
+        val corner = (CardSpec.CrestCorner * unit).round()
+        val smallCrest = crest.shrunkTo(crestSide)
+        return raster {
+            inCardUnits { drawCardBack() }
+            drawImage(smallCrest, dstOffset = corner, dstSize = IntSize(crestSide, crestSide))
+        }
+    }
+}
+
+@Composable
+internal fun rememberCardBacks(): CardBacks {
     val crest = imageResource(Res.drawable.escudo_cfbc)
-    Spacer(
-        modifier.aspectRatio(CardSpec.WIDTH / CardSpec.HEIGHT).drawWithCache {
-            val unit = size.width / CardSpec.WIDTH
-            val crestSide = (CardSpec.CREST_SIZE * unit).roundToInt()
-            val corner = (CardSpec.CrestCorner * unit).round()
-            val smallCrest = crest.shrunkTo(crestSide)
-            drawOnce {
-                inCardUnits { drawCardBack() }
-                drawImage(smallCrest, dstOffset = corner, dstSize = IntSize(crestSide, crestSide))
-            }
-        },
-    )
+    return remember(crest) { CardBacks(crest) }
 }
 
 private fun DrawScope.inCardUnits(block: DrawScope.() -> Unit) =

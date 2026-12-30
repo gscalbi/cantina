@@ -47,9 +47,13 @@ internal class SteadyTrucoRival(
         val raise = view.trucoRaise
         val toRaise = if (view.truco == null) truco.toCall else truco.toRaise
         return when {
-            raise != null && (truco.value >= toRaise || bluffs()) -> raise
+            // Con la mano ya perdida no miente: enfrente se nota.
+            raise != null && (truco.value >= toRaise || (truco.value > 0 && bluffs())) -> raise
+
             view.truco?.accepted != false -> null
+
             truco.value >= truco.toAccept || losesMatch(view.truco.call.points - 1) -> TrucoMove.Accept
+
             else -> TrucoMove.Decline
         }
     }
@@ -81,10 +85,10 @@ internal fun easyTrucoRival(view: TrucoView): TrucoRival {
             ),
         bluffs = { false },
         card = {
-            val byStrength = view.cards.sortedBy { it.trucoStrength }
+            val cards = view.sensibleCards
             when (val lead = tricks.lead) {
-                null -> byStrength.last()
-                else -> byStrength.find { it.trucoStrength > lead } ?: byStrength.first()
+                null -> cards.last()
+                else -> cards.find { it.trucoStrength > lead } ?: cards.first()
             }
         },
     )
@@ -124,7 +128,7 @@ internal fun normalTrucoRival(
             ),
         bluffs = { random.nextDouble() < NormalLimits.BLUFF_CHANCE },
         card = {
-            view.cards.sortedBy { it.trucoStrength }.maxBy {
+            view.sensibleCards.maxBy {
                 chanceToWin(tricks.play(it.trucoStrength), view.strengths - it.trucoStrength)
             }
         },

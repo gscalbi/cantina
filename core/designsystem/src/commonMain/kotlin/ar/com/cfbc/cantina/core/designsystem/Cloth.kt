@@ -23,16 +23,15 @@ fun Modifier.cloth(): Modifier =
         drawRect(ClothBase)
         val tile = Tile.toPx()
         val band = Band.toPx()
-        val startX = (size.width / 2 - band).mod(tile) - tile
-        val startY = (size.height / 2 - band).mod(tile) - tile
-        var y = startY
+        // Cada franja de una sola vez, de borde a borde: baldosa por baldosa son cientos de rectángulos por cuadro.
+        var x = (size.width / 2 - band).mod(tile) - tile
+        while (x < size.width) {
+            drawRect(ClothStripe, Offset(x, 0f), Size(band, size.height))
+            x += tile
+        }
+        var y = (size.height / 2 - band).mod(tile) - tile
         while (y < size.height) {
-            var x = startX
-            while (x < size.width) {
-                drawRect(ClothStripe, Offset(x, y), Size(band, tile))
-                drawRect(ClothStripe, Offset(x, y), Size(tile, band))
-                x += tile
-            }
+            drawRect(ClothStripe, Offset(0f, y), Size(size.width, band))
             y += tile
         }
     }

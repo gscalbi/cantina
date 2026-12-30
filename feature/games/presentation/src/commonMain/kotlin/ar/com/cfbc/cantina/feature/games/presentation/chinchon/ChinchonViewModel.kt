@@ -42,6 +42,9 @@ internal object ChinchonPace {
     /** Se nota quién juega antes de que robe. */
     const val BEFORE_DRAW = 600L
 
+    /** Además, la carta recién tirada se llega a leer antes de que la levanten. */
+    const val BEFORE_PILE = 400L
+
     /** La carta robada llega a la mano y se nota cuál tira. */
     const val BEFORE_THROW = 800L
     const val AFTER_HAND = 1_600L
@@ -51,6 +54,9 @@ internal object ChinchonPace {
 
     /** Un toque apurado, pensado para lo que había antes, no juega lo que acaba de aparecer. */
     const val HASTY_TAP = 500L
+
+    /** En la mesa alcanza con que llegue la última carta: tirar y cortar ya piden elegir una antes. */
+    const val CARD_LANDS = 260L
 
     fun dealing(players: Int): Long = DEAL_CARD * (players * HAND_SIZE + ChinchonStack.SHOWN + 1) + DEAL_LAST
 }
@@ -209,7 +215,7 @@ class ChinchonViewModel(
             else -> followMachine(game, player)
         }
         if (player == null || player == Me) {
-            delay(ChinchonPace.HASTY_TAP)
+            delay(if (player == null) ChinchonPace.HASTY_TAP else ChinchonPace.CARD_LANDS)
             acceptsMove = true
         }
     }
@@ -241,6 +247,7 @@ class ChinchonViewModel(
                 delay(pause)
                 choice.await()
             }
+        if (move == ChinchonMove.DrawFromPile) delay(ChinchonPace.BEFORE_PILE)
         play(player, move)
     }
 

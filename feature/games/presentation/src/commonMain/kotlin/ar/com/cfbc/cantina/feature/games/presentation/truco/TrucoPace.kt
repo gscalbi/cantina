@@ -13,4 +13,7 @@ internal object TrucoPace {
 
     /** Un toque apurado, pensado para lo que había antes, no juega lo que acaba de aparecer. */
     const val HASTY_TAP = 500L
+
+    /** Una carta de la máquina se contesta apenas llega a la mesa: no cambia nada de lo que se toca. */
+    const val CARD_LANDS = 260L
 }

@@ -17,22 +17,17 @@ internal class HardChinchonRival(
     /** Con qué chances tiene el siguiente una carta que no se vio. */
     private val chanceOfUnseen = (ChinchonHand.SIZE - cardsOfNext.size).toDouble() / unseen.size
 
-    /** La que toma del pozo no la puede tirar en el mismo turno: se la compara tirando otra. */
-    override fun wants(card: Card.Numbered): Boolean {
-        val pointsTakingIt =
-            view.cards.filterIsInstance<Card.Numbered>().minOf { ChinchonLayout.bestOf(view.cards + card - it).points }
-        return pointsTakingIt < ChinchonOutlook(view.cards).averagePoints(drawing = unseen)
-    }
+    override fun wants(card: Card.Numbered): Boolean =
+        view.pointsTaking(card) < ChinchonOutlook(view.cards).averagePoints(drawing = unseen)
 
     /**
      * Esperar el −10 casi nunca paga lo que se arriesga: conviene solo si cortar lo deja afuera. Y aun así corta si
-     * los demás también están por pasarse, porque entonces gana el de menos puntos.
+     * a los demás los pasa lo que les queda en la mano, porque entonces gana el de menos puntos.
      */
     override fun cutsWith(points: Int): Boolean {
         val rivals = view.players - view.player
-        return points == 0 ||
-            view.scores.getValue(view.player) + points <= view.rules.target ||
-            rivals.all { view.scores.getValue(it) > view.rules.target / 2 }
+        return view.staysInCuttingWith(points) ||
+            rivals.all { view.scores.getValue(it) > view.rules.target - CAUGHT_POINTS }
     }
 
     /** Si ya vio todas las cartas, el mazo se terminó y la mano se cierra al tirar: no hay próxima carta. */
@@ -60,5 +55,8 @@ internal class HardChinchonRival(
     private companion object {
         /** Cuántos puntos propios resigna para no armarle un juego al siguiente. */
         const val HELP_POINTS = 2.0
+
+        /** Los puntos que suele anotar quien se queda con las cartas en la mano cuando cortan. */
+        const val CAUGHT_POINTS = 20
     }
 }

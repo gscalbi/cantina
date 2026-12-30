@@ -108,6 +108,20 @@ class TrucoRivalTest {
         }
     }
 
+    @Test
+    fun `no level throws a card that loses the hand when another keeps it alive`() {
+        // TWO ya perdió la primera: con el 4 pierde la mano ahí mismo; con el 6 falta jugar la última.
+        val game =
+            game(
+                one = listOf(3 of Suit.CUPS, 5 of Suit.CUPS, 1 of Suit.SWORDS),
+                two = listOf(4 of Suit.CLUBS, 6 of Suit.COINS, 4 of Suit.SWORDS),
+            ).then(PlayCard(3 of Suit.CUPS), PlayCard(4 of Suit.CLUBS), PlayCard(5 of Suit.CUPS))
+
+        TrucoLevel.entries.forEach { level ->
+            assertThat(game.choices(level)).doesNotContain(PlayCard(4 of Suit.SWORDS))
+        }
+    }
+
     private fun checkBeats(
         stronger: TrucoLevel,
         weaker: TrucoLevel,

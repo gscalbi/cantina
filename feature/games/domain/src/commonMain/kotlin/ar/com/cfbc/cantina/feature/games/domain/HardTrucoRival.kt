@@ -93,7 +93,7 @@ internal class HardTrucoRival(
     override fun chooseCard(): TrucoMove {
         val points = view.truco?.call?.points ?: 1
         val options =
-            view.cards.map { card ->
+            view.sensibleCards.map { card ->
                 val strength = card.trucoStrength
                 val next = tricks.play(strength)
                 val chance =
