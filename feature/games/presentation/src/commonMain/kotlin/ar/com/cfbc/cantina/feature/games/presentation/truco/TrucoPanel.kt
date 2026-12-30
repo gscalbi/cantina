@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -22,12 +21,14 @@ import ar.com.cfbc.cantina.feature.games.presentation.PanelButton
 import ar.com.cfbc.cantina.feature.games.presentation.PanelButtonRow
 import ar.com.cfbc.cantina.feature.games.presentation.PanelGap
 import ar.com.cfbc.cantina.feature.games.presentation.PanelTexts
+import ar.com.cfbc.cantina.feature.games.presentation.TurnClockLine
+import ar.com.cfbc.cantina.feature.games.presentation.TurnClockRoom
+import ar.com.cfbc.cantina.feature.games.presentation.TurnClockUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_points_line
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_points_mine
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_points_rival
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_total
-import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
 private object TrucoPanelSpec {
@@ -40,10 +41,11 @@ private object TrucoPanelSpec {
 @Composable
 internal fun TrucoPanel(
     panel: TrucoPanelUi,
-    myScore: Int,
-    rivalScore: Int,
+    scores: TrucoScoresUi,
     onButtonClick: (TrucoAction) -> Unit,
     tableHeight: Dp? = null,
+    isTimed: Boolean = false,
+    clock: TurnClockUi? = null,
 ) {
     val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     val rows =
@@ -60,12 +62,18 @@ internal fun TrucoPanel(
     val loneButton = rows.flatten().singleOrNull()
     GamePanel(
         tableHeight = tableHeight,
-        minHeight = if (isLargeText) TrucoPanelSpec.LargeMinHeight else TrucoPanelSpec.MinHeight,
+        minHeight =
+            (if (isLargeText) TrucoPanelSpec.LargeMinHeight else TrucoPanelSpec.MinHeight) +
+                if (isTimed) TurnClockRoom else 0.dp,
         pinned = loneButton?.let { { PanelButtonRow(listOf(it)) } },
     ) {
         Column(modifier = Modifier.padding(bottom = PanelGap)) {
-            PanelTexts(panel.title?.asString(), panel.text?.asString(), panel.rivalPlayed?.asString())
-            if (panel.points.isNotEmpty()) PointsList(panel.points, myScore, rivalScore)
+            if (clock != null) TurnClockLine(clock)
+            // El aviso de que se acaba el tiempo ocupa el lugar del texto: las cartas no se mueven.
+            if (clock?.isRunningOut != true || panel.title != null) {
+                PanelTexts(panel.title?.asString(), panel.text?.asString(), panel.rivalPlayed?.asString())
+            }
+            if (panel.points.isNotEmpty()) PointsList(panel.points, scores)
         }
         if (loneButton == null) {
             Column(verticalArrangement = Arrangement.spacedBy(PanelGap)) { rows.forEach { PanelButtonRow(it) } }
@@ -76,18 +84,18 @@ internal fun TrucoPanel(
 @Composable
 private fun PointsList(
     points: List<TrucoPointsUi>,
-    myScore: Int,
-    rivalScore: Int,
+    scores: TrucoScoresUi,
 ) {
     val style = MaterialTheme.typography.bodyLarge
     val bold = style.copy(fontWeight = FontWeight.Bold)
+    val rivalName = scores.rivalName.asString()
     points.forEach { line ->
         HorizontalDivider(modifier = Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp).semantics(mergeDescendants = true) { },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val name = stringResource(line.label)
+            val name = line.label.asString()
             val detail = line.detail?.asString()
             Text(
                 text = if (detail == null) name else stringResource(Res.string.truco_points_line, name, detail),
@@ -95,11 +103,11 @@ private fun PointsList(
                 style = style,
             )
             val added = if (line.isMine) Res.string.truco_points_mine else Res.string.truco_points_rival
-            Text(text = stringResource(added, line.points), style = bold)
+            Text(text = stringResource(added, line.points, rivalName), style = bold)
         }
     }
     Text(
-        text = stringResource(Res.string.truco_total, myScore, rivalScore),
+        text = stringResource(Res.string.truco_total, scores.mine, scores.rivals, rivalName),
         modifier = Modifier.padding(top = 10.dp),
         style = bold,
     )

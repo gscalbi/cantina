@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.BannerSize
+import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
@@ -24,7 +26,10 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_play_again
 import org.jetbrains.compose.resources.stringResource
 
-/** Cómo terminó un partido: [cards] de adorno, el resultado y, si hay, los puntos de todos en [scores]. */
+/**
+ * Cómo terminó un partido: [cards] de adorno, el resultado y, si hay, los puntos de todos en [scores]. Sin
+ * [onPlayAgainClick] solo se vuelve a la sala.
+ */
 @Composable
 internal fun MatchEnd(
     game: String,
@@ -32,7 +37,7 @@ internal fun MatchEnd(
     title: String,
     text: String,
     onBackToRoomClick: () -> Unit,
-    onPlayAgainClick: () -> Unit,
+    onPlayAgainClick: (() -> Unit)?,
     orderStrip: @Composable () -> Unit,
     scores: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -41,16 +46,21 @@ internal fun MatchEnd(
         onBackClick = onBackToRoomClick,
         orderStrip = orderStrip,
         footer = {
-            PrimaryButton(
-                text = stringResource(Res.string.games_play_again),
-                onClick = onPlayAgainClick,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            LinkButton(
-                text = stringResource(Res.string.games_back_to_room),
-                onClick = onBackToRoomClick,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            )
+            val backText = stringResource(Res.string.games_back_to_room)
+            if (onPlayAgainClick == null) {
+                PrimaryButton(text = backText, onClick = onBackToRoomClick, modifier = Modifier.fillMaxWidth())
+            } else {
+                PrimaryButton(
+                    text = stringResource(Res.string.games_play_again),
+                    onClick = onPlayAgainClick,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LinkButton(
+                    text = backText,
+                    onClick = onBackToRoomClick,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+            }
         },
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {

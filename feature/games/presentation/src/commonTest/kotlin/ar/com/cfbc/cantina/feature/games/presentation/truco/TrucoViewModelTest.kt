@@ -72,10 +72,10 @@ class TrucoViewModelTest {
     @Test
     fun `the machine waits while the table is hidden`() =
         runTest(dispatcher) {
-            saved.set(match(mano = Machine))
+            saved.set(match(mano = Rival))
             val viewModel = viewModel()
             advanceTimeBy(LONG_WAIT)
-            assertThat(playedBy(Machine)).isEmpty()
+            assertThat(playedBy(Rival)).isEmpty()
 
             backgroundScope.launch { viewModel.state.collect() }
             advanceTimeBy(LONG_WAIT)
@@ -105,7 +105,7 @@ class TrucoViewModelTest {
                     ?.game
                     ?.hand
                     ?.mano,
-            ).isEqualTo(Machine)
+            ).isEqualTo(Rival)
         }
 
     @Test
@@ -113,7 +113,7 @@ class TrucoViewModelTest {
         runTest(dispatcher) {
             val start = match(mano = Me)
             start.game.play(Me, TrucoMove.CallEnvido(EnvidoCall.ENVIDO)).onSuccess { called ->
-                called.play(Machine, TrucoMove.Accept).onSuccess { saved.set(start.copy(game = it)) }
+                called.play(Rival, TrucoMove.Accept).onSuccess { saved.set(start.copy(game = it)) }
             }
             val viewModel = viewModel()
             backgroundScope.launch { viewModel.state.collect() }
@@ -128,12 +128,12 @@ class TrucoViewModelTest {
     @Test
     fun `accepting an envido does not look like accepting the truco it came before`() =
         runTest(dispatcher) {
-            val start = match(mano = Machine)
+            val start = match(mano = Rival)
             val moves =
                 listOf(
-                    Machine to TrucoMove.CallTruco(TrucoCall.TRUCO),
+                    Rival to TrucoMove.CallTruco(TrucoCall.TRUCO),
                     Me to TrucoMove.CallEnvido(EnvidoCall.ENVIDO),
-                    Machine to TrucoMove.CallEnvido(EnvidoCall.REAL_ENVIDO),
+                    Rival to TrucoMove.CallEnvido(EnvidoCall.REAL_ENVIDO),
                 )
             saved.set(start)
             moves.forEach { (player, move) ->
@@ -161,14 +161,14 @@ class TrucoViewModelTest {
     fun `a truco the machine declined does not wait for an answer`() {
         val start = match(mano = Me)
         start.game.play(Me, TrucoMove.CallTruco(TrucoCall.TRUCO)).onSuccess { called ->
-            called.play(Machine, TrucoMove.Decline).onSuccess { saved.set(start.copy(game = it)) }
+            called.play(Rival, TrucoMove.Decline).onSuccess { saved.set(start.copy(game = it)) }
         }
         val view =
             checkNotNull(saved.match.value)
                 .game
                 .viewFor(Me)
         assertThat(view.pendingCall()).isNull()
-        assertThat(view.waitingPanel()).isEqualTo(TrucoPanelUi())
+        assertThat(view.waitingPanel(machineRival(TrucoLevel.NORMAL))).isEqualTo(TrucoPanelUi())
     }
 
     private fun TestScope.openTable(mano: TrucoPlayer): TrucoViewModel {

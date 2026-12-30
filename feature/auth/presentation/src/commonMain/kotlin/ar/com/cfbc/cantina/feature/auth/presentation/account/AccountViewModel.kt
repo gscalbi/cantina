@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.core.domain.Account
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.CurrentAccount
+import ar.com.cfbc.cantina.core.domain.GameSeat
 import ar.com.cfbc.cantina.core.domain.LocalAccountData
 import ar.com.cfbc.cantina.core.domain.NotificationStatus
 import ar.com.cfbc.cantina.core.domain.PushNotifications
@@ -35,15 +36,17 @@ private object AccountViewModelSpec {
 }
 
 /**
- * Salir cierra la sesión en el servidor y la borra del teléfono, con el pedido armado, aunque el servidor no conteste.
- * El borrado puede esperar a una renovación que se está guardando: no se cancela aunque se deje la pantalla, y se avisa
- * [AccountEvent.SignedOut] cuando terminó. Si mientras tanto ingresó otra persona, lo suyo no se toca.
+ * Salir se levanta de la mesa de juegos, cierra la sesión en el servidor y la borra del teléfono, con el pedido armado,
+ * aunque el servidor no conteste. El borrado puede esperar a una renovación que se está guardando: no se cancela aunque
+ * se deje la pantalla, y se avisa [AccountEvent.SignedOut] cuando terminó. Si mientras tanto ingresó otra persona, lo
+ * suyo no se toca.
  */
 class AccountViewModel(
     private val sessionStorage: SessionStorage,
     private val authRemoteDataSource: AuthRemoteDataSource,
     private val currentAccount: CurrentAccount,
     private val localAccountData: LocalAccountData,
+    private val gameSeat: GameSeat,
     push: PushNotifications,
 ) : ViewModel() {
     private val isSigningOut = MutableStateFlow(false)
@@ -94,6 +97,7 @@ class AccountViewModel(
         isSigningOut.value = true
         viewModelScope.launch {
             withContext(NonCancellable) {
+                gameSeat.leaveBeforeSignOut()
                 authRemoteDataSource.signOut(session.id)
                 localAccountData.signOut(session.userId)
                 sessionStorage.close(session.id)

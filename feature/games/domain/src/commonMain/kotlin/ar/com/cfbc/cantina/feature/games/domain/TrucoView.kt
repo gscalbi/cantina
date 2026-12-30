@@ -40,11 +40,7 @@ fun TrucoGame.viewFor(player: TrucoPlayer): TrucoView =
         turn = turn,
         cards = hand.cardsLeft(player),
         envidoScore = TrucoTanto.envidoScore(hand.dealt.getValue(player)),
-        florScore =
-            hand.dealt
-                .getValue(player)
-                .takeIf { rules.withFlor && TrucoTanto.isFlor(it) }
-                ?.let(TrucoTanto::florScore),
+        florScore = if (rules.withFlor) florScoreOf(hand.dealt.getValue(player)) else null,
         rivalCardCount = hand.cardsLeft(player.rival).size,
         plays = hand.plays,
         trickWinners = hand.trickWinners,
@@ -57,6 +53,9 @@ fun TrucoGame.viewFor(player: TrucoPlayer): TrucoView =
         winner = winner,
         legalMoves = legalMoves(player),
     )
+
+/** Los tantos de la flor de [dealt], las tres cartas que se repartieron; `null` si no son del mismo palo. */
+fun florScoreOf(dealt: List<Card.Numbered>): Int? = dealt.takeIf(TrucoTanto::isFlor)?.let(TrucoTanto::florScore)
 
 enum class TrucoHandEnd { TRICKS, DECLINED, FOLDED }
 

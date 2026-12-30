@@ -74,19 +74,33 @@ internal fun ChinchonRoot(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ChinchonScreen(state, viewModel::onAction, onBackToRoomClick, onPlayAgainClick, orderStrip)
-    MatchSheets(
-        sheet = state.sheet,
-        game = stringResource(Res.string.games_chinchon),
-        leaveText = stringResource(Res.string.chinchon_leave_text),
+    ChinchonSheets(
+        state = state,
+        onAction = viewModel::onAction,
         onHelpClick = onHelpClick,
-        onLeaveClick = { viewModel.onAction(ChinchonAction.OnLeaveClick) },
         onLeaveConfirm = {
             viewModel.onAction(ChinchonAction.OnLeaveConfirm)
             onBackToRoomClick()
         },
-        onDismiss = { viewModel.onAction(ChinchonAction.OnSheetDismiss) },
     )
 }
+
+/** El menú «⋮» y la pregunta antes de retirarse. */
+@Composable
+internal fun ChinchonSheets(
+    state: ChinchonState,
+    onAction: (ChinchonAction) -> Unit,
+    onHelpClick: () -> Unit,
+    onLeaveConfirm: () -> Unit,
+) = MatchSheets(
+    sheet = state.sheet,
+    game = stringResource(Res.string.games_chinchon),
+    leaveText = state.leaveText.asString(),
+    onHelpClick = onHelpClick,
+    onLeaveClick = { onAction(ChinchonAction.OnLeaveClick) },
+    onLeaveConfirm = onLeaveConfirm,
+    onDismiss = { onAction(ChinchonAction.OnSheetDismiss) },
+)
 
 @Composable
 internal fun ChinchonScreen(
@@ -109,6 +123,7 @@ internal fun ChinchonScreen(
         } else if (shown.handOver != null) {
             ChinchonHandOver(
                 handOver = shown.handOver,
+                notice = shown.notice,
                 onBackClick = onBackToRoomClick,
                 onMenuClick = { onAction(ChinchonAction.OnMenuClick) },
                 onContinueClick = { onAction(ChinchonAction.OnContinueClick) },

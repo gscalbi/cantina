@@ -5,6 +5,12 @@ import ar.com.cfbc.cantina.feature.games.presentation.LastGame
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubChinchonViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTableViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTablesViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTrucoViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.club.SeenTable
+import ar.com.cfbc.cantina.feature.games.presentation.club.TableCodeViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.room.GamesRoomViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.setup.ChinchonSetupViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.setup.SudokuSetupViewModel
@@ -28,12 +34,18 @@ val gamesPresentationModule =
         singleOf(::SudokuResults)
         singleOf(::SavedTruco)
         singleOf(::SavedChinchon)
+        singleOf(::SeenTable)
         viewModelOf(::GamesRoomViewModel)
         viewModelOf(::SudokuSetupViewModel)
         viewModelOf(::SudokuViewModel)
         viewModel { (level: SudokuLevel) -> SudokuBestViewModel(level, get(), get()) }
-        viewModelOf(::TrucoSetupViewModel)
+        viewModel { params -> TrucoSetupViewModel(params.get(), get(), get(), get()) }
         viewModel { TrucoViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
-        viewModelOf(::ChinchonSetupViewModel)
+        viewModel { params -> ChinchonSetupViewModel(params.get(), get(), get(), get()) }
         viewModel { ChinchonViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
+        viewModel { params -> ClubTablesViewModel(params.getOrNull(), get(), get(), get()) }
+        viewModelOf(::TableCodeViewModel)
+        viewModelOf(::ClubTableViewModel)
+        viewModelOf(::ClubTrucoViewModel)
+        viewModelOf(::ClubChinchonViewModel)
     }

@@ -23,6 +23,11 @@
     <string name="games_leave">Retirarme</string>
     <string name="games_leave_title">¿Te retirás?</string>
 
+    <plurals name="clock_running_out">
+        <item quantity="one">Te queda %1$d segundo para jugar</item>
+        <item quantity="other">Te quedan %1$d segundos para jugar</item>
+    </plurals>
+
     <string name="setup_sudoku_title">Elegir sudoku</string>
     <string name="setup_level">Dificultad</string>
     <string name="setup_easy">Fácil</string>
@@ -31,6 +36,13 @@
     <string name="setup_expert">Experto</string>
     <string name="setup_start">Empezar</string>
     <string name="setup_table_title">Armar la mesa</string>
+    <string name="setup_against">Contra quién</string>
+    <string name="setup_against_machine">La máquina</string>
+    <string name="setup_against_people">Gente del club</string>
+    <string name="setup_access">Quién se puede sentar</string>
+    <string name="setup_access_anyone">Cualquiera</string>
+    <string name="setup_access_code">Con código</string>
+    <string name="setup_open_table">Abrir la mesa</string>
     <string name="setup_target">Hasta</string>
     <string name="setup_flor">Con flor</string>
     <string name="setup_flor_text">Tres del mismo palo valen 3</string>
@@ -135,8 +147,9 @@
     <string name="truco_hand_over">Fin de la mano</string>
     <string name="truco_you">Vos</string>
     <string name="truco_machine">La máquina</string>
+    <string name="truco_machine_inside">la máquina</string>
     <string name="truco_machine_short">Máquina</string>
-    <string name="truco_leave_text">Se termina el partido y gana la máquina.</string>
+    <string name="truco_leave_text">Se termina el partido y gana %1$s.</string>
 
     <!-- Botones. -->
     <string name="truco_truco">Truco</string>
@@ -170,8 +183,8 @@
     <string name="truco_say_good">Son buenas</string>
 
     <!-- Lo que se lee abajo. Entre asteriscos, lo que se resalta. -->
-    <string name="truco_waiting">Le toca a la máquina</string>
-    <string name="truco_waiting_answer">Esperando que conteste la máquina…</string>
+    <string name="truco_waiting">Le toca a %1$s</string>
+    <string name="truco_waiting_answer">Esperando que conteste %1$s…</string>
     <string name="truco_turn_card">Te toca. Tocá una carta para jugarla.</string>
     <string name="truco_turn_envido">Te toca. Tenés *%1$d* de envido.</string>
     <string name="truco_turn_flor">Te toca. Tenés *flor de %1$d*: cantala antes de jugar.</string>
@@ -183,33 +196,33 @@
     <string name="truco_answer_truco">Si querés, la mano vale %1$d.</string>
     <string name="truco_answer_flor_first">Tenés *flor de %1$d*: cantala antes de contestar.</string>
     <string name="truco_answer_flor">Vos también tenés *flor, de %1$d*.</string>
-    <string name="truco_answer_contraflor">Tenés *flor de %1$d*. Si querés, vale 6. Si no, la máquina suma 4.</string>
-    <string name="truco_answer_contraflor_resto">Tenés *flor de %1$d*. Si querés, la mejor flor gana el partido. Si no, la máquina suma 4.</string>
+    <string name="truco_answer_contraflor">Tenés *flor de %1$d*. Si querés, vale 6. Si no, %2$s suma 4.</string>
+    <string name="truco_answer_contraflor_resto">Tenés *flor de %1$d*. Si querés, la mejor flor gana el partido. Si no, %2$s suma 4.</string>
     <string name="truco_you_add">Sumás %1$d</string>
-    <string name="truco_rival_adds">La máquina suma %1$d</string>
+    <string name="truco_rival_adds">%2$s suma %1$d</string>
     <string name="truco_rival_flor">No tenés flor. En esta mano no hay envido.</string>
-    <string name="truco_rival_no_flor">La máquina no tiene flor. En esta mano no hay envido.</string>
-    <string name="truco_rival_declined">La máquina no quiso.</string>
-    <string name="truco_rival_declined_flor">La máquina no quiso comparar las flores.</string>
+    <string name="truco_rival_no_flor">%1$s no tiene flor. En esta mano no hay envido.</string>
+    <string name="truco_rival_declined">%1$s no quiso.</string>
+    <string name="truco_rival_declined_flor">%1$s no quiso comparar las flores.</string>
     <string name="truco_won_envido">Ganaste el envido</string>
     <string name="truco_won_flor">Ganaste la flor</string>
-    <string name="truco_lost_envido">La máquina ganó el envido</string>
-    <string name="truco_lost_flor">La máquina ganó la flor</string>
-    <string name="truco_won_tanto">Tenés %1$d y la máquina %2$d. Sumás %3$d.</string>
+    <string name="truco_lost_envido">%1$s ganó el envido</string>
+    <string name="truco_lost_flor">%1$s ganó la flor</string>
+    <string name="truco_won_tanto">Tenés %1$d y %4$s %2$d. Sumás %3$d.</string>
     <string name="truco_won_tanto_alone">Tenés %1$d. Sumás %2$d.</string>
     <string name="truco_lost_tanto">Tiene %1$d y vos %2$d. Suma %3$d.</string>
-    <string name="truco_lost_tie">Los dos tienen %2$d y la máquina es mano. Suma %3$d.</string>
+    <string name="truco_lost_tie">Los dos tienen %2$d y %4$s es mano. Suma %3$d.</string>
 
     <!-- Para el lector de pantalla. -->
-    <string name="truco_rival_played_coins">La máquina jugó %1$d de oro</string>
-    <string name="truco_rival_played_cups">La máquina jugó %1$d de copa</string>
-    <string name="truco_rival_played_swords">La máquina jugó %1$d de espada</string>
-    <string name="truco_rival_played_clubs">La máquina jugó %1$d de basto</string>
+    <string name="truco_rival_played_coins">%2$s jugó %1$d de oro</string>
+    <string name="truco_rival_played_cups">%2$s jugó %1$d de copa</string>
+    <string name="truco_rival_played_swords">%2$s jugó %1$d de espada</string>
+    <string name="truco_rival_played_clubs">%2$s jugó %1$d de basto</string>
     <string name="truco_card_won">Ganó la vuelta</string>
 
     <!-- De dónde salieron los tantos de la mano. -->
     <string name="truco_won_hand">Ganaste la mano</string>
-    <string name="truco_lost_hand">Ganó la máquina</string>
+    <string name="truco_lost_hand">Ganó %1$s</string>
     <string name="truco_points_line">%1$s, %2$s</string>
     <string name="truco_points_scores">%1$d a %2$d</string>
     <string name="truco_points_with">con %1$d</string>
@@ -225,13 +238,13 @@
     <string name="truco_points_retruco_declined">Retruco no querido</string>
     <string name="truco_points_vale_cuatro_declined">Vale cuatro no querido</string>
     <string name="truco_points_folded">Te fuiste al mazo</string>
-    <string name="truco_points_rival_folded">La máquina se fue al mazo</string>
+    <string name="truco_points_rival_folded">%1$s se fue al mazo</string>
     <string name="truco_points_mine">Vos +%1$d</string>
-    <string name="truco_points_rival">Máquina +%1$d</string>
-    <string name="truco_total">Vos %1$d · Máquina %2$d</string>
+    <string name="truco_points_rival">%2$s +%1$d</string>
+    <string name="truco_total">Vos %1$d · %3$s %2$d</string>
     <string name="truco_won_match">¡Ganaste!</string>
-    <string name="truco_lost_match">Ganó la máquina</string>
-    <string name="truco_won_match_text">Le ganaste a la máquina %1$d a %2$d.</string>
+    <string name="truco_lost_match">Ganó %1$s</string>
+    <string name="truco_won_match_text">Le ganaste a %3$s %1$d a %2$d.</string>
     <string name="truco_lost_match_text">Terminaron %1$d a %2$d. Otra vez será.</string>
 
     <string name="help_truco_about">Cada uno recibe tres cartas. Se juegan de a una y la más alta gana la vuelta. Quien gana dos vueltas gana la mano. El partido es a 15 o a 30.</string>
@@ -298,7 +311,7 @@
     <string name="chinchon_cut_many">*Podés cortar* con %1$s: quedan %2$s</string>
     <string name="chinchon_cut_all">*Podés cortar* con todo ligado: restás 10</string>
     <string name="chinchon_cut_chinchon">*¡Chinchón!* Cortá y ganás el partido.</string>
-    <string name="chinchon_wait">Mirá tus cartas mientras juega la máquina</string>
+    <string name="chinchon_wait">Mirá tus cartas mientras juega %1$s</string>
     <string name="chinchon_wait_many">Mirá tus cartas mientras juegan los demás</string>
     <string name="chinchon_ready_one">Te queda suelto %1$s, podés cortar en tu turno</string>
     <string name="chinchon_ready_many">Te quedan %1$s: podés cortar en tu turno</string>
@@ -357,4 +370,77 @@
     <string name="help_chinchon_points_chinchon">Una escalera de siete es chinchón: gana el partido. Con comodín, resta 10.</string>
     <string name="help_chinchon_joker">El comodín</string>
     <string name="help_chinchon_joker_text">Reemplaza a cualquier carta. Va uno solo por juego y no se puede tirar.</string>
+    <!-- Mesas entre gente del club. -->
+    <string name="club_play_with_people">Jugar con gente del club</string>
+    <string name="club_all_tables">Ver todas las mesas</string>
+    <string name="club_sit">Sentarme a jugar</string>
+    <string name="club_retry">Reintentar</string>
+    <string name="club_go_to_table">Volver a la mesa</string>
+    <string name="club_someone">Alguien del club</string>
+    <string name="club_rival">Tu rival</string>
+    <string name="club_rival_inside">tu rival</string>
+    <string name="club_rival_short">Rival</string>
+    <string name="club_waits_truco">%1$s espera rival para el truco</string>
+    <string name="club_waits_chinchon">%1$s espera gente para el chinchón</string>
+    <string name="club_target">A %1$d</string>
+    <string name="club_target_flor">A %1$d, con flor</string>
+    <string name="club_target_no_flor">A %1$d, sin flor</string>
+    <string name="club_target_no_jokers">A %1$d, sin comodines</string>
+    <string name="club_truco_flor">Truco a %1$d, con flor</string>
+    <string name="club_truco_no_flor">Truco a %1$d, sin flor</string>
+    <string name="club_chinchon">Chinchón a %1$d</string>
+    <string name="club_chinchon_no_jokers">Chinchón a %1$d, sin comodines</string>
+    <string name="club_missing">%1$s · falta %2$d de %3$d</string>
+    <string name="club_missing_many">%1$s · faltan %2$d de %3$d</string>
+    <string name="club_none_title">No hay mesas esperando</string>
+    <string name="club_none_room_text">Podés abrir una para que se siente alguien.</string>
+    <string name="club_none_text">Abrí una y esperá a que se siente alguien, o pasale el código a quien quieras.</string>
+    <string name="club_offline_title">Sin conexión</string>
+    <string name="club_offline_room_text">Contra la máquina y el sudoku se juegan igual.</string>
+    <string name="club_offline_tables_text">No pudimos traer las mesas. Contra la máquina podés jugar igual.</string>
+    <string name="club_offline_waiting_text">Tu mesa sigue abierta.</string>
+    <string name="club_offline_game_text">La partida sigue en la mesa. Si se termina tu tiempo, la máquina juega por vos.</string>
+    <string name="club_reconnecting_title">Volviendo a la mesa…</string>
+    <string name="club_reconnecting_text">Enseguida te mostramos cómo sigue la partida.</string>
+    <string name="club_tables_title">Mesas del club</string>
+    <string name="club_sit_short">Sentarme</string>
+    <string name="club_sit_with">Sentarme con %1$s</string>
+    <string name="club_open_table">Abrir una mesa</string>
+    <string name="club_table_full">Esa mesa ya se completó. Elegí otra.</string>
+    <string name="club_table_closed">Esa mesa se cerró. Elegí otra.</string>
+    <string name="club_limit">Ya jugaste muchas partidas hoy. Probá de nuevo mañana.</string>
+    <string name="club_room_full">No entran más mesas por ahora. Probá en un rato.</string>
+    <string name="club_have_code">Tengo un código</string>
+    <string name="club_code_label">Código de la mesa</string>
+    <string name="club_code_placeholder">000 000</string>
+    <string name="club_code_text">Te lo pasa quien abrió la mesa.</string>
+    <string name="club_code_short">Escribí los 6 números del código.</string>
+    <string name="club_code_wrong">No encontramos esa mesa. Revisá el código.</string>
+    <string name="club_code_attempts">Probaste muchos códigos. Esperá un rato y probá de nuevo.</string>
+    <string name="club_waiting_rival">Esperando rival…</string>
+    <string name="club_missing_people">Falta %1$d de %2$d</string>
+    <string name="club_missing_people_many">Faltan %1$d de %2$d</string>
+    <string name="club_waiting_anyone">Cualquiera del club con cuenta puede sentarse.</string>
+    <string name="club_waiting_code">Pasale el código a quien quieras que se siente.</string>
+    <string name="club_open_seat">Lugar libre</string>
+    <string name="club_share">Compartir el código</string>
+    <string name="club_share_truco">Te espero para jugar al truco en la app de la cantina. En Sala de juegos, entrá a las mesas del club, tocá «Tengo un código» y poné %1$s.</string>
+    <string name="club_share_chinchon">Te espero para jugar al chinchón en la app de la cantina. En Sala de juegos, entrá a las mesas del club, tocá «Tengo un código» y poné %1$s.</string>
+    <string name="club_start_now">Empezar con los que están</string>
+    <string name="club_close_table">Cerrar la mesa</string>
+    <string name="club_stand">Levantarme</string>
+    <string name="club_turn_time">Tenés 60 segundos por jugada</string>
+    <string name="club_waiting_others">Esperando a los demás…</string>
+    <string name="club_leave_chinchon">Quedás afuera y los demás siguen jugando.</string>
+    <string name="club_waiting_for">Esperando a %1$s…</string>
+    <string name="club_machine_for_me">La máquina jugó por vos</string>
+    <string name="club_machine_for_me_text">Se terminó tu tiempo. Si pasa tres veces seguidas, perdés el partido.</string>
+    <string name="club_machine_for_rival">La máquina jugó por %1$s</string>
+    <string name="club_machine_for_rival_text">Se terminó su tiempo.</string>
+    <string name="club_machine_for_rival_my_turn">Se terminó su tiempo. Ahora te toca a vos.</string>
+    <string name="club_winner_text">Ganó %1$s.</string>
+    <string name="club_rival_withdrew">%1$s se retiró de la mesa.</string>
+    <string name="club_rival_timed_out">A %1$s se le terminó el tiempo tres veces seguidas.</string>
+    <string name="club_i_withdrew">Te retiraste</string>
+    <string name="club_i_timed_out">Se terminó tu tiempo tres veces seguidas.</string>
 </resources>

@@ -27,7 +27,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.BannerSize
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.CardBanner
+import ar.com.cfbc.cantina.core.designsystem.CardFace
+import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
@@ -36,19 +40,13 @@ import ar.com.cfbc.cantina.feature.auth.domain.DevAccount
 import ar.com.cfbc.cantina.feature.auth.presentation.AuthHeader
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.ic_google
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_back
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_dev_customer
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_dev_staff
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_dev_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_error
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_games_back
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_games_heading
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_games_text
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_google
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_google_unavailable
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_heading
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_order
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_text
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_title
 import ar.com.cfbc.cantina.feature.auth.presentation.google.rememberGoogleIdTokenRequester
 import kotlinx.coroutines.launch
@@ -59,18 +57,28 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val ScreenPadding = 20.dp
 
+/** El rey de oro, el caballo de copa y la sota de espada. */
+private val GamesCards =
+    listOf(
+        CardFace.Numbered(12, CardSuit.Coins),
+        CardFace.Numbered(11, CardSuit.Cups),
+        CardFace.Numbered(10, CardSuit.Swords),
+    )
+
 /**
+ * Con [itemCount] productos por [formattedTotal] resume el pedido que espera.
+ *
  * El selector de Google se abre en un scope de la pantalla y no en el de [ObserveAsEvents]: ese se cancela cuando la
  * app deja de verse, y el selector la tapa.
  */
 @Composable
 internal fun SignInRoot(
-    itemCount: Int,
-    formattedTotal: String,
+    purpose: SignInPurpose,
     onBackClick: () -> Unit,
     onSignedIn: () -> Unit,
-    isForGames: Boolean,
     modifier: Modifier = Modifier,
+    itemCount: Int = 0,
+    formattedTotal: String = "",
     viewModel: SignInViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -92,11 +100,11 @@ internal fun SignInRoot(
     SignInScreen(
         state = state,
         onAction = viewModel::onAction,
-        itemCount = itemCount,
-        formattedTotal = formattedTotal,
+        purpose = purpose,
         onBackClick = onBackClick,
         modifier = modifier,
-        isForGames = isForGames,
+        itemCount = itemCount,
+        formattedTotal = formattedTotal,
     )
 }
 
@@ -104,37 +112,38 @@ internal fun SignInRoot(
 internal fun SignInScreen(
     state: SignInState,
     onAction: (SignInAction) -> Unit,
-    itemCount: Int,
-    formattedTotal: String,
+    purpose: SignInPurpose,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isForGames: Boolean = false,
+    itemCount: Int = 0,
+    formattedTotal: String = "",
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         AuthHeader(
             title = stringResource(Res.string.signin_title),
-            backDescription = stringResource(if (isForGames) Res.string.signin_games_back else Res.string.signin_back),
+            backDescription = stringResource(purpose.back),
             onBackClick = onBackClick,
         )
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 38.dp, bottom = 24.dp),
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            DishTable(dish = null, modifier = Modifier.height(210.dp), showCrest = true)
+            if (purpose == SignInPurpose.TABLES) {
+                CardBanner(GamesCards, BannerSize.Tall)
+            } else {
+                DishTable(dish = null, modifier = Modifier.padding(top = 38.dp).height(210.dp), showCrest = true)
+            }
             Column(
                 modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text =
-                        stringResource(
-                            if (isForGames) Res.string.signin_games_heading else Res.string.signin_heading,
-                        ),
+                    text = stringResource(purpose.heading),
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                 )
                 CenteredText(
-                    text = stringResource(if (isForGames) Res.string.signin_games_text else Res.string.signin_text),
+                    text = stringResource(purpose.text),
                     modifier = Modifier.padding(top = 12.dp, bottom = 28.dp),
                 )
                 if (state.isFailed) FailedNotice()
@@ -237,7 +246,7 @@ private fun DevLogin(
 @Composable
 private fun SignInPreview(state: SignInState) {
     CantinaTheme {
-        SignInScreen(state = state, onAction = {}, itemCount = 3, formattedTotal = "$ 23.700", onBackClick = {})
+        SignInScreen(state, {}, SignInPurpose.ORDER, onBackClick = {}, itemCount = 3, formattedTotal = "$ 23.700")
     }
 }
 
@@ -259,6 +268,12 @@ private fun SignInDevelopmentPreview() = SignInPreview(SignInState(isDevLoginAva
 
 @Preview
 @Composable
-private fun SignInForGamesPreview() {
-    CantinaTheme { SignInScreen(SignInState(), {}, itemCount = 0, formattedTotal = "", {}, isForGames = true) }
+private fun SignInForScoresPreview() {
+    CantinaTheme { SignInScreen(SignInState(), {}, SignInPurpose.SCORES, onBackClick = {}) }
+}
+
+@Preview
+@Composable
+private fun SignInToPlayPreview() {
+    CantinaTheme { SignInScreen(SignInState(), {}, SignInPurpose.TABLES, onBackClick = {}) }
 }

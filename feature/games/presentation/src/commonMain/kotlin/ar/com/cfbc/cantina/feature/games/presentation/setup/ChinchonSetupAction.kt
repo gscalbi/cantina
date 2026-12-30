@@ -3,6 +3,14 @@ package ar.com.cfbc.cantina.feature.games.presentation.setup
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 
 sealed interface ChinchonSetupAction {
+    data class OnOpponentSelect(
+        val withPeople: Boolean,
+    ) : ChinchonSetupAction
+
+    data class OnAccessSelect(
+        val withCode: Boolean,
+    ) : ChinchonSetupAction
+
     data class OnLevelSelect(
         val level: ChinchonLevel,
     ) : ChinchonSetupAction
@@ -20,4 +28,6 @@ sealed interface ChinchonSetupAction {
     ) : ChinchonSetupAction
 
     data object OnStartClick : ChinchonSetupAction
+
+    data object OnResume : ChinchonSetupAction
 }

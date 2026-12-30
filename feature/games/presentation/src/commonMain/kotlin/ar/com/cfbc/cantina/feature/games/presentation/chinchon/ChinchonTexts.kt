@@ -10,6 +10,7 @@ import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
 import ar.com.cfbc.cantina.feature.games.domain.Suit
 import ar.com.cfbc.cantina.feature.games.domain.legalMoves
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_and
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_card_clubs
@@ -50,7 +51,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.absoluteValue
 
-/** Quien usa la app. Los demás son máquinas. */
+/** Quien usa la app. */
 internal val Me = ChinchonPlayer.ONE
 
 @Suppress("TopLevelPropertyNaming") // ktlint exige mayúsculas en constantes.
@@ -69,17 +70,21 @@ internal val ChinchonLevel.label: StringResource
             ChinchonLevel.HARD -> Res.string.setup_hard
         }
 
-/** «Vos», «La máquina» o, si hay más de una, «Máquina 2». */
-internal fun ChinchonRules.nameOf(player: ChinchonPlayer): UiText =
-    when {
-        player == Me -> text(Res.string.truco_you)
-        playerCount == 2 -> text(Res.string.truco_machine)
-        else -> text(Res.string.chinchon_machine_number, player.ordinal)
-    }
+/** «La máquina» o, si hay más de una, «Máquina 2». */
+internal val ChinchonRules.machines: Map<ChinchonPlayer, RivalUi>
+    get() =
+        ChinchonPlayer.entries.take(playerCount).minus(Me).associateWith { player ->
+            if (playerCount == 2) {
+                RivalUi(text(Res.string.truco_machine), nameInside = text(Res.string.chinchon_machine_inline))
+            } else {
+                RivalUi(text(Res.string.chinchon_machine_number, player.ordinal))
+            }
+        }
 
-/** El nombre de una máquina en medio de una frase. */
-internal fun ChinchonRules.inlineNameOf(player: ChinchonPlayer): UiText =
-    if (playerCount == 2) text(Res.string.chinchon_machine_inline) else nameOf(player)
+internal fun ChinchonScene.nameOf(player: ChinchonPlayer): UiText = rivals[player]?.name ?: text(Res.string.truco_you)
+
+/** El nombre de otro jugador en medio de una frase. */
+internal fun ChinchonScene.inlineNameOf(player: ChinchonPlayer): UiText = rivals.getValue(player).nameInside
 
 internal val Card.text: UiText
     get() =
@@ -117,31 +122,26 @@ internal fun pointsText(points: Int): UiText =
     if (points == 1) text(Res.string.chinchon_point) else text(Res.string.chinchon_points, points.signed())
 
 /** A quién le toca y qué tiene que hacer. */
-internal fun ChinchonGame.turnSign(): UiText? {
-    val player = turn
+internal fun ChinchonScene.turnSign(): UiText? {
+    val player = view.turn
     return when {
         player == null -> null
-        player != Me -> text(Res.string.chinchon_turn_of, rules.inlineNameOf(player))
-        ChinchonMove.DrawFromPile in legalMoves(Me) -> text(Res.string.chinchon_turn_draw)
+        player != Me -> text(Res.string.chinchon_turn_of, inlineNameOf(player))
+        ChinchonMove.DrawFromPile in view.legalMoves -> text(Res.string.chinchon_turn_draw)
         else -> text(Res.string.chinchon_turn_throw)
     }
 }
 
 /** Qué puede hacer, qué le queda suelto y si puede cortar. [selected] es la carta que va a tirar. */
-internal fun ChinchonMatch.turnText(selected: Card?): UiText {
-    val moves = game.legalMoves(Me)
+internal fun ChinchonScene.turnText(selected: Card?): UiText? {
+    val moves = view.legalMoves
     return when {
         moves.isEmpty() -> {
             waitingText()
         }
 
         ChinchonMove.DrawFromPile in moves -> {
-            text(
-                Res.string.chinchon_draw,
-                game.hand.pile
-                    .last()
-                    .textWithArticle,
-            )
+            view.pileTop?.let { text(Res.string.chinchon_draw, it.textWithArticle) }
         }
 
         selected == null -> {
@@ -158,12 +158,13 @@ internal fun ChinchonMatch.turnText(selected: Card?): UiText {
     }
 }
 
-private fun ChinchonMatch.waitingText(): UiText {
-    val layout = ChinchonLayout.bestOf(myCards)
+private fun ChinchonScene.waitingText(): UiText {
+    val layout = ChinchonLayout.bestOf(cards)
     val loose = layout.loose.map { it.textWithArticle }
     return when {
         layout.points > ChinchonRules.MAX_CUT_POINTS -> {
-            text(if (game.rules.playerCount == 2) Res.string.chinchon_wait else Res.string.chinchon_wait_many)
+            rivals.values.singleOrNull()?.let { text(Res.string.chinchon_wait, it.nameInside) }
+                ?: text(Res.string.chinchon_wait_many)
         }
 
         loose.isEmpty() -> {
@@ -176,20 +177,22 @@ private fun ChinchonMatch.waitingText(): UiText {
     }
 }
 
-private fun ChinchonMatch.drawnText(canCut: Boolean): UiText {
-    val taken = game.hand.takenFromPile
+private fun ChinchonScene.drawnText(canCut: Boolean): UiText {
+    val drawn = cards.last()
+    // Una carta con número que no se puede tirar es la que acaba de salir del pozo.
+    val isTaken = drawn is Card.Numbered && ChinchonMove.Discard(drawn) !in view.legalMoves
     val message =
         when {
-            taken != null && canCut -> Res.string.chinchon_taken_can_cut
-            taken != null -> Res.string.chinchon_taken
+            isTaken && canCut -> Res.string.chinchon_taken_can_cut
+            isTaken -> Res.string.chinchon_taken
             canCut -> Res.string.chinchon_drawn_can_cut
             else -> Res.string.chinchon_drawn
         }
-    return text(message, myCards.last().textWithArticle)
+    return text(message, drawn.textWithArticle)
 }
 
-private fun ChinchonMatch.cutText(selected: Card): UiText {
-    val layout = ChinchonLayout.bestOf(myCards - selected)
+private fun ChinchonScene.cutText(selected: Card): UiText {
+    val layout = ChinchonLayout.bestOf(cards - selected)
     val loose = layout.loose.map { it.textWithArticle }
     return when {
         layout.melds.any { it.isWinningChinchon() } -> text(Res.string.chinchon_cut_chinchon)

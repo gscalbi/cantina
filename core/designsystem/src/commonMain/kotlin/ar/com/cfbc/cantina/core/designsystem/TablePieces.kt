@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -69,7 +70,7 @@ private object BubbleSpec {
     val LargeTextFontSizes = listOf(20.sp, 18.sp, 16.sp, 14.sp)
 }
 
-private val LabelShape = RoundedCornerShape(12.dp)
+internal val LabelShape = RoundedCornerShape(12.dp)
 
 /**
  * Lo que alguien canta en la mesa. La punta va hacia arriba, donde está el rival, o hacia abajo si lo dice
@@ -186,7 +187,13 @@ fun TableLabel(
         horizontalAlignment = horizontalAlignment,
     ) {
         val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 20.sp)
-        Text(text = name, color = SceneInk, style = style.copy(fontWeight = FontWeight.Bold))
+        Text(
+            text = name,
+            color = SceneInk,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            style = style.copy(fontWeight = FontWeight.Bold),
+        )
         if (detail != null) {
             Text(text = detail, color = SceneInk, style = MaterialTheme.typography.bodySmall)
         }
@@ -234,9 +241,8 @@ fun ScoreStrip(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = "${score.name} ${score.points}",
-                    color = SceneInk,
+                NameAndPoints(
+                    score = score,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 19.sp),
                 )
                 if (LocalDensity.current.fontScale <= LARGE_FONT_SCALE) Matches(points = score.points)

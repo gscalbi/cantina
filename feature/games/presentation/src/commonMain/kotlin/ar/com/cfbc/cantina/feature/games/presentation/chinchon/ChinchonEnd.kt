@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.feature.games.presentation.MatchEnd
+import ar.com.cfbc.cantina.feature.games.presentation.club.title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon
 import org.jetbrains.compose.resources.stringResource
@@ -30,7 +31,7 @@ private val LostCards =
 internal fun ChinchonEnd(
     end: ChinchonEndUi,
     onBackToRoomClick: () -> Unit,
-    onPlayAgainClick: () -> Unit,
+    onPlayAgainClick: (() -> Unit)?,
     orderStrip: @Composable () -> Unit,
 ) {
     MatchEnd(

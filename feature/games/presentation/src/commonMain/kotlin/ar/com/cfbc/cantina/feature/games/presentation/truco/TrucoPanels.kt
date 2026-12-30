@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.feature.games.domain.FlorCall
 import ar.com.cfbc.cantina.feature.games.domain.TrucoCall
 import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
 import ar.com.cfbc.cantina.feature.games.domain.TrucoView
+import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_accept
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_answer_contraflor
@@ -47,15 +48,15 @@ internal fun text(
 ) = UiText.Resource(id, args.toList())
 
 /** Le toca a quien usa la app: solo lo que vale ahora. */
-internal fun TrucoView.myTurnPanel(): TrucoPanelUi =
-    TrucoPanelUi(text = myTurnText(), rivalPlayed = rivalPlayed(), rows = myTurnRows())
+internal fun TrucoView.myTurnPanel(rival: RivalUi): TrucoPanelUi =
+    TrucoPanelUi(text = myTurnText(rival), rivalPlayed = rivalPlayed(rival), rows = myTurnRows())
 
-private fun TrucoView.myTurnText(): UiText {
+private fun TrucoView.myTurnText(rival: RivalUi): UiText {
     val truco = truco
     val florScore = florScore
     return when {
         florScore != null && tanto == null -> {
-            text(florText(), florScore)
+            text(florText(), florScore, rival.nameInside)
         }
 
         envido != null && tanto == null -> {
@@ -138,15 +139,15 @@ private fun TrucoView.myTurnRows(): List<List<TrucoButtonUi>> {
 
 private fun freeRow(raise: TrucoButtonUi?) = listOfNotNull(raise?.copy(style = CallStyle.Primary), FoldButton)
 
-internal fun TrucoView.waitingPanel(): TrucoPanelUi =
+internal fun TrucoView.waitingPanel(rival: RivalUi): TrucoPanelUi =
     when {
-        turn == null -> TrucoPanelUi(rivalPlayed = rivalPlayed())
-        pendingCall()?.player == Me -> TrucoPanelUi(text = text(Res.string.truco_waiting_answer))
-        else -> disabledPanel()
+        turn == null -> TrucoPanelUi(rivalPlayed = rivalPlayed(rival))
+        pendingCall()?.player == Me -> TrucoPanelUi(text = text(Res.string.truco_waiting_answer, rival.nameInside))
+        else -> disabledPanel(rival)
     }
 
-/** Mientras juega la máquina siguen a la vista, apagados, los botones que se podrán usar después. */
-private fun TrucoView.disabledPanel(): TrucoPanelUi {
+/** Mientras juega el rival siguen a la vista, apagados, los botones que se podrán usar después. */
+private fun TrucoView.disabledPanel(rival: RivalUi): TrucoPanelUi {
     val truco = truco
     val raise =
         when {
@@ -158,8 +159,8 @@ private fun TrucoView.disabledPanel(): TrucoPanelUi {
     val hasPlayed = plays.any { it.player == Me }
     val envidos = EnvidoCall.entries.takeIf { !hasPlayed && truco == null && tanto == null && florScore == null }
     return TrucoPanelUi(
-        text = if (turn == Machine) text(Res.string.truco_waiting) else null,
-        rivalPlayed = rivalPlayed(),
+        text = if (turn == Rival) text(Res.string.truco_waiting, rival.nameInside) else null,
+        rivalPlayed = rivalPlayed(rival),
         rows =
             listOfNotNull(
                 freeRow(raise?.let { call(it.buttonText, TrucoMove.CallTruco(it)) }),
@@ -169,7 +170,7 @@ private fun TrucoView.disabledPanel(): TrucoPanelUi {
     )
 }
 
-private fun TrucoView.rivalPlayed(): UiText? =
-    plays.lastOrNull()?.takeIf { it.player == Machine }?.let { (_, card) ->
-        text(card.suit.rivalPlayedText, card.number)
+private fun TrucoView.rivalPlayed(rival: RivalUi): UiText? =
+    plays.lastOrNull()?.takeIf { it.player == Rival }?.let { (_, card) ->
+        text(card.suit.rivalPlayedText, card.number, rival.name)
     }

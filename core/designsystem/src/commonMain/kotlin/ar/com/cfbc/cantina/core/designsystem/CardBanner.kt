@@ -1,4 +1,4 @@
-package ar.com.cfbc.cantina.feature.games.presentation
+package ar.com.cfbc.cantina.core.designsystem
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,10 +14,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ar.com.cfbc.cantina.core.designsystem.CardFace
-import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
-import ar.com.cfbc.cantina.core.designsystem.PlayingCard
-import ar.com.cfbc.cantina.core.designsystem.cloth
 import kotlin.math.abs
 
 private object BannerSpec {
@@ -27,11 +23,11 @@ private object BannerSpec {
     val CardDrop = 6.dp
 }
 
-/** [Room] es el de la sala, [Low] el de armar la mesa y [Tall] el del final del partido. */
-internal enum class BannerSize(
-    val height: Dp,
-    val cardWidth: Dp,
-    val cardStep: Dp,
+/** [Room] es el de la sala, [Low] el de armar la mesa y [Tall] el de las pantallas sin mesa, como el del final. */
+enum class BannerSize(
+    internal val height: Dp,
+    internal val cardWidth: Dp,
+    internal val cardStep: Dp,
 ) {
     Room(height = 150.dp, cardWidth = 84.dp, cardStep = 60.dp),
     Low(height = 112.dp, cardWidth = 84.dp, cardStep = 60.dp),
@@ -40,8 +36,8 @@ internal enum class BannerSize(
 
 /** Cartas en abanico sobre el mantel, de adorno. */
 @Composable
-internal fun CardBanner(
-    cards: List<CardFace>,
+fun CardBanner(
+    cards: List<CardFace?>,
     size: BannerSize,
 ) {
     val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
@@ -62,8 +58,8 @@ internal fun CardBanner(
 
 /** Unas cartas abiertas en abanico, de adorno: el lector de pantalla no las dice. */
 @Composable
-internal fun CardFan(
-    cards: List<CardFace>,
+fun CardFan(
+    cards: List<CardFace?>,
     cardWidth: Dp,
     cardStep: Dp,
     modifier: Modifier = Modifier,

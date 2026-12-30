@@ -12,6 +12,7 @@ import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.ContactsRoo
 import ar.com.cfbc.cantina.feature.auth.presentation.account.contact.RemoveContactRoot
 import ar.com.cfbc.cantina.feature.auth.presentation.account.delete.DeleteAccountRoot
 import ar.com.cfbc.cantina.feature.auth.presentation.account.name.AccountNameRoot
+import ar.com.cfbc.cantina.feature.auth.presentation.signin.SignInPurpose
 import ar.com.cfbc.cantina.feature.auth.presentation.signin.SignInRoot
 
 /** NAV-2 y NAV-3: qué pasa después de ingresar o salir, y a dónde lleva Pedidos, lo decide quien arma la navegación. */
@@ -26,11 +27,20 @@ fun NavGraphBuilder.authGraph(
     composable<SignInRoute> { entry ->
         val route = entry.toRoute<SignInRoute>()
         SignInRoot(
+            purpose = SignInPurpose.ORDER,
+            onBackClick = { navController.popBackStack() },
+            onSignedIn = onSignedIn,
             itemCount = route.itemCount,
             formattedTotal = route.formattedTotal,
-            onBackClick = { navController.popBackStack() },
-            onSignedIn = { if (route.isForGames) navController.popBackStack() else onSignedIn() },
-            isForGames = route.isForGames,
+        )
+    }
+    composable<GamesSignInRoute> { entry ->
+        val isForScores = entry.toRoute<GamesSignInRoute>().isForScores
+        val back: () -> Unit = { navController.popBackStack() }
+        SignInRoot(
+            purpose = if (isForScores) SignInPurpose.SCORES else SignInPurpose.TABLES,
+            onBackClick = back,
+            onSignedIn = back,
         )
     }
     composable<AccountRoute> {

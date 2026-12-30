@@ -88,7 +88,7 @@ internal fun ChinchonTable(
         if (!layout.hasTwoRows) MeldLines(mine.take(HAND_SIZE), state.table.melds, layout)
         val cards =
             pileCards(state.table, layout, state.step == ChinchonStep.DRAWING, onStockClick, onPileClick) +
-                rivalCards(state.seats.drop(1), layout) +
+                rivalCards(state.seats.drop(1), state.table, layout) +
                 handCards(mine, state, layout, onCardClick, onCardMove)
         CardTable(cards)
         if (!layout.hasSeats) {
@@ -232,16 +232,30 @@ private fun pileCards(
             val isTop = index == 0
             val pose = layout.stock()
             val modifier = if (isTop) topOfStock else hidden
-            TableCard(card, face = null, pose, modifier, isPiled, if (isTop) drag(pose, onStockClick) else null)
+            TableCard(
+                table.keyOf(card),
+                face = null,
+                pose,
+                modifier,
+                isPiled,
+                if (isTop) drag(pose, onStockClick) else null,
+            )
         }
     val pile =
         table.pile.mapIndexed { index, card ->
             val isTop = index == table.pile.lastIndex
             val pose = layout.pile(table.pileCount - table.pile.size + index)
             val modifier = if (isTop) topOfPile else hidden
-            TableCard(card, card.toCardFace(), pose, modifier, isPiled, if (isTop) drag(pose, onPileClick) else null)
+            TableCard(
+                table.keyOf(card),
+                card.toCardFace(),
+                pose,
+                modifier,
+                isPiled,
+                if (isTop) drag(pose, onPileClick) else null,
+            )
         }
-    val cutCard = table.cutCard?.let { TableCard(it, face = null, layout.pile(table.pileCount)) }
+    val cutCard = table.cutCard?.let { TableCard(table.keyOf(it), face = null, layout.pile(table.pileCount)) }
     return stock.reversed() + pile + listOfNotNull(cutCard)
 }
 
@@ -255,12 +269,13 @@ private val TapSlip = 24.dp
 
 private fun rivalCards(
     rivals: List<ChinchonSeatUi>,
+    table: ChinchonTableUi,
     layout: ChinchonTableLayout,
 ): List<TableCard> =
     rivals.flatMapIndexed { rival, seat ->
         seat.cards.mapIndexed { index, card ->
             val pose = layout.rivals.back(rival, index, seat.cards.size)
-            TableCard(card, face = null, pose, Modifier.clearAndSetSemantics { })
+            TableCard(table.keyOf(card), face = null, pose, Modifier.clearAndSetSemantics { })
         }
     }
 
@@ -318,7 +333,7 @@ private fun handCards(
                         onClick = { onCardClick(card) },
                     )
             TableCard(
-                card,
+                state.table.keyOf(card),
                 card.toCardFace(),
                 pose,
                 modifier,

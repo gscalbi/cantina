@@ -26,8 +26,10 @@ import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.auth.presentation.AccountRoute
+import ar.com.cfbc.cantina.feature.auth.presentation.GamesSignInRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.SignInRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.authGraph
+import ar.com.cfbc.cantina.feature.games.presentation.ClubGamesRoute
 import ar.com.cfbc.cantina.feature.games.presentation.GamesRoute
 import ar.com.cfbc.cantina.feature.games.presentation.gamesGraph
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenRoute
@@ -136,8 +138,8 @@ private fun CantinaNavHost(
         )
         gamesGraph(
             navController = navController,
-            onSignInClick = {
-                navController.navigate(SignInRoute(itemCount = 0, formattedTotal = "", isForGames = true))
+            onSignInRequired = { isForScores ->
+                navController.navigate(GamesSignInRoute(isForScores)) { launchSingleTop = true }
             },
             // El pedido se abre encima del juego: al volver, la partida sigue igual.
             orderStrip = { isPlaying ->
@@ -181,7 +183,7 @@ private fun AnimatedContentTransitionScope<*>.slideOut(direction: SlideDirection
 /**
  * Al terminar la sesión no quedan a la vista, ni para volver, Seguimiento, un plato a medio elegir ni Mi pedido con lo
  * que se abre encima, como Confirmar. Muestran la dirección, el teléfono y las aclaraciones. Quien arma un pedido sin
- * ingresar sigue donde estaba.
+ * ingresar sigue donde estaba, y quien estaba en una mesa del club vuelve a la sala.
  */
 @Composable
 private fun ObserveSessionEnd(navController: NavHostController) {
@@ -195,6 +197,7 @@ private fun ObserveSessionEnd(navController: NavHostController) {
                     navController.popBackStack<OrderRoute>(inclusive = true) ||
                         navController.popBackStack<ProductRoute>(inclusive = true) ||
                         navController.popBackStack<TrackingRoute>(inclusive = true)
+                navController.popBackStack<ClubGamesRoute>(inclusive = true)
                 if (wasOpen) navController.popBackStack<MenuRoute>(inclusive = false)
             }
             wasSignedIn = session != null

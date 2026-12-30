@@ -1,0 +1,193 @@
+package ar.com.cfbc.cantina.feature.games.data
+
+import ar.com.cfbc.cantina.core.data.networking.HttpClientFactory
+import ar.com.cfbc.cantina.core.domain.AuthSession
+import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.core.domain.Role
+import ar.com.cfbc.cantina.core.domain.SessionStorage
+import ar.com.cfbc.cantina.core.domain.SignInProvider
+import ar.com.cfbc.cantina.feature.games.domain.Card
+import ar.com.cfbc.cantina.feature.games.domain.ChinchonMove
+import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
+import ar.com.cfbc.cantina.feature.games.domain.ClubTable
+import ar.com.cfbc.cantina.feature.games.domain.LastMove
+import ar.com.cfbc.cantina.feature.games.domain.MoveKind
+import ar.com.cfbc.cantina.feature.games.domain.SeatStatus
+import ar.com.cfbc.cantina.feature.games.domain.Suit
+import ar.com.cfbc.cantina.feature.games.domain.TableAction
+import ar.com.cfbc.cantina.feature.games.domain.TableError
+import ar.com.cfbc.cantina.feature.games.domain.TableProblem
+import ar.com.cfbc.cantina.feature.games.domain.TableSeat
+import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
+import ar.com.cfbc.cantina.feature.games.domain.TrucoPlay
+import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isNotNull
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.ZERO
+import kotlin.time.Duration.Companion.seconds
+
+class KtorGameTablesRemoteDataSourceTest {
+    private val requests = mutableListOf<HttpRequestData>()
+    private val signedIn =
+        AuthSession("ingreso-1", "acceso", "renovación", "a@example.com", Role.CUSTOMER, SignInProvider.GOOGLE, 1)
+
+    private val storage =
+        object : SessionStorage {
+            override val session = MutableStateFlow<AuthSession?>(signedIn)
+
+            override suspend fun set(session: AuthSession?) = Unit
+
+            override suspend fun replace(
+                expected: AuthSession,
+                new: AuthSession?,
+            ) = false
+        }
+
+    private fun dataSource(
+        status: HttpStatusCode,
+        body: String = "",
+        pause: Duration = ZERO,
+    ) = KtorGameTablesRemoteDataSource(
+        HttpClientFactory.create(
+            MockEngine { request ->
+                requests += request
+                delay(pause)
+                respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+            },
+            storage,
+            baseUrl = "http://localhost",
+        ),
+    )
+
+    /** La ve quien se sentó segundo: en la silla 1, y le toca. */
+    private val trucoJson =
+        """{"id":4,"version":9,"game":"truco","target":30,"seats":2,"withFlor":true,"withJokers":false,"code":"482163",
+        "status":"playing","mySeat":1,"players":[{"name":"Rubén","status":"playing"},{"name":null,"status":"playing"}],
+        "secondsLeft":42,"isReady":false,"lastMove":{"seat":0,"type":"play_card","byMachine":true},"winner":null,
+        "truco":{"scores":[3,8],"mano":1,"turn":1,"cards":["7-coins","4-coins"],"envidoScore":31,"rivalCardCount":2,
+        "plays":[{"seat":1,"card":"12-coins"},{"seat":0,"card":"1-swords"}],"trickWinners":[0],
+        "truco":{"call":"retruco","seat":0,"isAccepted":false},"envido":null,"flor":null,"tanto":null,"tantoCards":[],
+        "handResult":null,"legalMoves":[{"type":"accept","card":null},{"type":"vale_cuatro","card":null},
+        {"type":"play_card","card":"7-coins"}]},"chinchon":null,"unknown":1}"""
+
+    /** Tres sentados: quien usa la app está en la silla 2 y Rubén ya quedó afuera. */
+    private val chinchonJson =
+        """{"id":5,"version":30,"game":"chinchon","target":100,"seats":3,"withFlor":false,"withJokers":true,"code":null,
+        "status":"playing","mySeat":2,"players":[{"name":"Ana","status":"playing"},{"name":"Rubén","status":"timed_out"},
+        {"name":"Leo","status":"playing"}],"secondsLeft":60,"isReady":true,"lastMove":null,"winner":null,"truco":null,
+        "chinchon":{"scores":[10,101,20],"hand":[2,0],"turn":null,"cards":["1-cups"],"pileTop":"3-clubs",
+        "handResult":{"cutter":0,"melds":[{"seat":0,"cards":["4-cups","5-cups","joker-1"],
+        "added":[{"seat":2,"card":"7-cups"}]}],"seats":[{"seat":2,"loose":["1-cups"],"points":1},
+        {"seat":0,"loose":[],"points":0}]},"legalMoves":[]}}"""
+
+    private suspend fun KtorGameTablesRemoteDataSource.currentTable(): ClubTable =
+        checkNotNull((current("ingreso-1") as Result.Success).data)
+
+    @Test
+    fun trucoIsReadFromTheSeatOfWhoeverLooks() =
+        runTest {
+            val table = dataSource(HttpStatusCode.OK, trucoJson).currentTable()
+
+            assertThat(table.isOpener).isFalse()
+            assertThat(table.seats).containsExactly(TableSeat(null), TableSeat("Rubén"))
+            assertThat(table.lastMove).isEqualTo(LastMove(seat = 1, kind = MoveKind.PLAY_CARD, byMachine = true))
+            assertThat(table.turnEndsAt).isNotNull()
+            val view = checkNotNull(table.truco)
+            assertThat(view.scores).isEqualTo(mapOf(TrucoPlayer.ONE to 8, TrucoPlayer.TWO to 3))
+            assertThat(view.turn).isEqualTo(TrucoPlayer.ONE)
+            assertThat(view.trickWinners).containsExactly(TrucoPlayer.TWO)
+            assertThat(view.plays.last()).isEqualTo(TrucoPlay(TrucoPlayer.TWO, Card.Numbered(1, Suit.SWORDS)))
+            assertThat(view.truco?.by).isEqualTo(TrucoPlayer.TWO)
+            // El servidor no manda la flor: sale de las tres cartas, aunque una ya se haya jugado.
+            assertThat(view.florScore).isEqualTo(31)
+            assertThat(view.legalMoves.last()).isEqualTo(TrucoMove.PlayCard(Card.Numbered(7, Suit.COINS)))
+        }
+
+    @Test
+    fun chinchonKeepsTheOrderOfTheTable() =
+        runTest {
+            val table = dataSource(HttpStatusCode.OK, chinchonJson).currentTable()
+
+            assertThat(table.seats).containsExactly(
+                TableSeat("Leo"),
+                TableSeat("Ana"),
+                TableSeat("Rubén", SeatStatus.TIMED_OUT),
+            )
+            val view = checkNotNull(table.chinchon)
+            assertThat(view.scores.values.toList()).containsExactly(20, 10, 101)
+            assertThat(view.players).containsExactly(ChinchonPlayer.ONE, ChinchonPlayer.TWO)
+            val result = checkNotNull(view.handResult)
+            assertThat(result.cutter).isEqualTo(ChinchonPlayer.TWO)
+            assertThat(result.melds.single().added)
+                .isEqualTo(mapOf(Card.Numbered(7, Suit.CUPS) to ChinchonPlayer.ONE))
+            assertThat(result.loose.getValue(ChinchonPlayer.ONE)).containsExactly(Card.Numbered(1, Suit.CUPS))
+        }
+
+    @Test
+    fun movesAreSentWithTheVersionSeen() =
+        runTest {
+            val source = dataSource(HttpStatusCode.OK, trucoJson)
+            val table = source.currentTable()
+
+            source.act("ingreso-1", table, TableAction.PlayTruco(TrucoMove.PlayCard(Card.Numbered(7, Suit.COINS))))
+            source.act("ingreso-1", table, TableAction.PlayChinchon(ChinchonMove.DrawFromPile))
+            source.act("ingreso-1", table, TableAction.NextHand)
+
+            val sent = requests.drop(1).map { it.url.encodedPath to it.body.toByteArray().decodeToString() }
+            assertThat(sent).containsExactly(
+                "/games/tables/4/moves" to """{"version":9,"type":"play_card","card":"7-coins"}""",
+                "/games/tables/4/moves" to """{"version":9,"type":"draw_from_pile","card":null}""",
+                "/games/tables/4/next-hand" to """{"version":9}""",
+            )
+        }
+
+    @Test
+    fun waitingForNewsTakesLongerThanAnyOtherRequest() =
+        runTest {
+            val table = dataSource(HttpStatusCode.OK, trucoJson).currentTable()
+
+            val news = dataSource(HttpStatusCode.NoContent, pause = 25.seconds).awaitChange("ingreso-1", table)
+
+            assertThat(news).isEqualTo(Result.Success(null))
+            assertThat(requests.last().url.encodedPathAndQuery).isEqualTo("/games/tables/4/updates?version=9")
+        }
+
+    @Test
+    fun aRefusalSaysWhyAndHowTheTableIs() =
+        runTest {
+            val stale = """{"problem":"stale_version","table":$trucoJson}"""
+            val refused = dataSource(HttpStatusCode.Conflict, stale).sit("ingreso-1", 4)
+            val unknown = dataSource(HttpStatusCode.Conflict, """{"problem":"something_new"}""").sit("ingreso-1", 4)
+            val none = dataSource(HttpStatusCode.NotFound).current("ingreso-1")
+
+            val error = (refused as Result.Failure).error as TableError.Refused
+            assertThat(error.problem).isEqualTo(TableProblem.STALE_VERSION)
+            assertThat(error.table?.version).isEqualTo(9L)
+            assertThat(unknown).isEqualTo(Result.Failure(TableError.Network(DataError.Network.CONFLICT)))
+            assertThat(none).isEqualTo(Result.Success(null))
+        }
+
+    @Test
+    fun aCardThisVersionDoesNotKnowDoesNotCloseTheApp() =
+        runTest {
+            val result = dataSource(HttpStatusCode.OK, trucoJson.replace("4-coins", "13-coins")).current("ingreso-1")
+
+            assertThat(result).isEqualTo(Result.Failure(TableError.Network(DataError.Network.SERIALIZATION)))
+        }
+}

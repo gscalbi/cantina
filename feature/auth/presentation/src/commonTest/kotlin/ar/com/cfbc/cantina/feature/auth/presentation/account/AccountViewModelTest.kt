@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.CurrentAccount
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.EmptyResult
+import ar.com.cfbc.cantina.core.domain.GameSeat
 import ar.com.cfbc.cantina.core.domain.LocalAccountData
 import ar.com.cfbc.cantina.core.domain.NotificationStatus
 import ar.com.cfbc.cantina.core.domain.PushNotifications
@@ -81,6 +82,7 @@ class AccountViewModelTest {
     }
 
     private val signedOutUsers = mutableListOf<Long>()
+    private var onLeaveSeat: () -> Unit = {}
 
     private fun viewModel(
         storage: SessionStorage,
@@ -97,6 +99,9 @@ class AccountViewModelTest {
             }
 
             override fun clear(userId: Long) = error("no se usa")
+        },
+        object : GameSeat {
+            override suspend fun leaveBeforeSignOut() = onLeaveSeat()
         },
         FakePushNotifications(),
     )
@@ -126,6 +131,8 @@ class AccountViewModelTest {
             val storage = BusyStorage(signedIn)
             val auth = OfflineAuth(storage)
             val viewModel = viewModel(storage, auth)
+            var signedOutBeforeLeaving: Int? = null
+            onLeaveSeat = { signedOutBeforeLeaving = auth.signedOutSessions.size }
             val events = mutableListOf<AccountEvent>()
             val collecting = launch { viewModel.events.collect { events += it } }
 
@@ -137,6 +144,8 @@ class AccountViewModelTest {
             assertThat(storage.session.value).isNull()
             // El servidor se entera mientras la sesión todavía sirve, y sin conexión se sale igual.
             assertThat(auth.signedOutSessions).isEqualTo(listOf<AuthSession?>(signedIn))
+            // Con la sesión cerrada, el servidor no dejaría retirarse de la mesa.
+            assertThat(signedOutBeforeLeaving).isEqualTo(0)
             collecting.cancel()
         }
 

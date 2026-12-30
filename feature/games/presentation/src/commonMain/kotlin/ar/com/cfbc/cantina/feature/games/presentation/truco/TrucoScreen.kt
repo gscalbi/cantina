@@ -65,19 +65,32 @@ internal fun TrucoRoot(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     TrucoScreen(state, viewModel::onAction, onBackToRoomClick, onPlayAgainClick, orderStrip)
-    MatchSheets(
-        sheet = state.sheet,
-        game = stringResource(Res.string.games_truco),
-        leaveText = stringResource(Res.string.truco_leave_text),
+    TrucoSheets(
+        state = state,
+        onAction = viewModel::onAction,
         onHelpClick = onHelpClick,
-        onLeaveClick = { viewModel.onAction(TrucoAction.OnLeaveClick) },
         onLeaveConfirm = {
             viewModel.onAction(TrucoAction.OnLeaveConfirm)
             onBackToRoomClick()
         },
-        onDismiss = { viewModel.onAction(TrucoAction.OnSheetDismiss) },
     )
 }
+
+@Composable
+internal fun TrucoSheets(
+    state: TrucoState,
+    onAction: (TrucoAction) -> Unit,
+    onHelpClick: () -> Unit,
+    onLeaveConfirm: () -> Unit,
+) = MatchSheets(
+    sheet = state.sheet,
+    game = stringResource(Res.string.games_truco),
+    leaveText = stringResource(Res.string.truco_leave_text, state.rival.nameInside.asString()),
+    onHelpClick = onHelpClick,
+    onLeaveClick = { onAction(TrucoAction.OnLeaveClick) },
+    onLeaveConfirm = onLeaveConfirm,
+    onDismiss = { onAction(TrucoAction.OnSheetDismiss) },
+)
 
 @Composable
 internal fun TrucoScreen(
@@ -98,6 +111,7 @@ internal fun TrucoScreen(
             TrucoEnd(
                 myScore = state.myScore,
                 rivalScore = state.rivalScore,
+                rival = state.rival,
                 onBackToRoomClick = ifSettled(onBackToRoomClick),
                 onPlayAgainClick = ifSettled(onPlayAgainClick),
                 orderStrip = orderStrip,
@@ -123,7 +137,7 @@ private fun TrucoPlaying(
         val tableHeight = if (isBeside) null else state.minTableHeight(isLargeText)
 
         @Composable
-        fun Panel() = TrucoPanel(state.panel, state.myScore, state.rivalScore, onAction, tableHeight)
+        fun Panel() = TrucoPanel(state.panel, state.scores, onAction, tableHeight, state.isTimed, state.clock)
         GamesScaffold(
             title =
                 if (state.stage == TrucoStage.PLAYING) {
@@ -160,7 +174,7 @@ private fun previewButton(
 
 private val PlayingState =
     TrucoState(
-        level = TrucoLevel.HARD,
+        rival = machineRival(TrucoLevel.HARD),
         myScore = 12,
         rivalScore = 9,
         cards = PreviewCards,
@@ -220,7 +234,10 @@ private fun TrucoHandOverPreview() =
             panel =
                 TrucoPanelUi(
                     title = UiText.Resource(Res.string.truco_won_hand),
-                    points = listOf(TrucoPointsUi(Res.string.truco_points_truco, isMine = true, points = 2)),
+                    points =
+                        listOf(
+                            TrucoPointsUi(UiText.Resource(Res.string.truco_points_truco), isMine = true, points = 2),
+                        ),
                     rows = listOf(listOf(previewButton(Res.string.truco_next_hand, CallStyle.Primary))),
                 ),
         ),

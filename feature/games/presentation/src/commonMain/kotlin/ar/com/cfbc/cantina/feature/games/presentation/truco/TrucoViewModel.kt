@@ -33,21 +33,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-/** Las pausas de la mesa. Las de `design/app/NOTAS.md`, más el tiempo para leer un canto. */
-private object TrucoPace {
-    /** La pantalla termina de aparecer antes de repartir. */
-    const val BEFORE_DEAL = 350L
-    const val DEAL = 1_000L
-    const val AFTER_CARD = 600L
-    const val AFTER_TRICK = 700L
-    const val AFTER_HAND = 900L
-    const val SPEECH = 1_600L
-    const val GATHER = 560L
-
-    /** Un toque apurado, pensado para lo que había antes, no juega lo que acaba de aparecer. */
-    const val HASTY_TAP = 500L
-}
-
 class TrucoViewModel(
     private val savedTruco: SavedTruco,
     lastGame: LastGame,
@@ -139,7 +124,7 @@ class TrucoViewModel(
         when {
             view.turn == null -> followHandOver(view)
             tanto != null -> followTanto(view, tanto)
-            view.turn == Machine -> followMachine(match, view)
+            view.turn == Rival -> followMachine(match, view)
             else -> followMyTurn(view)
         }
     }
@@ -165,8 +150,8 @@ class TrucoViewModel(
             delay(TrucoPace.SPEECH)
         }
         _state.update {
-            val rivalSays = rivalTanto ?: lastSaid?.takeIf { said -> said.player == Machine }?.toUiText()
-            it.playing(view).copy(rivalSays = rivalSays, iSay = null, panel = view.tantoPanel(tanto))
+            val rivalSays = rivalTanto ?: lastSaid?.takeIf { said -> said.player == Rival }?.toUiText()
+            it.playing(view).copy(rivalSays = rivalSays, iSay = null, panel = view.tantoPanel(tanto, it.rival))
         }
         delay(TrucoPace.HASTY_TAP)
         acceptsMove = true
@@ -180,17 +165,17 @@ class TrucoViewModel(
         showWaiting(view)
         val move =
             coroutineScope {
-                val machineView = match.game.viewFor(Machine)
+                val machineView = match.game.viewFor(Rival)
                 val choice = async(thinkingDispatcher) { machineView.chooseMove(match.level, Random.Default) }
                 delay(view.pauseBeforeMachine(lastSaid))
                 choice.await()
             }
-        play(Machine, move)
+        play(Rival, move)
     }
 
     private suspend fun followMyTurn(view: TrucoView) {
         waitForDeal()
-        _state.update { it.playing(view).saying(view.pendingCall(), lastSaid).copy(panel = view.myTurnPanel()) }
+        _state.update { it.playing(view).saying(view.pendingCall(), lastSaid).copy(panel = view.myTurnPanel(it.rival)) }
         delay(if (view.isUntouched) TrucoPace.DEAL else TrucoPace.HASTY_TAP)
         acceptsMove = true
         // Lo que dijo la máquina queda hasta que se juegue; lo propio taparía las cartas.
@@ -213,18 +198,12 @@ class TrucoViewModel(
         keepsScore: Boolean = false,
         pendingCall: Said? = view.pendingCall(),
     ) = _state.update { old ->
-        val new = old.playing(view).saying(pendingCall, lastSaid).copy(panel = view.waitingPanel())
+        val new = old.playing(view).saying(pendingCall, lastSaid).copy(panel = view.waitingPanel(old.rival))
         if (keepsScore) new.copy(myScore = old.myScore, rivalScore = old.rivalScore) else new
     }
 }
 
 private val TrucoMatch.view: TrucoView get() = game.viewFor(Me)
-
-private fun Said.toUiText() = UiText.Resource(text)
-
-/** Recién repartida: nadie jugó ni cantó. */
-private val TrucoView.isUntouched: Boolean
-    get() = plays.isEmpty() && truco == null && envido == null && flor == null && handResult == null
 
 private fun TrucoView.pauseBeforeMachine(lastSaid: Said?): Long =
     when {
@@ -237,60 +216,11 @@ private fun TrucoView.pauseBeforeMachine(lastSaid: Said?): Long =
 /** Un partido que recién empieza abre sin cartas, para que se las vea repartir; uno retomado, como estaba. */
 private fun TrucoMatch?.firstState(): TrucoState {
     val view = this?.view ?: return TrucoState()
-    val state = TrucoState(target = view.rules.target, level = level).playing(view)
+    val state = TrucoState(target = view.rules.target, rival = machineRival(level)).playing(view)
     val isNew = view.isUntouched && view.scores.values.all { it == 0 }
     return when {
         view.turn == null -> state.handOver(view)
         isNew -> state.copy(cards = TrucoCardsUi())
-        else -> state.copy(panel = view.waitingPanel())
+        else -> state.copy(panel = view.waitingPanel(state.rival))
     }
 }
-
-/** La mesa con las cartas y los puntos de [view]. */
-private fun TrucoState.playing(view: TrucoView): TrucoState =
-    copy(
-        myScore = view.scores.getValue(Me),
-        rivalScore = view.scores.getValue(Machine),
-        cards =
-            TrucoCardsUi(
-                mine = view.cards,
-                rivalCount = view.rivalCardCount,
-                tricks = view.tricksUi(),
-                isPlayable = view.legalMoves.any { it is TrucoMove.PlayCard },
-            ),
-        stage = TrucoStage.PLAYING,
-    )
-
-/** Los globos: el canto que espera respuesta y lo último que se dijo. */
-private fun TrucoState.saying(
-    pendingCall: Said?,
-    lastSaid: Said?,
-): TrucoState {
-    val said = listOfNotNull(pendingCall, lastSaid)
-    return copy(
-        rivalSays = said.find { it.player == Machine }?.toUiText(),
-        iSay = said.find { it.player == Me }?.toUiText(),
-    )
-}
-
-private fun TrucoState.handOver(view: TrucoView): TrucoState {
-    val played = view.plays.map { it.card }
-    val shown = if (view.tanto?.winner == Machine) view.tantoCards - played.toSet() else emptyList()
-    val table = playing(view)
-    return table.copy(
-        cards = table.cards.copy(rivalShown = shown),
-        rivalSays = null,
-        iSay = null,
-        panel = view.handOverPanel(),
-        stage = TrucoStage.HAND_OVER,
-    )
-}
-
-private fun TrucoView.tricksUi(): List<TrucoTrickUi> =
-    plays.chunked(2).mapIndexed { index, trick ->
-        TrucoTrickUi(
-            rival = trick.find { it.player == Machine }?.card,
-            mine = trick.find { it.player == Me }?.card,
-            winner = trickWinners.getOrNull(index),
-        )
-    }
