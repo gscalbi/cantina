@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.games.presentation.sudoku
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -19,17 +20,19 @@ private object SudokuSizesSpec {
 
 // Nueve casillas de 48 dp.
 private val MinBoard = 432.dp
+private val MinSolvedBoard = 240.dp
 internal val BoardMargin = 2.dp
 
 /**
  * Lo que cambia en una pantalla baja: el tablero no se achica, y se ajusta lo de alrededor.
  * Cada casilla de [board] mide 48 dp o más: en un teléfono el tablero no entra a lo ancho y se desplaza.
- * Resuelto ya no se toca: mide [solvedBoard] y se ve entero.
+ * Resuelto ya no se toca: se achica a [solvedBoard] y se ve entero.
  */
 internal class SudokuSizes(
     val isCompact: Boolean,
     val board: Dp,
-    val solvedBoard: Dp,
+    private val fittingBoard: Dp,
+    private val solvedTextHeight: Dp,
 ) {
     val header: Dp = if (isCompact) 48.dp else 68.dp
     val key: Dp = if (isCompact) 48.dp else 56.dp
@@ -40,6 +43,13 @@ internal class SudokuSizes(
     val keyRowGap: Dp = if (isCompact) 3.dp else 8.dp
     val gap: Dp = if (isCompact) 3.dp else 12.dp
     val bottom: Dp = if (isCompact) 2.dp else 8.dp
+
+    // El aire del cartel de resuelto, arriba y entre renglones.
+    private val solvedPadding: Dp = if (isCompact) 8.dp else 28.dp
+
+    /** Deja ver también el cartel, en el alto [height] que queda entre la franja y los botones. */
+    fun solvedBoard(height: Dp): Dp =
+        min(fittingBoard, max(MinSolvedBoard, height - solvedTextHeight - solvedPadding - bottom))
 
     /**
      * Cuánto se desplaza el tablero de costado al abrir: centrado, así lo que no entra en [width] se reparte entre los
@@ -63,6 +73,7 @@ internal fun sudokuSizes(
     height: Dp,
 ): SudokuSizes {
     val density = LocalDensity.current
+    val typography = MaterialTheme.typography
     // Con el teléfono acostado no pasa del alto, para que entre entero si puede.
     val fitting = min(width - BoardMargin * 2, height)
     val board = max(MinBoard, fitting)
@@ -70,6 +81,8 @@ internal fun sudokuSizes(
     return SudokuSizes(
         isCompact = density.fontScale <= LARGE_FONT_SCALE && height < needed,
         board = board,
-        solvedBoard = fitting,
+        fittingBoard = fitting,
+        solvedTextHeight =
+            with(density) { typography.headlineLarge.lineHeight.toDp() + typography.bodyLarge.lineHeight.toDp() },
     )
 }
