@@ -109,8 +109,12 @@ class SudokuViewModel(
 
     private fun play(move: (SudokuGame) -> SudokuGame) {
         _state.update { it.copy(hint = null) }
-        savedSudoku.change { game -> game?.let(move) }
+        savedSudoku.change { game -> game?.let(move)?.withoutOtherEntry() }
     }
+
+    /** Lo que se termina sin la cuenta con la que se empezó no suma, aunque esa cuenta vuelva a ingresar. */
+    private fun SudokuGame.withoutOtherEntry(): SudokuGame =
+        if (isSolved && entry?.userId != sessionStorage.session.value?.userId) copy(entry = null) else this
 
     /** Lo propio pudo cambiar desde que se empezó, con otra partida o con el mes. Recién empezada ya es lo último. */
     private suspend fun refreshMine() {

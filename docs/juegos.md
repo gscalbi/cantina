@@ -36,7 +36,7 @@ Base: reglamentos 2026 de los [Juegos Bonaerenses](https://juegos.gba.gob.ar) pa
 
 ### Las tablas
 
-- Hay que ingresar con la cuenta y empezar con conexión: el tablero lo da el servidor y él mismo revisa la solución y el tiempo. Sin sesión o sin conexión se juega igual y no suma; la pantalla lo dice.
+- Hay que ingresar con la cuenta y empezar con conexión: el tablero lo da el servidor y él mismo revisa la solución y el tiempo. Sin sesión o sin conexión se juega igual y no suma; la pantalla lo dice. Tampoco suma si se termina sin esa cuenta, aunque después se vuelva a ingresar.
 - Resuelto sin pistas suma 10 puntos en fácil, 25 en normal, 50 en difícil y 100 en experto, y su tiempo entra en la tabla de ese nivel. Con una pista, aunque después se deshaga, no suma ni entra.
 - Tiempos: el mejor de cada persona en cada nivel, desde siempre. Puntos: lo que sumó cada una en el mes, según la hora de Argentina; cada mes empieza de cero y los anteriores se pueden ver.
 - Se ven los diez primeros y, si no está entre ellos, el puesto propio. Se muestra el nombre con la inicial del apellido o, si hay dos iguales, el apellido entero.

@@ -30,6 +30,7 @@ internal fun SudokuStats(
     tally: SudokuTally,
     modifier: Modifier = Modifier,
 ) {
+    val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     if (tally is SudokuTally.Counting) {
         val best = tally.formattedBest ?: stringResource(Res.string.sudoku_no_best_time)
         val stats =
@@ -38,12 +39,17 @@ internal fun SudokuStats(
                 stringResource(Res.string.sudoku_best_time) to best,
                 stringResource(Res.string.sudoku_month_points) to tally.monthPoints.toString(),
             )
-        if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+        if (isLargeText) {
             Column(modifier = modifier) { stats.forEach { (label, value) -> StatRow(label, value) } }
         } else {
             FlowRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 stats.zip(StatAlignments) { (label, value), alignment -> Stat(label, value, alignment) }
             }
+        }
+    } else if (isLargeText) {
+        Column(modifier = modifier) {
+            StatRow(level, formattedElapsed)
+            if (tally is SudokuTally.NotCounting) StatLabel(stringResource(tally.reason))
         }
     } else {
         Row(

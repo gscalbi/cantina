@@ -134,10 +134,10 @@ class SudokuResultsTest {
     }
 }
 
-private fun sessionOf(userId: Long) =
+internal fun sessionOf(userId: Long) =
     AuthSession("sesion-$userId", "acceso", "renovacion", "ana@test", Role.CUSTOMER, SignInProvider.DEVELOPMENT, userId)
 
-private class FakeSession : SessionStorage {
+internal class FakeSession : SessionStorage {
     override val session = MutableStateFlow<AuthSession?>(sessionOf(userId = 1))
 
     override suspend fun set(session: AuthSession?) {
@@ -150,7 +150,7 @@ private class FakeSession : SessionStorage {
     ) = session.compareAndSet(expected, new)
 }
 
-private class FakeSudokuRemote : SudokuRemoteDataSource {
+internal class FakeSudokuRemote : SudokuRemoteDataSource {
     val sent = mutableListOf<Long>()
     var answer: Result<ScoredSudoku, DataError.Network> = Result.Failure(DataError.Network.NO_INTERNET)
 
