@@ -40,6 +40,7 @@ De cada juego se guarda en el teléfono una partida contra la máquina, o un sud
 
 - Hay que ingresar con la cuenta y empezar con conexión: el tablero lo da el servidor y él mismo revisa la solución y el tiempo. Sin sesión o sin conexión se juega igual y no suma; la pantalla lo dice. Tampoco suma si se termina sin esa cuenta, aunque después se vuelva a ingresar.
 - Resuelto sin pistas suma 10 puntos en fácil, 25 en normal, 50 en difícil y 100 en experto, y su tiempo entra en la tabla de ese nivel. Con una pista, aunque después se deshaga, no suma ni entra.
+- Tiempo mínimo para sumar y entrar: 1:30 en fácil, 2:00 en normal, 2:30 en difícil y 3:00 en experto; justo ese tiempo vale. Una partida más rápida no suma ni entra.
 - Tiempos: el mejor de cada persona en cada nivel, desde siempre. Puntos: lo que sumó cada una en el mes, según la hora de Argentina; cada mes empieza de cero y los anteriores se pueden ver.
 - Se ven los diez primeros y, si no está entre ellos, el puesto propio. Se muestra el nombre con la inicial del apellido o, si hay dos iguales, el apellido entero.
 - Si se corta la red al terminar, el resultado queda en el teléfono y se manda solo cuando vuelve, aunque se haya cerrado la app. La misma partida suma una sola vez.
