@@ -1,0 +1,23 @@
+package ar.com.cfbc.cantina.feature.games.presentation.setup
+
+import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
+
+sealed interface ChinchonSetupAction {
+    data class OnLevelSelect(
+        val level: ChinchonLevel,
+    ) : ChinchonSetupAction
+
+    data class OnPlayerCountSelect(
+        val playerCount: Int,
+    ) : ChinchonSetupAction
+
+    data class OnTargetSelect(
+        val target: Int,
+    ) : ChinchonSetupAction
+
+    data class OnJokersToggle(
+        val withJokers: Boolean,
+    ) : ChinchonSetupAction
+
+    data object OnStartClick : ChinchonSetupAction
+}

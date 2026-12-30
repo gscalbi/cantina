@@ -21,7 +21,7 @@ data class ChinchonRules(
         const val LONG = 100
 
         /** Lo más que puede quedar suelto para cortar. */
-        internal const val MAX_CUT_POINTS = 5
+        const val MAX_CUT_POINTS = 5
     }
 }
 

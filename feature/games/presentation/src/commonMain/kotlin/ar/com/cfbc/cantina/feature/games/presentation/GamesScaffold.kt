@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
@@ -29,18 +31,29 @@ import org.jetbrains.compose.resources.stringResource
 
 internal val ScreenPadding = 20.dp
 
-/** Lo común a todas las pantallas de juegos: el encabezado, la franja del pedido y, si hay, el pie. */
+private object GamesScaffoldSpec {
+    val HeaderHeight = 68.dp
+    val LowHeaderHeight = 56.dp
+    val LowTitleMin = 11.sp
+}
+
+/**
+ * Lo común a todas las pantallas de juegos: el encabezado, la franja del pedido y, si hay, el pie. Con [isLow] el
+ * título se achica hasta entrar en un renglón, para dejarle el alto a la mesa.
+ */
 @Composable
 internal fun GamesScaffold(
     title: String,
     onBackClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    headerHeight: Dp = 68.dp,
+    isLow: Boolean = false,
+    headerHeight: Dp = if (isLow) GamesScaffoldSpec.LowHeaderHeight else GamesScaffoldSpec.HeaderHeight,
     onMenuClick: (() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val titleStyle = MaterialTheme.typography.titleLarge
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = headerHeight).padding(horizontal = 8.dp),
@@ -50,7 +63,17 @@ internal fun GamesScaffold(
             Text(
                 text = title,
                 modifier = Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
+                autoSize =
+                    if (isLow) {
+                        TextAutoSize.StepBased(
+                            GamesScaffoldSpec.LowTitleMin,
+                            titleStyle.fontSize,
+                        )
+                    } else {
+                        null
+                    },
+                maxLines = if (isLow) 1 else Int.MAX_VALUE,
+                style = titleStyle,
             )
             if (onMenuClick != null) {
                 GlyphButton(Glyph.More, stringResource(Res.string.games_more), onMenuClick)

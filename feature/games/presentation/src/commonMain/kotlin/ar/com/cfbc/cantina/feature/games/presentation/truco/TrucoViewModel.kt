@@ -17,6 +17,7 @@ import ar.com.cfbc.cantina.feature.games.domain.legalMoves
 import ar.com.cfbc.cantina.feature.games.domain.viewFor
 import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
+import ar.com.cfbc.cantina.feature.games.presentation.MatchSheet
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -76,8 +77,8 @@ class TrucoViewModel(
             is TrucoAction.OnCardClick -> ifAccepted { play(Me, TrucoMove.PlayCard(action.card)) }
             is TrucoAction.OnCallClick -> ifAccepted { play(Me, action.move) }
             TrucoAction.OnContinueClick -> ifAccepted { goOn() }
-            TrucoAction.OnMenuClick -> _state.update { it.copy(sheet = TrucoSheet.MENU) }
-            TrucoAction.OnLeaveClick -> _state.update { it.copy(sheet = TrucoSheet.LEAVE) }
+            TrucoAction.OnMenuClick -> _state.update { it.copy(sheet = MatchSheet.MENU) }
+            TrucoAction.OnLeaveClick -> _state.update { it.copy(sheet = MatchSheet.LEAVE) }
             TrucoAction.OnSheetDismiss -> _state.update { it.copy(sheet = null) }
             TrucoAction.OnLeaveConfirm -> savedTruco.set(null)
         }

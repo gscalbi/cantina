@@ -44,6 +44,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_resume
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku_text
@@ -56,6 +58,7 @@ import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+private val ChinchonCards = (4..6).map { CardFace.Numbered(it, CardSuit.Coins) }
 private val TrucoCards = listOf(CardFace.Numbered(1, CardSuit.Swords), CardFace.Numbered(7, CardSuit.Coins))
 
 /** El caballo de oro, el 1 de espada, el rey de copa y el 4 de basto. */
@@ -66,6 +69,7 @@ private val BannerCards =
 @Composable
 internal fun GamesRoomRoot(
     onBackClick: () -> Unit,
+    onChinchonClick: () -> Unit,
     onTrucoClick: () -> Unit,
     onSudokuClick: () -> Unit,
     onResumeClick: (GameKind) -> Unit,
@@ -73,7 +77,7 @@ internal fun GamesRoomRoot(
     viewModel: GamesRoomViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    GamesRoomScreen(state, onBackClick, onTrucoClick, onSudokuClick, onResumeClick, orderStrip)
+    GamesRoomScreen(state, onBackClick, onChinchonClick, onTrucoClick, onSudokuClick, onResumeClick, orderStrip)
 }
 
 /** La sala. Muestra solo los juegos que ya andan. */
@@ -81,6 +85,7 @@ internal fun GamesRoomRoot(
 internal fun GamesRoomScreen(
     state: GamesRoomState,
     onBackClick: () -> Unit,
+    onChinchonClick: () -> Unit,
     onTrucoClick: () -> Unit,
     onSudokuClick: () -> Unit,
     onResumeClick: (GameKind) -> Unit,
@@ -94,6 +99,18 @@ internal fun GamesRoomScreen(
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             CardBanner(BannerCards, BannerSize.Room)
+            GameRow(
+                title = stringResource(Res.string.games_chinchon),
+                text = stringResource(Res.string.games_chinchon_text),
+                onClick = onChinchonClick,
+                modifier = Modifier.padding(horizontal = ScreenPadding),
+            ) {
+                CardFan(ChinchonCards, cardWidth = 54.dp, cardStep = 25.dp, Modifier.fillMaxWidth())
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = ScreenPadding),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
             GameRow(
                 title = stringResource(Res.string.games_truco),
                 text = stringResource(Res.string.games_truco_text),
@@ -173,7 +190,7 @@ private fun ResumeGame(
 @Preview
 @Composable
 private fun RoomEmptyPreview() {
-    CantinaTheme { GamesRoomScreen(GamesRoomState(), {}, {}, {}, {}, {}) }
+    CantinaTheme { GamesRoomScreen(GamesRoomState(), {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview
@@ -186,7 +203,7 @@ private fun RoomResumePreview() {
             detail = UiText.Resource(Res.string.games_truco_score, listOf(12, 9)),
         )
     CantinaTheme {
-        GamesRoomScreen(GamesRoomState(saved), {}, {}, {}, {}) {
+        GamesRoomScreen(GamesRoomState(saved), {}, {}, {}, {}, {}) {
             OrderStrip(status = "Ya está en cocina", detail = "Pedido 22", onClick = {})
         }
     }

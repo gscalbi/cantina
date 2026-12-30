@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,11 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -27,6 +31,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -40,6 +45,9 @@ private object MoveSpec {
     const val GATHER_STEP = 30
     const val GATHER_SPREAD = 240
     const val FADE = 0.3f
+
+    /** Lo que tarda en saberse a qué lugar va una carta que se soltó. */
+    const val DROP_FRAMES = 3
     val DealerWidth = 56.dp
     val DealerY = (-17).dp
 }
@@ -53,15 +61,26 @@ data class CardPose(
     val height get() = width * (CardSpec.HEIGHT / CardSpec.WIDTH)
 }
 
+/** Deja mover una carta con el dedo. Los dos reciben dónde está el medio de la carta: al moverla y al soltarla. */
+class CardDrag(
+    val onMove: (DpOffset) -> Unit,
+    val onDrop: (DpOffset) -> Unit,
+)
+
 /**
  * Una carta sobre la mesa; sin [face], boca abajo. [key] la sigue de un lugar a otro: la carta que juega el rival
  * conserva la clave que tenía tapada. [modifier] va sobre la carta y suma, por ejemplo, el toque.
+ *
+ * Con [isPiled] está en un montón, como el mazo: si es nueva ya estaba ahí, debajo de otra, y si falta quedó tapada. No
+ * se reparte ni se junta.
  */
 data class TableCard(
     val key: Any,
     val face: CardFace?,
     val pose: CardPose,
     val modifier: Modifier = Modifier,
+    val isPiled: Boolean = false,
+    val drag: CardDrag? = null,
 )
 
 /**
@@ -98,7 +117,7 @@ private fun SlotCard(
 ) {
     val pose = slot.card.pose
     val gathering = slot.gatherDelay != null
-    LaunchedEffect(pose, slot.card.face, gathering, reducedMotion) {
+    LaunchedEffect(pose, slot.card.face, gathering, slot.dropCount, reducedMotion) {
         if (reducedMotion) slot.settle() else slot.follow(dealer)
         if (gathering) onGathered()
     }
@@ -106,6 +125,7 @@ private fun SlotCard(
         face = slot.shownFace,
         modifier =
             Modifier
+                .zIndex(if (slot.isRaised) 1f else 0f)
                 .offset(pose.center.x - pose.width / 2, pose.center.y - pose.height / 2)
                 .width(pose.width)
                 .graphicsLayer {
@@ -117,9 +137,32 @@ private fun SlotCard(
                     scaleY = scale
                     rotationZ = shown.rotation
                     alpha = slot.shownAlpha
-                }.then(if (gathering) Modifier.clearAndSetSemantics { } else slot.card.modifier),
+                }.then(if (gathering) Modifier.clearAndSetSemantics { } else Modifier.draggable(slot))
+                .then(if (gathering) Modifier else slot.card.modifier),
     )
 }
+
+private fun Modifier.draggable(slot: CardSlot): Modifier =
+    pointerInput(slot, slot.card.drag != null) {
+        // Si dejó de poder moverse con el dedo encima, vuelve sola.
+        slot.release()
+        if (slot.card.drag == null) return@pointerInput
+
+        fun drop() {
+            val center = slot.shownPose.center
+            slot.release()
+            slot.card.drag?.onDrop(center)
+        }
+        detectDragGestures(
+            onDragStart = { slot.dragBy(DpOffset.Zero) },
+            onDragEnd = ::drop,
+            onDragCancel = ::drop,
+        ) { change, delta ->
+            change.consume()
+            slot.dragBy(DpOffset(delta.x.toDp(), delta.y.toDp()))
+            slot.card.drag?.onMove(slot.shownPose.center)
+        }
+    }
 
 /**
  * Pone [cards] sobre la mesa: las que ya estaban conservan su movimiento, las nuevas salen de [dealer] y las que faltan
@@ -131,17 +174,18 @@ internal fun List<CardSlot>.seat(
     dealer: CardPose?,
 ): List<CardSlot> {
     val keys = cards.map { it.key }.toSet()
-    val gone = filter { it.gatherDelay == null && it.card.key !in keys }
+    val (covered, gone) =
+        filter { it.gatherDelay == null && it.card.key !in keys }.partition { it.card.isPiled }
     gone.forEachIndexed { index, slot ->
         slot.gatherDelay = index * minOf(MoveSpec.GATHER_STEP, MoveSpec.GATHER_SPREAD / gone.size)
     }
-    val (leaving, staying) = partition { it.gatherDelay != null }
+    val (leaving, staying) = filterNot { it in covered }.partition { it.gatherDelay != null }
     val seated = staying.associateBy { it.card.key }
     var dealt = 0
     val present =
         cards.map { card ->
             seated[card.key]?.also { it.card = card }
-                ?: if (dealer == null) {
+                ?: if (dealer == null || card.isPiled) {
                     CardSlot(card)
                 } else {
                     CardSlot(card, dealer.copy(rotation = card.pose.rotation), MoveSpec.DEAL_STEP * dealt++)
@@ -163,9 +207,38 @@ internal class CardSlot(
     val turn = Animatable(1f)
     private var trip by mutableStateOf(Trip(from, from))
 
-    val shownPose get() = lerp(trip.from, trip.to, trip.progress.value)
+    /** Cuánto la corrió el dedo; `null` si nadie la está moviendo. */
+    private var dragged: DpOffset? by mutableStateOf(null)
+    private var isDropped = false
+    var dropCount by mutableIntStateOf(0)
+        private set
+
+    /** Va por encima de las demás desde que se la mueve hasta que llega. */
+    var isRaised by mutableStateOf(false)
+        private set
+
+    private val restPose get() = lerp(trip.from, trip.to, trip.progress.value)
+    val shownPose: CardPose
+        get() {
+            val pose = restPose
+            return pose.copy(center = pose.center + (dragged ?: DpOffset.Zero))
+        }
     val shownAlpha
         get() = if (trip.fades) ((1f - trip.progress.value) / MoveSpec.FADE).coerceAtMost(1f) else 1f
+
+    fun dragBy(delta: DpOffset) {
+        dragged = (dragged ?: DpOffset.Zero) + delta
+        isRaised = true
+    }
+
+    /** La suelta donde está. De ahí sale para su lugar. */
+    fun release() {
+        if (dragged == null) return
+        trip = Trip(shownPose, shownPose)
+        dragged = null
+        isDropped = true
+        dropCount++
+    }
 
     /** Va hasta donde tiene que quedar, desde donde se la vea ahora. */
     suspend fun follow(dealer: CardPose) =
@@ -189,7 +262,13 @@ internal class CardSlot(
                 }
 
                 else -> {
-                    if (shownPose != card.pose) travel(Trip(shownPose, card.pose), MoveSpec.PLAY_MILLIS)
+                    if (isDropped) {
+                        // Si va a un lugar nuevo, sale derecho para ahí en vez de empezar a volver.
+                        isDropped = false
+                        repeat(MoveSpec.DROP_FRAMES) { withFrameNanos { } }
+                    }
+                    if (restPose != card.pose) travel(Trip(restPose, card.pose), MoveSpec.PLAY_MILLIS)
+                    isRaised = dragged != null
                     turnTo(card.face)
                 }
             }
@@ -197,6 +276,8 @@ internal class CardSlot(
 
     suspend fun settle() {
         dealDelay = null
+        isDropped = false
+        isRaised = dragged != null
         trip = Trip(card.pose, card.pose)
         shownFace = card.face
         turn.snapTo(1f)

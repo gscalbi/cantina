@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
+import ar.com.cfbc.cantina.feature.games.presentation.MatchSheet
 import org.jetbrains.compose.resources.StringResource
 
 @Stable
@@ -20,12 +21,10 @@ data class TrucoState(
     val iSay: UiText? = null,
     val panel: TrucoPanelUi = TrucoPanelUi(),
     val stage: TrucoStage = TrucoStage.PLAYING,
-    val sheet: TrucoSheet? = null,
+    val sheet: MatchSheet? = null,
 )
 
 enum class TrucoStage { PLAYING, HAND_OVER, MATCH_OVER }
-
-enum class TrucoSheet { MENU, LEAVE }
 
 /** Lo que hay sobre la mesa. Vacío mientras se junta y todavía no se repartió. */
 @Stable

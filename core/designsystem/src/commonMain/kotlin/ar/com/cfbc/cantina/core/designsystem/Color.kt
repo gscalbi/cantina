@@ -52,6 +52,7 @@ internal val SceneExhaust = Color(0xFF9CB6C2)
 
 // Naipes y fósforos (design/app/naipes.js). El contorno es SceneInk.
 internal val CardPaper = Color(0xFFFFFFFF)
+internal val SignPaper = Color(0xFFFFF7E8)
 internal val CardFrame = Color(0xFF0785B8)
 internal val CardGold = Color(0xFFFFC233)
 internal val CardGoldLight = Color(0xFFFFDC7A)

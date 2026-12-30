@@ -22,6 +22,8 @@ import kotlin.math.abs
 
 private object BannerSpec {
     const val CARD_TURN = 9f
+    const val WIDE_FAN = 3
+    val NarrowStep = 54.dp
     val CardDrop = 6.dp
 }
 
@@ -52,7 +54,9 @@ internal fun CardBanner(
                 .cloth(),
         contentAlignment = if (isTall) Alignment.Center else Alignment.TopCenter,
     ) {
-        CardFan(cards, size.cardWidth, size.cardStep, Modifier.padding(top = if (isTall) 0.dp else 16.dp))
+        // Más de tres cartas grandes van más juntas, para que entren en una pantalla angosta.
+        val step = if (isTall && cards.size > BannerSpec.WIDE_FAN) BannerSpec.NarrowStep else size.cardStep
+        CardFan(cards, size.cardWidth, step, Modifier.padding(top = if (isTall) 0.dp else 16.dp))
     }
 }
 
