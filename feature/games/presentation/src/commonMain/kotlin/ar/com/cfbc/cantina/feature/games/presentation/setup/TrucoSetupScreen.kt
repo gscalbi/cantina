@@ -13,10 +13,14 @@ import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
+import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
+import ar.com.cfbc.cantina.feature.games.presentation.GameKind
+import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco_score
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_flor
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_flor_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_level
@@ -24,6 +28,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_table_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_target
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
 import ar.com.cfbc.cantina.feature.games.presentation.truco.label
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -41,6 +46,7 @@ internal fun TrucoSetupRoot(
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
     onStarted: () -> Unit,
+    onResumeClick: () -> Unit,
     onTableOpened: () -> Unit,
     onSignInRequired: () -> Unit,
     orderStrip: @Composable () -> Unit,
@@ -60,6 +66,7 @@ internal fun TrucoSetupRoot(
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
+        onResumeClick = onResumeClick,
         orderStrip = orderStrip,
     )
 }
@@ -70,6 +77,7 @@ internal fun TrucoSetupScreen(
     onAction: (TrucoSetupAction) -> Unit,
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
+    onResumeClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
     SetupScaffold(
@@ -78,6 +86,8 @@ internal fun TrucoSetupScreen(
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
         onStartClick = { onAction(TrucoSetupAction.OnStartClick) },
+        savedGame = state.savedGame.takeUnless { state.withPeople },
+        onResumeClick = onResumeClick,
         isStarting = state.isStarting,
         orderStrip = orderStrip,
         startText = stringResource(if (state.withPeople) Res.string.setup_open_table else Res.string.setup_start),
@@ -115,11 +125,23 @@ internal fun TrucoSetupScreen(
 @Preview
 @Composable
 private fun TrucoSetupPreview() {
-    CantinaTheme { TrucoSetupScreen(TrucoSetupState(), {}, {}, {}, {}) }
+    CantinaTheme { TrucoSetupScreen(TrucoSetupState(), {}, {}, {}, {}, {}) }
 }
 
 @Preview
 @Composable
 private fun TrucoSetupWithPeoplePreview() {
-    CantinaTheme { TrucoSetupScreen(TrucoSetupState(withPeople = true), {}, {}, {}, {}) }
+    CantinaTheme { TrucoSetupScreen(TrucoSetupState(withPeople = true), {}, {}, {}, {}, {}) }
+}
+
+@Preview
+@Composable
+private fun TrucoSetupResumePreview() {
+    val saved =
+        SavedGameUi(
+            kind = GameKind.TRUCO,
+            title = UiText.Resource(Res.string.truco_title, listOf(TrucoRules.LONG)),
+            detail = UiText.Resource(Res.string.games_truco_score, listOf(12, 9)),
+        )
+    CantinaTheme { TrucoSetupScreen(TrucoSetupState(savedGame = saved), {}, {}, {}, {}, {}) }
 }

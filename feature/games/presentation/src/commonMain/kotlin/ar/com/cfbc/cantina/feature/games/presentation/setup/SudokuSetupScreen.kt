@@ -32,11 +32,16 @@ import ar.com.cfbc.cantina.core.designsystem.TrophyArt
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
+import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
+import ar.com.cfbc.cantina.feature.games.presentation.GameKind
+import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.best_sign_in
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.best_title
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_elapsed
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_sudoku_hard
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_level
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_sudoku_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.tally_signed_out
@@ -49,6 +54,7 @@ internal fun SudokuSetupRoot(
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
     onStarted: () -> Unit,
+    onResumeClick: () -> Unit,
     onBestClick: (SudokuLevel) -> Unit,
     onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
@@ -65,6 +71,7 @@ internal fun SudokuSetupRoot(
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
+        onResumeClick = onResumeClick,
         onBestClick = { onBestClick(state.level) },
         onSignInClick = onSignInClick,
         orderStrip = orderStrip,
@@ -77,6 +84,7 @@ internal fun SudokuSetupScreen(
     onAction: (SudokuSetupAction) -> Unit,
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
+    onResumeClick: () -> Unit,
     onBestClick: () -> Unit,
     onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
@@ -87,6 +95,8 @@ internal fun SudokuSetupScreen(
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
         onStartClick = { onAction(SudokuSetupAction.OnStartClick) },
+        savedGame = state.savedGame,
+        onResumeClick = onResumeClick,
         isStarting = state.isStarting,
         orderStrip = orderStrip,
         banner = { SudokuBanner() },
@@ -152,11 +162,23 @@ private fun SudokuBanner() {
 @Preview
 @Composable
 private fun SudokuSetupPreview() {
-    CantinaTheme { SudokuSetupScreen(SudokuSetupState(), {}, {}, {}, {}, {}, {}) }
+    CantinaTheme { SudokuSetupScreen(SudokuSetupState(), {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview
 @Composable
 private fun SudokuSetupSignedOutPreview() {
-    CantinaTheme { SudokuSetupScreen(SudokuSetupState(isSignedIn = false), {}, {}, {}, {}, {}, {}) }
+    CantinaTheme { SudokuSetupScreen(SudokuSetupState(isSignedIn = false), {}, {}, {}, {}, {}, {}, {}) }
+}
+
+@Preview
+@Composable
+private fun SudokuSetupResumePreview() {
+    val saved =
+        SavedGameUi(
+            kind = GameKind.SUDOKU,
+            title = UiText.Resource(Res.string.games_sudoku_hard),
+            detail = UiText.Resource(Res.string.games_elapsed, listOf("08:42")),
+        )
+    CantinaTheme { SudokuSetupScreen(SudokuSetupState(savedGame = saved), {}, {}, {}, {}, {}, {}, {}) }
 }

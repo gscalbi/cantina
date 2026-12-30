@@ -11,6 +11,7 @@ import ar.com.cfbc.cantina.feature.games.domain.SudokuRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.generateSudoku
 import ar.com.cfbc.cantina.feature.games.domain.sudokuFrom
 import ar.com.cfbc.cantina.feature.games.presentation.sudoku.SavedSudoku
+import ar.com.cfbc.cantina.feature.games.presentation.toSavedGameUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +40,7 @@ class SudokuSetupViewModel(
                     savedSudoku.game.value
                         ?.sudoku
                         ?.level ?: SudokuLevel.NORMAL,
+                savedGame = savedSudoku.game.value?.toSavedGameUi(),
             ),
         )
     val state: StateFlow<SudokuSetupState> = _state.asStateFlow()

@@ -12,12 +12,17 @@ import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
+import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
+import ar.com.cfbc.cantina.feature.games.presentation.GameKind
+import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.label
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon_score
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_jokers
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_jokers_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_level
@@ -36,6 +41,7 @@ internal fun ChinchonSetupRoot(
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
     onStarted: () -> Unit,
+    onResumeClick: () -> Unit,
     onTableOpened: () -> Unit,
     onSignInRequired: () -> Unit,
     orderStrip: @Composable () -> Unit,
@@ -55,6 +61,7 @@ internal fun ChinchonSetupRoot(
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
+        onResumeClick = onResumeClick,
         orderStrip = orderStrip,
     )
 }
@@ -65,6 +72,7 @@ internal fun ChinchonSetupScreen(
     onAction: (ChinchonSetupAction) -> Unit,
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
+    onResumeClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
     SetupScaffold(
@@ -73,6 +81,8 @@ internal fun ChinchonSetupScreen(
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
         onStartClick = { onAction(ChinchonSetupAction.OnStartClick) },
+        savedGame = state.savedGame.takeUnless { state.withPeople },
+        onResumeClick = onResumeClick,
         isStarting = state.isStarting,
         orderStrip = orderStrip,
         startText = stringResource(if (state.withPeople) Res.string.setup_open_table else Res.string.setup_start),
@@ -117,5 +127,17 @@ internal fun ChinchonSetupScreen(
 @Preview
 @Composable
 private fun ChinchonSetupPreview() {
-    CantinaTheme { ChinchonSetupScreen(ChinchonSetupState(), {}, {}, {}, {}) }
+    CantinaTheme { ChinchonSetupScreen(ChinchonSetupState(), {}, {}, {}, {}, {}) }
+}
+
+@Preview
+@Composable
+private fun ChinchonSetupResumePreview() {
+    val saved =
+        SavedGameUi(
+            kind = GameKind.CHINCHON,
+            title = UiText.Resource(Res.string.chinchon_title, listOf(ChinchonRules.SHORT)),
+            detail = UiText.Resource(Res.string.games_chinchon_score, listOf("12 puntos")),
+        )
+    CantinaTheme { ChinchonSetupScreen(ChinchonSetupState(savedGame = saved), {}, {}, {}, {}, {}) }
 }

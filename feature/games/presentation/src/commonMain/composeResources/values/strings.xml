@@ -35,6 +35,7 @@
     <string name="setup_hard">Difícil</string>
     <string name="setup_expert">Experto</string>
     <string name="setup_start">Empezar</string>
+    <string name="setup_start_another">Empezar otra</string>
     <string name="setup_table_title">Armar la mesa</string>
     <string name="setup_against">Contra quién</string>
     <string name="setup_against_machine">La máquina</string>

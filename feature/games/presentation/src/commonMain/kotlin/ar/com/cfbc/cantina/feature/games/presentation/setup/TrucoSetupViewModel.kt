@@ -14,6 +14,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.club.takeSeat
 import ar.com.cfbc.cantina.feature.games.presentation.club.toUiText
 import ar.com.cfbc.cantina.feature.games.presentation.isWatched
+import ar.com.cfbc.cantina.feature.games.presentation.toSavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.truco.SavedTruco
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoMatch
 import kotlinx.coroutines.Job
@@ -87,6 +88,7 @@ class TrucoSetupViewModel(
             level = match?.level ?: TrucoLevel.NORMAL,
             target = table?.target ?: rules?.target ?: TrucoRules.LONG,
             withFlor = table?.withFlor ?: rules?.withFlor ?: false,
+            savedGame = match?.toSavedGameUi(),
         )
     }
 

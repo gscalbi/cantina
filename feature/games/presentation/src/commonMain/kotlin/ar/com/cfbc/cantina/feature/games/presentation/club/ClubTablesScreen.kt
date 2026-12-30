@@ -139,7 +139,13 @@ internal fun MainAction(
 internal fun FooterLink(
     text: String,
     onClick: () -> Unit,
-) = LinkButton(text = text, onClick = onClick, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+    isEnabled: Boolean = true,
+) = LinkButton(
+    text = text,
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+    enabled = isEnabled,
+)
 
 @Composable
 internal fun Notice(text: String) {

@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.room
 
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.presentation.GameKind
+import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.club.TablesNotice
 
 data class GamesRoomState(
@@ -37,12 +38,6 @@ sealed interface RoomOffer {
     /** Todavía no ingresó o no se sabe si hay mesas. */
     data object PlayWithPeople : RoomOffer
 }
-
-data class SavedGameUi(
-    val kind: GameKind,
-    val title: UiText,
-    val detail: UiText,
-)
 
 sealed interface GamesRoomAction {
     data class OnSitClick(
