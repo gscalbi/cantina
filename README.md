@@ -196,9 +196,9 @@ menos 40 (nginx trae 60).
 | `POST /games/tables/{id}/withdraw` | Se retira de la partida. |
 
 Las que cambian algo devuelven la mesa como queda. Trae en `truco` o `chinchon` lo que ve esa persona, y las sillas se
-cuentan desde 0 en el orden en que se sentaron. `version` cambia con cada novedad. Repetir una jugada con la misma versión
-no la hace dos veces, y una pensada para una mesa que ya cambió contesta `409` con `stale_version`. Los errores traen
-`problem` y, si la persona está en una mesa, `table`:
+cuentan desde 0 en el orden en que se sentaron. `version` cambia con cada novedad. Una jugada pensada
+para una mesa que ya cambió, también la misma repetida, no cambia nada y contesta `409` con `stale_version`. Los errores
+traen `problem` y, si la persona está en una mesa, `table`:
 
 | Código | `problem` |
 |---|---|
