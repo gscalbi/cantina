@@ -10,14 +10,9 @@ data class SignInRoute(
     val formattedTotal: String,
 )
 
-/**
- * El ingreso desde la Sala de juegos: con [isForScores], para sumar en las tablas del sudoku; si no, para jugar con
- * otras personas. Al terminar se vuelve a donde se estaba.
- */
+/** El ingreso desde la Sala de juegos, para jugar con otras personas. Al terminar se vuelve a donde se estaba. */
 @Serializable
-data class GamesSignInRoute(
-    val isForScores: Boolean,
-)
+data object GamesSignInRoute
 
 @Serializable
 data object AccountRoute

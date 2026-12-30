@@ -30,7 +30,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.hint_p
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.hint_spot_box
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.hint_spot_column
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.hint_spot_row
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.hint_tally_lost
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_full
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.sudoku_notes_list
 import org.jetbrains.compose.resources.stringResource
@@ -43,8 +42,7 @@ internal fun SudokuNote(
 ) {
     val notes = state.cells[state.selectedCell].notes
     if (state.hint != null) {
-        val lost = if (state.isTallyLost) stringResource(Res.string.hint_tally_lost) else null
-        HintText(state.hint, lost, Modifier.padding(top = gap))
+        HintText(state.hint, Modifier.padding(top = gap))
     } else if (state.isFull) {
         FullNote()
     } else if (LocalDensity.current.fontScale > LARGE_FONT_SCALE && notes.isNotEmpty()) {
@@ -76,7 +74,6 @@ private fun FullNote() {
 @Composable
 private fun HintText(
     hint: SudokuHint,
-    detail: String?,
     modifier: Modifier = Modifier,
 ) {
     when (hint) {
@@ -84,7 +81,6 @@ private fun HintText(
             HintNote(
                 title = stringResource(Res.string.hint_mistake_title, hint.digit),
                 text = stringResource(Res.string.hint_mistake),
-                detail = detail,
                 modifier = modifier,
             )
         }
@@ -93,7 +89,6 @@ private fun HintText(
             HintNote(
                 title = stringResource(Res.string.hint_placement_title, hint.digit),
                 text = hint.reason(),
-                detail = detail,
                 modifier = modifier,
             )
         }
