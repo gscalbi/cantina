@@ -77,7 +77,6 @@ class SudokuScoresTest : GameServerTest() {
             val (ruben, marta) = listOf(signIn("Rubén"), signIn("Marta"))
             val game = ruben.start("easy")
             val other = ruben.start("easy")
-            val emptyCells = game.clues.count { it == '0' }
             clock.advance(10.minutes)
             val before = storedGames()
             val solution = solutionOf(game)
@@ -88,7 +87,6 @@ class SudokuScoresTest : GameServerTest() {
                     ruben.finish(game, 300, cells = game.clues) to "wrong_solution",
                     ruben.finish(game, 300, cells = "") to "wrong_solution",
                     ruben.finish(game, 601) to "impossible_time",
-                    ruben.finish(game, emptyCells - 1) to "impossible_time",
                     ruben.finish(game, -1) to "impossible_time",
                     marta.finish(game, 300) to "not_found",
                     ruben.finish(game.copy(id = Long.MAX_VALUE), 300, cells = solution) to "not_found",
@@ -105,7 +103,34 @@ class SudokuScoresTest : GameServerTest() {
 
             assertThat(storedGames()).isEqualTo(before)
             assertThat(ruben.finish(game, 600).status).isEqualTo(HttpStatusCode.OK)
-            assertThat(ruben.finish(other, emptyCells).status).isEqualTo(HttpStatusCode.OK)
+            assertThat(ruben.finish(other, 300).status).isEqualTo(HttpStatusCode.OK)
+        }
+
+    @Test
+    fun aGameFasterThanItsLevelAllowsDoesNotCountAndTheExactMinimumDoes() =
+        withServer {
+            val ruben = signIn("Rubén")
+            var points = 0
+            for ((level, minimum, levelPoints) in listOf(
+                Triple("easy", 90, 10),
+                Triple("normal", 120, 25),
+                Triple("hard", 150, 50),
+                Triple("expert", 180, 100),
+            )) {
+                val (fast, exact) = List(2) { ruben.start(level) }
+                clock.advance(10.minutes)
+
+                repeat(2) {
+                    assertThat(ruben.finish(fast, minimum - 1).sudokuProblem()).isEqualTo("impossible_time")
+                }
+                assertThat(ruben.times(level).best).isEmpty()
+                assertThat(ruben.points().mine.points).isEqualTo(points)
+
+                points += levelPoints
+                repeat(2) { assertThat(ruben.finish(exact, minimum).status).isEqualTo(HttpStatusCode.OK) }
+                assertThat(ruben.times(level).best.map { it.seconds }).containsExactly(minimum)
+                assertThat(ruben.points().mine.points).isEqualTo(points)
+            }
         }
 
     @Test
@@ -269,7 +294,7 @@ class SudokuScoresTest : GameServerTest() {
                 // Ana Godoy no está entre los tiempos de nivel fácil: ahí nadie más necesita el apellido.
                 val game = player.start(if (last == "Godoy") "normal" else "easy")
                 clock.advance(10.minutes)
-                player.finish(game, 100 + i)
+                player.finish(game, 200 + i)
             }
             val marta = signIn("Marta")
 
