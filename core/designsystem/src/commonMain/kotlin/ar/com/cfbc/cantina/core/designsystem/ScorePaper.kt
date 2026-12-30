@@ -25,7 +25,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -63,6 +65,8 @@ private object PaperSpec {
     val Width = 112.dp
     val MinHeight = 146.dp
     val Border = 2.5.dp
+    val Start = 12.5.dp
+    val End = 8.5.dp
     val Shape = RoundedCornerShape(6.dp)
 }
 
@@ -82,6 +86,7 @@ fun ScorePaper(
 ) {
     val hasMany = scores.any { it.points > MatchSpec.MANY_POINTS }
     val matchSize = if (hasMany) MatchSpec.SmallSize else MatchSpec.Size
+    val style = fittingStyle(scores, MaterialTheme.typography.labelMedium)
     Column(
         modifier =
             modifier
@@ -90,16 +95,28 @@ fun ScorePaper(
                 .heightIn(min = PaperSpec.MinHeight)
                 .background(CardPaper, PaperSpec.Shape)
                 .border(PaperSpec.Border, SceneInk, PaperSpec.Shape)
-                .padding(horizontal = 12.5.dp, vertical = 10.5.dp),
+                .padding(start = PaperSpec.Start, end = PaperSpec.End, top = 10.5.dp, bottom = 10.5.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         scores.forEach { score ->
             Column {
-                NameAndPoints(score, MaterialTheme.typography.labelMedium)
+                NameAndPoints(score, style)
                 Matches(points = score.points, squareSize = matchSize)
             }
         }
     }
+}
+
+/** El papel no se ensancha, porque taparía las cartas: si «Máquina 29» no entra, la letra baja lo justo para todos. */
+@Composable
+private fun fittingStyle(
+    scores: List<PlayerScore>,
+    style: TextStyle,
+): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val room = with(LocalDensity.current) { (PaperSpec.Width - PaperSpec.Start - PaperSpec.End).toPx() }
+    val widest = scores.maxOf { measurer.measure("${it.name}  ${it.points}", style, softWrap = false).size.width }
+    return if (widest > room) style.copy(fontSize = style.fontSize * (room / widest)) else style
 }
 
 /** Cinco fósforos por cuadrado, el quinto en diagonal. Es adorno: los puntos se leen al lado. */
@@ -160,7 +177,7 @@ private fun ScorePaperPreview() = ScorePaperSample(you = 12, rival = 9)
 
 @Preview
 @Composable
-private fun ScorePaperManyPreview() = ScorePaperSample(you = 30, rival = 0)
+private fun ScorePaperManyPreview() = ScorePaperSample(you = 30, rival = 29)
 
 @Composable
 private fun ScorePaperSample(
