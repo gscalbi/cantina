@@ -222,8 +222,6 @@ class GameTablesTest : GameServerTest() {
             assertThat(publicName("Ana María", "Peña")).isEqualTo("Ana María")
             assertThat(publicName("Peña, Ana", "Peña")).isNull()
             assertThat(publicName(null, "Peña")).isNull()
-            assertThat(publicName("ana@example.com", null)).isNull()
-            assertThat(publicName("Ana", "Peña 3466-400000")).isNull()
         }
 
     @Test

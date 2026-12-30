@@ -64,12 +64,72 @@
     <string name="hint_digit">único número que entra.</string>
     <string name="hint_crossing">cruzando cuadro y línea.</string>
     <string name="hint_groups">por pares, tríos o líneas.</string>
+    <string name="hint_tally_lost">Con pistas, ya no suma para las tablas.</string>
+    <string name="sudoku_best_time">Tu mejor tiempo</string>
+    <string name="sudoku_no_best_time">Todavía no</string>
+    <string name="sudoku_month_points">Puntos del mes</string>
     <string name="sudoku_full">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</string>
     <string name="sudoku_solved">¡Lo resolviste!</string>
     <string name="sudoku_solved_time">%1$s, en %2$s</string>
     <string name="sudoku_play_again">Jugar otro</string>
     <string name="sudoku_start_another">Empezar otro</string>
     <string name="sudoku_keep_playing">Seguir jugando</string>
+
+    <!-- Si la partida suma para las tablas de los mejores. -->
+    <string name="tally_signed_out">Sin ingresar, no suma para las tablas.</string>
+    <string name="tally_other_account">Empezó sin esta cuenta: no suma para las tablas.</string>
+    <string name="tally_offline">Empezó sin conexión: no suma para las tablas.</string>
+    <string name="tally_hints">Con pistas, no suma para las tablas.</string>
+    <string name="tally_refused">Esta partida no sumó para las tablas.</string>
+    <string name="tally_sending">Sumando tus puntos…</string>
+    <string name="tally_waiting">Sin conexión: tus puntos se suman solos cuando vuelva.</string>
+    <string name="tally_counted">Sumaste %1$d puntos. Llevás %2$d este mes.</string>
+    <string name="tally_record">¡Es tu mejor tiempo en %1$s!</string>
+
+    <string name="best_title">Los mejores</string>
+    <string name="best_times">Tiempos</string>
+    <string name="best_points">Puntos del mes</string>
+    <string name="best_other_months">Campeones de otros meses</string>
+    <string name="best_month">%1$s de %2$s</string>
+    <string-array name="best_months">
+        <item>Enero</item>
+        <item>Febrero</item>
+        <item>Marzo</item>
+        <item>Abril</item>
+        <item>Mayo</item>
+        <item>Junio</item>
+        <item>Julio</item>
+        <item>Agosto</item>
+        <item>Septiembre</item>
+        <item>Octubre</item>
+        <item>Noviembre</item>
+        <item>Diciembre</item>
+    </string-array>
+    <string name="best_you">Vos</string>
+    <string name="best_no_name">Sin nombre</string>
+    <string name="best_loading">Buscando a los mejores…</string>
+    <string name="best_empty_times">Todavía no hay tiempos en este nivel. Resolvé uno sin pistas y quedás primero.</string>
+    <string name="best_empty_points">Todavía nadie sumó este mes. Resolvé uno sin pistas y quedás primero.</string>
+    <string name="best_empty_month">Nadie sumó puntos ese mes.</string>
+    <string name="best_failed">No pudimos traer la tabla. Revisá la conexión.</string>
+    <string name="best_retry">Reintentar</string>
+    <string name="best_signed_out">Para ver las tablas y sumar, ingresá con tu cuenta. También podés jugar sin ingresar.</string>
+    <string name="best_sign_in">Ingresar</string>
+    <!-- Para el lector de pantalla. -->
+    <string name="best_place">Puesto %1$d, %2$s, %3$s</string>
+    <string name="best_time_value">%1$s y %2$s</string>
+    <plurals name="best_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="best_seconds">
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="other">%1$d segundos</item>
+    </plurals>
+    <plurals name="best_points_value">
+        <item quantity="one">%1$d punto</item>
+        <item quantity="other">%1$d puntos</item>
+    </plurals>
 
     <string name="help_about">De qué se trata</string>
     <string name="help_about_text">Hay que llenar el tablero con números del 1 al 9. Ninguno se repite en la misma fila, en la misma columna ni en el mismo cuadro de 3 por 3.</string>

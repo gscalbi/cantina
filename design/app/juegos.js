@@ -250,35 +250,52 @@ function buscarPista(){
   if(lugares.length===1)return {i:lugares[0],d,area,titulo:`El ${d} iba acá:`,texto:`único lugar en ${tipo==='cuadro'?'el cuadro':'la '+tipo}.`};
  }
 }
-const tablero=fijo=>`<div class="corre"><div class="tablero ${fijo?'fijo':''}" role="group" aria-label="Tablero">${S.n.map((v,i)=>{
+const tablero=fijo=>`<div class="tablero" role="group" aria-label="Tablero">${S.n.map((v,i)=>{
  const f=i/9|0,c=i%9,mal=repetida(i),notas=S.notas[i]||[];
  return btn('casilla:'+i,v||(notas.length?`<span class="notas">${[1,2,3,4,5,6,7,8,9].map(k=>`<i style="font-style:normal">${notas.includes(k)?k:''}</i>`).join('')}</span>`:''),`celda f${f} c${c} ${FIJOS[i]!=='0'?'fija':''} ${fijo?'':S.pista?i===S.pista.i?'pista':S.pista.area.includes(i)?'par':'':i===S.sel?'sel':v&&v===S.n[S.sel]?'igual':vecinas(i,S.sel)?'par':''} ${mal?'mal':''}`,`aria-label="Fila ${f+1}, columna ${c+1}, ${v?v+(mal?', repetido':''):notas.length?'notas '+notas.join(', '):'vacía'}" ${pulsada(!fijo&&i===S.sel)} ${fijo?'disabled':''}`);
-}).join('')}</div></div>`;
-// Empieza centrado y después se corre lo justo para que la elegida se vea entera.
-function correr(lado){
- const caja=document.querySelector('.corre'),elegida=caja?.querySelector('.sel,.pista');
- if(!caja)return;
- caja.scrollLeft=lado??(caja.scrollWidth-caja.clientWidth)/2;
- if(!elegida)return;
- const c=caja.getBoundingClientRect(),e=elegida.getBoundingClientRect();
- caja.scrollLeft+=Math.min(0,e.left-c.left)+Math.max(0,e.right-c.right);
-}
+}).join('')}</div>`;
 const pulsada=si=>`aria-pressed="${si}"`;
+const dato=(titulo,valor)=>`<span class="dato">${titulo}<b>${valor}</b></span>`;
+// Lo propio va solo si la partida suma. Si no, el mismo lugar dice por qué.
+const datos=()=>`<div class="datos">${dato(NIVELES[S.nivel],'08:42')}${route()==='sudoku-sin-sumar'?'<span class="razon">Sin ingresar, no suma para las tablas.</span>':dato('Tu mejor tiempo','07:15')+dato('Puntos del mes','185')}</div>`;
 function sudoku(){
  const completo=S.n.every(Boolean),notas=S.notas[S.sel]||[],hechos=completos();
- return cabecera('Sudoku','juegos','sudoku-menu')+franja()+`<main class="pad sudoku"><div class="between"><b>${NIVELES[S.nivel]}</b><span>08:42</span></div>${tablero()}
- ${S.pista?`<p class="explica" role="status"><b>${S.pista.titulo}</b> ${S.pista.texto}</p>`:completo?'<p class="note" role="alert" style="margin-top:12px">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</p>':big()&&notas.length?`<p>Notas: ${notas.join(', ')}</p>`:''}
+ return cabecera('Sudoku','juegos','sudoku-menu')+franja()+`<main class="pad sudoku">${datos()}${tablero()}
+ ${S.pista?`<p class="explica" role="status"><b>${S.pista.titulo}</b> ${S.pista.texto}<small>Con pistas, ya no suma para las tablas.</small></p>`:completo?'<p class="note" role="alert" style="margin-top:12px">Llenaste el tablero, pero hay números repetidos. Están marcados en rojo y subrayados.</p>':big()&&notas.length?`<p>Notas: ${notas.join(', ')}</p>`:''}
  <div class="fila tres">${btn('deshacer',icon('undo')+'Deshacer','soft',S.pasos.length?'':'disabled')}${btn('borrar',icon('era')+'Borrar','soft')}${btn('lapiz',icon('edit')+'Notas',S.lapiz?'primary':'soft',pulsada(S.lapiz))}</div>
  <div class="teclado">${[1,2,3,4,5,6,7,8,9].map(n=>btn('numero:'+n,n,'tecla',hechos.includes(n)?`disabled aria-label="${n}, completo"`:'')).join('')}${btn('pista','Pista','link')}</div></main>`;
 }
 function sudokuResuelto(){
- return cabecera('Sudoku')+franja()+`<main class="pad sudoku">${tablero(true)}<div class="intro" style="margin-top:20px"><h1>¡Lo resolviste!</h1><p>${NIVELES[S.nivel]}, en 12:08</p></div></main>`+acciones(goBtn('armar-sudoku','Jugar otro','primary')+goBtn('juegos','Volver a la sala'));
+ return cabecera('Sudoku')+franja()+`<main class="pad sudoku">${tablero(true)}<div class="intro" style="margin-top:20px"><h1>¡Lo resolviste!</h1><p>${NIVELES[S.nivel]}, en 06:52</p><p class="suma" role="status">${route()==='sudoku-resuelto-espera'?'Sin conexión: tus puntos se suman solos cuando vuelva.':route()==='sudoku-resuelto-pista'?'Con pistas, no suma para las tablas.':'<b>Sumaste 50 puntos. Llevás 235 este mes.<br>¡Es tu mejor tiempo en Difícil!</b>'}</p></div></main>`+acciones(goBtn('armar-sudoku','Jugar otro','primary')+`<div class="fila dos">${goBtn('mejores-tiempos','Los mejores')}${goBtn('juegos','Volver a la sala')}</div>`);
 }
 function cambiar(fn){
  S.pasos.push(JSON.stringify([S.n,S.notas]));S.pista=null;fn();
  if(S.n.join('')===SOLUCION){S.sel=-1;return navigate('sudoku-resuelto')}
  draw(true);
 }
+
+/* ---------- Los mejores del sudoku ---------- */
+const TIEMPOS=[['Elsa P.','05:48'],['Marta S.','06:02'],['Beto F.','06:31'],['Rubén A.','06:40'],['Ana Godoy','06:58'],['Vos','07:15'],['Tito M.','07:49'],['Nilda B.','08:20'],['Coco R.','09:05'],['Ana Giménez','09:37']];
+const PUNTOS=[['Marta S.',640],['Rubén A.',575],['Tito M.',510],['Elsa P.',420],['Coco R.',385],['Nilda B.',310],['Beto F.',245],['Vos',185],['Ana Giménez',160],['Ana Godoy',120]];
+const NOVIEMBRE=[['Elsa P.',710],['Marta S.',655],['Vos',430],['Rubén A.',390],['Beto F.',210]];
+const B={nivel:2};
+const COPAS=[['#ffcf4d',56,46],['#d5dfe4',44,18],['#e09a5f',40,10]];
+const copa=(c,w)=>`<svg viewBox="0 0 60 62" width="${w}" aria-hidden="true" fill="none" stroke="#192f3b" stroke-width="3" stroke-linejoin="round"><path d="M14 12H4c0 14 5 18 13 19M46 12h10c0 14-5 18-13 19" stroke-width="3.4" stroke-linecap="round"/><path d="M13 5h34c1 20-4 33-17 34C17 38 12 25 13 5Z" fill="${c}"/><path d="M20 11c0 9 1 15 4 19" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".8"/><path d="M27 39h6v9h-6z" fill="${c}"/><path d="M17 48h26v9H17z" fill="#7a4b22"/></svg>`;
+function mejores(id){
+ const mes=id==='mejores-otro-mes',puntos=mes||id==='mejores-puntos'||id==='mejores-meses',fuera=id==='mejores-lejos';
+ const mensaje={'mejores-sin-nadie':'<p>Todavía no hay tiempos en este nivel. Resolvé uno sin pistas y quedás primero.</p>',
+  'mejores-sin-conexion':'<p role="alert">No pudimos traer la tabla. Revisá la conexión.</p>'+goBtn('mejores-tiempos','Reintentar','soft'),
+  'mejores-sin-sesion':'<p>Para ver las tablas y sumar, ingresá con tu cuenta. También podés jugar sin ingresar.</p>'+btn('conCuenta:mejores-tiempos','Ingresar','primary')}[id];
+ let gente=(mensaje?[]:mes?NOVIEMBRE:puntos?PUNTOS:id==='mejores-pocos'?[['Vos','07:15']]:TIEMPOS).map(([n,v],i)=>({n:fuera&&n==='Vos'?'Lucía T.':n,v,i:i+1}));
+ if(fuera)gente.push({n:'Vos',v:'12:36',i:14});
+ const vos=g=>g?.n==='Vos'?'vos':'',podio=big()?0:3;
+ const escalon=k=>{const g=gente[k],[c,w,alto]=COPAS[k];return `<li class="${vos(g)}" style="--alto:${alto}px;order:${[2,1,3][k]}"><span class="copa" style="height:${w*62/60}px">${g?copa(c,w):''}</span><div><i>${k+1}</i><b>${g?.n||''}</b><span>${g?.v??''}</span></div></li>`};
+ return cabecera('Los mejores','armar-sudoku')+franja()+`<main><div class="pad filtros"><div class="segment parejo ${puntos?'right':''}">${btn('go:mejores-tiempos','Tiempos','',pulsada(!puntos))}${btn('go:mejores-puntos','Puntos del mes','',pulsada(puntos))}</div>${puntos?mes?'<h2>Noviembre de 2026</h2>':'':`<div class="tabs">${NIVELES.map((n,i)=>btn('mejorNivel:'+i,n,'',pulsada(B.nivel===i))).join('')}</div>`}</div>
+ ${podio?`<ol class="podio">${[0,1,2].map(escalon).join('')}</ol>`:`<div class="podio solo">${copa(COPAS[0][0],64)}</div>`}
+ ${mensaje?`<div class="mensaje">${mensaje}</div>`:`<ol class="puestos">${gente.slice(podio).map(g=>`<li class="${vos(g)}"><i>${g.i}</i><span>${g.n}</span><b>${g.v}</b></li>`).join('')}</ol>`}</main>`
+ +(puntos?acciones(btn('go:mejores-meses','Campeones de otros meses'+icon('next'),'link')):'');
+}
+const mejoresMeses=id=>mejores(id)+hoja('Campeones de otros meses',filaMenu('go:mejores-otro-mes','star','Noviembre de 2026')+`<div class="gap">${goBtn('mejores-puntos','Cerrar','outline')}</div>`);
 
 /* ---------- Sala, armar la mesa y mesas entre personas ---------- */
 const guardadas=()=>({truco:['Truco a '+T.hasta,`Vas ${T.puntos.join(' a ')}`],chinchon:['Chinchón a 100','Tenés 24 puntos'],sudoku:['Sudoku '+NIVELES[S.nivel].toLowerCase(),'Llevás 08:42']});
@@ -300,7 +317,7 @@ function armar(id){
  const juego=id==='armar-sudoku'?'sudoku':id==='armar-chinchon'?'chinchon':'truco',gente=juego!=='sudoku'&&A.contra===1;
  const contra=opcion('Contra quién','contra',['La máquina','Gente del club'])+(gente?opcion('Quién se puede sentar','quien',['Cualquiera','Con código']):opcion('Dificultad','nivel',NIVELES.slice(0,3)));
  const [titulo,cartas,cuerpo]={
-  sudoku:['Sudoku',null,opcion('Dificultad','nivel',NIVELES)],
+  sudoku:['Sudoku',null,opcion('Dificultad','nivel',NIVELES)+btn('go:mejores-tiempos',copa(COPAS[0][0],34)+'<b>Los mejores</b>'+icon('next'),'aMejores')],
   chinchon:['Chinchón',['4-oro','5-oro','6-oro','7-oro'],contra+opcion('Jugadores','jugadores',['2','3','4'])+opcion('Hasta','tope',['50','100'])+interruptor('comodines','Con comodines','50 cartas en vez de 48')],
   truco:['Truco',['1-espada','1-basto','7-espada','7-oro'],contra+opcion('Hasta','puntos',['15','30'])+interruptor('flor','Con flor','Tres del mismo palo valen 3')]
  }[juego];
@@ -322,7 +339,7 @@ function esperar(id){
  <div class="lugares">${sentados.map(n=>`<span class="rotulo">${n}</span>`).join('')}<span class="rotulo libre">Lugar libre</span></div></div></main>`
  +acciones(`<h2 role="status">${sentados.length>1?'Falta 1 de '+(sentados.length+1):'Esperando rival…'}</h2><p>${codigo?'Pasale el código a quien quieras que se siente.':'Cualquiera del club con cuenta puede sentarse.'}</p>${codigo?btn('compartir','Compartir el código','primary'):''}${goBtn('juegos','Cerrar la mesa',codigo?'link':'outline')}`);
 }
-const ingreso=()=>cabecera('Ingresar')+`<main class="login" style="padding-top:0">${banner(['12-oro','11-copa','10-espada'],'alto')}<div class="pad" style="padding-top:24px"><h2>Para jugar con otros, ingresá</h2><p>En la mesa se ve solo tu nombre de pila. Contra la máquina podés jugar sin cuenta.</p><div class="gap">${btn('login:google',google+'Ingresar con Google','outline')}${btn('login:apple',apple+'Ingresar con Apple','primary')}</div></div></main>`;
+const ingreso=()=>cabecera('Ingresar')+`<main class="login" style="padding-top:0">${banner(['12-oro','11-copa','10-espada'],'alto')}<div class="pad" style="padding-top:24px">${pendiente?.startsWith('mejores')?'<h2>Para sumar puntos, ingresá</h2><p>En las tablas se ve tu nombre con la inicial del apellido o, si hay dos iguales, el apellido entero. También podés jugar sin cuenta.</p>':'<h2>Para jugar con otros, ingresá</h2><p>En la mesa se ve solo tu nombre de pila. Contra la máquina podés jugar sin cuenta.</p>'}<div class="gap">${btn('login:google',google+'Ingresar con Google','outline')}${btn('login:apple',apple+'Ingresar con Apple','primary')}</div></div></main>`;
 
 /* ---------- Ayuda y hojas ---------- */
 const muestra=cartas=>`<div class="muestra">${cartas.map(c=>naipe(c)).join('')}</div>`;
@@ -365,7 +382,8 @@ const views={
  ...Object.fromEntries(Object.keys(TRUCO).map(k=>[k,truco])),'truco-fin-mano':trucoFinMano,
  chinchon,'chinchon-robar':chinchon,'chinchon-descarte':chinchon,'chinchon-pozo':chinchon,'chinchon-cortar':chinchon,'chinchon-fin-mano':chinchonFinMano,
  ...Object.fromEntries(Object.keys(FINALES).map(k=>[k,final])),
- sudoku,'sudoku-repetido':sudoku,'sudoku-completo':sudoku,'sudoku-pista':sudoku,'sudoku-numero-completo':sudoku,'sudoku-resuelto':sudokuResuelto,'sudoku-menu':menuJuego,
+ sudoku,'sudoku-repetido':sudoku,'sudoku-completo':sudoku,'sudoku-pista':sudoku,'sudoku-numero-completo':sudoku,'sudoku-sin-sumar':sudoku,'sudoku-resuelto':sudokuResuelto,'sudoku-resuelto-pista':sudokuResuelto,'sudoku-resuelto-espera':sudokuResuelto,
+ 'mejores-tiempos':mejores,'mejores-puntos':mejores,'mejores-lejos':mejores,'mejores-pocos':mejores,'mejores-sin-nadie':mejores,'mejores-sin-conexion':mejores,'mejores-sin-sesion':mejores,'mejores-otro-mes':mejores,'mejores-meses':mejoresMeses,'sudoku-menu':menuJuego,
  'juego-menu':menuJuego,'juego-retirarse':retirarse,'ayuda-truco':ayuda,'ayuda-chinchon':ayuda,'ayuda-sudoku':ayuda
 };
 const pages={juegos:'Sala de juegos','juegos-retomar':'Sala · seguir una partida','juegos-sin-mesas':'Sala · sin mesas','juegos-sin-conexion':'Sala · sin conexión',
@@ -374,7 +392,7 @@ const pages={juegos:'Sala de juegos','juegos-retomar':'Sala · seguir una partid
  truco:'Truco','truco-pedido':'Truco con pedido en curso','truco-persona':'Truco contra una persona','truco-envido':'Canto · envido','truco-real-envido':'Canto · real envido','truco-falta-envido':'Canto · falta envido','truco-tantos':'Envido ganado','truco-canto':'Canto · truco','truco-mi-canto':'Esperando respuesta','truco-retruco':'Canto · retruco','truco-vale-cuatro':'Canto · vale cuatro','truco-mi-flor':'Tenés flor','truco-flor':'Canto · flor','truco-flor-rival':'Flor del rival','truco-achico':'Con flor me achico','truco-contraflor':'Canto · contraflor','truco-contraflor-resto':'Canto · contraflor al resto',
  'truco-tiempo':'Tiempo por vencer','truco-maquina':'Jugó la máquina por vos','truco-maquina-rival':'Jugó la máquina por el rival','truco-sin-conexion':'Truco sin conexión','truco-reconectando':'Truco reconectando','truco-fin-mano':'Truco · fin de mano','truco-ganado':'Truco ganado','truco-perdido':'Truco perdido','truco-rival-retirado':'El rival se retiró','truco-perdido-tiempo':'Perdido por tiempo','truco-retirado':'Te retiraste',
  chinchon:'Chinchón','chinchon-robar':'Chinchón · robar','chinchon-descarte':'Chinchón · descarte','chinchon-pozo':'Chinchón · del pozo','chinchon-cortar':'Chinchón · cortar','chinchon-fin-mano':'Chinchón · fin de mano','chinchon-ganado':'Chinchón ganado','chinchon-perdido':'Chinchón perdido',
- sudoku:'Sudoku','sudoku-repetido':'Sudoku · repetido','sudoku-completo':'Sudoku · completo con error','sudoku-pista':'Sudoku · pista','sudoku-numero-completo':'Sudoku · número completo','sudoku-resuelto':'Sudoku resuelto','sudoku-menu':'Menú del sudoku','juego-menu':'Menú del juego','juego-retirarse':'Retirarse','ayuda-truco':'Ayuda del truco','ayuda-chinchon':'Ayuda del chinchón','ayuda-sudoku':'Ayuda del sudoku'};
+ sudoku:'Sudoku','sudoku-repetido':'Sudoku · repetido','sudoku-completo':'Sudoku · completo con error','sudoku-pista':'Sudoku · pista','sudoku-numero-completo':'Sudoku · número completo','sudoku-sin-sumar':'Sudoku · sin ingresar','sudoku-resuelto':'Sudoku resuelto','sudoku-resuelto-pista':'Sudoku resuelto · con pistas','sudoku-resuelto-espera':'Sudoku resuelto · sin conexión','mejores-tiempos':'Los mejores · tiempos','mejores-puntos':'Los mejores · puntos del mes','mejores-lejos':'Los mejores · fuera de los diez','mejores-pocos':'Los mejores · uno solo','mejores-sin-nadie':'Los mejores · sin nadie','mejores-sin-conexion':'Los mejores · sin conexión','mejores-sin-sesion':'Los mejores · sin ingresar','mejores-otro-mes':'Los mejores · otro mes','mejores-meses':'Los mejores · elegir el mes','sudoku-menu':'Menú del sudoku','juego-menu':'Menú del juego','juego-retirarse':'Retirarse','ayuda-truco':'Ayuda del truco','ayuda-chinchon':'Ayuda del chinchón','ayuda-sudoku':'Ayuda del sudoku'};
 const seSienta=()=>[A.juego==='chinchon'?['chinchon','Se sienta Marta']:['truco-persona','Se sienta Rubén']];
 const outcomes={
  truco:[['truco','Repartir de nuevo']],get 'truco-mi-canto'(){return [['rival:quiere','Quiere'],...T.pide<4?[['rival:sube','Sube a '+ESCALA[T.pide+1].toLowerCase()]]:[],['rival:no','No quiere']]},
@@ -493,7 +511,7 @@ function preparar(id,externa){
   if(id==='sudoku-pista'){const p=buscarPista();S.sel=p.i;S.n[p.i]=p.d;S.pista=p}
   if(id==='sudoku-numero-completo')[...SOLUCION].forEach((d,i)=>{if(d==='5')S.n[i]=5});
   if(id==='sudoku-completo'){S.n=[...SOLUCION].map(Number);S.notas={};S.sel=40;S.n[40]=8}
-  if(id==='sudoku-resuelto'){S.n=[...SOLUCION].map(Number);S.notas={}}
+  if(id.startsWith('sudoku-resuelto')){S.n=[...SOLUCION].map(Number);S.notas={}}
  }
 }
 let ultima='juegos',alEntrar=null;
@@ -534,6 +552,7 @@ function actuar(act,arg){
   const v=app.querySelector('#codigo').value.replace(/\D/g,'');
   if(v==='482163')navigate('truco-persona');else warn('codigo',v.length===6?'No encontramos esa mesa. Revisá el código.':'Escribí los 6 números del código.');return true;
  }
+ case 'mejorNivel':B.nivel=Number(arg);if(route()==='mejores-tiempos')draw(true);else navigate('mejores-tiempos');return true;
  case 'casilla':S.sel=Number(arg);S.pista=null;draw(true);return true;
  case 'numero':case 'borrar':{
   const i=S.sel,n=Number(arg)||0;
@@ -555,8 +574,13 @@ function actuar(act,arg){
 }
 // Tocar afuera de la hoja o Escape vuelve a la partida.
 function cerrar(){
- if(!['juego-menu','juego-retirarse','sudoku-menu'].includes(route()))return false;
- navigate(route()==='sudoku-menu'?'sudoku':mesaActual);return true;
+ if(route()==='cuenta-cerrar-sesion'){navigate('cuenta');return true}
+ if(!['juego-menu','juego-retirarse','sudoku-menu','mejores-meses'].includes(route()))return false;
+ navigate({'sudoku-menu':'sudoku','mejores-meses':'mejores-puntos'}[route()]||mesaActual);return true;
 }
-return {views,pages,outcomes,preparar,entrar,actuar,correr,cerrar,mesa,deCuenta,pendiente:()=>pendiente};
+// Cerrar sesión en plena partida con otras personas la pierde: se pregunta con la misma hoja.
+const cerrarSesion=()=>hoja('¿Cerrar sesión?',`<p>Si cerrás sesión, perdés la partida.</p><div class="gap">${goBtn('cuenta','Seguir jugando','primary')}${btn('logout:si','Cerrar sesión','outline bad')}</div>`);
+const enPartida=()=>!!guardada&&guardada!=='sudoku'&&conPersonas(guardada);
+const olvidar=()=>{guardada=''};
+return {cerrarSesion,enPartida,olvidar,views,pages,outcomes,preparar,entrar,actuar,cerrar,mesa,deCuenta,pendiente:()=>pendiente};
 }

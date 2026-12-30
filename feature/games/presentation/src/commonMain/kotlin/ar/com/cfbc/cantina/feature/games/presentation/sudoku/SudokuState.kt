@@ -7,7 +7,7 @@ import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 
 /**
  * Sin [cells] no hay partida guardada. [isFull] es lleno pero con repetidos; bien completado es [isSolved]. [hint] es
- * la última pista, hasta tocar una casilla o jugar.
+ * la última pista, hasta tocar una casilla o jugar; con [isTallyLost], por ella la partida dejó de sumar.
  */
 @Stable
 data class SudokuState(
@@ -17,6 +17,8 @@ data class SudokuState(
     val selectedCell: Int = 0,
     val completeDigits: Set<Int> = emptySet(),
     val hint: SudokuHint? = null,
+    val isTallyLost: Boolean = false,
+    val tally: SudokuTally = SudokuTally.Sending(isWaiting = false),
     val isNotesOn: Boolean = false,
     val canUndo: Boolean = false,
     val isFull: Boolean = false,
