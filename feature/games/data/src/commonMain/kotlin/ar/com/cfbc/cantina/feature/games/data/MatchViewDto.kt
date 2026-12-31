@@ -1,5 +1,11 @@
 package ar.com.cfbc.cantina.feature.games.data
 
+import ar.com.cfbc.cantina.feature.games.domain.BochasGame
+import ar.com.cfbc.cantina.feature.games.domain.BochasHand
+import ar.com.cfbc.cantina.feature.games.domain.BochasHandResult
+import ar.com.cfbc.cantina.feature.games.domain.BochasMove
+import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
+import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonHandResult
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonMeld
@@ -12,6 +18,8 @@ import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall
 import ar.com.cfbc.cantina.feature.games.domain.FlorBid
 import ar.com.cfbc.cantina.feature.games.domain.FlorCall
 import ar.com.cfbc.cantina.feature.games.domain.MoveKind
+import ar.com.cfbc.cantina.feature.games.domain.PlayedBocha
+import ar.com.cfbc.cantina.feature.games.domain.Spot
 import ar.com.cfbc.cantina.feature.games.domain.TantoResult
 import ar.com.cfbc.cantina.feature.games.domain.TrucoBid
 import ar.com.cfbc.cantina.feature.games.domain.TrucoCall
@@ -115,6 +123,36 @@ internal data class ChinchonViewDto(
     val legalMoves: List<MoveDto>,
 )
 
+@Serializable
+internal data class SpotDto(
+    val x: Double,
+    val y: Double,
+)
+
+@Serializable
+internal data class PlayedBochaDto(
+    val seat: Int,
+    val x: Double,
+    val y: Double,
+)
+
+@Serializable
+internal data class BochasHandResultDto(
+    val winner: Int? = null,
+    val points: Int,
+)
+
+@Serializable
+internal data class BochasViewDto(
+    val scores: List<Int>,
+    val starter: Int,
+    val turn: Int? = null,
+    val bochin: SpotDto? = null,
+    val played: List<PlayedBochaDto>,
+    val left: List<Int>,
+    val result: BochasHandResultDto? = null,
+)
+
 internal fun TrucoViewDto.toTrucoView(
     table: TableDto,
     ring: SeatRing,
@@ -180,6 +218,27 @@ internal fun ChinchonViewDto.toChinchonView(
     )
 }
 
+/** Los lugares van como llegaron, sin redondear: repetir el tiro siguiente tiene que terminar donde dijo el servidor. */
+internal fun BochasViewDto.toBochasGame(
+    table: TableDto,
+    ring: SeatRing,
+): BochasGame {
+    fun player(seat: Int) = BochasPlayer.entries[ring.fromMe(seat)]
+    return BochasGame(
+        rules = BochasRules(table.target),
+        scores = BochasPlayer.entries.zip(ring.inOrder(scores)).toMap(),
+        hand =
+            BochasHand(
+                starter = player(starter),
+                bochin = bochin?.let { Spot(it.x, it.y) },
+                played = played.map { PlayedBocha(player(it.seat), Spot(it.x, it.y)) },
+                left = BochasPlayer.entries.zip(ring.inOrder(left)).toMap(),
+                turn = turn?.let(::player),
+                result = result?.let { BochasHandResult(it.winner?.let(::player), it.points) },
+            ),
+    )
+}
+
 private fun MoveDto.toTrucoMove(): TrucoMove =
     when (enumOf<MoveKind>(type)) {
         MoveKind.PLAY_CARD -> TrucoMove.PlayCard(card.orEmpty().toNumberedCard())
@@ -219,3 +278,6 @@ internal fun ChinchonMove.toMoveRequest(version: Long): MoveRequest =
         is ChinchonMove.Discard -> MoveRequest(version, MoveKind.DISCARD.code, card.code)
         is ChinchonMove.Cut -> MoveRequest(version, MoveKind.CUT.code, card.code)
     }
+
+internal fun BochasMove.toMoveRequest(version: Long): MoveRequest =
+    MoveRequest(version, kind.code, card = null, aim, power)

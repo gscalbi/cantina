@@ -5,7 +5,7 @@ import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.core.presentation.toUiText
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableProblem
@@ -31,6 +31,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_t
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_target_no_jokers
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_truco_flor
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_truco_no_flor
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_bochas
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
 
 /** El nombre de pila de alguien que quizás no se sabe. */
@@ -52,8 +53,9 @@ internal fun TableSeat.toRivalUi(isOnly: Boolean): RivalUi =
 internal fun TableSettings.title(): UiText =
     UiText.Resource(
         when (game) {
-            CardGame.TRUCO -> Res.string.truco_title
-            CardGame.CHINCHON -> Res.string.club_chinchon
+            ClubGame.TRUCO -> Res.string.truco_title
+            ClubGame.CHINCHON -> Res.string.club_chinchon
+            ClubGame.BOCHAS -> Res.string.games_bochas
         },
         listOf(target),
     )
@@ -62,8 +64,9 @@ internal fun TableSettings.title(): UiText =
 internal fun TableSettings.rules(): UiText =
     UiText.Resource(
         when (game) {
-            CardGame.TRUCO -> if (withFlor) Res.string.club_target_flor else Res.string.club_target_no_flor
-            CardGame.CHINCHON -> if (withJokers) Res.string.club_target else Res.string.club_target_no_jokers
+            ClubGame.TRUCO -> if (withFlor) Res.string.club_target_flor else Res.string.club_target_no_flor
+            ClubGame.CHINCHON -> if (withJokers) Res.string.club_target else Res.string.club_target_no_jokers
+            ClubGame.BOCHAS -> Res.string.club_target
         },
         listOf(target),
     )
@@ -72,17 +75,21 @@ internal fun TableSettings.rules(): UiText =
 internal fun OpenTable.description(): UiText {
     val missing = settings.seatCount - seatedCount
     return when (settings.game) {
-        CardGame.TRUCO -> {
+        ClubGame.TRUCO -> {
             val name = if (settings.withFlor) Res.string.club_truco_flor else Res.string.club_truco_no_flor
             UiText.Resource(name, listOf(settings.target))
         }
 
-        CardGame.CHINCHON -> {
+        ClubGame.CHINCHON -> {
             val name = if (settings.withJokers) Res.string.club_chinchon else Res.string.club_chinchon_no_jokers
             UiText.Resource(
                 if (missing == 1) Res.string.club_missing else Res.string.club_missing_many,
                 listOf(UiText.Resource(name, listOf(settings.target)), missing, settings.seatCount),
             )
+        }
+
+        ClubGame.BOCHAS -> {
+            UiText.Resource(Res.string.games_bochas)
         }
     }
 }

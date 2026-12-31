@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.map
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
@@ -38,8 +39,15 @@ class KtorGameTablesRemoteDataSource(
 
     override suspend fun openTables(sessionId: String): Result<List<OpenTable>, TableError> =
         call(
-            request = { httpClient.get("/games/tables") { requireSession(sessionId) } },
-            read = { response -> response.read<List<OpenTableDto>, _> { tables -> tables.map { it.toOpenTable() } } },
+            request = {
+                httpClient.get("/games/tables") {
+                    requireSession(sessionId)
+                    knownGames()
+                }
+            },
+            read = { response ->
+                response.read<List<OpenTableDto>, _> { tables -> tables.mapNotNull { it.toOpenTableOrNull() } }
+            },
         )
 
     override suspend fun current(sessionId: String): Result<ClubTable?, TableError> =
@@ -76,12 +84,16 @@ class KtorGameTablesRemoteDataSource(
     override suspend fun sit(
         sessionId: String,
         tableId: Long,
-    ): Result<ClubTable, TableError> = post(sessionId, "/games/tables/$tableId/seat")
+    ): Result<ClubTable, TableError> = post(sessionId, "/games/tables/$tableId/seat") { knownGames() }
 
     override suspend fun sitWithCode(
         sessionId: String,
         code: String,
-    ): Result<ClubTable, TableError> = post(sessionId, "/games/seat") { setBody(SitWithCodeRequest(code)) }
+    ): Result<ClubTable, TableError> =
+        post(sessionId, "/games/seat") {
+            knownGames()
+            setBody(SitWithCodeRequest(code))
+        }
 
     override suspend fun act(
         sessionId: String,
@@ -95,6 +107,7 @@ class KtorGameTablesRemoteDataSource(
             TableAction.NextHand -> post(sessionId, "$path/next-hand") { setBody(NextHandRequest(table.version)) }
             is TableAction.PlayTruco -> move(sessionId, path, action.move.toMoveRequest(table.version))
             is TableAction.PlayChinchon -> move(sessionId, path, action.move.toMoveRequest(table.version))
+            is TableAction.PlayBochas -> move(sessionId, path, action.move.toMoveRequest(table.version))
         }
     }
 
@@ -106,6 +119,9 @@ class KtorGameTablesRemoteDataSource(
             request = { httpClient.delete("/games/tables/$tableId/seat") { requireSession(sessionId) } },
             read = { response -> responseToResult<Unit>(response) },
         )
+
+    /** Los juegos que esta versión sabe mostrar: sin esto, el servidor supone que son solo los de cartas. */
+    private fun HttpRequestBuilder.knownGames() = parameter("games", ClubGame.entries.joinToString(",") { it.code })
 
     private suspend fun move(
         sessionId: String,

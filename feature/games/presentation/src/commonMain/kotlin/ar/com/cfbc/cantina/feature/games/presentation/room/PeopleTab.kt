@@ -29,7 +29,7 @@ import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.presentation.GamesFooter
@@ -219,10 +219,10 @@ private fun TableRow(
 
 internal val PreviewTables =
     listOf(
-        OpenTable(id = 1, TableSettings(CardGame.TRUCO, target = 30), openerName = "Rubén", seatedCount = 1),
+        OpenTable(id = 1, TableSettings(ClubGame.TRUCO, target = 30), openerName = "Rubén", seatedCount = 1),
         OpenTable(
             id = 2,
-            settings = TableSettings(CardGame.CHINCHON, target = 100, seatCount = 3),
+            settings = TableSettings(ClubGame.CHINCHON, target = 100, seatCount = 3),
             openerName = "Marta",
             seatedCount = 2,
         ),

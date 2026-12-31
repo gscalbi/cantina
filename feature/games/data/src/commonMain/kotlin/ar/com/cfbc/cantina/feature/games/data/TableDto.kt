@@ -1,5 +1,7 @@
 package ar.com.cfbc.cantina.feature.games.data
 
+import ar.com.cfbc.cantina.feature.games.domain.BochasMove
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.LastMove
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
@@ -35,6 +37,8 @@ internal data class MoveRequest(
     val version: Long,
     val type: String,
     val card: String?,
+    val aim: Int? = null,
+    val power: Int? = null,
 )
 
 @Serializable
@@ -69,6 +73,7 @@ internal data class TableDto(
     val winner: Int? = null,
     val truco: TrucoViewDto? = null,
     val chinchon: ChinchonViewDto? = null,
+    val bochas: BochasViewDto? = null,
 )
 
 @Serializable
@@ -82,6 +87,8 @@ internal data class LastMoveDto(
     val seat: Int,
     val type: String,
     val byMachine: Boolean,
+    val aim: Int? = null,
+    val power: Int? = null,
 )
 
 @Serializable
@@ -100,13 +107,16 @@ internal fun TableSettings.toCreateTableRequest(withCode: Boolean) =
         withCode = withCode,
     )
 
-internal fun OpenTableDto.toOpenTable() =
-    OpenTable(
-        id = id,
-        settings = TableSettings(enumOf(game), target, seats, withFlor, withJokers),
-        openerName = openerName,
-        seatedCount = seated,
-    )
+/** `null` si es de un juego que esta versión no conoce: las demás se muestran igual. */
+internal fun OpenTableDto.toOpenTableOrNull(): OpenTable? =
+    enumOrNull<ClubGame>(game)?.let { game ->
+        OpenTable(
+            id = id,
+            settings = TableSettings(game, target, seats, withFlor, withJokers),
+            openerName = openerName,
+            seatedCount = seated,
+        )
+    }
 
 /** [timeSource] mide lo que falta desde que llegó la respuesta: la hora del teléfono puede no ser la del servidor. */
 internal fun TableDto.toClubTable(timeSource: TimeSource): ClubTable {
@@ -121,12 +131,21 @@ internal fun TableDto.toClubTable(timeSource: TimeSource): ClubTable {
         isOpener = mySeat == 0,
         turnEndsAt = secondsLeft?.let { timeSource.markNow() + it.seconds },
         isReady = isReady,
-        lastMove = lastMove?.let { LastMove(ring.fromMe(it.seat), enumOf(it.type), it.byMachine) },
+        lastMove = lastMove?.toLastMove(ring),
         winner = winner?.let(ring::fromMe),
         truco = truco?.toTrucoView(this, ring),
         chinchon = chinchon?.toChinchonView(this, ring),
+        bochas = bochas?.toBochasGame(this, ring),
     )
 }
+
+private fun LastMoveDto.toLastMove(ring: SeatRing) =
+    LastMove(
+        seat = ring.fromMe(seat),
+        kind = enumOf(type),
+        byMachine = byMachine,
+        bochasMove = if (aim == null || power == null) null else BochasMove(enumOf(type), aim, power),
+    )
 
 /** `null` si es un motivo que esta versión no conoce. */
 internal fun TableProblemDto.toTableProblem(): TableProblem? = enumOrNull<TableProblem>(problem)

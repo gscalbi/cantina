@@ -308,6 +308,9 @@ private fun MoveKind.toMove(): TrucoMove? =
         MoveKind.DRAW_FROM_PILE,
         MoveKind.DISCARD,
         MoveKind.CUT,
+        MoveKind.BOCHIN,
+        MoveKind.ARRIME,
+        MoveKind.BOCHAZO,
         MoveKind.WITHDRAWN,
         MoveKind.TIMED_OUT,
         -> null

@@ -6,7 +6,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestRoot
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonRoot
@@ -130,8 +130,12 @@ private fun NavGraphBuilder.clubScreens(
             onHelpClick = { game ->
                 val help =
                     when (game) {
-                        CardGame.TRUCO -> TrucoHelpRoute
-                        CardGame.CHINCHON -> ChinchonHelpRoute
+                        ClubGame.TRUCO -> TrucoHelpRoute
+
+                        ClubGame.CHINCHON -> ChinchonHelpRoute
+
+                        // Todavía no tiene ayuda ni forma de armar la mesa: queda en la sala.
+                        ClubGame.BOCHAS -> GamesRoute()
                     }
                 navController.navigate(help) { launchSingleTop = true }
             },
@@ -141,10 +145,11 @@ private fun NavGraphBuilder.clubScreens(
     }
 }
 
-private fun CardGame.setupWithPeople(): Any =
+private fun ClubGame.setupWithPeople(): Any =
     when (this) {
-        CardGame.TRUCO -> TrucoSetupRoute(withPeople = true)
-        CardGame.CHINCHON -> ChinchonSetupRoute(withPeople = true)
+        ClubGame.TRUCO -> TrucoSetupRoute(withPeople = true)
+        ClubGame.CHINCHON -> ChinchonSetupRoute(withPeople = true)
+        ClubGame.BOCHAS -> GamesRoute()
     }
 
 private fun NavGraphBuilder.chinchonScreens(

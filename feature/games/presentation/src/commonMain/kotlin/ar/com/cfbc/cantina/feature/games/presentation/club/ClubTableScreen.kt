@@ -11,10 +11,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonEnd
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonEndUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_share_bochas
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_share_chinchon
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_share_truco
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoEnd
@@ -32,8 +33,8 @@ private object ClubTableSpec {
 internal fun ClubTableRoot(
     onBackToRoomClick: () -> Unit,
     onClosed: () -> Unit,
-    onHelpClick: (CardGame) -> Unit,
-    onPlayAgainClick: (CardGame) -> Unit,
+    onHelpClick: (ClubGame) -> Unit,
+    onPlayAgainClick: (ClubGame) -> Unit,
     orderStrip: @Composable () -> Unit,
     viewModel: ClubTableViewModel = koinViewModel(),
 ) {
@@ -60,8 +61,8 @@ internal fun ClubTableRoot(
             ClubStage.TRUCO -> {
                 ClubTrucoRoot(
                     onBackToRoomClick = onBackToRoomClick,
-                    onHelpClick = { onHelpClick(CardGame.TRUCO) },
-                    onPlayAgainClick = { onPlayAgainClick(CardGame.TRUCO) },
+                    onHelpClick = { onHelpClick(ClubGame.TRUCO) },
+                    onPlayAgainClick = { onPlayAgainClick(ClubGame.TRUCO) },
                     orderStrip = orderStrip,
                 )
             }
@@ -69,11 +70,14 @@ internal fun ClubTableRoot(
             ClubStage.CHINCHON -> {
                 ClubChinchonRoot(
                     onBackToRoomClick = onBackToRoomClick,
-                    onHelpClick = { onHelpClick(CardGame.CHINCHON) },
-                    onPlayAgainClick = { onPlayAgainClick(CardGame.CHINCHON) },
+                    onHelpClick = { onHelpClick(ClubGame.CHINCHON) },
+                    onPlayAgainClick = { onPlayAgainClick(ClubGame.CHINCHON) },
                     orderStrip = orderStrip,
                 )
             }
+
+            // Falta la pantalla de la cancha.
+            ClubStage.BOCHAS -> {}
 
             ClubStage.OVER -> {
                 state.end?.let { TableEnd(it, onBackToRoomClick, orderStrip) }
@@ -88,7 +92,8 @@ private fun TableEnd(
     onBackToRoomClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) = when (end.game) {
-    CardGame.TRUCO -> {
+    // Las bochas todavía no tienen su final.
+    ClubGame.TRUCO, ClubGame.BOCHAS -> {
         TrucoEnd(
             hasWon = end.hasWon,
             title = end.title.asString(),
@@ -98,7 +103,7 @@ private fun TableEnd(
         )
     }
 
-    CardGame.CHINCHON -> {
+    ClubGame.CHINCHON -> {
         ChinchonEnd(
             end = ChinchonEndUi(end.hasWon, end.title, end.text, standings = emptyList()),
             onBackToRoomClick = onBackToRoomClick,
@@ -116,8 +121,9 @@ private fun rememberShareCode(): (WaitingTableUi) -> Unit {
     return { table ->
         val message =
             when (table.game) {
-                CardGame.TRUCO -> Res.string.club_share_truco
-                CardGame.CHINCHON -> Res.string.club_share_chinchon
+                ClubGame.TRUCO -> Res.string.club_share_truco
+                ClubGame.CHINCHON -> Res.string.club_share_chinchon
+                ClubGame.BOCHAS -> Res.string.club_share_bochas
             }
         scope.launch { share(getString(message, table.code.orEmpty().inHalves())) }
     }

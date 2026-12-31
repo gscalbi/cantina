@@ -46,7 +46,7 @@ import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.GamesFooter
@@ -89,7 +89,7 @@ internal fun GamesRoomRoot(
     onSudokuClick: () -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onOpenMyTable: () -> Unit,
-    onOpenTableClick: (CardGame) -> Unit,
+    onOpenTableClick: (ClubGame) -> Unit,
     onHaveCodeClick: () -> Unit,
     onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
@@ -128,7 +128,7 @@ internal fun GamesRoomScreen(
     onSudokuClick: () -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onMyTableClick: () -> Unit,
-    onOpenTableClick: (CardGame) -> Unit,
+    onOpenTableClick: (ClubGame) -> Unit,
     onHaveCodeClick: () -> Unit,
     onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
@@ -255,10 +255,10 @@ private fun SoloTab(
 
 /** De qué juego es la mesa que se abre. */
 @Composable
-private fun GameChoices(onSelect: (CardGame) -> Unit) {
-    ChinchonRow(onClick = { onSelect(CardGame.CHINCHON) })
+private fun GameChoices(onSelect: (ClubGame) -> Unit) {
+    ChinchonRow(onClick = { onSelect(ClubGame.CHINCHON) })
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    TrucoRow(onClick = { onSelect(CardGame.TRUCO) })
+    TrucoRow(onClick = { onSelect(ClubGame.TRUCO) })
 }
 
 @Composable

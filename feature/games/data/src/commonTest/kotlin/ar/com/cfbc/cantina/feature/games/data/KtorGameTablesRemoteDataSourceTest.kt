@@ -7,18 +7,26 @@ import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
+import ar.com.cfbc.cantina.feature.games.domain.BochasGame
+import ar.com.cfbc.cantina.feature.games.domain.BochasMove
+import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
+import ar.com.cfbc.cantina.feature.games.domain.BochasRules
+import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
 import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonMove
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.LastMove
 import ar.com.cfbc.cantina.feature.games.domain.MoveKind
+import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.SeatStatus
 import ar.com.cfbc.cantina.feature.games.domain.Suit
 import ar.com.cfbc.cantina.feature.games.domain.TableAction
 import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableProblem
 import ar.com.cfbc.cantina.feature.games.domain.TableSeat
+import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlay
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
@@ -26,6 +34,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isGreaterThan
 import assertk.assertions.isNotNull
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -40,6 +49,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.INFINITE
@@ -147,6 +157,86 @@ class KtorGameTablesRemoteDataSourceTest {
             assertThat(result.loose.getValue(ChinchonPlayer.ONE)).containsExactly(Card.Numbered(1, Suit.CUPS))
         }
 
+    /** Como lo manda el servidor: quien usa la app se sentó segundo y juega de `TWO`. */
+    private fun BochasGame.toJson(
+        version: Int,
+        lastMove: String,
+    ): String {
+        val bochin = hand.bochin?.let { """{"x":${it.x},"y":${it.y}}""" }
+        val played = hand.played.joinToString { """{"seat":${it.player.ordinal},"x":${it.spot.x},"y":${it.spot.y}}""" }
+        val result = hand.result?.let { """{"winner":${it.winner?.ordinal},"points":${it.points}}""" }
+        return """{"id":6,"version":$version,"game":"bochas","target":12,"seats":2,"withFlor":false,"withJokers":false,
+            "status":"playing","mySeat":1,"players":[{"name":"Rubén","status":"playing"},
+            {"name":"Ana","status":"playing"}],"secondsLeft":60,"isReady":false,"lastMove":$lastMove,
+            "winner":${winner?.ordinal},"truco":null,"chinchon":null,"bochas":{"scores":${scores.values.toList()},
+            "starter":${hand.starter.ordinal},"turn":${turn?.ordinal},"bochin":$bochin,"played":[$played],
+            "left":${hand.left.values.toList()},"result":$result}}"""
+    }
+
+    @Test
+    fun everyBochasThrowRepeatedFromTheTableBeforeEndsWhereTheServerSaid() =
+        runTest {
+            val random = Random(5)
+            var game = BochasGame.start(BochasRules(), starter = BochasPlayer.TWO)
+            var seen = dataSource(HttpStatusCode.OK, game.toJson(version = 1, lastMove = "null")).currentTable()
+            assertThat(seen.bochas).isEqualTo(BochasGame.start(BochasRules(), starter = BochasPlayer.ONE))
+            var hands = 0
+            repeat(120) { step ->
+                val player = game.turn
+                if (player == null) {
+                    if (game.winner != null) return@repeat
+                    hands++
+                    game = (game.nextHand() as Result.Success).data
+                    seen = dataSource(HttpStatusCode.OK, game.toJson(step + 2, "null")).currentTable()
+                    return@repeat
+                }
+                val move =
+                    BochasMove(game.legalThrows.random(random), random.nextInt(-300, 301), random.nextInt(300, 801))
+                game = (game.play(player, move) as Result.Success).data
+                val sent =
+                    """{"seat":${player.ordinal},"type":"${move.kind.name.lowercase()}","byMachine":false,
+                    "aim":${move.aim},"power":${move.power}}"""
+                val table = dataSource(HttpStatusCode.OK, game.toJson(step + 2, sent)).currentTable()
+
+                val last = checkNotNull(table.lastMove)
+                assertThat(last).isEqualTo(LastMove(1 - player.ordinal, MoveKind.valueOf(move.kind.name), false, move))
+                val repeated = checkNotNull(seen.bochas).play(BochasPlayer.entries[last.seat], move)
+                assertThat(repeated).isEqualTo(Result.Success(checkNotNull(table.bochas)))
+                seen = table
+            }
+            assertThat(hands).isGreaterThan(1)
+        }
+
+    @Test
+    fun aTableOfAnUnknownGameDoesNotHideTheOthers() =
+        runTest {
+            fun open(
+                id: Int,
+                game: String,
+            ) = """{"id":$id,"game":"$game","target":12,"seats":2,"withFlor":false,"withJokers":false,
+                "openerName":"Rubén","seated":1}"""
+            val source = dataSource(HttpStatusCode.OK, "[${open(1, "sapo")},${open(2, "bochas")}]")
+
+            val settings = TableSettings(ClubGame.BOCHAS, target = 12, withJokers = false)
+            assertThat(source.openTables("ingreso-1"))
+                .isEqualTo(Result.Success(listOf(OpenTable(id = 2, settings, "Rubén", seatedCount = 1))))
+        }
+
+    @Test
+    fun theServerIsToldWhichGamesThisVersionCanShow() =
+        runTest {
+            val source = dataSource(HttpStatusCode.OK, trucoJson)
+            source.openTables("ingreso-1")
+            source.sit("ingreso-1", 4)
+            source.sitWithCode("ingreso-1", "482163")
+
+            assertThat(requests.map { it.url.encodedPath to it.url.parameters["games"] }).containsExactly(
+                "/games/tables" to "truco,chinchon,bochas",
+                "/games/tables/4/seat" to "truco,chinchon,bochas",
+                "/games/seat" to "truco,chinchon,bochas",
+            )
+        }
+
     @Test
     fun movesAreSentWithTheVersionSeen() =
         runTest {
@@ -155,12 +245,18 @@ class KtorGameTablesRemoteDataSourceTest {
 
             source.act("ingreso-1", table, TableAction.PlayTruco(TrucoMove.PlayCard(Card.Numbered(7, Suit.COINS))))
             source.act("ingreso-1", table, TableAction.PlayChinchon(ChinchonMove.DrawFromPile))
+            source.act(
+                "ingreso-1",
+                table,
+                TableAction.PlayBochas(BochasMove(BochasThrow.BOCHAZO, aim = -30, power = 0)),
+            )
             source.act("ingreso-1", table, TableAction.NextHand)
 
             val sent = requests.drop(1).map { it.url.encodedPath to it.body.toByteArray().decodeToString() }
             assertThat(sent).containsExactly(
                 "/games/tables/4/moves" to """{"version":9,"type":"play_card","card":"7-coins"}""",
                 "/games/tables/4/moves" to """{"version":9,"type":"draw_from_pile","card":null}""",
+                "/games/tables/4/moves" to """{"version":9,"type":"bochazo","card":null,"aim":-30,"power":0}""",
                 "/games/tables/4/next-hand" to """{"version":9}""",
             )
         }
