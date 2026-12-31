@@ -5,12 +5,15 @@ import ar.com.cfbc.cantina.server.auth.AuthConfig
 import ar.com.cfbc.cantina.server.auth.DevAccount
 import ar.com.cfbc.cantina.server.auth.DevLoginRequest
 import ar.com.cfbc.cantina.server.auth.SessionDto
+import ar.com.cfbc.cantina.server.awaitBlocked
+import ar.com.cfbc.cantina.server.holding
 import ar.com.cfbc.cantina.server.module
 import ar.com.cfbc.cantina.server.order.CreateOrderRequest
 import ar.com.cfbc.cantina.server.order.OrderLineRequestDto
 import ar.com.cfbc.cantina.server.order.OrderProblemCode
 import ar.com.cfbc.cantina.server.order.OrderProblemDto
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -53,7 +56,7 @@ class MenuEditRoutesTest {
 
             val closed = setOpen(false, menu.version)
             assertThat(closed.status).isEqualTo(HttpStatusCode.OK)
-            assertThat(closed.body<ShopDto>()).isEqualTo(ShopDto(isOpen = false, version = menu.version + 1))
+            assertThat(closed.body<ShopDto>()).isEqualTo(ShopDto(isOpen = false, 120_000, version = menu.version + 1))
             assertThat(menu().isOpen).isFalse()
             val refused = order(price = 160_000)
             assertThat(refused.status).isEqualTo(HttpStatusCode.Conflict)
@@ -63,6 +66,133 @@ class MenuEditRoutesTest {
             assertThat(reopened.status).isEqualTo(HttpStatusCode.OK)
             assertThat(menu().isOpen).isTrue()
             assertThat(order(price = 160_000).status).isEqualTo(HttpStatusCode.Created)
+        }
+
+    @Test
+    fun aNewDeliveryFeeShowsInTheMenuAndLeavesTheShopAsItWas() =
+        withServer {
+            val before = menu()
+
+            val changed = rawShop(staff, """{"version":${before.version},"deliveryFeeCents":150000}""")
+
+            assertThat(changed.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(changed.body<ShopDto>()).isEqualTo(ShopDto(isOpen = true, 150_000, before.version + 1))
+            assertThat(menu()).isEqualTo(before.copy(deliveryFeeCents = 150_000, version = before.version + 1))
+            val free = rawShop(staff, """{"version":${before.version + 1},"isOpen":false,"deliveryFeeCents":0}""")
+            assertThat(free.body<ShopDto>()).isEqualTo(ShopDto(isOpen = false, 0, before.version + 2))
+        }
+
+    @Test
+    fun aDeliveryFeeBasedOnAnOldVersionIsAConflictThatShowsTheCurrentOne() =
+        withServer {
+            val version = menu().version
+            rawShop(staff, """{"version":$version,"deliveryFeeCents":150000}""")
+
+            val stale = rawShop(staff, """{"version":$version,"deliveryFeeCents":90000}""")
+
+            assertThat(stale.status).isEqualTo(HttpStatusCode.Conflict)
+            assertThat(stale.body<ShopDto>()).isEqualTo(ShopDto(isOpen = true, 150_000, version + 1))
+            assertThat(menu().deliveryFeeCents).isEqualTo(150_000)
+        }
+
+    @Test
+    fun optionPricesBecomeTheLowestPricePlusTheDifference() =
+        withServer {
+            val before = product("mila")
+
+            // La opción más barata ahora es la segunda.
+            val response =
+                editRaw("mila", optionPrices(before.version, "individual" to 1_600_000, "compartir" to 1_250_000))
+
+            assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+            val after = response.body<ProductDto>()
+            assertThat(after.priceCents).isEqualTo(1_250_000)
+            assertThat(after.version).isEqualTo(before.version + 1)
+            assertThat(
+                after.optionGroups
+                    .single { it.setsPrice }
+                    .options
+                    .map { it.id to it.extraCents },
+            ).containsExactly("individual" to 350_000L, "compartir" to 0L)
+            assertThat(after.optionGroups.first()).isEqualTo(before.optionGroups.first())
+            assertThat(product("mila")).isEqualTo(after)
+            assertThat(
+                product("ravioli")
+                    .optionGroups
+                    .single()
+                    .options
+                    .map { it.extraCents },
+            ).containsExactly(0L, 550_000L)
+        }
+
+    @Test
+    fun aBasePriceAloneStillMovesEveryOption() =
+        withServer {
+            val before = product("pizza")
+
+            val after = edit("pizza", before.version, priceCents = 800_000).body<ProductDto>()
+
+            assertThat(after).isEqualTo(before.copy(priceCents = 800_000, version = before.version + 1))
+        }
+
+    @Test
+    fun invalidOptionPricesAreRejectedAndChangeNothing() =
+        withServer {
+            val before = menu()
+            val version = product("mila").version
+            val both = """{"optionId":"individual","priceCents":900000},{"optionId":"compartir","priceCents":950000}"""
+            val invalid =
+                listOf(
+                    """{"version":$version,"priceCents":900000,"optionPrices":[$both]}""",
+                    """{"version":$version,"optionPrices":[]}""",
+                    optionPrices(version, "individual" to 900_000),
+                    optionPrices(version, "individual" to 900_000, "pure" to 950_000),
+                    optionPrices(version, "individual" to 1, "compartir" to 2, "pure" to 3),
+                    """{"version":$version,"optionPrices":[$both,{"optionId":"compartir","priceCents":1}]}""",
+                    optionPrices(version, "individual" to 0, "compartir" to 950_000),
+                    optionPrices(version, "individual" to -1, "compartir" to 950_000),
+                    optionPrices(version, "individual" to 900_000, "compartir" to 100_000_001),
+                )
+
+            invalid.forEach { assertThat(editRaw("mila", it).status).isEqualTo(HttpStatusCode.BadRequest) }
+            // Tiene opciones, pero ninguna fija el precio; y uno sin opciones.
+            val garnishes = optionPrices(0, "papas-fritas" to 1, "ensalada" to 2, "pure" to 3)
+            assertThat(editRaw("pollo", garnishes).status).isEqualTo(HttpStatusCode.BadRequest)
+            assertThat(editRaw("agua", optionPrices(0, "chica" to 1)).status).isEqualTo(HttpStatusCode.BadRequest)
+            assertThat(menu()).isEqualTo(before)
+        }
+
+    @Test
+    fun optionPricesBasedOnAnOldVersionAreAConflictThatChangesNothing() =
+        withServer {
+            val version = product("pizza").version
+            val saved = edit("pizza", version, inStock = false).body<ProductDto>()
+
+            val stale = editRaw("pizza", optionPrices(version, "chica" to 1, "grande" to 2))
+
+            assertThat(stale.status).isEqualTo(HttpStatusCode.Conflict)
+            assertThat(stale.body<ProductDto>()).isEqualTo(saved)
+            assertThat(product("pizza")).isEqualTo(saved)
+        }
+
+    @Test
+    fun optionPricesWaitForAnOrderThatIsBeingPriced() =
+        withServer {
+            val before = product("pizza")
+
+            coroutineScope {
+                // Lo mismo que bloquea un pedido mientras se le pone precio.
+                val edit =
+                    dataSource.holding("SELECT 1 FROM product WHERE id = 'pizza' FOR SHARE") {
+                        val edit =
+                            async { editRaw("pizza", optionPrices(before.version, "chica" to 800_000, "grande" to 1)) }
+                        dataSource.awaitBlocked(1)
+                        assertThat(product("pizza")).isEqualTo(before)
+                        edit
+                    }
+                assertThat(edit.await().status).isEqualTo(HttpStatusCode.OK)
+            }
+            assertThat(product("pizza").priceCents).isEqualTo(1)
         }
 
     @Test
@@ -139,8 +269,15 @@ class MenuEditRoutesTest {
             invalid.forEach { body ->
                 assertThat(editRaw("agua", body).status).isEqualTo(HttpStatusCode.BadRequest)
             }
-            assertThat(rawShop(staff, """{"isOpen":"abierta","version":0}""").status)
-                .isEqualTo(HttpStatusCode.BadRequest)
+            listOf(
+                """{"isOpen":"abierta","version":0}""",
+                """{"version":0}""",
+                """{"version":0,"isOpen":null,"deliveryFeeCents":null}""",
+                """{"version":0,"deliveryFeeCents":-1}""",
+                """{"version":0,"deliveryFeeCents":100000001}""",
+                """{"version":0,"isOpen":false,"deliveryFeeCents":-1}""",
+                """{"deliveryFeeCents":0}""",
+            ).forEach { assertThat(rawShop(staff, it).status).isEqualTo(HttpStatusCode.BadRequest) }
             assertThat(menu()).isEqualTo(before)
         }
 
@@ -166,7 +303,7 @@ class MenuEditRoutesTest {
             setOpen(false, shop)
             val staleShop = setOpen(true, shop)
             assertThat(staleShop.status).isEqualTo(HttpStatusCode.Conflict)
-            assertThat(staleShop.body<ShopDto>()).isEqualTo(ShopDto(isOpen = false, version = shop + 1))
+            assertThat(staleShop.body<ShopDto>()).isEqualTo(ShopDto(isOpen = false, 120_000, version = shop + 1))
         }
 
     @Test
@@ -196,6 +333,9 @@ class MenuEditRoutesTest {
                 rawShop(null, """{"isOpen":false,"version":${before.version}}""").status,
             ).isEqualTo(HttpStatusCode.Unauthorized)
             assertThat(
+                rawShop(null, """{"deliveryFeeCents":0,"version":${before.version}}""").status,
+            ).isEqualTo(HttpStatusCode.Unauthorized)
+            assertThat(
                 rawProduct(null, "agua", """{"version":$version,"inStock":false}""").status,
             ).isEqualTo(HttpStatusCode.Unauthorized)
             assertThat(menu()).isEqualTo(before)
@@ -211,14 +351,24 @@ class MenuEditRoutesTest {
                 rawShop(customer, """{"isOpen":false,"version":${before.version}}""").status,
             ).isEqualTo(HttpStatusCode.Forbidden)
             assertThat(
-                client
-                    .patch(
-                        "/staff/products/agua",
-                    ) { raw(customer, """{"version":$version,"priceCents":1}""") }
-                    .status,
+                rawShop(customer, """{"deliveryFeeCents":0,"version":${before.version}}""").status,
+            ).isEqualTo(HttpStatusCode.Forbidden)
+            assertThat(
+                rawProduct(customer, "agua", """{"version":$version,"priceCents":1}""").status,
+            ).isEqualTo(HttpStatusCode.Forbidden)
+            assertThat(
+                rawProduct(customer, "pizza", optionPrices(0, "chica" to 1, "grande" to 2)).status,
             ).isEqualTo(HttpStatusCode.Forbidden)
             assertThat(menu()).isEqualTo(before)
         }
+}
+
+private fun optionPrices(
+    version: Long,
+    vararg prices: Pair<String, Long>,
+): String {
+    val items = prices.joinToString { (id, cents) -> """{"optionId":"$id","priceCents":$cents}""" }
+    return """{"version":$version,"optionPrices":[$items]}"""
 }
 
 private fun io.ktor.client.request.HttpRequestBuilder.raw(
@@ -246,7 +396,8 @@ private class Api(
         client.put("/staff/shop") {
             bearerAuth(staff)
             contentType(ContentType.Application.Json)
-            setBody(ChangeShopRequest(isOpen, version))
+            // El cuerpo de la app ya instalada: siempre manda `isOpen` y nunca el envío.
+            setBody("""{"isOpen":$isOpen,"version":$version}""")
         }
 
     suspend fun edit(

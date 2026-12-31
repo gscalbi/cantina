@@ -23,9 +23,9 @@ fun Route.menuRoutes(
         staffOnly {
             route("/staff") {
                 put("/shop") {
-                    val body =
-                        call.receiveOrNull<ChangeShopRequest>() ?: return@put call.respond(HttpStatusCode.BadRequest)
-                    when (val change = menuDataSource.setOpen(body.isOpen, body.version)) {
+                    val body = call.receiveOrNull<ChangeShopRequest>()
+                    val edit = body?.toShopEdit() ?: return@put call.respond(HttpStatusCode.BadRequest)
+                    when (val change = menuDataSource.editShop(body.version, edit)) {
                         is ShopChange.Changed -> call.respond(change.shop.toShopDto())
                         is ShopChange.Conflict -> call.respond(HttpStatusCode.Conflict, change.current.toShopDto())
                     }
@@ -48,6 +48,10 @@ fun Route.menuRoutes(
 
                         ProductChange.NotFound -> {
                             call.respond(HttpStatusCode.NotFound)
+                        }
+
+                        ProductChange.InvalidOptions -> {
+                            call.respond(HttpStatusCode.BadRequest)
                         }
                     }
                 }

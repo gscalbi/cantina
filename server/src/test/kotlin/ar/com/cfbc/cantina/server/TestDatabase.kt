@@ -31,17 +31,15 @@ fun DataSource.execute(sql: String) {
 }
 
 /** Ejecuta [sql] y no confirma hasta que [block] termina: lo que choque con sus bloqueos queda esperando. */
-internal suspend fun DataSource.holding(
+internal suspend fun <T> DataSource.holding(
     sql: String,
-    block: suspend () -> Unit,
-) {
+    block: suspend () -> T,
+): T =
     connection.use {
         it.autoCommit = false
         it.createStatement().execute(sql)
-        block()
-        it.commit()
+        block().also { _ -> it.commit() }
     }
-}
 
 /** Espera a que haya exactamente [count] transacciones detenidas por un bloqueo. */
 internal suspend fun DataSource.awaitBlocked(count: Int) =
