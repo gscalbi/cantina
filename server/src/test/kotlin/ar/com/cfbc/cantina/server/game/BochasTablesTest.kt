@@ -17,6 +17,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import io.ktor.client.HttpClient
 import io.ktor.client.statement.HttpResponse
@@ -177,6 +178,11 @@ class BochasTablesTest : GameServerTest() {
                 return opener.updates(opener.table().id, version).table()
             }
 
+            // A dónde va la bocha de la máquina es al azar: puede tocarle a cualquiera.
+            suspend fun openerThrows() {
+                while (opener.table().turn == 0) opener.throwBocha(opener.table(), Lost).table()
+            }
+
             val bochin = expire()
             assertThat(bochin.lastMove?.type).isEqualTo("bochin")
             assertThat(bochin.lastMove?.byMachine).isEqualTo(true)
@@ -185,17 +191,21 @@ class BochasTablesTest : GameServerTest() {
             assertThat(checkNotNull(bochin.bochas).played).isEmpty()
             assertThat(bochin.secondsLeft).isEqualTo(60L)
             val bocha = expire()
-            assertThat(bocha.lastMove).isEqualTo(LastMoveDto(1, "arrime", byMachine = true, aim = 0, power = 480))
+            assertThat(bocha.lastMove?.type).isEqualTo("arrime")
+            assertThat(bocha.lastMove?.byMachine).isEqualTo(true)
             assertThat(checkNotNull(bocha.bochas).left).containsExactly(4, 3)
 
             // Jugar una vez vuelve la cuenta a cero: otras dos seguidas no la dejan afuera.
-            while (opener.table().turn == 0) opener.throwBocha(opener.table(), Lost).table()
+            openerThrows()
             starter.throwBocha(starter.table(), Lost).table()
-            expire()
-            val over = expire()
-            assertThat(over.lastMove?.byMachine).isEqualTo(true)
+            repeat(2) {
+                openerThrows()
+                assertThat(expire().lastMove?.byMachine).isEqualTo(true)
+            }
+            openerThrows()
+            val over = opener.table()
             assertThat(over.players.map { it.status }).containsExactly("playing", "playing")
-            assertThat(over.bochas?.result?.winner).isEqualTo(1)
+            assertThat(over.bochas?.result).isNotNull()
 
             // La tercera seguida, aunque sea en la mano siguiente, sí.
             listOf(opener, starter).forEach { it.nextHand(over).table() }
