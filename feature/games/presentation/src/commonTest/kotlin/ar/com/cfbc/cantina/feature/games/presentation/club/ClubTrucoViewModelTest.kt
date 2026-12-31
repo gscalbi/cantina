@@ -11,7 +11,7 @@ import ar.com.cfbc.cantina.core.domain.SignInProvider
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.Card
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.Deck
@@ -305,7 +305,7 @@ private class FakeTrucoTable : FakeClubTable() {
             ClubTable(
                 id = 7,
                 version = version,
-                settings = TableSettings(CardGame.TRUCO, target = 15),
+                settings = TableSettings(ClubGame.TRUCO, target = 15),
                 code = null,
                 status = TableStatus.PLAYING,
                 seats = listOf(TableSeat("Ana"), TableSeat("Rubén")),

@@ -16,6 +16,7 @@
     <string name="games_truco">Truco</string>
     <string name="games_truco_text">Mano a mano, a 15 o a 30</string>
     <string name="games_truco_score">Vas %1$d a %2$d</string>
+    <string name="games_bochas">Bochas</string>
     <string name="games_chinchon">Chinchón</string>
     <string name="games_chinchon_text">De 2 a 4, a 50 o a 100</string>
     <string name="games_chinchon_score">Tenés %1$s</string>
@@ -431,6 +432,7 @@
     <string name="club_share">Compartir el código</string>
     <string name="club_share_truco">Te espero para jugar al truco en la app de la cantina. En Sala de juegos, tocá «Con gente», después «Tengo un código» y poné %1$s.</string>
     <string name="club_share_chinchon">Te espero para jugar al chinchón en la app de la cantina. En Sala de juegos, tocá «Con gente», después «Tengo un código» y poné %1$s.</string>
+    <string name="club_share_bochas">Te espero para jugar a las bochas en la app de la cantina. En Sala de juegos, tocá «Con gente», después «Tengo un código» y poné %1$s.</string>
     <string name="club_start_now">Empezar con los que están</string>
     <string name="club_close_table">Cerrar la mesa</string>
     <string name="club_stand">Levantarme</string>

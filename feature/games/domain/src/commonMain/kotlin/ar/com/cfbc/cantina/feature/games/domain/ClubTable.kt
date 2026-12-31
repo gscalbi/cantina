@@ -3,11 +3,11 @@ package ar.com.cfbc.cantina.feature.games.domain
 import kotlin.time.TimeMark
 
 /** Los juegos que se juegan entre gente del club. */
-enum class CardGame { TRUCO, CHINCHON }
+enum class ClubGame { TRUCO, CHINCHON, BOCHAS }
 
-/** Cómo se arma una mesa. [target] es hasta cuánto se juega. El truco no mira [withJokers]; el chinchón, [withFlor]. */
+/** Cómo se arma una mesa. [target] es hasta cuánto se juega. [withFlor] es del truco y [withJokers], del chinchón. */
 data class TableSettings(
-    val game: CardGame,
+    val game: ClubGame,
     val target: Int,
     val seatCount: Int = 2,
     val withFlor: Boolean = false,
@@ -44,7 +44,7 @@ data class TableSeat(
 
 /**
  * La mesa del club en la que está quien usa la app. Las sillas se cuentan desde la suya: es la 0, la siguiente es la 1,
- * y en [truco] y [chinchon] es siempre el jugador `ONE`.
+ * y en [truco], [chinchon] y [bochas] es siempre el jugador `ONE`.
  *
  * @property version cambia con cada novedad.
  * @property code para compartir; `null` si la mesa es abierta.
@@ -67,6 +67,7 @@ data class ClubTable(
     val winner: Int? = null,
     val truco: TrucoView? = null,
     val chinchon: ChinchonView? = null,
+    val bochas: BochasGame? = null,
 ) {
     /** Falta que empiece o se está jugando: hasta que se levante o se retire, no puede sentarse en otra. */
     val isTaken: Boolean
@@ -84,6 +85,8 @@ data class LastMove(
     val kind: MoveKind,
     /** Jugó la máquina porque se venció el tiempo. */
     val byMachine: Boolean = false,
+    /** El tiro completo, para repetirlo con [BochasGame.roll] desde la mesa de la versión anterior. */
+    val bochasMove: BochasMove? = null,
 )
 
 enum class MoveKind {
@@ -104,6 +107,9 @@ enum class MoveKind {
     DRAW_FROM_PILE,
     DISCARD,
     CUT,
+    BOCHIN,
+    ARRIME,
+    BOCHAZO,
     WITHDRAWN,
     TIMED_OUT,
 }
@@ -121,9 +127,13 @@ sealed interface TableAction {
         val move: ChinchonMove,
     ) : TableAction
 
+    data class PlayBochas(
+        val move: BochasMove,
+    ) : TableAction
+
     /** Ya miró la mano que terminó. */
     data object NextHand : TableAction
 
-    /** Pierde el truco o queda afuera del chinchón. */
+    /** Pierde el partido o, en el chinchón, queda afuera. */
     data object Withdraw : TableAction
 }

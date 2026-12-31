@@ -74,14 +74,14 @@ internal class PostgresMatchDataSource(
             if (table.version != version || !isWaitingForDeal) return@changeTable TableChange.Unchanged(table, seat)
             val ready = table.withSeat(seat) { copy(isReady = true) }
             if (ready.isReadyToDeal) {
-                TableChange.Changed(apply(ready, table.settings.newDeal(random)), seat)
+                TableChange.Changed(apply(ready, ready.newDeal(random)), seat)
             } else {
                 saveTable(ready, clock.now())
                 TableChange.Unchanged(ready, seat)
             }
         }
 
-    /** Pierde el truco o queda afuera del chinchón, y puede sentarse en otra mesa. */
+    /** Pierde el partido o, en el chinchón, queda afuera, y puede sentarse en otra mesa. */
     suspend fun withdraw(
         userId: Long,
         tableId: Long,
@@ -96,7 +96,7 @@ internal class PostgresMatchDataSource(
                     leave(table.seats[seat])
                     val rest = apply(table, GameEvent.Withdrawal(seat, SeatStatus.WITHDRAWN))
                     // Los demás podían estar esperando solo a quien se fue.
-                    val next = if (rest.isReadyToDeal) apply(rest, table.settings.newDeal(random)) else rest
+                    val next = if (rest.isReadyToDeal) apply(rest, rest.newDeal(random)) else rest
                     TableChange.Changed(next, seat)
                 }
 

@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.Deck
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
@@ -60,7 +60,7 @@ class TrucoSetupViewModel(
             remote
                 .watchOpenTables(sessionStorage, _state.isWatched)
                 .onEach { tables ->
-                    _state.update { it.copy(waitingTable = tables.firstFor(CardGame.TRUCO, goneTableId)) }
+                    _state.update { it.copy(waitingTable = tables.firstFor(ClubGame.TRUCO, goneTableId)) }
                 }.launchIn(viewModelScope)
         }
     }
@@ -103,7 +103,7 @@ class TrucoSetupViewModel(
         val table =
             currentTable.value.table
                 ?.settings
-                ?.takeIf { withPeople && it.game == CardGame.TRUCO }
+                ?.takeIf { withPeople && it.game == ClubGame.TRUCO }
         val rules = match?.game?.rules
         return TrucoSetupState(
             withPeople = withPeople,
@@ -159,7 +159,7 @@ class TrucoSetupViewModel(
     }
 
     private suspend fun openTable(setup: TrucoSetupState) {
-        val settings = TableSettings(CardGame.TRUCO, setup.target, withFlor = setup.withFlor)
+        val settings = TableSettings(ClubGame.TRUCO, setup.target, withFlor = setup.withFlor)
         takeSeat { open(settings, setup.withCode) }
     }
 

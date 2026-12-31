@@ -20,7 +20,8 @@ internal val Card.code: String
 
 private val CardsByCode = Deck.FIFTY.cards.associateBy { it.code }
 
-internal fun String.toCards(): List<Card> = split(',').map(CardsByCode::getValue)
+/** Vacío si no hay ninguna, como en las bochas. */
+internal fun String.toCards(): List<Card> = if (isEmpty()) emptyList() else split(',').map(CardsByCode::getValue)
 
 /** El comodín nunca se juega ni se tira. */
 internal fun numberedCardOrNull(code: String): Card.Numbered? = CardsByCode[code] as? Card.Numbered
