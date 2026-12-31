@@ -6,7 +6,6 @@ import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.feature.games.domain.BochasMove
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
-import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
 import ar.com.cfbc.cantina.feature.games.domain.chooseMove
 import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
@@ -21,11 +20,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 /**
@@ -40,9 +37,6 @@ class BochasViewModel(
     private val _state =
         MutableStateFlow(savedBochas.match.value?.let { BochasState(game = it.game) } ?: BochasState())
     val state: StateFlow<BochasState> = _state.asStateFlow()
-
-    /** Si la pantalla ya mostró el último tiro entero. */
-    private val isThrowSeen = MutableStateFlow(true)
 
     /** Si vale tirar o tocar «Seguir». Se apaga con la primera vez, antes de volver a dibujar. */
     private var acceptsMove = false
@@ -60,8 +54,8 @@ class BochasViewModel(
     fun onAction(action: BochasAction) {
         when (action) {
             is BochasAction.OnKindSelect -> _state.update { it.copy(kind = action.kind) }
-            is BochasAction.OnThrow -> ifAccepted { throwMine(action.aim, action.power) }
-            BochasAction.OnThrowSeen -> isThrowSeen.value = true
+            is BochasAction.OnThrow -> ifAccepted { play(Me, _state.value.moveOf(action)) }
+            BochasAction.OnThrowSeen -> _state.update { it.copy(isThrowSeen = true) }
             BochasAction.OnContinueClick -> ifAccepted { goOn() }
             BochasAction.OnMenuClick -> _state.update { it.copy(sheet = MatchSheet.MENU) }
             BochasAction.OnLeaveClick -> _state.update { it.copy(sheet = MatchSheet.LEAVE) }
@@ -76,15 +70,6 @@ class BochasViewModel(
         block()
     }
 
-    private fun throwMine(
-        aim: Int,
-        power: Int,
-    ) {
-        val state = _state.value
-        val kind = if (state.hand.bochin == null) BochasThrow.BOCHIN else state.kind
-        play(Me, BochasMove(kind, aim, power))
-    }
-
     private fun play(
         player: BochasPlayer,
         move: BochasMove,
@@ -93,8 +78,7 @@ class BochasViewModel(
         match.game
             .play(player, move)
             .onSuccess { game ->
-                isThrowSeen.value = false
-                _state.update { it.copy(rolling = move, kind = BochasThrow.ARRIME, note = null) }
+                _state.update { it.throwing(move) }
                 savedBochas.set(match.copy(game = game))
             }.onFailure { acceptsMove = player == Me }
     }
@@ -115,11 +99,9 @@ class BochasViewModel(
     /** Termina de mostrar el último tiro y después espera a quien usa la app o a la máquina. */
     private suspend fun follow(match: BochasMatch) {
         acceptsMove = false
-        showThrow(match)
-        val hand = match.game.hand
-        if (hand.bochin == null) _state.update { it.copy(note = hand.starter.startsText(it.rival)) }
+        _state.finishThrow(match.game, thinkingDispatcher)
         when {
-            hand.result != null -> {
+            match.game.hand.result != null -> {
                 delay(BochasPace.HASTY_TAP)
                 acceptsMove = true
             }
@@ -134,22 +116,6 @@ class BochasViewModel(
                 _state.update { it.copy(note = null) }
             }
         }
-    }
-
-    /** Muestra cómo quedó cuando está todo quieto. Lo que se anuló sigue a la vista mientras se lee por qué. */
-    private suspend fun showThrow(match: BochasMatch) {
-        val shown = _state.value
-        val outcome =
-            shown.rolling?.let { move ->
-                withContext(thinkingDispatcher) { shown.game.outcomeOf(move, after = match.game, shown.rival) }
-            }
-        isThrowSeen.first { it }
-        if (outcome?.isVoid == true) {
-            _state.update { it.copy(note = outcome.note) }
-            delay(BochasPace.VOID)
-        }
-        val note = if (outcome == null) shown.note else outcome.note.takeUnless { outcome.isVoid }
-        _state.update { it.copy(game = match.game, rolling = null, note = note) }
     }
 
     private suspend fun followMachine(match: BochasMatch) {

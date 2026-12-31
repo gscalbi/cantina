@@ -51,6 +51,10 @@ internal class ClubMatch(
     var shown: ClubTable? = null
         private set
 
+    /** Si todavía no se sabe qué hizo el servidor con la última jugada. */
+    var isSending = false
+        private set
+
     /** Si la pantalla ya muestra lo que se puede tocar. Se apaga con cada jugada. */
     var acceptsMove = false
 
@@ -89,7 +93,12 @@ internal class ClubMatch(
     fun send(action: TableAction) {
         acceptsMove = false
         seen.playedVersion = shown?.version
-        scope.launch { currentTable.act(action).onFailure { redraw() } }
+        isSending = true
+        scope.launch {
+            val result = currentTable.act(action)
+            isSending = false
+            result.onFailure { redraw() }
+        }
     }
 
     fun leave() {

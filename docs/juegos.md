@@ -64,6 +64,7 @@ Base: el reglamento sudamericano de la Confederación Argentina de Bochas, de ab
 
 - Hay que ingresar con la cuenta. Se ve solo el nombre de pila. Sin chat, ranking, plata, premios ni consumiciones.
 - Mesa abierta (la ve cualquiera con sesión) o con código para compartir. Una mesa por persona a la vez.
-- 60 segundos por jugada; al vencer, juega sola la máquina en nivel fácil. A la tercera seguida, o si se retira, pierde (truco) o queda afuera (chinchón).
+- 60 segundos por jugada; al vencer, juega sola la máquina en nivel fácil. A la tercera seguida, o si se retira, pierde (truco y bochas) o queda afuera (chinchón).
 - Cerrar sesión en plena partida es retirarse: la app pregunta antes. Sin partida en curso, o si no hay conexión para saberlo, cierra directo.
 - El servidor decide todo y a cada uno le manda solo lo que puede ver.
+- En las bochas, el tiro propio rueda apenas se suelta, sin esperar al servidor. Si el servidor no lo acepta o se corta la conexión, la bocha vuelve a la mano. El del otro se ve rodar igual; si pasó algo en el medio, como al volver a la app, se muestra la cancha como quedó.

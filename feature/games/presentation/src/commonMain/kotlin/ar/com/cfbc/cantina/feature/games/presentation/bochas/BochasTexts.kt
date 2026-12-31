@@ -30,6 +30,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_void_bochin
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_void_even
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_void_none
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waiting_for
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_easy
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_hard
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_normal
@@ -39,7 +40,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_waiting
 import org.jetbrains.compose.resources.StringResource
 
-/** Contra la máquina, quien usa la app es siempre el primero. */
+/** Quien usa la app es siempre el primero. */
 internal val Me = BochasPlayer.ONE
 internal val Rival = BochasPlayer.TWO
 
@@ -95,6 +96,10 @@ internal fun BochasHand.reasonText(rival: RivalUi): UiText? {
         else -> rival.inside(Res.string.bochas_closer_rival_many, points)
     }
 }
+
+/** Lo que se lee al terminar la mano o, si ya se leyó, a quién se espera; `null` si la mano sigue. */
+internal fun BochasState.handOverText(): UiText? =
+    if (isWaitingRival) rival.inside(Res.string.club_waiting_for) else hand.reasonText(rival)
 
 private val BochasHand.voidReason: StringResource
     get() =
