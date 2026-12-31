@@ -14,6 +14,7 @@ import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.Deck
+import ar.com.cfbc.cantina.feature.games.domain.EnvidoCall
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.LastMove
 import ar.com.cfbc.cantina.feature.games.domain.MoveKind
@@ -24,6 +25,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableSeat
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.domain.TableStatus
+import ar.com.cfbc.cantina.feature.games.domain.TrucoCall
 import ar.com.cfbc.cantina.feature.games.domain.TrucoGame
 import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
@@ -34,6 +36,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.truco.Rival
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoAction
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoStage
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -127,6 +130,47 @@ class ClubTrucoViewModelTest {
         }
 
     @Test
+    fun `a truco called after playing on without closing the envido can be answered`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(mano = Me)
+            advanceTimeBy(DEALT)
+            viewModel.onAction(TrucoAction.OnCallClick(TrucoMove.CallEnvido(EnvidoCall.ENVIDO)))
+            advanceTimeBy(DEALT)
+            server.play(Rival, TrucoMove.Decline)
+            advanceTimeBy(DEALT)
+            assertThat(viewModel.state.value.panel.title).isNotNull()
+
+            viewModel.onAction(TrucoAction.OnCardClick(myCards[0]))
+            advanceTimeBy(DEALT)
+            server.play(Rival, TrucoMove.CallTruco(TrucoCall.TRUCO))
+            advanceTimeBy(DEALT)
+            assertThat(viewModel.state.value.rivalSays).isNotNull()
+            assertThat(viewModel.offeredMoves()).contains(TrucoMove.Accept)
+        }
+
+    @Test
+    fun `a truco called while the envido is being read is said together with its answers`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(mano = Rival)
+            advanceTimeBy(DEALT)
+            server.play(Rival, TrucoMove.CallEnvido(EnvidoCall.ENVIDO))
+            advanceTimeBy(DEALT)
+            viewModel.onAction(TrucoAction.OnCallClick(TrucoMove.CallEnvido(EnvidoCall.REAL_ENVIDO)))
+            advanceTimeBy(DEALT)
+            server.play(Rival, TrucoMove.Decline)
+            server.play(Rival, TrucoMove.CallTruco(TrucoCall.TRUCO))
+            advanceTimeBy(DEALT)
+            assertThat(viewModel.state.value.panel.title).isNotNull()
+            assertThat(viewModel.offeredMoves()).isEmpty()
+            assertThat(viewModel.state.value.rivalSays).isNull()
+
+            viewModel.onAction(TrucoAction.OnContinueClick)
+            advanceTimeBy(DEALT)
+            assertThat(viewModel.state.value.rivalSays).isNotNull()
+            assertThat(viewModel.offeredMoves()).contains(TrucoMove.Accept)
+        }
+
+    @Test
     fun `without connection nothing is played and the table comes back alone`() =
         runTest(dispatcher) {
             val viewModel = openTable(mano = Me)
@@ -179,6 +223,11 @@ class ClubTrucoViewModelTest {
             backgroundScope.launch { viewModel.state.collect() }
         }
 
+    private fun ClubTrucoViewModel.offeredMoves(): List<TrucoMove> =
+        state.value.panel.rows
+            .flatten()
+            .mapNotNull { (it.action as? TrucoAction.OnCallClick)?.move }
+
     /** El rival gana la baza y sale con otra: vuelve a tocarle a quien usa la app. */
     private fun FakeTrucoTable.answerAndLead() = rivalCards.take(2).forEach { play(Rival, TrucoMove.PlayCard(it)) }
 
@@ -220,7 +269,16 @@ private class FakeTrucoTable : FakeClubTable() {
         move: TrucoMove,
         byMachine: Boolean = false,
     ) {
-        val kind = if (move == TrucoMove.Fold) MoveKind.FOLD else MoveKind.PLAY_CARD
+        val kind =
+            when (move) {
+                is TrucoMove.PlayCard -> MoveKind.PLAY_CARD
+                is TrucoMove.CallTruco -> MoveKind.valueOf(move.call.name)
+                is TrucoMove.CallEnvido -> MoveKind.valueOf(move.call.name)
+                is TrucoMove.CallFlor -> MoveKind.valueOf(move.call.name)
+                TrucoMove.Accept -> MoveKind.ACCEPT
+                TrucoMove.Decline -> MoveKind.DECLINE
+                TrucoMove.Fold -> MoveKind.FOLD
+            }
         change(LastMove(player.ordinal, kind, byMachine)) { game.play(player, move).onSuccess { game = it } }
     }
 

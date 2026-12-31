@@ -111,8 +111,8 @@ class ClubTrucoViewModel(
     private fun play(move: TrucoMove) {
         val view = club.shown?.truco ?: return
         if (!club.canPlay) return
-        // No hace falta contarle a quien usa la app lo que no quiso.
-        if (move == TrucoMove.Decline) tantoSeenIn = view.dealt
+        // No hace falta contarle a quien usa la app lo que no quiso, ni otra vez lo que leyó antes de jugar.
+        if (move == TrucoMove.Decline || view.tanto != null) tantoSeenIn = view.dealt
         send(TableAction.PlayTruco(move))
     }
 
@@ -202,7 +202,9 @@ class ClubTrucoViewModel(
         }
         if (!isShown) club.settle()
         match.update {
-            val rivalSays = rivalTanto ?: lastSaid?.takeIf { said -> said.player == Rival }?.toUiText()
+            // Un truco sin contestar se dice recién al seguir la mano, con los botones para contestarlo.
+            val answer = lastSaid?.takeIf { said -> said.player == Rival && said != view.pendingCall() }
+            val rivalSays = rivalTanto ?: answer?.toUiText()
             it.playing(view).copy(rivalSays = rivalSays, iSay = null, panel = view.tantoPanel(tanto, it.rival))
         }
         club.acceptsMove = true
