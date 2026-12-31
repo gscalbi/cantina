@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.di
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.bochas.SavedBochas
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
@@ -47,6 +48,7 @@ val gamesPresentationModule =
         viewModel { params -> ChinchonSetupViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { ChinchonViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModelOf(::BochasSetupViewModel)
+        viewModel { BochasViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModelOf(::WaitingBadgeViewModel)
         viewModelOf(::TableCodeViewModel)
         viewModelOf(::ClubTableViewModel)

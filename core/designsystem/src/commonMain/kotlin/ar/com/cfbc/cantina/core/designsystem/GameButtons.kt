@@ -42,13 +42,14 @@ import org.jetbrains.compose.resources.stringResource
 
 private val GameButtonShape = RoundedCornerShape(14.dp)
 
-/** Una de las opciones al armar un juego. La elegida va en tinta. */
+/** Una de las opciones al armar un juego o al jugar. La elegida va en tinta. */
 @Composable
 fun ChoiceButton(
     text: String,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
@@ -59,10 +60,21 @@ fun ChoiceButton(
                 .pressScale(interactionSource)
                 .defaultMinSize(minHeight = 50.dp)
                 .semantics { role = Role.RadioButton },
+        enabled = enabled,
         shape = GameButtonShape,
-        color = if (isSelected) Ink else Color.White,
-        contentColor = if (isSelected) Color.White else Ink,
-        border = if (isSelected) null else BorderStroke(1.dp, OutlineBorder),
+        color =
+            when {
+                !enabled -> Disabled
+                isSelected -> Ink
+                else -> Color.White
+            },
+        contentColor =
+            when {
+                !enabled -> OnDisabled
+                isSelected -> Color.White
+                else -> Ink
+            },
+        border = if (isSelected || !enabled) null else BorderStroke(1.dp, OutlineBorder),
         interactionSource = interactionSource,
     ) {
         Box(modifier = Modifier.padding(6.dp), contentAlignment = Alignment.Center) {

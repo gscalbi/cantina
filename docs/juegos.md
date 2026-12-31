@@ -29,6 +29,21 @@ De cada juego se guarda en el teléfono una partida contra la máquina, o un sud
 - Mesa: hasta 50 o hasta 100 (por defecto 100). Quien se pasa queda afuera, sin reenganche. Gana el último. Si se pasan todos en la misma mano, gana el de menos puntos; si empatan, quien cortó, y si no, la mano.
 - Si se termina el mazo se mezcla el pozo una vez, dejando la última a la vista. Si se vuelve a terminar, se cierra la mano: cada uno anota sus sueltas, sin acomodar en juegos ajenos.
 
+## Bochas, mano a mano
+
+Base: el reglamento sudamericano de la Confederación Argentina de Bochas, de abril de 2026.
+
+- Cuatro bochas por jugador. A 12 tantos (por defecto, el del reglamento) o a 6. La cancha es más corta (15 m en vez de 24) y las bochas más grandes, para que se vean en el teléfono.
+- El bochín lo tira quien empieza y, después, quien ganó la mano anterior. Tiene que pasar la mitad y no quedar contra el fondo ni contra las tablas. Hay un solo intento (el reglamento da dos y uno al rival): si no vale, se pone en el centro, cerca del fondo.
+- La primera bocha es de quien tiró el bochín. Después tira quien no va ganando, hasta quitar el tanto o quedarse sin bochas. Sin ninguna válida, o si están igual de cerca, insiste el que acaba de tirar.
+- Dos tiros: arrimar (rodando) y bochar (por el aire). En cada turno arranca en arrimar. Sin rafa, pique ni retroceso.
+- Se tira arrastrando: se apoya el dedo en cualquier lugar de la cancha, se lleva para atrás y se suelta. Más lejos es más fuerte, y sale para el lado contrario al dedo. Volver a donde se apoyó cancela. La línea de puntos muestra hacia dónde y con cuánta fuerza, no dónde va a parar.
+- La bocha que llega al fondo sin tocar otra antes se anula, y también la que vuelve hasta la línea de tiro. Tocar la tabla del costado vale.
+- Si una jugada trae el bochín hasta la mitad, se anula la mano y empieza el mismo.
+- Tantos: las bochas del que va ganando que están más cerca que la mejor del rival.
+- No van: cantar la pieza, los 13 y 40 cm del bochazo, ni la ventaja por correr una pieza más de 70 cm arrimando. En el teléfono no se ven ni se entienden.
+- Cada tiro se guarda apenas sale: si se cierra la app con la bocha en movimiento, al volver ya está jugado.
+
 ## Sudoku
 
 - 9 × 9, una sola solución. Fácil, Normal, Difícil y Experto, según las técnicas que hacen falta y no solo por cantidad de números. Todos se resuelven sin adivinar.

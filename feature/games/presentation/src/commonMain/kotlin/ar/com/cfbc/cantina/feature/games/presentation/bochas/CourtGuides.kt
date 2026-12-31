@@ -11,16 +11,16 @@ import ar.com.cfbc.cantina.feature.games.domain.BochasCourt
 import ar.com.cfbc.cantina.feature.games.domain.Spot
 import ar.com.cfbc.cantina.feature.games.domain.distanceTo
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 
 private object GuideSpec {
     const val ABOVE_FLOOR = 0.02f
 
-    const val LAST_DOT = 8
-
-    /** A cuántos metros de la mano empiezan: más cerca los taparía la bocha. */
+    /** A cuántos metros de la mano empiezan: más cerca los taparía la bocha. Después, uno cada [DOT_GAP]. */
     const val FIRST_DOT = 1.35
+    const val DOT_GAP = 0.525
     const val DOT = 0.1f
     const val DOT_SHRINK = 0.05f
     const val DOT_FLAT = 0.42f
@@ -52,14 +52,15 @@ internal class CourtGuides(
     ) {
         val hand = BochasCourt.HAND
         val length = hand.distanceTo(aim.to)
-        if (length <= GuideSpec.FIRST_DOT) return
-        val first = GuideSpec.FIRST_DOT / length
-        for (dot in 0..GuideSpec.LAST_DOT) {
-            val along = first + (1 - first) * dot / GuideSpec.LAST_DOT
+        val gaps = (length - GuideSpec.FIRST_DOT) / GuideSpec.DOT_GAP
+        for (dot in 0..ceil(gaps).toInt()) {
+            val along = (GuideSpec.FIRST_DOT + dot * GuideSpec.DOT_GAP) / length
             val x = (hand.x + (aim.to.x - hand.x) * along).toFloat()
             val y = (hand.y + (aim.to.y - hand.y) * along).toFloat()
             val z = (aim.height * sin(along * GuideSpec.FLIGHT_TURN)).toFloat() + GuideSpec.ABOVE_FLOOR
-            val radius = GuideSpec.DOT * camera.scaleAt(y, z) * (1 - dot * GuideSpec.DOT_SHRINK)
+            // El último crece a medida que la línea se alarga: si no, aparecería de golpe.
+            val grown = (gaps - dot + 1).coerceIn(0.0, 1.0).toFloat()
+            val radius = GuideSpec.DOT * camera.scaleAt(y, z) * (1 - dot * GuideSpec.DOT_SHRINK) * grown
             // En el piso se ven acostados y en el aire, de frente.
             val radiusY = if (aim.height > 0) radius else radius * GuideSpec.DOT_FLAT
             val center = camera.project(x, y, z)

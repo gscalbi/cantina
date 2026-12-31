@@ -6,14 +6,13 @@ import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.club.OpenTableUi
 
-/** Los juegos de «Solo», en orden. Falta [GameKind.BOCHAS]: se suma acá cuando esté la pantalla de juego. */
-internal val SoloGames = listOf(GameKind.CHINCHON, GameKind.TRUCO, GameKind.SUDOKU)
+/** Los juegos de «Solo», en orden. */
+internal val SoloGames = listOf(GameKind.CHINCHON, GameKind.TRUCO, GameKind.SUDOKU, GameKind.BOCHAS)
 
 /** La sala tiene dos partes: jugar solo y, con [isWithPeople], jugar con gente del club. */
 @Stable
 data class GamesRoomState(
     val isWithPeople: Boolean = false,
-    val soloGames: List<GameKind> = SoloGames,
     /** La partida guardada en el teléfono. */
     val savedGame: SavedGameUi? = null,
     /** Donde está sentado, esperando o jugando. Hasta dejarla no puede sentarse en otra. */

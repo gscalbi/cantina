@@ -35,8 +35,8 @@ private object GroundSpec {
     const val GRIT_NEAREST = 0.2f
     const val HALF = 0.5f
 
-    /** La raya del fondo es del dibujo: ninguna regla la usa. */
-    val Lines = listOf(BochasCourt.THROW_LINE.toFloat(), 12.9f)
+    /** La de tirar, la mitad, que el bochín tiene que pasar, y la del fondo, que es solo del dibujo. */
+    val Lines = listOf(BochasCourt.THROW_LINE.toFloat(), BochasCourt.MIDDLE.toFloat(), 12.9f)
     const val LINE_HALF = 0.04f
 
     const val SHADE = 0.42f

@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.games.presentation.bochas
 
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.saveable.SaverScope
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.feature.games.domain.BochasCourt
 import ar.com.cfbc.cantina.feature.games.domain.BochasGame
@@ -156,6 +157,42 @@ class CourtPlaybackTest {
                     .spot.y - BochasCourt.HAND.y < 0.5,
             )
             job.cancel()
+        }
+
+    @Test
+    fun aThrowSeenByHalvesGoesOnAfterTurningThePhone() =
+        runTest {
+            val before = shown()
+            val clock = BroadcastFrameClock()
+            val job = launch(clock) { before.play(game.roll(roll), reducedMotion = false) }
+            runCurrent()
+            for (frame in 0..60) {
+                clock.sendFrame(frame * SECOND / 60)
+                runCurrent()
+            }
+            job.cancel()
+            val scope = SaverScope { true }
+            val saved = checkNotNull(with(CourtPlayback.Saver) { scope.save(before) })
+            val resumed = checkNotNull(CourtPlayback.Saver.restore(saved))
+
+            assertEquals(before.camera, resumed.camera)
+
+            val places = mutableListOf<Double>()
+            val seconds =
+                film(hertz = 60, onFrame = {
+                    places +=
+                        resumed.pieces
+                            .last()
+                            .spot.y
+                }) { resumed.play(game.roll(roll), reducedMotion = false) }
+            val seen =
+                before.pieces
+                    .last()
+                    .spot.y
+            assertTrue(abs(places.first() - seen) < 0.1, "$seen, ${places.first()}")
+            assertEquals(after(roll).hand.toCourtPieces().map { it.spot }, resumed.pieces.map { it.spot })
+            val whole = film(hertz = 60) { shown().play(game.roll(roll), reducedMotion = false) }
+            assertEquals(whole - 1, seconds, absoluteTolerance = 0.1)
         }
 
     @Test
