@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.feature.games.domain.BochasCourt
 import ar.com.cfbc.cantina.feature.games.domain.BochasHand
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
 import ar.com.cfbc.cantina.feature.games.domain.Spot
+import ar.com.cfbc.cantina.feature.games.domain.distanceTo
 
 /** Todo lo que se ve en la cancha en un momento. [camera] es el `progress` de [CourtCamera]. */
 @Immutable
@@ -55,6 +56,12 @@ internal data class CourtMeasure(
 /** El bochín y las bochas que hay en la cancha. */
 internal fun BochasHand.toCourtPieces(): List<CourtPiece> =
     listOfNotNull(bochin?.let { CourtPiece(player = null, it) }) + played.map { CourtPiece(it.player, it.spot) }
+
+/** La bocha que manda, para medirla al terminar la mano; `null` si sigue o si se anuló. */
+internal fun BochasHand.toCourtMeasure(): CourtMeasure? =
+    bochin?.takeIf { result != null }?.let { bochin ->
+        scoring.minByOrNull { it.spot.distanceTo(bochin) }?.let { CourtMeasure(bochin, it.spot) }
+    }
 
 /** La misma pieza como se veía en [shown], si estaba ahí: así no pierde el giro. */
 internal fun CourtPiece.keepingSpinOf(shown: List<CourtPiece>): CourtPiece =

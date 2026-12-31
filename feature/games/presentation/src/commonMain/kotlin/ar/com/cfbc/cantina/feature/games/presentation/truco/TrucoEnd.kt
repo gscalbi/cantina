@@ -1,6 +1,8 @@
 package ar.com.cfbc.cantina.feature.games.presentation.truco
 
 import androidx.compose.runtime.Composable
+import ar.com.cfbc.cantina.core.designsystem.BannerSize
+import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.feature.games.presentation.MatchEnd
@@ -64,7 +66,7 @@ internal fun TrucoEnd(
     onPlayAgainClick: (() -> Unit)? = null,
 ) = MatchEnd(
     game = stringResource(Res.string.games_truco),
-    cards = if (hasWon) WonCards else LostCards,
+    banner = { CardBanner(if (hasWon) WonCards else LostCards, BannerSize.Tall) },
     title = title,
     text = text,
     onBackToRoomClick = onBackToRoomClick,

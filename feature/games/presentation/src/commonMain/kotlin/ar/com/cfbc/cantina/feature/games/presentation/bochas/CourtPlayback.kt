@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.util.lerp
@@ -31,22 +32,27 @@ internal class CourtPlayback(
     var camera: Float by mutableFloatStateOf(camera)
         private set
 
+    /** Cuánto se vio del tiro que se está mostrando, en pasos de [BochasRoll]. */
+    private var seenSteps = 0
+
     /** Muestra las bochas de [hand], quietas, y [held], la que se está por tirar. Las que ya estaban no cambian. */
     fun show(
         hand: BochasHand,
         held: CourtPiece? = null,
     ) {
+        seenSteps = 0
         pieces = (hand.toCourtPieces() + listOfNotNull(held)).map { it.keepingSpinOf(pieces) }
     }
 
     /**
      * Muestra [roll] con la cámara atrás de la bocha, y vuelve un momento después de que todo quedó quieto. Una bocha
-     * anulada sigue a la vista hasta el próximo [show].
+     * anulada sigue a la vista hasta el próximo [show]. Si ya se había visto una parte, sigue desde ahí.
      */
     suspend fun play(
         roll: BochasRoll,
         reducedMotion: Boolean,
     ) {
+        repeat(seenSteps) { roll.step() }
         val moving =
             roll.pieces.map { piece ->
                 MovingPiece(piece, shown = CourtPiece(piece.player, Spot(piece.x, piece.y)).keepingSpinOf(pieces))
@@ -65,6 +71,7 @@ internal class CourtPlayback(
             while (pending >= BochasRoll.STEP_SECONDS && !roll.isOver) {
                 moving.forEach { it.keepLast() }
                 roll.step()
+                seenSteps++
                 pending -= BochasRoll.STEP_SECONDS
             }
             if (roll.isOver) {
@@ -116,16 +123,23 @@ internal class CourtPlayback(
         } while (goesOn)
     }
 
-    private companion object {
-        const val NANOS = 1e9
+    companion object {
+        /** Al girar el teléfono la pantalla se arma de nuevo: la cámara y el tiro siguen donde estaban. */
+        val Saver =
+            listSaver<CourtPlayback, Float>(
+                save = { listOf(it.camera, it.seenSteps.toFloat()) },
+                restore = { (camera, steps) -> CourtPlayback(camera).apply { seenSteps = steps.toInt() } },
+            )
+
+        private const val NANOS = 1e9
 
         /** Después de una pausa, como al salir de la app, sigue desde donde estaba en vez de pegar un salto. */
-        const val LONGEST_FRAME = 0.05
-        const val STILL_SECONDS = 0.55
-        const val FOLLOW_FROM = 2.0
-        const val FOLLOW_LENGTH = 7.5
-        const val CAMERA_SPEED = 4.35
-        const val CAMERA_REST = 0.001f
+        private const val LONGEST_FRAME = 0.05
+        private const val STILL_SECONDS = 0.55
+        private const val FOLLOW_FROM = 2.0
+        private const val FOLLOW_LENGTH = 7.5
+        private const val CAMERA_SPEED = 4.35
+        private const val CAMERA_REST = 0.001f
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.BochasArt
 import ar.com.cfbc.cantina.core.designsystem.CantinaSheet
@@ -83,6 +85,7 @@ private val TrucoCards = listOf(CardFace.Numbered(1, CardSuit.Swords), CardFace.
 
 /** Con menos alto, como al girar el teléfono, o con letra grande lo fijo taparía el resto: se desplaza todo junto. */
 private val MinHeightForFixedParts = 440.dp
+private val MinTitleSize = 16.sp
 
 @Composable
 internal fun GamesRoomRoot(
@@ -168,7 +171,7 @@ internal fun GamesRoomScreen(
                     onSitClick = { onAction(GamesRoomAction.OnSitClick(it)) },
                 )
             } else {
-                SoloTab(state.soloGames, onGameClick)
+                SoloTab(onGameClick)
             }
         }
     }
@@ -232,12 +235,9 @@ private fun RoomTabs(
 }
 
 @Composable
-private fun SoloTab(
-    games: List<GameKind>,
-    onGameClick: (GameKind) -> Unit,
-) {
+private fun SoloTab(onGameClick: (GameKind) -> Unit) {
     Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
-        games.forEachIndexed { index, game ->
+        SoloGames.forEachIndexed { index, game ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val onClick = { onGameClick(game) }
             when (game) {
@@ -311,7 +311,15 @@ private fun GameRow(
         // Con letra grande el dibujo le deja el lugar al texto.
         if (LocalDensity.current.fontScale <= LARGE_FONT_SCALE) Box(Modifier.width(118.dp)) { art() }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = title, style = MaterialTheme.typography.headlineMedium)
+            // En una pantalla angosta se achica: un nombre no se parte en dos renglones.
+            val titleStyle = MaterialTheme.typography.headlineMedium
+            Text(
+                text = title,
+                autoSize = TextAutoSize.StepBased(MinTitleSize, titleStyle.fontSize),
+                softWrap = false,
+                maxLines = 1,
+                style = titleStyle,
+            )
             Text(
                 text = text,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -376,10 +384,6 @@ internal val PreviewMyTable =
 @Preview
 @Composable
 private fun RoomSoloPreview() = RoomPreview(GamesRoomState(isSignedIn = true, tables = PreviewTables))
-
-@Preview
-@Composable
-private fun RoomSoloWithBochasPreview() = RoomPreview(GamesRoomState(soloGames = SoloGames + GameKind.BOCHAS))
 
 @Preview
 @Composable

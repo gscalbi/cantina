@@ -9,7 +9,7 @@ import androidx.navigation.toRoute
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestRoot
-import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasScreen
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasRoot
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonRoot
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTableRoot
 import ar.com.cfbc.cantina.feature.games.presentation.club.TableCodeRoot
@@ -232,20 +232,23 @@ private fun NavGraphBuilder.bochasScreens(
     orderStrip: @Composable (isPlaying: Boolean) -> Unit,
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
+    val onHelpClick: () -> Unit = { navController.navigate(BochasHelpRoute) { launchSingleTop = true } }
     // Volver desde el partido lleva a la sala, no a armar otro.
     val openGame: () -> Unit = { navController.navigate(BochasRoute) { popUpTo<GamesRoute>() } }
     composable<BochasSetupRoute> {
         BochasSetupRoot(
             onBackClick = onBackClick,
-            onHelpClick = { navController.navigate(BochasHelpRoute) { launchSingleTop = true } },
+            onHelpClick = onHelpClick,
             onStarted = openGame,
             onResumeClick = openGame,
             orderStrip = { orderStrip(false) },
         )
     }
     composable<BochasRoute> {
-        BochasScreen(
+        BochasRoot(
             onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
+            onHelpClick = onHelpClick,
+            onPlayAgainClick = { navController.navigate(BochasSetupRoute) { popUpTo<GamesRoute>() } },
             orderStrip = { orderStrip(true) },
         )
     }

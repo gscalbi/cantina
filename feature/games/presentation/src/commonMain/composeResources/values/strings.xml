@@ -376,16 +376,54 @@
     <string name="help_chinchon_joker_text">Reemplaza a cualquier carta. Va uno solo por juego y no se puede tirar.</string>
 
     <string name="bochas_title">Bochas a %1$d</string>
+    <!-- Lo que se lee abajo. -->
+    <string name="bochas_throw_bochin">Tirá el bochín pasando la mitad</string>
+    <string name="bochas_drag">Arrastrá para atrás y soltá</string>
+    <string name="bochas_rolling">Ya tiraste: esperá que frene</string>
+    <string name="bochas_rolling_rival">Tiró %1$s: esperá que frene</string>
+    <!-- El cartel sobre la cancha. -->
+    <string name="bochas_i_start">Empezás vos</string>
+    <string name="bochas_rival_starts">Empieza %1$s</string>
+    <string name="bochas_note_bochin">Vale: ahora, las bochas</string>
+    <string name="bochas_note_bochin_void">No vale: el bochín va al centro</string>
+    <string name="bochas_note_back">Sin tocar nada: se anula</string>
+    <string name="bochas_note_line">Volvió hasta la línea: se anula</string>
+    <string name="bochas_leading">Vas ganando la mano</string>
+    <string name="bochas_leading_rival">Va ganando %1$s</string>
+    <string name="bochas_even">Están igual de cerca</string>
+    <string name="bochas_point">Punto para vos</string>
+    <string name="bochas_points">%1$d puntos para vos</string>
+    <string name="bochas_point_rival">Punto para %1$s</string>
+    <string name="bochas_points_rival">%2$d puntos para %1$s</string>
+    <string name="bochas_hand_void">Se anuló la mano: se juega de nuevo</string>
+    <!-- De dónde salieron los tantos de la mano. -->
+    <string name="bochas_closer">Tu bocha quedó más cerca del bochín</string>
+    <string name="bochas_closer_many">%1$d de tus bochas quedaron más cerca del bochín</string>
+    <string name="bochas_closer_rival">La bocha de %1$s quedó más cerca del bochín</string>
+    <string name="bochas_closer_rival_many">%2$d bochas de %1$s quedaron más cerca del bochín</string>
+    <string name="bochas_void_bochin">El bochín volvió hasta la mitad de la cancha</string>
+    <string name="bochas_void_none">No quedó ninguna bocha que valga</string>
+    <string name="bochas_void_even">Quedaron igual de cerca del bochín</string>
+    <!-- Para el lector de pantalla. -->
+    <string name="bochas_court">La cancha. %1$s.</string>
+    <string name="bochas_court_no_bochin">Falta tirar el bochín</string>
+    <string name="bochas_court_no_bochas">Está el bochín solo</string>
+    <string name="bochas_score">%1$s: %2$d. Bochas por tirar: %3$d</string>
     <string name="help_bochas_about">Cada uno tiene cuatro bochas y trata de dejarlas cerca del bochín, la bocha chiquita. Cuando se tiraron todas, termina la mano y suma quien quedó más cerca. El partido es a 6 o a 12 tantos.</string>
     <string name="help_bochas_bochin">El bochín</string>
     <string name="help_bochas_bochin_text">Lo tira quien empieza y, después, quien ganó la mano anterior. Tiene que pasar la mitad de la cancha y no quedar contra el fondo ni contra las tablas. Si no vale, se pone en el centro, cerca del fondo.</string>
     <string name="help_bochas_turn">A quién le toca</string>
     <string name="help_bochas_turn_text">Quien tiró el bochín tira la primera bocha. Después tira siempre quien va perdiendo la mano, hasta quitar el tanto o quedarse sin bochas. Si no hay ninguna que valga, tira de nuevo el mismo.</string>
     <string name="help_bochas_throws">Arrimar o bochar</string>
-    <string name="help_bochas_arrimar">Arrimar</string>
+    <string name="bochas_arrimar">Arrimar</string>
     <string name="help_bochas_arrimar_text">es tirarla rodando, para dejarla cerca del bochín.</string>
-    <string name="help_bochas_bochar">Bochar</string>
+    <string name="bochas_bochar">Bochar</string>
     <string name="help_bochas_bochar_text">es tirarla por el aire, para sacar una bocha del otro.</string>
+    <string name="help_bochas_drag">Cómo se tira</string>
+    <string name="help_bochas_drag_text">Apoyá el dedo en cualquier lugar de la cancha, arrastralo para atrás y soltá.</string>
+    <string name="help_bochas_drag_power">Cuanto más lejos lo llevás, más fuerte sale.</string>
+    <string name="help_bochas_drag_aim">Sale para el lado contrario al dedo: si lo llevás a la izquierda, va a la derecha.</string>
+    <string name="help_bochas_drag_cancel">Para no tirar, volvé a donde apoyaste el dedo y soltá.</string>
     <string name="help_bochas_points">Los tantos</string>
     <string name="help_bochas_points_text">Quien gana la mano suma uno por cada bocha suya que quedó más cerca que la mejor del otro. Acá hay dos celestes más cerca que la mejor roja, así que la celeste suma 2:</string>
     <string name="help_bochas_void">Qué se anula</string>
