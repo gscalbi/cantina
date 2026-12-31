@@ -218,11 +218,13 @@ internal fun ChinchonViewDto.toChinchonView(
     )
 }
 
-/** Los lugares van como llegaron, sin redondear: repetir el tiro siguiente tiene que terminar donde dijo el servidor. */
+/** Los lugares van sin redondear: repetir el tiro siguiente tiene que terminar donde dijo el servidor. */
 internal fun BochasViewDto.toBochasGame(
     table: TableDto,
     ring: SeatRing,
 ): BochasGame {
+    require(table.players.size == BochasPlayer.entries.size) { "Not a bochas table: ${table.players.size} seats" }
+
     fun player(seat: Int) = BochasPlayer.entries[ring.fromMe(seat)]
     return BochasGame(
         rules = BochasRules(table.target),

@@ -150,12 +150,22 @@ private fun LastMoveDto.toLastMove(ring: SeatRing) =
 /** `null` si es un motivo que esta versión no conoce. */
 internal fun TableProblemDto.toTableProblem(): TableProblem? = enumOrNull<TableProblem>(problem)
 
-/** Las sillas de la mesa contadas desde la de quien usa la app. */
+/** Las sillas contadas desde la de quien usa la app. Con una que no existe, la respuesta no se puede leer. */
 internal class SeatRing(
     private val mySeat: Int,
     private val count: Int,
 ) {
-    fun fromMe(seat: Int): Int = (seat - mySeat + count) % count
+    init {
+        require(mySeat in 0 until count) { "Unknown seat: $mySeat" }
+    }
 
-    fun <T> inOrder(bySeat: List<T>): List<T> = bySeat.drop(mySeat) + bySeat.take(mySeat)
+    fun fromMe(seat: Int): Int {
+        require(seat in 0 until count) { "Unknown seat: $seat" }
+        return (seat - mySeat + count) % count
+    }
+
+    fun <T> inOrder(bySeat: List<T>): List<T> {
+        require(bySeat.size == count) { "Not one for each seat: $bySeat" }
+        return bySeat.drop(mySeat) + bySeat.take(mySeat)
+    }
 }

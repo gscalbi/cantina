@@ -8,6 +8,7 @@ import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
 import ar.com.cfbc.cantina.feature.games.domain.BochasGame
+import ar.com.cfbc.cantina.feature.games.domain.BochasHandResult
 import ar.com.cfbc.cantina.feature.games.domain.BochasMove
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
 import ar.com.cfbc.cantina.feature.games.domain.BochasRules
@@ -31,11 +32,12 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlay
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
-import assertk.assertions.isGreaterThan
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -157,54 +159,115 @@ class KtorGameTablesRemoteDataSourceTest {
             assertThat(result.loose.getValue(ChinchonPlayer.ONE)).containsExactly(Card.Numbered(1, Suit.CUPS))
         }
 
-    /** Como lo manda el servidor: quien usa la app se sentó segundo y juega de `TWO`. */
+    /** Como lo manda el servidor a quien está en la silla [mySeat]. La silla 0 juega de `ONE`. */
     private fun BochasGame.toJson(
-        version: Int,
-        lastMove: String,
+        mySeat: Int,
+        lastMove: String = "null",
     ): String {
         val bochin = hand.bochin?.let { """{"x":${it.x},"y":${it.y}}""" }
         val played = hand.played.joinToString { """{"seat":${it.player.ordinal},"x":${it.spot.x},"y":${it.spot.y}}""" }
         val result = hand.result?.let { """{"winner":${it.winner?.ordinal},"points":${it.points}}""" }
-        return """{"id":6,"version":$version,"game":"bochas","target":12,"seats":2,"withFlor":false,"withJokers":false,
-            "status":"playing","mySeat":1,"players":[{"name":"Rubén","status":"playing"},
+        return """{"id":6,"version":9,"game":"bochas","target":${rules.target},"seats":2,"withFlor":false,
+            "withJokers":false,"status":"playing","mySeat":$mySeat,"players":[{"name":"Rubén","status":"playing"},
             {"name":"Ana","status":"playing"}],"secondsLeft":60,"isReady":false,"lastMove":$lastMove,
             "winner":${winner?.ordinal},"truco":null,"chinchon":null,"bochas":{"scores":${scores.values.toList()},
             "starter":${hand.starter.ordinal},"turn":${turn?.ordinal},"bochin":$bochin,"played":[$played],
             "left":${hand.left.values.toList()},"result":$result}}"""
     }
 
+    private suspend fun TestScope.tableOf(
+        game: BochasGame,
+        mySeat: Int,
+        lastMove: String = "null",
+    ): ClubTable = dataSource(HttpStatusCode.OK, game.toJson(mySeat, lastMove)).currentTable()
+
+    private fun <T> Result<T, *>.value(): T = (this as Result.Success).data
+
     @Test
     fun everyBochasThrowRepeatedFromTheTableBeforeEndsWhereTheServerSaid() =
         runTest {
-            val random = Random(5)
-            var game = BochasGame.start(BochasRules(), starter = BochasPlayer.TWO)
-            var seen = dataSource(HttpStatusCode.OK, game.toJson(version = 1, lastMove = "null")).currentTable()
-            assertThat(seen.bochas).isEqualTo(BochasGame.start(BochasRules(), starter = BochasPlayer.ONE))
-            var hands = 0
-            repeat(120) { step ->
-                val player = game.turn
-                if (player == null) {
-                    if (game.winner != null) return@repeat
-                    hands++
-                    game = (game.nextHand() as Result.Success).data
-                    seen = dataSource(HttpStatusCode.OK, game.toJson(step + 2, "null")).currentTable()
-                    return@repeat
-                }
-                val move =
-                    BochasMove(game.legalThrows.random(random), random.nextInt(-300, 301), random.nextInt(300, 801))
-                game = (game.play(player, move) as Result.Success).data
-                val sent =
-                    """{"seat":${player.ordinal},"type":"${move.kind.name.lowercase()}","byMachine":false,
-                    "aim":${move.aim},"power":${move.power}}"""
-                val table = dataSource(HttpStatusCode.OK, game.toJson(step + 2, sent)).currentTable()
+            for (mySeat in 0..1) {
+                val random = Random(5)
+                var game = BochasGame.start(BochasRules(target = 6), starter = BochasPlayer.TWO)
+                var seen = tableOf(game, mySeat)
+                assertThat(seen.bochas?.hand?.starter).isEqualTo(BochasPlayer.entries[1 - mySeat])
+                while (game.winner == null) {
+                    val player = game.turn
+                    if (player == null) {
+                        game = game.nextHand().value()
+                        seen = tableOf(game, mySeat)
+                        continue
+                    }
+                    val move =
+                        BochasMove(game.legalThrows.random(random), random.nextInt(-300, 301), random.nextInt(300, 801))
+                    game = game.play(player, move).value()
+                    val sent =
+                        """{"seat":${player.ordinal},"type":"${move.kind.name.lowercase()}","byMachine":false,
+                        "aim":${move.aim},"power":${move.power}}"""
+                    val table = tableOf(game, mySeat, sent)
 
-                val last = checkNotNull(table.lastMove)
-                assertThat(last).isEqualTo(LastMove(1 - player.ordinal, MoveKind.valueOf(move.kind.name), false, move))
-                val repeated = checkNotNull(seen.bochas).play(BochasPlayer.entries[last.seat], move)
-                assertThat(repeated).isEqualTo(Result.Success(checkNotNull(table.bochas)))
-                seen = table
+                    val last = checkNotNull(table.lastMove)
+                    val seat = if (player.ordinal == mySeat) 0 else 1
+                    assertThat(last).isEqualTo(LastMove(seat, MoveKind.valueOf(move.kind.name), false, move))
+                    val repeated = checkNotNull(seen.bochas).play(BochasPlayer.entries[last.seat], move)
+                    assertThat(repeated).isEqualTo(Result.Success(checkNotNull(table.bochas)))
+                    seen = table
+                }
+                assertThat(seen.winner).isEqualTo(if (game.winner?.ordinal == mySeat) 0 else 1)
+                assertThat(seen.bochas?.winner?.ordinal).isEqualTo(seen.winner)
             }
-            assertThat(hands).isGreaterThan(1)
+        }
+
+    @Test
+    fun anAnnulledBochasHandIsReadFromBothSeats() =
+        runTest {
+            val moves =
+                listOf(
+                    BochasMove(BochasThrow.BOCHIN, aim = 0, power = 174),
+                    BochasMove(BochasThrow.ARRIME, aim = -192, power = 137),
+                    BochasMove(BochasThrow.BOCHAZO, aim = -2, power = 296),
+                )
+            val start = BochasGame.start(BochasRules(), starter = BochasPlayer.TWO)
+            val annulled = moves.fold(start) { game, move -> game.play(checkNotNull(game.turn), move).value() }
+
+            for (mySeat in 0..1) {
+                val table = tableOf(annulled, mySeat)
+                val game = checkNotNull(table.bochas)
+                assertThat(game.hand.result).isEqualTo(BochasHandResult(winner = null, points = 0))
+                assertThat(game.scores.values.toList()).containsExactly(0, 0)
+                assertThat(table.winner).isNull()
+                assertThat(game.nextHand().value()).isEqualTo(tableOf(annulled.nextHand().value(), mySeat).bochas)
+                assertThat(game.hand.starter).isEqualTo(BochasPlayer.entries[1 - mySeat])
+            }
+        }
+
+    @Test
+    fun aBochasTableThatMakesNoSenseIsAResponseThatCannotBeRead() =
+        runTest {
+            val good = BochasGame.start(BochasRules(), starter = BochasPlayer.TWO).toJson(mySeat = 1)
+            val unreadable = TableError.Network(DataError.Network.SERIALIZATION)
+            for ((old, new) in listOf(
+                """"target":12""" to """"target":15""",
+                """"scores":[0, 0]""" to """"scores":[0]""",
+                """"left":[4, 4]""" to """"left":[4, 4, 4]""",
+                """"starter":1""" to """"starter":2""",
+                """"turn":1""" to """"turn":-1""",
+                """"mySeat":1""" to """"mySeat":2""",
+                """"played":[]""" to """"played":[{"seat":7,"x":1.0,"y":9.0}]""",
+                """"result":null""" to """"result":{"winner":2,"points":1}""",
+                """"lastMove":null""" to
+                    """"lastMove":{"seat":2,"type":"arrime","byMachine":false,"aim":0,"power":0}""",
+                """{"name":"Ana","status":"playing"}""" to
+                    """{"name":"Ana","status":"playing"},{"name":"Leo","status":"playing"}""",
+            )) {
+                assertThat(good).contains(old)
+                val bad = good.replace(old, new)
+                val refusal = """{"problem":"already_seated","table":$bad}"""
+                assertThat(dataSource(HttpStatusCode.OK, bad).current("ingreso-1"))
+                    .isEqualTo(Result.Failure(unreadable))
+                assertThat(dataSource(HttpStatusCode.Conflict, refusal).sit("ingreso-1", 4))
+                    .isEqualTo(Result.Failure(unreadable))
+            }
         }
 
     @Test
@@ -223,18 +286,20 @@ class KtorGameTablesRemoteDataSourceTest {
         }
 
     @Test
-    fun theServerIsToldWhichGamesThisVersionCanShow() =
+    fun everyRequestSaysWhichGamesThisVersionCanShow() =
         runTest {
             val source = dataSource(HttpStatusCode.OK, trucoJson)
+            val table = source.currentTable()
             source.openTables("ingreso-1")
+            source.awaitChange("ingreso-1", table)
+            source.open("ingreso-1", table.settings, withCode = false)
             source.sit("ingreso-1", 4)
             source.sitWithCode("ingreso-1", "482163")
+            source.act("ingreso-1", table, TableAction.NextHand)
+            source.stand("ingreso-1", 4)
 
-            assertThat(requests.map { it.url.encodedPath to it.url.parameters["games"] }).containsExactly(
-                "/games/tables" to "truco,chinchon,bochas",
-                "/games/tables/4/seat" to "truco,chinchon,bochas",
-                "/games/seat" to "truco,chinchon,bochas",
-            )
+            assertThat(requests.size).isEqualTo(8)
+            assertThat(requests.map { it.url.parameters["games"] }.distinct()).containsExactly("truco,chinchon,bochas")
         }
 
     @Test
@@ -269,7 +334,8 @@ class KtorGameTablesRemoteDataSourceTest {
             val news = dataSource(HttpStatusCode.NoContent, pause = { 5.seconds }).awaitChange("ingreso-1", table)
 
             assertThat(news).isEqualTo(Result.Success(null))
-            assertThat(requests.last().url.encodedPathAndQuery).isEqualTo("/games/tables/4/updates?version=9")
+            val url = requests.last().url
+            assertThat(url.encodedPath to url.parameters["version"]).isEqualTo("/games/tables/4/updates" to "9")
         }
 
     @Test
