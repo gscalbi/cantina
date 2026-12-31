@@ -18,7 +18,7 @@ import ar.com.cfbc.cantina.core.designsystem.CourtColors
 
 private object CloseUpSpec {
     /** Los metros de cancha que entran de lado a lado. */
-    const val SPAN = 3.1f
+    const val SPAN = 4f
 
     /** Se ven un poco más grandes, para distinguirlas. */
     const val ENLARGED = 1.1

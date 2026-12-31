@@ -11,7 +11,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -46,7 +45,9 @@ internal fun BochasCourtView(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    // Capa propia: con la cámara quieta no se vuelve a trazar. Sin `Offscreen`, que con la cámara en
+                    // movimiento pinta todo dos veces por cuadro.
+                    .graphicsLayer()
                     .drawBehind {
                         drawIntoCanvas { backdrop.draw(it, CourtCamera(size.width, size.height, progress)) }
                     },
