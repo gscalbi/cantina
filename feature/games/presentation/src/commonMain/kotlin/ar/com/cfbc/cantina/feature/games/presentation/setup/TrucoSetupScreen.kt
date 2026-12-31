@@ -30,6 +30,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_table_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_target
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
+import ar.com.cfbc.cantina.feature.games.presentation.room.PreviewTables
 import ar.com.cfbc.cantina.feature.games.presentation.truco.label
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -133,6 +134,13 @@ private fun TrucoSetupPreview() {
 @Composable
 private fun TrucoSetupWithPeoplePreview() {
     CantinaTheme { TrucoSetupScreen(TrucoSetupState(withPeople = true), {}, {}, {}, {}, {}) }
+}
+
+@Preview
+@Composable
+private fun TrucoSetupWaitingTablePreview() {
+    val state = TrucoSetupState(withPeople = true, waitingTable = PreviewTables.first())
+    CantinaTheme { TrucoSetupScreen(state, {}, {}, {}, {}, {}) }
 }
 
 @Preview

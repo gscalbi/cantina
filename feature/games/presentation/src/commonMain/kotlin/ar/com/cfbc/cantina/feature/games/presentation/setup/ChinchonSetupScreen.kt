@@ -32,6 +32,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_table_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_target
+import ar.com.cfbc.cantina.feature.games.presentation.room.PreviewTables
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -129,6 +130,13 @@ internal fun ChinchonSetupScreen(
 @Composable
 private fun ChinchonSetupPreview() {
     CantinaTheme { ChinchonSetupScreen(ChinchonSetupState(), {}, {}, {}, {}, {}) }
+}
+
+@Preview
+@Composable
+private fun ChinchonSetupWaitingTablePreview() {
+    val state = ChinchonSetupState(withPeople = true, waitingTable = PreviewTables.last())
+    CantinaTheme { ChinchonSetupScreen(state, {}, {}, {}, {}, {}) }
 }
 
 @Preview

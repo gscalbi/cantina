@@ -53,7 +53,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.room.OfferTexts
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Con menos alto, como al girar el teléfono, o con letra grande, lo que se ofrece taparía las opciones. */
+/** Con menos alto, como al girar el teléfono, o con letra grande, lo que se ofrece o el error taparía las opciones. */
 private val MinHeightForFixedOffer = 360.dp
 
 /** Lo que se ofrece antes de empezar: seguir la partida guardada o sentarse con quien ya espera. */
@@ -119,7 +119,8 @@ internal fun SetupScaffold(
     GamesScaffold(title = title, onBackClick = onBackClick, orderStrip = orderStrip) {
         BoxWithConstraints {
             val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
-            val isFooterFixed = offer == null || (maxHeight >= MinHeightForFixedOffer && !isLargeText)
+            val isFooterShort = offer == null && error == null
+            val isFooterFixed = isFooterShort || (maxHeight >= MinHeightForFixedOffer && !isLargeText)
             Column {
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     banner()

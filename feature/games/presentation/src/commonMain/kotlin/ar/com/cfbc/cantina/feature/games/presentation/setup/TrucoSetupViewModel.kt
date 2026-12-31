@@ -169,7 +169,11 @@ class TrucoSetupViewModel(
         _state.update { it.copy(isStarting = true, error = null) }
         val isSeated =
             currentTable.takeSeat(_state.isWatched, request) { error ->
-                _state.update { it.copy(isStarting = false, error = error.toUiText()) }
+                _state.update {
+                    // La que se completó o se cerró no se vuelve a ofrecer.
+                    val waitingTable = it.waitingTable.takeIf { error !is TableError.Refused }
+                    it.copy(isStarting = false, error = error.toUiText(), waitingTable = waitingTable)
+                }
             }
         if (isSeated) eventChannel.send(SetupEvent.TableOpened)
     }

@@ -10,6 +10,7 @@ import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableAction
 import ar.com.cfbc.cantina.feature.games.domain.TableError
+import ar.com.cfbc.cantina.feature.games.domain.TableProblem
 import ar.com.cfbc.cantina.feature.games.domain.TableSeat
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.domain.TableStatus
@@ -21,6 +22,8 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -98,6 +101,23 @@ class TrucoSetupViewModelTest {
             viewModel.viewModelScope.cancel()
         }
 
+    @Test
+    fun `a table that filled up is not offered again`() =
+        runTest {
+            session.value = SignedIn.session.value
+            server.waiting = listOf(waiting(id = 4, CardGame.TRUCO))
+            server.isFull = true
+            val viewModel = viewModel()
+            CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)).launch {
+                viewModel.state.collect {}
+            }
+
+            viewModel.onAction(TrucoSetupAction.OnSitClick(4))
+            assertThat(viewModel.state.value.waitingTable).isNull()
+            assertThat(viewModel.state.value.error).isNotNull()
+            viewModel.viewModelScope.cancel()
+        }
+
     private fun viewModel() =
         TrucoSetupViewModel(
             withPeople = true,
@@ -117,6 +137,7 @@ private class OpeningServer : FakeClubTable() {
     val opened = mutableListOf<TableSettings>()
     val satAt = mutableListOf<Long>()
     var waiting = emptyList<OpenTable>()
+    var isFull = false
 
     override val table: ClubTable
         get() =
@@ -138,6 +159,7 @@ private class OpeningServer : FakeClubTable() {
         sessionId: String,
         tableId: Long,
     ): Result<ClubTable, TableError> {
+        if (isFull) return Result.Failure(TableError.Refused(TableProblem.TABLE_FULL))
         satAt += tableId
         return Result.Success(table)
     }

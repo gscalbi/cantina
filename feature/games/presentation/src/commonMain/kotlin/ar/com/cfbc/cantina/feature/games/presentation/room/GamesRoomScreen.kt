@@ -282,11 +282,12 @@ private fun GameRow(
     title: String,
     text: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     art: @Composable () -> Unit,
 ) {
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .touchMark { clickable(role = Role.Button, onClick = onClick) }
                 .heightIn(min = 128.dp)
