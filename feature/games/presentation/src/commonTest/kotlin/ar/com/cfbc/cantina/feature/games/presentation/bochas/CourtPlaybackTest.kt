@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.games.presentation.bochas
 
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.SaverScope
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.feature.games.domain.BochasCourt
@@ -164,7 +165,8 @@ class CourtPlaybackTest {
         runTest {
             val before = shown()
             val clock = BroadcastFrameClock()
-            val job = launch(clock) { before.play(game.roll(roll), reducedMotion = false) }
+            val seenSteps = mutableIntStateOf(0)
+            val job = launch(clock) { before.play(game.roll(roll), reducedMotion = false, seenSteps) }
             runCurrent()
             for (frame in 0..60) {
                 clock.sendFrame(frame * SECOND / 60)
@@ -184,7 +186,7 @@ class CourtPlaybackTest {
                         resumed.pieces
                             .last()
                             .spot.y
-                }) { resumed.play(game.roll(roll), reducedMotion = false) }
+                }) { resumed.play(game.roll(roll), reducedMotion = false, seenSteps) }
             val seen =
                 before.pieces
                     .last()

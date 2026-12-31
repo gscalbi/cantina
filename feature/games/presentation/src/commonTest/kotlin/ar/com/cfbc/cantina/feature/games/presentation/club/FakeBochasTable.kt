@@ -31,6 +31,9 @@ internal class FakeBochasTable(
     /** Cuánto tarda en contestar una jugada. */
     var latency = 0L
 
+    /** Cuánto tarda en llegar la respuesta de una jugada que ya se hizo. */
+    var answerLatency = 0L
+
     /** Cuánto tarda en decir cómo está la mesa. */
     var loadLatency = 0L
     var refuses = false
@@ -103,11 +106,12 @@ internal class FakeBochasTable(
         action: TableAction,
     ): Result<ClubTable, TableError> {
         delay(latency)
-        val answer = super.act(sessionId, table, action)
+        super.act(sessionId, table, action)
+        delay(answerLatency)
         return when {
             refuses -> Result.Failure(TableError.Refused(TableProblem.STALE_VERSION, this.table))
             losesAnswer -> Result.Failure(TableError.Network(DataError.Network.REQUEST_TIMEOUT))
-            else -> answer
+            else -> answer()
         }
     }
 }

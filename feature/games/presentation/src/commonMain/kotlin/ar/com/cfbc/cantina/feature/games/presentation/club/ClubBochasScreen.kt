@@ -20,9 +20,11 @@ internal fun ClubBochasRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     BochasScreen(state, viewModel::onAction, onBackToRoomClick, onPlayAgainClick, orderStrip)
     BochasSheets(
-        state = state,
-        onAction = viewModel::onAction,
+        sheet = state.sheet,
+        rivalName = state.rival.nameInside.asString(),
         onHelpClick = onHelpClick,
+        onLeaveClick = { viewModel.onAction(BochasAction.OnLeaveClick) },
         onLeaveConfirm = { viewModel.onAction(BochasAction.OnLeaveConfirm) },
+        onDismiss = { viewModel.onAction(BochasAction.OnSheetDismiss) },
     )
 }

@@ -240,6 +240,7 @@ private fun NavGraphBuilder.bochasScreens(
     val openGame: () -> Unit = { navController.navigate(BochasRoute) { popUpTo<GamesRoute>() } }
     composable<BochasSetupRoute> { entry ->
         BochasSetupRoot(
+            withPeople = entry.toRoute<BochasSetupRoute>().withPeople,
             onBackClick = onBackClick,
             onHelpClick = onHelpClick,
             onStarted = openGame,
@@ -247,7 +248,6 @@ private fun NavGraphBuilder.bochasScreens(
             onTableOpened = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } },
             onSignInRequired = onSignInRequired,
             orderStrip = { orderStrip(false) },
-            viewModel = koinViewModel { parametersOf(entry.toRoute<BochasSetupRoute>().withPeople) },
         )
     }
     composable<BochasRoute> {

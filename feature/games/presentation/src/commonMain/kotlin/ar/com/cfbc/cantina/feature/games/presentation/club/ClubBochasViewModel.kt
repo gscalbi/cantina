@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.club
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.feature.games.domain.BochasGame
+import ar.com.cfbc.cantina.feature.games.domain.BochasMove
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.TableAction
@@ -94,12 +95,21 @@ class ClubBochasViewModel(
         game: BochasGame,
     ) {
         if (match.value.isMatchOver || table.isLeft || isStillRolling(table)) return
-        val before = club.show(table)
-        startThrow(before, table)
+        val isByMachine = table.lastMove?.byMachine == true
+        val move = table.moveSince(club.shown)
+        if (move == null || move != match.value.rolling) {
+            // El propio ya se vio rodar.
+            val next = move.takeUnless { table.lastMove?.seat == 0 && !isByMachine }
+            returnBocha(table, next)
+            club.show(table)
+            if (next != null) match.update { it.throwing(next, isByMachine) }
+        } else {
+            club.show(table)
+        }
         match.finishThrow(game, thinkingDispatcher)
         match.update { it.copy(isWaitingRival = table.isReady) }
         // El aviso o el final de la mano aparecen recién ahora.
-        if (game.turn == null || table.lastMove?.byMachine == true) club.settle()
+        if (game.turn == null || isByMachine) club.settle()
         if (game.turn == Rival) {
             delay(BochasPace.MACHINE)
         } else {
@@ -113,22 +123,16 @@ class ClubBochasViewModel(
         club.isSending && match.value.rolling != null && table.version == club.shown?.version
 
     /**
-     * Lo que tiró otro se ve rodar desde la mesa que se estaba mostrando, si es lo único que pasó. El tiro propio ya
-     * está rodando. En cualquier otro caso no rueda nada: se muestra la mesa como quedó.
+     * El tiro propio que estaba rodando, si había, no valió: la bocha vuelve a la mano. Se la ve ahí antes de que ruede
+     * [next], y recién después se cuenta lo que hizo la máquina.
      */
-    private suspend fun startThrow(
-        before: ClubTable?,
+    private suspend fun returnBocha(
         table: ClubTable,
+        next: BochasMove?,
     ) {
-        val lastMove = table.lastMove
-        val move = lastMove?.bochasMove?.takeIf { table.version == before?.version?.plus(1) }
-        val rolling = match.value.rolling
-        if (move != null && move == rolling) return
-        match.update { it.copy(rolling = null, note = it.note.takeIf { before?.version == table.version }) }
-        if (move == null || (lastMove.seat == 0 && !lastMove.byMachine)) return
-        // El propio no llegó a valer: primero se ve la bocha de vuelta en la mano.
-        if (rolling != null) delay(BochasPace.MACHINE)
-        match.update { it.throwing(move, lastMove.byMachine) }
+        val wasRolling = match.value.rolling != null
+        match.update { it.copy(rolling = null, note = it.note.takeIf { club.shown?.version == table.version }) }
+        if (wasRolling && next != null) delay(BochasPace.MACHINE)
     }
 
     private fun forgetNote(game: BochasGame) {
@@ -138,6 +142,13 @@ class ClubBochasViewModel(
         }
     }
 }
+
+/**
+ * El tiro que llevó de [before] a esta mesa, si es lo único que pasó. En cualquier otro caso no rueda nada: se muestra
+ * la mesa como quedó.
+ */
+private fun ClubTable.moveSince(before: ClubTable?): BochasMove? =
+    lastMove?.bochasMove?.takeIf { before?.id == id && version == before.version + 1 }
 
 /** Mientras rueda una bocha solo se mira la cancha: el aviso y el reloj esperan a que frene. */
 private fun BochasState.showing(overlay: ClubOverlay): BochasState =

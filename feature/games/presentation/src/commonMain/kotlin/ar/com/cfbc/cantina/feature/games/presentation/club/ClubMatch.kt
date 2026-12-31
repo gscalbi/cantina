@@ -46,6 +46,7 @@ internal class ClubMatch(
     /** Si el servidor no aceptó una jugada, la mesa vuelve a mostrarse aunque no haya cambiado. */
     private val redraws = MutableStateFlow(0)
     private var settling: Job? = null
+    private var lastSend = 0
 
     /** La última que se mostró. */
     var shown: ClubTable? = null
@@ -94,8 +95,11 @@ internal class ClubMatch(
         acceptsMove = false
         seen.playedVersion = shown?.version
         isSending = true
+        val send = ++lastSend
         scope.launch {
             val result = currentTable.act(action)
+            // La novedad pudo llegar antes que esta respuesta, y ya haberse jugado otra vez.
+            if (send != lastSend) return@launch
             isSending = false
             result.onFailure { redraw() }
         }

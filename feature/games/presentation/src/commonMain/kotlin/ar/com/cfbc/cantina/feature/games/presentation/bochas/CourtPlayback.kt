@@ -1,10 +1,12 @@
 package ar.com.cfbc.cantina.feature.games.presentation.bochas
 
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.util.lerp
@@ -32,27 +34,25 @@ internal class CourtPlayback(
     var camera: Float by mutableFloatStateOf(camera)
         private set
 
-    /** Cuánto se vio del tiro que se está mostrando, en pasos de [BochasRoll]. */
-    private var seenSteps = 0
-
     /** Muestra las bochas de [hand], quietas, y [held], la que se está por tirar. Las que ya estaban no cambian. */
     fun show(
         hand: BochasHand,
         held: CourtPiece? = null,
     ) {
-        seenSteps = 0
         pieces = (hand.toCourtPieces() + listOfNotNull(held)).map { it.keepingSpinOf(pieces) }
     }
 
     /**
      * Muestra [roll] con la cámara atrás de la bocha, y vuelve un momento después de que todo quedó quieto. Una bocha
-     * anulada sigue a la vista hasta el próximo [show]. Si ya se había visto una parte, sigue desde ahí.
+     * anulada sigue a la vista hasta el próximo [show]. [seenSteps] es cuánto se vio de este tiro, en pasos de
+     * [BochasRoll]: arranca desde ahí y lo va contando.
      */
     suspend fun play(
         roll: BochasRoll,
         reducedMotion: Boolean,
+        seenSteps: MutableIntState = mutableIntStateOf(0),
     ) {
-        repeat(seenSteps) { roll.step() }
+        repeat(seenSteps.intValue) { roll.step() }
         val moving =
             roll.pieces.map { piece ->
                 MovingPiece(piece, shown = CourtPiece(piece.player, Spot(piece.x, piece.y)).keepingSpinOf(pieces))
@@ -71,7 +71,7 @@ internal class CourtPlayback(
             while (pending >= BochasRoll.STEP_SECONDS && !roll.isOver) {
                 moving.forEach { it.keepLast() }
                 roll.step()
-                seenSteps++
+                seenSteps.intValue++
                 pending -= BochasRoll.STEP_SECONDS
             }
             if (roll.isOver) {
@@ -124,12 +124,8 @@ internal class CourtPlayback(
     }
 
     companion object {
-        /** Al girar el teléfono la pantalla se arma de nuevo: la cámara y el tiro siguen donde estaban. */
-        val Saver =
-            listSaver<CourtPlayback, Float>(
-                save = { listOf(it.camera, it.seenSteps.toFloat()) },
-                restore = { (camera, steps) -> CourtPlayback(camera).apply { seenSteps = steps.toInt() } },
-            )
+        /** Al girar el teléfono la pantalla se arma de nuevo: la cámara sigue donde estaba. */
+        val Saver = Saver<CourtPlayback, Float>(save = { it.camera }, restore = ::CourtPlayback)
 
         private const val NANOS = 1e9
 

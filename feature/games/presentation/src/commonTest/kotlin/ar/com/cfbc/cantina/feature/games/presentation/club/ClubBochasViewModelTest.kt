@@ -194,6 +194,25 @@ class ClubBochasViewModelTest {
         }
 
     @Test
+    fun `a late answer to the bochin does not stop the bocha already thrown`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(BochasGame.start(BochasRules(), Me))
+            server.answerLatency = ROLLING + SLOW_ANSWER
+            viewModel.throwBall(Bochin)
+            advanceTimeBy(ROLLING + 1)
+            viewModel.throwBall(Near)
+            runCurrent()
+            assertThat(viewModel.state.value.rolling).isEqualTo(Near)
+
+            advanceTimeBy(SLOW_ANSWER)
+            assertThat(server.moves).containsExactly(Bochin, Near)
+            assertThat(viewModel.state.value.rolling).isEqualTo(Near)
+            advanceTimeBy(LONG_WAIT)
+            assertThat(viewModel.state.value.game).isEqualTo(server.game)
+            assertThat(rolled).containsExactly(Bochin, Near)
+        }
+
+    @Test
     fun `the throw of the rival rolls from the table before it`() =
         runTest(dispatcher) {
             val viewModel = openTable(withBochin(starter = Rival))
@@ -215,7 +234,7 @@ class ClubBochasViewModelTest {
         runTest(dispatcher) {
             val viewModel = openTable(BochasGame.start(BochasRules(), Rival))
             // Los dos juntos: la app se entera de una sola vez.
-            server.play(Rival, BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480))
+            server.play(Rival, Bochin)
             server.play(Rival, Near)
             advanceTimeBy(1)
 
@@ -247,10 +266,9 @@ class ClubBochasViewModelTest {
     fun `what the machine threw for me rolls first and then is read before throwing`() =
         runTest(dispatcher) {
             val viewModel = openTable(BochasGame.start(BochasRules(), Me))
-            val bochin = BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480)
-            server.play(Me, bochin, byMachine = true)
+            server.play(Me, Bochin, byMachine = true)
             advanceTimeBy(ROLLING / 2)
-            assertThat(viewModel.state.value.rolling).isEqualTo(bochin)
+            assertThat(viewModel.state.value.rolling).isEqualTo(Bochin)
             assertThat(viewModel.state.value.isByMachine).isTrue()
             assertThat(viewModel.state.value.notice).isNull()
 
@@ -279,9 +297,13 @@ class ClubBochasViewModelTest {
             runCurrent()
             assertThat(viewModel.state.value.rolling).isNull()
 
-            advanceTimeBy(BochasPace.MACHINE + 1)
+            advanceTimeBy(BochasPace.MACHINE - 1)
+            assertThat(viewModel.state.value.notice).isNull()
+            advanceTimeBy(2)
             assertThat(viewModel.state.value.rolling).isEqualTo(Far)
+            assertThat(viewModel.state.value.notice).isNull()
             advanceTimeBy(LONG_WAIT)
+            assertThat(viewModel.noticeTitle()).isEqualTo(Res.string.club_machine_for_me)
             assertThat(viewModel.state.value.game).isEqualTo(server.game)
             assertThat(rolled).containsExactly(Near, Far)
         }
@@ -420,6 +442,7 @@ class ClubBochasViewModelTest {
     }
 
     private companion object {
+        val Bochin = BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480)
         val Near = BochasMove(BochasThrow.ARRIME, aim = 0, power = 500)
         val Far = BochasMove(BochasThrow.ARRIME, aim = 100, power = 300)
 

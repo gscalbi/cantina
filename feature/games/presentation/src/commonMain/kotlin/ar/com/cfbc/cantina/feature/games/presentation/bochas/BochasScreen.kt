@@ -20,6 +20,7 @@ import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
+import ar.com.cfbc.cantina.feature.games.presentation.MatchSheet
 import ar.com.cfbc.cantina.feature.games.presentation.MatchSheets
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
@@ -51,30 +52,34 @@ internal fun BochasRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     BochasScreen(state, viewModel::onAction, onBackToRoomClick, onPlayAgainClick, orderStrip)
     BochasSheets(
-        state = state,
-        onAction = viewModel::onAction,
+        sheet = state.sheet,
+        rivalName = state.rival.nameInside.asString(),
         onHelpClick = onHelpClick,
+        onLeaveClick = { viewModel.onAction(BochasAction.OnLeaveClick) },
         onLeaveConfirm = {
             viewModel.onAction(BochasAction.OnLeaveConfirm)
             onBackToRoomClick()
         },
+        onDismiss = { viewModel.onAction(BochasAction.OnSheetDismiss) },
     )
 }
 
 @Composable
 internal fun BochasSheets(
-    state: BochasState,
-    onAction: (BochasAction) -> Unit,
+    sheet: MatchSheet?,
+    rivalName: String,
     onHelpClick: () -> Unit,
+    onLeaveClick: () -> Unit,
     onLeaveConfirm: () -> Unit,
+    onDismiss: () -> Unit,
 ) = MatchSheets(
-    sheet = state.sheet,
+    sheet = sheet,
     game = stringResource(Res.string.games_bochas),
-    leaveText = stringResource(Res.string.truco_leave_text, state.rival.nameInside.asString()),
+    leaveText = stringResource(Res.string.truco_leave_text, rivalName),
     onHelpClick = onHelpClick,
-    onLeaveClick = { onAction(BochasAction.OnLeaveClick) },
+    onLeaveClick = onLeaveClick,
     onLeaveConfirm = onLeaveConfirm,
-    onDismiss = { onAction(BochasAction.OnSheetDismiss) },
+    onDismiss = onDismiss,
 )
 
 @Composable

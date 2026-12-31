@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -131,9 +132,11 @@ private fun rememberCourtPlayback(
         }
     val playback =
         rememberSaveable(saver = CourtPlayback.Saver) { CourtPlayback(target).apply { show(state.hand, inHand) } }
+    // De cada tiro, aunque uno empiece justo después de otro.
+    val seenSteps = rememberSaveable(state.game, state.rolling) { mutableIntStateOf(0) }
     LaunchedEffect(state.game, state.rolling, reducedMotion) {
         if (state.rolling != null) {
-            playback.play(state.game.roll(state.rolling), reducedMotion)
+            playback.play(state.game.roll(state.rolling), reducedMotion, seenSteps)
             currentOnThrowSeen()
         } else {
             playback.show(state.hand, inHand)

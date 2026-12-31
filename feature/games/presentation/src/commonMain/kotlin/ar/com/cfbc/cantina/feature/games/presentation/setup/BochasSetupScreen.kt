@@ -31,9 +31,12 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_target
 import ar.com.cfbc.cantina.feature.games.presentation.room.PreviewTables
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 internal fun BochasSetupRoot(
+    withPeople: Boolean,
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
     onStarted: () -> Unit,
@@ -41,7 +44,7 @@ internal fun BochasSetupRoot(
     onTableOpened: () -> Unit,
     onSignInRequired: () -> Unit,
     orderStrip: @Composable () -> Unit,
-    viewModel: BochasSetupViewModel,
+    viewModel: BochasSetupViewModel = koinViewModel { parametersOf(withPeople) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveAsEvents(viewModel.events) { event ->
