@@ -120,6 +120,7 @@ fun DishThumbnail(
                 .clip(RoundedCornerShape(12.dp))
                 .cloth(tile = 24.dp)
                 .padding(4.dp),
+        contentAlignment = Alignment.Center,
     ) {
         DishIllustration(dish = dish, modifier = dishModifier, garnish = garnish, photo = photo)
     }

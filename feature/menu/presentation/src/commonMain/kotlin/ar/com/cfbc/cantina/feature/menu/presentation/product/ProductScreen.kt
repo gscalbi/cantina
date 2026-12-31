@@ -29,7 +29,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +44,7 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTextField
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.designsystem.DishPhoto
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
@@ -138,7 +145,7 @@ fun ProductScreen(
                     animateGarnish = true,
                     photo = photo,
                 )
-                if (!state.isLoading) ProductContent(state, onAction, photo?.credit)
+                if (!state.isLoading) ProductContent(state, onAction, photo)
             }
             if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
             ProductBar(state, onAction)
@@ -172,11 +179,30 @@ private fun ProductHeader(
     }
 }
 
+/** Cada autor lleva a la página de su foto, donde está también la licencia. */
+@Composable
+private fun PhotoCreditText(photo: DishPhoto) {
+    val intro = stringResource(Res.string.product_photo_credit)
+    val linkStyles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+    Text(
+        text =
+            buildAnnotatedString {
+                append(intro)
+                photo.credits.forEachIndexed { index, credit ->
+                    append(if (index == 0) " " else ", ")
+                    withLink(LinkAnnotation.Url(credit.url, linkStyles)) { append(credit.text) }
+                }
+            },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
 @Composable
 private fun ProductContent(
     state: ProductState,
     onAction: (ProductAction) -> Unit,
-    photoCredit: String?,
+    photo: DishPhoto?,
 ) {
     Column(
         modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 16.dp, bottom = 20.dp),
@@ -213,13 +239,7 @@ private fun ProductContent(
                 placeholder = stringResource(Res.string.product_note_placeholder),
                 singleLine = false,
             )
-            if (photoCredit != null) {
-                Text(
-                    text = stringResource(Res.string.product_photo_credit, photoCredit),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            if (photo != null) PhotoCreditText(photo)
         }
     }
 }

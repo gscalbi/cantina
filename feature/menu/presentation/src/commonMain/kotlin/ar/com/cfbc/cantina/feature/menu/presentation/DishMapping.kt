@@ -7,7 +7,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.OptionGroup
 /** El dibujo que representa al producto en las escenas del pedido. Sin dibujo se usa el plato vacío. */
 internal fun String.toDishArt(): DishArt? =
     when (this) {
-        "mila", "milanesa", "milanesa-napolitana", "milanesa-suiza" -> DishArt.Milanesa
+        "mila", "milanesa", "milanesa-caballo", "milanesa-napolitana", "milanesa-suiza" -> DishArt.Milanesa
         "ravioli", "ravioles" -> DishArt.Ravioles
         "pollo", "pollo-plancha" -> DishArt.Pollo
         "bife", "bife-chorizo" -> DishArt.BifeACaballo

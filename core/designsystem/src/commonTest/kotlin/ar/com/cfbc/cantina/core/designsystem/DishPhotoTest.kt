@@ -5,6 +5,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.allDrawableReso
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import assertk.assertions.startsWith
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import kotlin.test.Test
 
@@ -15,6 +16,14 @@ class DishPhotoTest {
         val photos = Res.allDrawableResources.keys.filter { it.startsWith("photo_") }
 
         assertThat(PhotoCredits.keys.map(::photoFile).toSet()).isEqualTo(photos.toSet())
+    }
+
+    @Test
+    fun `a product has its photo with the author and a link to the original`() {
+        val credit = dishPhoto("milanesa-napolitana")?.credits?.single()
+
+        assertThat(credit?.text).isEqualTo("Horacio Cambeiro (CC BY-SA 3.0)")
+        assertThat(credit?.url.orEmpty()).startsWith("https://commons.wikimedia.org/?curid=")
     }
 
     @Test

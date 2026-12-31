@@ -32,7 +32,7 @@ bife-chorizo
 
 pollo-plancha
   Grilled chicken breast, Santo Domingo, La Palma.jpg
-  Gerda Arendt · CC0 · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+  Gerda Arendt · CC0 · https://creativecommons.org/publicdomain/zero/1.0/deed.en
   https://commons.wikimedia.org/wiki/File:Grilled_chicken_breast,_Santo_Domingo,_La_Palma.jpg
 
 milanesa-merluza
@@ -257,27 +257,27 @@ agua-saborizada
 
 agua-mineral
   A bottle of cold water with droplets.jpg
-  Philsacor · CC0 · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+  Philsacor · CC0 · https://creativecommons.org/publicdomain/zero/1.0/deed.en
   https://commons.wikimedia.org/wiki/File:A_bottle_of_cold_water_with_droplets.jpg
 
 brahma-litro
   Pils Pinte.jpg
-  Rjh1962 · CC BY-SA 3.0 · http://creativecommons.org/licenses/by-sa/3.0/
+  Rjh1962 · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
   https://commons.wikimedia.org/wiki/File:Pils_Pinte.jpg
 
 stella-litro
   Pils Pinte.jpg
-  Rjh1962 · CC BY-SA 3.0 · http://creativecommons.org/licenses/by-sa/3.0/
+  Rjh1962 · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
   https://commons.wikimedia.org/wiki/File:Pils_Pinte.jpg
 
 brahma-lata
   Pils Pinte.jpg
-  Rjh1962 · CC BY-SA 3.0 · http://creativecommons.org/licenses/by-sa/3.0/
+  Rjh1962 · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
   https://commons.wikimedia.org/wiki/File:Pils_Pinte.jpg
 
 quilmes-negra-lata
   GuinnessPint.jpg
-  Matthew Trevithick · CC BY-SA 3.0 · http://creativecommons.org/licenses/by-sa/3.0/
+  Matthew Trevithick · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
   https://commons.wikimedia.org/wiki/File:GuinnessPint.jpg
 
 imperial-lata
