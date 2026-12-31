@@ -15,7 +15,8 @@ enum class BochasLevel {
 
 /**
  * Qué tira la máquina en el turno de [BochasGame.turn], también si toca tirar el bochín. Elige un tiro y después le
- * erra un poco, como una persona. Es cálculo puro: se llama fuera del hilo principal.
+ * erra un poco, como una persona. Si no le conviene arriesgar lo que va ganando, tira corto a propósito. Es cálculo
+ * puro: se llama fuera del hilo principal.
  */
 fun BochasGame.chooseMove(
     level: BochasLevel,
@@ -23,6 +24,7 @@ fun BochasGame.chooseMove(
 ): BochasMove {
     val player = requireNotNull(turn) { "No es el turno de nadie" }
     val bochin = hand.bochin
+    if (hasWonTheMatch) return harmlessMove(random)
     val move =
         when {
             bochin == null -> BochasThrow.BOCHIN.towards(random.nextBochinSpot())
@@ -30,7 +32,12 @@ fun BochasGame.chooseMove(
             level == BochasLevel.NORMAL -> chooseSteadily(player, bochin, BochazoHabits.Normal, random)
             else -> BochasHardRival(this, player, bochin, random).choose()
         }
-    return move.slipping(random.nextSlip(), level)
+    // En Fácil no mira lo que puede perder, salvo el partido.
+    return if (level != BochasLevel.EASY && risksPoints(move, level, random)) {
+        harmlessMove(random)
+    } else {
+        move.slipping(random.nextSlip(), level)
+    }
 }
 
 /** Cuándo bocha quien no imagina cómo termina el tiro: con la rival a menos de [gap] del bochín, y no siempre. */
