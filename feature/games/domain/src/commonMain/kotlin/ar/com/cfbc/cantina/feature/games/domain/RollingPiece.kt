@@ -3,14 +3,6 @@ package ar.com.cfbc.cantina.feature.games.domain
 import kotlin.math.max
 import kotlin.math.sqrt
 
-private const val RollingDrag = 1.1
-private const val SoftLanding = 1.5
-private const val GroundBounce = 0.22
-private const val LandingGrip = 0.72
-
-/** Hasta acá se tocan sin encimarse. */
-private const val Touching = 1e-6
-
 /** Una bocha o el bochín mientras se mueve. [player] es `null` en el bochín y [height] lo que está del piso. */
 class RollingPiece internal constructor(
     val player: BochasPlayer?,
@@ -37,8 +29,16 @@ class RollingPiece internal constructor(
     internal val isAirborne: Boolean get() = height > 0.0 || speedUp > 0.0
     internal val isMoving: Boolean get() = !isOut && (isAirborne || speedX != 0.0 || speedY != 0.0)
 
-    private companion object {
-        const val BOCHIN_MASS = 0.18
+    internal companion object {
+        private const val BOCHIN_MASS = 0.18
+
+        const val ROLLING_DRAG = 1.1
+        const val SOFT_LANDING = 1.5
+        const val GROUND_BOUNCE = 0.22
+        const val LANDING_GRIP = 0.72
+
+        /** Hasta acá se tocan sin encimarse. */
+        const val TOUCHING = 1e-6
     }
 }
 
@@ -49,7 +49,7 @@ internal fun RollingPiece.slowDown() {
         if (height <= 0.0) land()
     } else {
         val speed = sqrt(speedX * speedX + speedY * speedY)
-        val kept = max(0.0, speed - RollingDrag * BochasRoll.STEP_SECONDS) / speed
+        val kept = max(0.0, speed - RollingPiece.ROLLING_DRAG * BochasRoll.STEP_SECONDS) / speed
         speedX *= kept
         speedY *= kept
     }
@@ -57,9 +57,9 @@ internal fun RollingPiece.slowDown() {
 
 private fun RollingPiece.land() {
     height = 0.0
-    speedUp = if (speedUp < -SoftLanding) -speedUp * GroundBounce else 0.0
-    speedX *= LandingGrip
-    speedY *= LandingGrip
+    speedUp = if (speedUp < -RollingPiece.SOFT_LANDING) -speedUp * RollingPiece.GROUND_BOUNCE else 0.0
+    speedX *= RollingPiece.LANDING_GRIP
+    speedY *= RollingPiece.LANDING_GRIP
 }
 
 internal fun RollingPiece.keepInside() {
@@ -73,7 +73,7 @@ internal fun separate(
     b: RollingPiece,
 ): Boolean {
     val overlap = overlapOf(a, b)
-    if (overlap <= Touching) return false
+    if (overlap <= RollingPiece.TOUCHING) return false
     val (nx, ny) = directionFrom(a, b)
     a.x -= nx * overlap / 2
     a.y -= ny * overlap / 2
