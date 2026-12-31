@@ -36,9 +36,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.INFINITE
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.seconds
 
@@ -59,16 +62,20 @@ class KtorGameTablesRemoteDataSourceTest {
             ) = false
         }
 
-    private fun dataSource(
+    private fun TestScope.dataSource(
         status: HttpStatusCode,
         body: String = "",
-        pause: Duration = ZERO,
+        pause: (HttpRequestData) -> Duration = { ZERO },
     ) = KtorGameTablesRemoteDataSource(
         HttpClientFactory.create(
-            MockEngine { request ->
-                requests += request
-                delay(pause)
-                respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+            MockEngine.create {
+                // Con el reloj de la prueba: esperar no tarda.
+                dispatcher = StandardTestDispatcher(testScheduler)
+                addHandler { request ->
+                    requests += request
+                    delay(pause(request))
+                    respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+                }
             },
             storage,
             baseUrl = "http://localhost",
@@ -162,7 +169,7 @@ class KtorGameTablesRemoteDataSourceTest {
         runTest {
             val table = dataSource(HttpStatusCode.OK, trucoJson).currentTable()
 
-            val news = dataSource(HttpStatusCode.NoContent, pause = 5.seconds).awaitChange("ingreso-1", table)
+            val news = dataSource(HttpStatusCode.NoContent, pause = { 5.seconds }).awaitChange("ingreso-1", table)
 
             assertThat(news).isEqualTo(Result.Success(null))
             assertThat(requests.last().url.encodedPathAndQuery).isEqualTo("/games/tables/4/updates?version=9")
@@ -172,12 +179,30 @@ class KtorGameTablesRemoteDataSourceTest {
     fun aConnectionThatDiedInSilenceIsNoticedWhileWaitingAndWhilePlaying() =
         runTest {
             val table = dataSource(HttpStatusCode.OK, trucoJson).currentTable()
-            val silent = dataSource(HttpStatusCode.OK, trucoJson, pause = 11.seconds)
-            val timeout = Result.Failure(TableError.Network(DataError.Network.REQUEST_TIMEOUT))
+            val silent = dataSource(HttpStatusCode.OK, trucoJson, pause = { INFINITE })
 
-            assertThat(silent.awaitChange("ingreso-1", table)).isEqualTo(timeout)
-            assertThat(silent.act("ingreso-1", table, TableAction.NextHand)).isEqualTo(timeout)
+            assertNoticesSilence { silent.awaitChange("ingreso-1", table) }
+            assertNoticesSilence { silent.act("ingreso-1", table, TableAction.NextHand) }
         }
+
+    @Test
+    fun aConnectionThatDiedInSilenceIsNoticedWhileTheSessionIsRenewed() =
+        runTest {
+            val table = dataSource(HttpStatusCode.OK, trucoJson).currentTable()
+            val silent =
+                dataSource(HttpStatusCode.Unauthorized, pause = { request ->
+                    if (request.url.encodedPath == "/auth/refresh") INFINITE else ZERO
+                })
+
+            assertNoticesSilence { silent.awaitChange("ingreso-1", table) }
+            assertNoticesSilence { silent.act("ingreso-1", table, TableAction.NextHand) }
+        }
+
+    private suspend fun TestScope.assertNoticesSilence(request: suspend () -> Result<ClubTable?, TableError>) {
+        val start = testScheduler.currentTime
+        assertThat(request()).isEqualTo(Result.Failure(TableError.Network(DataError.Network.REQUEST_TIMEOUT)))
+        assertThat(testScheduler.currentTime - start).isEqualTo(10_000L)
+    }
 
     @Test
     fun aRefusalSaysWhyAndHowTheTableIs() =

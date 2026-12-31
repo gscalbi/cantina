@@ -8,9 +8,12 @@ import ar.com.cfbc.cantina.server.httpServer
 import ar.com.cfbc.cantina.server.payment.eventually
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isBetween
 import assertk.assertions.isEqualTo
-import assertk.assertions.isGreaterThan
 import assertk.assertions.isTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.runBlocking
 import java.net.ServerSocket
 import java.net.URI
@@ -33,41 +36,69 @@ class GameWaitsTest {
     private val client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
 
     @Test
-    fun twoHundredPeopleWaitingDoNotGetInTheWayOfOrders() {
+    fun twoHundredPeopleWaitingDoNotGetInTheWayOfOrders() =
+        withHttpServer {
+            val tokens = List(PEOPLE) { dataSource.newSession("persona$it", Clock.System) }
+            val tables = tokens.chunked(2).map { (opener, guest) -> startMatch(opener, guest) }
+            val waits = tokens.mapIndexed { i, token -> async { awaitNews(token, tables[i / 2]) } }
+
+            repeat(5) {
+                val orders = List(10) { i -> send(tokens[i], "POST", "/orders", ORDER) }.map { it.await() }
+                assertThat(orders.map { it.statusCode() }.distinct()).containsExactly(201)
+            }
+            assertThat(send(tokens[0], "GET", "/health").await().body()).isEqualTo("ok")
+            eventually { connections() <= IDLE_CONNECTIONS }
+            assertThat(waits.count { it.isCompleted }).isEqualTo(0)
+
+            // Una novedad les llega enseguida a los dos de esa mesa y a nadie más.
+            send(tokens[0], "POST", "/games/tables/${tables[0]}/withdraw").await()
+            eventually { waits.count { it.isCompleted } == 2 }
+            assertThat(waits[1].await().contains("withdrawn")).isTrue()
+            waits.forEach { it.cancel() }
+        }
+
+    @Test
+    fun withoutNewsAnswersInTimeForThePhoneToKnowItIsConnected() =
+        withHttpServer {
+            val (opener, guest) = List(2) { dataSource.newSession("persona$it", Clock.System) }
+            val table = startMatch(opener, guest)
+
+            val start = TimeSource.Monotonic.markNow()
+            val status = send(guest, "GET", updatesPath(table)).await().statusCode()
+
+            assertThat(status).isEqualTo(204)
+            // La app corta a los 10.
+            assertThat(start.elapsedNow()).isBetween(5.seconds, 9.seconds)
+        }
+
+    private fun withHttpServer(test: suspend CoroutineScope.() -> Unit) {
         val config = mapOf("CANTINA_PORT" to "$port", "CANTINA_TRUSTED_PROXY" to "127.0.0.1")
         val server = httpServer(ServerConfig(config), dataSource).start()
         try {
-            runBlocking {
-                val tokens = List(PEOPLE) { dataSource.newSession("persona$it", Clock.System) }
-                val tables =
-                    tokens.chunked(2).map { (opener, guest) ->
-                        val id = TableId.find(send(opener, "POST", "/games/tables", CHINCHON).join().body())
-                        val tableId = checkNotNull(id).groupValues[1]
-                        assertThat(
-                            send(guest, "POST", "/games/tables/$tableId/seat").join().statusCode(),
-                        ).isEqualTo(200)
-                        tableId
-                    }
-                val start = TimeSource.Monotonic.markNow()
-                val waits = tokens.mapIndexed { i, token -> send(token, "GET", updatesPath(tables[i / 2])) }
-
-                val orders = List(5) { List(10) { i -> send(tokens[i], "POST", "/orders", ORDER) }.map { it.join() } }
-                assertThat(orders.flatten().map { it.statusCode() }.distinct()).containsExactly(201)
-                assertThat(send(tokens[0], "GET", "/health").join().body()).isEqualTo("ok")
-                eventually { connections() <= IDLE_CONNECTIONS }
-                assertThat(waits.count { it.isDone }).isEqualTo(0)
-
-                // Una novedad les llega enseguida a los dos de esa mesa y a nadie más.
-                send(tokens[0], "POST", "/games/tables/${tables[0]}/withdraw").join()
-                eventually { waits.count { it.isDone } == 2 }
-                assertThat(waits[1].join().body().contains("withdrawn")).isTrue()
-
-                // Los demás esperan los 5 segundos: ni el límite del pedido ni el de la conexión los corta antes.
-                assertThat(waits.drop(2).map { it.join().statusCode() }.distinct()).containsExactly(204)
-                assertThat(start.elapsedNow()).isGreaterThan(5.seconds)
-            }
+            runBlocking { test() }
         } finally {
             server.stop(0, 0)
+        }
+    }
+
+    private suspend fun startMatch(
+        opener: String,
+        guest: String,
+    ): String {
+        val opened = send(opener, "POST", "/games/tables", CHINCHON).await().body()
+        val tableId = checkNotNull(TableId.find(opened)).groupValues[1]
+        assertThat(send(guest, "POST", "/games/tables/$tableId/seat").await().statusCode()).isEqualTo(200)
+        return tableId
+    }
+
+    /** Como el teléfono: si no hubo novedades, vuelve a preguntar. */
+    private suspend fun awaitNews(
+        token: String,
+        tableId: String,
+    ): String {
+        while (true) {
+            val answer = send(token, "GET", updatesPath(tableId)).await()
+            if (answer.statusCode() != 204) return answer.body()
         }
     }
 

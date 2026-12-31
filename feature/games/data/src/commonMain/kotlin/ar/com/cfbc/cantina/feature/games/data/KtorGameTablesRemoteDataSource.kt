@@ -14,7 +14,6 @@ import ar.com.cfbc.cantina.feature.games.domain.TableAction
 import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -25,8 +24,10 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 @Suppress("TooManyFunctions") // Una por pedido al servidor, más las que leen la respuesta.
@@ -57,7 +58,6 @@ class KtorGameTablesRemoteDataSource(
             request = {
                 httpClient.get("/games/tables/${table.id}/updates") {
                     requireSession(sessionId)
-                    noticeSilence()
                     parameter("version", table.version)
                 }
             },
@@ -122,30 +122,28 @@ class KtorGameTablesRemoteDataSource(
             request = {
                 httpClient.post(path) {
                     requireSession(sessionId)
-                    noticeSilence()
                     body()
                 }
             },
             read = { it.readTable() },
         )
 
-    /** Si la red se cortó sin avisar, se sabe antes que con el límite común: del otro lado hay gente esperando. */
-    private fun HttpRequestBuilder.noticeSilence() =
-        timeout {
-            requestTimeoutMillis = SILENCE_MILLIS
-            socketTimeoutMillis = SILENCE_MILLIS
-        }
-
+    /**
+     * Si la red se cortó sin avisar, se sabe antes que con el límite común: del otro lado hay gente esperando. Cuenta
+     * también lo que tarde en renovarse la sesión, que sigue sola aunque acá ya no se la espere.
+     */
     private suspend fun <T> call(
         request: suspend () -> HttpResponse,
         read: suspend (HttpResponse) -> Result<T, DataError.Network>,
     ): Result<T, TableError> {
         var refusal: TableError.Refused? = null
         val result =
-            platformSafeCall(request) { response ->
-                if (!response.status.isSuccess()) refusal = response.readRefusal()
-                read(response)
-            }
+            withTimeoutOrNull(Patience) {
+                platformSafeCall(request) { response ->
+                    if (!response.status.isSuccess()) refusal = response.readRefusal()
+                    read(response)
+                }
+            } ?: Result.Failure(DataError.Network.REQUEST_TIMEOUT)
         return when (result) {
             is Result.Success -> result
             is Result.Failure -> Result.Failure(refusal ?: TableError.Network(result.error))
@@ -178,6 +176,6 @@ class KtorGameTablesRemoteDataSource(
         val ProblemJson = Json { ignoreUnknownKeys = true }
 
         /** El servidor contesta a los 5 segundos aunque no haya novedades. */
-        const val SILENCE_MILLIS = 10_000L
+        val Patience = 10.seconds
     }
 }
