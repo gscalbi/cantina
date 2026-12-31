@@ -31,6 +31,7 @@ import ar.com.cfbc.cantina.feature.auth.presentation.SignInRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.authGraph
 import ar.com.cfbc.cantina.feature.games.presentation.ClubGamesRoute
 import ar.com.cfbc.cantina.feature.games.presentation.GamesRoute
+import ar.com.cfbc.cantina.feature.games.presentation.club.WaitingBadgeRoot
 import ar.com.cfbc.cantina.feature.games.presentation.gamesGraph
 import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenRoute
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenGraph
@@ -103,7 +104,8 @@ private fun CantinaNavHost(
             },
             onAccountClick = { navController.navigate(AccountRoute) },
             onKitchenClick = { navController.navigate(KitchenRoute()) },
-            onGamesClick = { navController.navigate(GamesRoute) { launchSingleTop = true } },
+            onGamesClick = { navController.navigate(GamesRoute()) { launchSingleTop = true } },
+            gamesBadge = { WaitingBadgeRoot() },
             openCheckout = openCheckout,
             onAskNotifications = { navController.navigate(NotificationPromptRoute(it)) },
         )

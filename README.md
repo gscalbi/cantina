@@ -198,7 +198,7 @@ espera, primero se actualiza el servidor.
 
 | Ruta | Qué hace |
 |---|---|
-| `GET /games/tables` | Mesas abiertas que esperan gente. |
+| `GET /games/tables` | Mesas abiertas que esperan gente, sin la propia. |
 | `POST /games/tables` | Abre una con `game` (`truco` o `chinchon`), `target` (15 o 30; 50 o 100), `seats` (de 2 a 4 en el chinchón), `withFlor`, `withJokers` y `withCode`. |
 | `POST /games/tables/{id}/seat` | Se sienta en una mesa abierta. Con la última silla empieza la partida. |
 | `POST /games/seat` | Lo mismo con `{"code":"000000"}`. Admite 20 intentos por hora y por cuenta; después, `429`. |

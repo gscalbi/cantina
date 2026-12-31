@@ -38,28 +38,57 @@ import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.club.FooterLink
 import ar.com.cfbc.cantina.feature.games.presentation.club.MainAction
 import ar.com.cfbc.cantina.feature.games.presentation.club.Notice
+import ar.com.cfbc.cantina.feature.games.presentation.club.OpenTableUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_help
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_resume
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access_anyone
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_access_code
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_against
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_against_machine
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_against_people
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_open_another
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_start_another
 import ar.com.cfbc.cantina.feature.games.presentation.label
 import ar.com.cfbc.cantina.feature.games.presentation.room.OfferTexts
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Con menos alto, como al girar el teléfono, lo que se ofrece seguir taparía las opciones: se desplaza con ellas. */
+/** Con menos alto, como al girar el teléfono, o con letra grande, lo que se ofrece o el error taparía las opciones. */
 private val MinHeightForFixedOffer = 360.dp
 
-/**
- * Lo común al armar cualquier juego: el dibujo, el nombre con la ayuda al lado, las opciones y «Empezar». Con
- * [savedGame] se ofrece seguir esa partida, y empezar otra la reemplaza.
- */
+/** Lo que se ofrece antes de empezar: seguir la partida guardada o sentarse con quien ya espera. */
+internal class SetupOffer(
+    val title: String,
+    val detail: String,
+    val acceptText: String,
+    /** Empezar igual, sin aceptarla. */
+    val startText: String,
+    val onAcceptClick: () -> Unit,
+)
+
+@Composable
+internal fun SavedGameUi.toOffer(onResumeClick: () -> Unit) =
+    SetupOffer(
+        title = title.asString(),
+        detail = detail.asString(),
+        acceptText = stringResource(Res.string.games_resume),
+        startText = stringResource(Res.string.setup_start_another),
+        onAcceptClick = onResumeClick,
+    )
+
+@Composable
+internal fun OpenTableUi.toOffer(
+    title: StringResource,
+    onSitClick: (tableId: Long) -> Unit,
+) = SetupOffer(
+    title = stringResource(title, opener.asString()),
+    detail = description.asString(),
+    acceptText = sitText.asString(),
+    startText = stringResource(Res.string.setup_open_another),
+    onAcceptClick = { onSitClick(id) },
+)
+
+/** Lo común al armar cualquier juego: el dibujo, el nombre con la ayuda al lado, las opciones y «Empezar». */
 @Composable
 internal fun SetupScaffold(
     title: String,
@@ -67,8 +96,7 @@ internal fun SetupScaffold(
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit,
     onStartClick: () -> Unit,
-    savedGame: SavedGameUi?,
-    onResumeClick: () -> Unit,
+    offer: SetupOffer?,
     isStarting: Boolean,
     orderStrip: @Composable () -> Unit,
     startText: String = stringResource(Res.string.setup_start),
@@ -79,18 +107,20 @@ internal fun SetupScaffold(
     val footer: @Composable () -> Unit = {
         GamesFooter {
             if (error != null) Notice(error)
-            if (savedGame == null) {
+            if (offer == null) {
                 MainAction(startText, onStartClick, isEnabled = !isStarting)
             } else {
-                OfferTexts(savedGame.title.asString(), savedGame.detail.asString())
-                MainAction(stringResource(Res.string.games_resume), onResumeClick, isEnabled = !isStarting)
-                FooterLink(stringResource(Res.string.setup_start_another), onStartClick, isEnabled = !isStarting)
+                OfferTexts(offer.title, offer.detail)
+                MainAction(offer.acceptText, offer.onAcceptClick, isEnabled = !isStarting)
+                FooterLink(offer.startText, onStartClick, isEnabled = !isStarting)
             }
         }
     }
     GamesScaffold(title = title, onBackClick = onBackClick, orderStrip = orderStrip) {
         BoxWithConstraints {
-            val isFooterFixed = savedGame == null || maxHeight >= MinHeightForFixedOffer
+            val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
+            val isFooterShort = offer == null && error == null
+            val isFooterFixed = isFooterShort || (maxHeight >= MinHeightForFixedOffer && !isLargeText)
             Column {
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     banner()
@@ -154,19 +184,6 @@ internal fun <T> SetupChoice(
         }
     }
 }
-
-/** La máquina o gente del club. */
-@Composable
-internal fun OpponentChoice(
-    withPeople: Boolean,
-    onSelect: (withPeople: Boolean) -> Unit,
-) = SetupChoice(
-    title = stringResource(Res.string.setup_against),
-    options = listOf(false, true),
-    selected = withPeople,
-    label = { stringResource(if (it) Res.string.setup_against_people else Res.string.setup_against_machine) },
-    onSelect = onSelect,
-)
 
 /** Cualquiera del club o solo quien tenga el código. */
 @Composable

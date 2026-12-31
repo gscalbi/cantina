@@ -8,7 +8,7 @@ import ar.com.cfbc.cantina.core.domain.Result
  * envía y falla como una sesión vencida.
  */
 interface GameTablesRemoteDataSource {
-    /** Las abiertas que esperan gente. Las que tienen código no están. */
+    /** Las abiertas que esperan gente, sin la propia. Las que tienen código no están. */
     suspend fun openTables(sessionId: String): Result<List<OpenTable>, TableError>
 
     /** La mesa propia; `null` si no está en ninguna. */

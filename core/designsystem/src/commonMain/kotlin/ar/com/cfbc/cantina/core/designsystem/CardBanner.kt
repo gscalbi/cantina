@@ -23,13 +23,12 @@ private object BannerSpec {
     val CardDrop = 6.dp
 }
 
-/** [Room] es el de la sala, [Low] el de armar la mesa y [Tall] el de las pantallas sin mesa, como el del final. */
+/** [Low] es el de armar la mesa y [Tall] el de las pantallas sin mesa, como el del final. */
 enum class BannerSize(
     internal val height: Dp,
     internal val cardWidth: Dp,
     internal val cardStep: Dp,
 ) {
-    Room(height = 150.dp, cardWidth = 84.dp, cardStep = 60.dp),
     Low(height = 112.dp, cardWidth = 84.dp, cardStep = 60.dp),
     Tall(height = 250.dp, cardWidth = 108.dp, cardStep = 70.dp),
 }

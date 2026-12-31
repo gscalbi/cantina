@@ -2,9 +2,11 @@ package ar.com.cfbc.cantina.feature.games.presentation
 
 import kotlinx.serialization.Serializable
 
-/** La Sala de juegos. */
+/** La Sala de juegos. [isTableClosed]: la mesa donde se esperaba se cerró y hay que elegir otra. */
 @Serializable
-data object GamesRoute
+data class GamesRoute(
+    val isTableClosed: Boolean = false,
+)
 
 /** Elegir el nivel de un sudoku nuevo. */
 @Serializable
@@ -17,7 +19,7 @@ internal data object SudokuRoute
 @Serializable
 internal data object SudokuHelpRoute
 
-/** Armar la mesa de chinchón, de entrada contra la máquina o entre gente del club. */
+/** Armar la mesa de chinchón, contra la máquina o entre gente del club. */
 @Serializable
 internal data class ChinchonSetupRoute(
     val withPeople: Boolean = false,
@@ -36,7 +38,7 @@ internal data class SudokuBestRoute(
     val level: String,
 )
 
-/** Armar la mesa de truco, de entrada contra la máquina o entre gente del club. */
+/** Armar la mesa de truco, contra la máquina o entre gente del club. */
 @Serializable
 internal data class TrucoSetupRoute(
     val withPeople: Boolean = false,
@@ -52,15 +54,6 @@ internal data object TrucoHelpRoute
 /** Todo lo que necesita una cuenta: al terminar la sesión no queda nada de esto a la vista. */
 @Serializable
 data object ClubGamesRoute
-
-/**
- * Las mesas que esperan gente. [notice]: por qué hay que elegir otra, el nombre de un `TablesNotice`. En iOS una ruta
- * no admite enums.
- */
-@Serializable
-internal data class ClubTablesRoute(
-    val notice: String? = null,
-)
 
 @Serializable
 internal data object TableCodeRoute

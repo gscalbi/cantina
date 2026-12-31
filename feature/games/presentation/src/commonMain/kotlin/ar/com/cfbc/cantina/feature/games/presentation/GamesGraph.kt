@@ -11,9 +11,7 @@ import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestRoot
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonRoot
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTableRoot
-import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTablesRoot
 import ar.com.cfbc.cantina.feature.games.presentation.club.TableCodeRoot
-import ar.com.cfbc.cantina.feature.games.presentation.club.TablesNotice
 import ar.com.cfbc.cantina.feature.games.presentation.help.ChinchonHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.help.SudokuHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.help.TrucoHelpScreen
@@ -53,8 +51,11 @@ fun NavGraphBuilder.gamesGraph(
                 }
             },
             onOpenMyTable = { navController.navigate(ClubTableRoute) { launchSingleTop = true } },
-            onOpenTables = { navController.navigate(ClubTablesRoute(it?.name)) { launchSingleTop = true } },
-            onSignInRequired = onSignInToPlay,
+            onOpenTableClick = { game ->
+                navController.navigate(game.setupWithPeople()) { launchSingleTop = true }
+            },
+            onHaveCodeClick = { navController.navigate(TableCodeRoute) { launchSingleTop = true } },
+            onSignInClick = onSignInToPlay,
             orderStrip = { orderStrip(false) },
         )
     }
@@ -113,22 +114,10 @@ private fun NavGraphBuilder.sudokuScreens(
 private fun NavGraphBuilder.clubScreens(
     navController: NavController,
     orderStrip: @Composable (isPlaying: Boolean) -> Unit,
-) = navigation<ClubGamesRoute>(startDestination = ClubTablesRoute()) {
+) = navigation<ClubGamesRoute>(startDestination = TableCodeRoute) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
     // Volver desde la mesa lleva a la sala, no a elegir otra.
     val openTable = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } }
-    composable<ClubTablesRoute> { entry ->
-        ClubTablesRoot(
-            notice = entry.toRoute<ClubTablesRoute>().notice?.let(TablesNotice::valueOf),
-            onBackClick = onBackClick,
-            onOpenTableClick = {
-                navController.navigate(TrucoSetupRoute(withPeople = true)) { launchSingleTop = true }
-            },
-            onHaveCodeClick = { navController.navigate(TableCodeRoute) { launchSingleTop = true } },
-            onSeated = openTable,
-            orderStrip = { orderStrip(false) },
-        )
-    }
     composable<TableCodeRoute> {
         TableCodeRoot(onBackClick = onBackClick, onSeated = openTable, orderStrip = { orderStrip(false) })
     }
@@ -136,7 +125,7 @@ private fun NavGraphBuilder.clubScreens(
         ClubTableRoot(
             onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
             onClosed = {
-                navController.navigate(ClubTablesRoute(TablesNotice.TABLE_CLOSED.name)) { popUpTo<GamesRoute>() }
+                navController.navigate(GamesRoute(isTableClosed = true)) { popUpTo<GamesRoute> { inclusive = true } }
             },
             onHelpClick = { game ->
                 val help =
@@ -146,18 +135,17 @@ private fun NavGraphBuilder.clubScreens(
                     }
                 navController.navigate(help) { launchSingleTop = true }
             },
-            onPlayAgainClick = { game ->
-                val setup =
-                    when (game) {
-                        CardGame.TRUCO -> TrucoSetupRoute(withPeople = true)
-                        CardGame.CHINCHON -> ChinchonSetupRoute(withPeople = true)
-                    }
-                navController.navigate(setup) { popUpTo<GamesRoute>() }
-            },
+            onPlayAgainClick = { game -> navController.navigate(game.setupWithPeople()) { popUpTo<GamesRoute>() } },
             orderStrip = { orderStrip(true) },
         )
     }
 }
+
+private fun CardGame.setupWithPeople(): Any =
+    when (this) {
+        CardGame.TRUCO -> TrucoSetupRoute(withPeople = true)
+        CardGame.CHINCHON -> ChinchonSetupRoute(withPeople = true)
+    }
 
 private fun NavGraphBuilder.chinchonScreens(
     navController: NavController,

@@ -45,10 +45,12 @@ private object SegmentSpec {
 private val SegmentShape = RoundedCornerShape(14.dp)
 private val IndicatorShape = RoundedCornerShape(10.dp)
 private val SegmentPadding = 4.dp
+private val SegmentGap = 8.dp
 
 /**
  * Selector de dos opciones, como delivery o retiro. El fondo oscuro se desliza hasta la opción elegida: corre el
- * ancho de la primera y se estira hasta el de la segunda, que es un 16 % más ancha.
+ * ancho de la primera y se estira hasta el de la segunda, que es un 16 % más ancha y la
+ * única que puede llevar un número.
  */
 @Composable
 fun SegmentedSelector(
@@ -77,10 +79,12 @@ fun SegmentedSelector(
             val secondText = measurer.measure(second.label, style = style).size
             val firstWidth = maxWidth / (1f + SegmentSpec.SECOND_WEIGHT)
             val secondWidth = firstWidth * SegmentSpec.SECOND_WEIGHT
-            val iconAndGap = with(density) { (GlyphSize + 8.dp).toPx() }
+            val iconAndGap = with(density) { (GlyphSize + SegmentGap).toPx() }
+            val countAndGap =
+                second.count?.let { with(density) { (countBadgeWidth(it.value) + SegmentGap).toPx() } } ?: 0f
             val stacked =
                 firstText.width + iconAndGap > with(density) { firstWidth.toPx() } ||
-                    secondText.width + iconAndGap > with(density) { secondWidth.toPx() }
+                    secondText.width + maxOf(iconAndGap, countAndGap) > with(density) { secondWidth.toPx() }
             if (stacked) {
                 val textHeight = maxOf(firstText.height, secondText.height)
                 val segmentHeight = with(density) { maxOf(56.dp, textHeight.toDp() + 24.dp) }
@@ -151,11 +155,12 @@ private fun Segment(
                 .height(height)
                 .clip(IndicatorShape)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(SegmentGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         option.glyph?.let { GlyphIcon(it, contentDescription = null, tint = content) }
         Text(text = option.label, color = content, style = MaterialTheme.typography.labelMedium)
+        option.count?.let { CountBadge(it.value, it.description) }
     }
 }
 

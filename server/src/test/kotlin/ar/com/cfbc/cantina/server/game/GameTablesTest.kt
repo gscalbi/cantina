@@ -54,6 +54,7 @@ class GameTablesTest : GameServerTest() {
             assertThat(openTables(tito)).containsExactly(
                 OpenTableDto(open.id, "chinchon", 100, 3, withFlor = false, withJokers = false, "Rubén", seated = 1),
             )
+            assertThat(openTables(ruben)).isEmpty()
             assertThat(tito.sit(hidden.id).problem()).isEqualTo("not_found")
             val code = checkNotNull(hidden.code)
             assertThat(Regex("\\d{6}").matches(code)).isTrue()

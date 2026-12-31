@@ -102,7 +102,9 @@ En la carta, restar saca una unidad de la última línea de ese plato; en cero v
 
 Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cualquier ejemplo de acá. El mazo propio está en `naipes.js` y las pantallas en `juegos.js` y `juegos.css`. Nombres, puntos, manos y códigos son de ejemplo. En el selector, los estados están en el grupo «Sala de juegos»; «Letra al 200 %» (o `?letra=200` antes del `#`) agranda cualquiera, y debajo del teléfono se simula lo que hace el rival o la red.
 
-**Entrada.** «Juegos» va a la derecha del encabezado del inicio, con el ícono de naipes, y «Abierta» o «Cerrada» pasa debajo del nombre. El encabezado mide lo mismo que antes, así que la carta de comidas no se corre. Con letra al 200 %, «Juegos» baja a un renglón propio.
+**Entrada.** «Juegos» va a la derecha del encabezado del inicio, con el ícono de naipes, y «Abierta» o «Cerrada» pasa debajo del nombre. El encabezado mide lo mismo que antes, así que la carta de comidas no se corre. Con letra al 200 %, «Juegos» baja a un renglón propio. Si hay mesas esperando gente, un número en la esquina del ícono dice cuántas; sin haber ingresado no se ve.
+
+**La sala.** Dos pestañas sobre el mantel. «Solo» tiene los tres juegos contra la máquina y, abajo, la partida para seguir si quedó una. «Con gente» lleva el número de mesas que esperan y las muestra, con «Abrir una mesa» y «Tengo un código» abajo. Una partida guardada no tapa a quien espera. En una pantalla baja, como al girar el teléfono, o con letra grande, las pestañas y el pie se desplazan con el resto.
 
 **Fondo de la mesa.** El mantel a cuadros celeste y blanco, el mismo de la carta. Se define en un solo lugar: la variable CSS `--mesa`, al principio de `juegos.css`. La usan la mesa, los encabezados y las esperas. En Compose, un solo componente de fondo. Sobre el mantel van solo las cartas, los nombres y el papel blanco con los fósforos.
 
@@ -114,9 +116,9 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 
 | Hash | Qué resuelve |
 | --- | --- |
-| `#juegos`, `#juegos-retomar`, `#juegos-sin-mesas`, `#juegos-sin-conexion` | La sala. Abajo va una sola cosa: seguir la partida empezada o, si no hay, la primera mesa que espera |
-| `#armar-truco`, `#armar-chinchon`, `#armar-sudoku`, `#armar-gente`, `#armar-guardada` | Rival, nivel y reglas. Con «Gente del club» el nivel deja lugar a mesa abierta o con código. Con una partida de ese juego contra la máquina sin terminar, abajo se ofrece seguirla o empezar otra; en una pantalla baja, eso se desplaza con las opciones |
-| `#mesas`, `#mesas-vacias`, `#mesa-completa`, `#mesas-sin-conexion` | Mesas abiertas |
+| `#juegos`, `#juegos-retomar` | «Solo». Abajo, seguir la partida empezada; si no hay, no va nada |
+| `#armar-truco`, `#armar-chinchon`, `#armar-sudoku`, `#armar-gente`, `#armar-gente-chinchon`, `#armar-gente-sin-nadie`, `#armar-guardada` | Nivel y reglas. Con gente, el nivel deja lugar a mesa abierta o con código, y si alguien ya espera para ese juego, abajo se ofrece sentarse ahí o abrir otra mesa. Con una partida de ese juego contra la máquina sin terminar, abajo se ofrece seguirla o empezar otra; en una pantalla baja, eso se desplaza con las opciones |
+| `#mesas`, `#mesas-vacias`, `#mesa-completa`, `#mesas-sin-conexion`, `#mesas-sin-sesion`, `#mesas-propia`, `#mesas-abrir` | «Con gente»: las mesas que esperan, nadie esperando, la que se completó, sin conexión, sin ingresar, la propia y elegir de qué juego abrir una |
 | `#mesa-codigo`, `#mesa-codigo-error`, `#esperar-rival`, `#esperar-codigo`, `#juegos-ingreso` | Entrar con código, esperar y jugar sin sesión. La espera, abierta o con código, es del juego que se armó, con su límite y sus lugares; los enlaces abren una de truco y una de chinchón |
 | `#truco`, `#truco-pedido`, `#truco-persona` | La mesa. Se juega tocando las cartas. Con pedido en curso, la franja lo abre, también si el pago se está confirmando, y al volver la mano sigue igual |
 | `#truco-envido`, `#truco-real-envido`, `#truco-falta-envido`, `#truco-tantos`, `#truco-canto`, `#truco-retruco`, `#truco-vale-cuatro`, `#truco-mi-canto` | Cantos, sus respuestas y la espera |
