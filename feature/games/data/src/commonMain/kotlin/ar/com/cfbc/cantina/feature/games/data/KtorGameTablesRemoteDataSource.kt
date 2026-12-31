@@ -28,6 +28,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -188,7 +189,8 @@ class KtorGameTablesRemoteDataSource(
             }
         return dto.toTableProblem()?.let { problem ->
             try {
-                TableError.Refused(problem, dto.table?.toClubTable(timeSource))
+                val table = dto.table?.let { ProblemJson.decodeFromJsonElement<TableDto>(it) }
+                TableError.Refused(problem, table?.toClubTable(timeSource))
             } catch (_: IllegalArgumentException) {
                 TableError.Network(DataError.Network.SERIALIZATION)
             }

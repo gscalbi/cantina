@@ -250,6 +250,9 @@ class KtorGameTablesRemoteDataSourceTest {
                 """"target":12""" to """"target":15""",
                 """"scores":[0, 0]""" to """"scores":[0]""",
                 """"left":[4, 4]""" to """"left":[4, 4, 4]""",
+                """"left":[4, 4]""" to """"left":null""",
+                """"bochas":{""" to """"bochas":null,"other":{""",
+                """"bochas":{""" to """"other":{""",
                 """"starter":1""" to """"starter":2""",
                 """"turn":1""" to """"turn":-1""",
                 """"mySeat":1""" to """"mySeat":2""",
@@ -257,6 +260,15 @@ class KtorGameTablesRemoteDataSourceTest {
                 """"result":null""" to """"result":{"winner":2,"points":1}""",
                 """"lastMove":null""" to
                     """"lastMove":{"seat":2,"type":"arrime","byMachine":false,"aim":0,"power":0}""",
+                """"lastMove":null""" to """"lastMove":{"seat":0,"type":"arrime","byMachine":false}""",
+                """"lastMove":null""" to
+                    """"lastMove":{"seat":0,"type":"bochin","byMachine":false,"aim":0,"power":null}""",
+                """"lastMove":null""" to
+                    """"lastMove":{"seat":0,"type":"bochazo","byMachine":false,"power":480}""",
+                """"lastMove":null""" to
+                    """"lastMove":{"seat":0,"type":"arrime","byMachine":false,"aim":0,"power":1001}""",
+                """"lastMove":null""" to
+                    """"lastMove":{"seat":0,"type":"arrime","byMachine":false,"aim":-1001,"power":480}""",
                 """{"name":"Ana","status":"playing"}""" to
                     """{"name":"Ana","status":"playing"},{"name":"Leo","status":"playing"}""",
             )) {
@@ -373,7 +385,11 @@ class KtorGameTablesRemoteDataSourceTest {
         runTest {
             val stale = """{"problem":"stale_version","table":$trucoJson}"""
             val refused = dataSource(HttpStatusCode.Conflict, stale).sit("ingreso-1", 4)
-            val unknown = dataSource(HttpStatusCode.Conflict, """{"problem":"something_new"}""").sit("ingreso-1", 4)
+            val unknown =
+                dataSource(
+                    HttpStatusCode.Conflict,
+                    """{"problem":"something_new","table":{}}""",
+                ).sit("ingreso-1", 4)
             val none = dataSource(HttpStatusCode.NotFound).current("ingreso-1")
 
             val error = (refused as Result.Failure).error as TableError.Refused

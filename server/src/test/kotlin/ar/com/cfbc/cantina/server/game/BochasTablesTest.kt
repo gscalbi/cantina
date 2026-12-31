@@ -9,7 +9,9 @@ import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
 import ar.com.cfbc.cantina.feature.games.domain.PlayedBocha
 import ar.com.cfbc.cantina.feature.games.domain.Spot
+import ar.com.cfbc.cantina.server.awaitBlocked
 import ar.com.cfbc.cantina.server.execute
+import ar.com.cfbc.cantina.server.holding
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -21,6 +23,9 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.Json
 import kotlin.random.Random
 import kotlin.test.Test
@@ -256,22 +261,76 @@ class BochasTablesTest : GameServerTest() {
             val old = starter.with(null)
             val table = starter.table()
             val truco = signIn("Tito").create(TRUCO)
+            val hidden = signIn("Elsa").create("""{"game":"truco","target":15,"withCode":true}""")
+            val before = storedTables()
 
             assertThat(old.send(HttpMethod.Get, "/games/table").status).isEqualTo(HttpStatusCode.NotFound)
             assertThat(old.updates(table.id, 0).status).isEqualTo(HttpStatusCode.NotFound)
             assertThat(old.sit(table.id).status).isEqualTo(HttpStatusCode.NotFound)
-            // Se le dice por qué no puede, sin la mesa.
-            for (refused in listOf(old.post("/games/tables", TRUCO), old.sit(truco.id))) {
+            // Con `already_seated`, las apps publicadas irían a mostrar la mesa. Un motivo desconocido es un rechazo.
+            for (refused in listOf(
+                old.post("/games/tables", TRUCO),
+                old.sit(truco.id),
+                old.post("/games/seat", """{"code":"${hidden.code}"}"""),
+            )) {
                 assertThat(refused.status).isEqualTo(HttpStatusCode.Conflict)
-                assertThat(refused.bodyAsText()).isEqualTo("""{"problem":"already_seated","table":null}""")
+                assertThat(refused.bodyAsText()).isEqualTo("""{"problem":"seated_in_unknown_game","table":null}""")
             }
+            assertThat(storedTables()).isEqualTo(before)
 
             val refused = starter.sit(truco.id).bodyAsText()
-            assertThat(Json.decodeFromString<TableProblemDto>(refused).table).isEqualTo(table)
+            assertThat(Json.decodeFromString<TableProblemDto>(refused))
+                .isEqualTo(TableProblemDto("already_seated", table))
             assertThat(starter.updates(table.id, 0).table()).isEqualTo(table)
             // Una mesa de cartas se ve en las dos versiones.
             starter.post("/games/tables/${table.id}/withdraw").table()
             assertThat(old.sit(truco.id).table()).isEqualTo(starter.table())
+        }
+
+    @Test
+    fun anAppCannotOpenATableOfAGameItDoesNotKnow() =
+        withServer {
+            val ruben = signIn("Rubén")
+            val before = storedTables()
+
+            for (games in listOf(null, "truco,chinchon")) {
+                val refused = ruben.with(games).post("/games/tables", """{"game":"bochas","target":6}""")
+                assertThat(refused.status).isEqualTo(HttpStatusCode.BadRequest)
+                assertThat(refused.problem()).isEqualTo("invalid_table")
+            }
+
+            assertThat(storedTables()).isEqualTo(before)
+            // Tampoco le ocupó la silla.
+            ruben.create(TRUCO)
+        }
+
+    @Test
+    fun aTableReadWhileSomeoneWithdrawsIsTheOneBeforeOrTheOneAfter() =
+        withStoppedClock {
+            val (opener, starter) = bochasTable()
+            val table = opener.table()
+
+            coroutineScope {
+                val answers = mutableListOf<Deferred<HttpResponse>>()
+                // Se retira cuando el servidor ya buscó la mesa y le faltan las sillas.
+                dataSource.holding(
+                    "LOCK TABLE game_seat IN ACCESS EXCLUSIVE MODE; " +
+                        "UPDATE game_table SET status = 'finished', version = version + 1, turn_deadline = NULL; " +
+                        "UPDATE game_seat SET status = 'withdrawn', is_current = false WHERE id = " +
+                        "(SELECT max(id) FROM game_seat); " +
+                        "INSERT INTO game_event (table_id, version, kind, seat) " +
+                        "SELECT id, version, 'withdrawn', 1 FROM game_table",
+                ) {
+                    answers += async { opener.updates(table.id, 0) }
+                    dataSource.awaitBlocked(1)
+                }
+
+                val read = answers.single().await().table()
+                assertThat(read).isEqualTo(opener.table())
+                assertThat(read.version).isEqualTo(table.version + 1)
+                assertThat(read.status).isEqualTo("finished")
+                assertThat(read.players.map { it.status }).containsExactly("playing", "withdrawn")
+            }
         }
 
     /** La sentencia es la del README, para volver a un servidor que no conoce las bochas. */

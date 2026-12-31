@@ -176,6 +176,9 @@ internal enum class TableProblem : Error {
 
     /** Ya está en otra mesa. */
     ALREADY_SEATED,
+
+    /** Está en otra, de un juego que su app no conoce. Las apps publicadas lo muestran como un rechazo cualquiera. */
+    SEATED_IN_UNKNOWN_GAME,
     TABLE_FULL,
 
     /** Solo empieza quien abrió la mesa. */

@@ -56,7 +56,7 @@ internal fun Route.gameRoutes(
                 }
                 post {
                     val request = call.receiveOrNull<CreateTableRequest>()
-                    val settings = request?.toTableSettings()
+                    val settings = request?.toTableSettings()?.takeIf { it.game in call.knownGames }
                     val change = settings?.let { lobby.create(call.userId, it, request.withCode) }
                     call.respondChange(change ?: TableChange.Refused(TableProblem.INVALID_TABLE), clock)
                 }
@@ -170,7 +170,12 @@ private suspend fun RoutingCall.respondChange(
     }
 
     is TableChange.Refused -> {
-        respond(change.problem.httpStatus, TableProblemDto(change.problem.code, change.own?.let { shown(it, clock) }))
+        val table = change.own?.let { shown(it, clock) }
+        // Con `already_seated` esa app abriría una mesa que no puede ver. La silla se libera desde la app actualizada o
+        // cuando vence la mesa.
+        val isHidden = change.problem == TableProblem.ALREADY_SEATED && table == null
+        val problem = if (isHidden) TableProblem.SEATED_IN_UNKNOWN_GAME else change.problem
+        respond(problem.httpStatus, TableProblemDto(problem.code, table))
     }
 
     TableChange.AccountGone -> {
@@ -190,6 +195,7 @@ private val TableProblem.httpStatus
             TableProblem.ROOM_FULL -> HttpStatusCode.ServiceUnavailable
 
             TableProblem.ALREADY_SEATED,
+            TableProblem.SEATED_IN_UNKNOWN_GAME,
             TableProblem.TABLE_FULL,
             TableProblem.NOT_ENOUGH_PLAYERS,
             TableProblem.GAME_NOT_STARTED,
