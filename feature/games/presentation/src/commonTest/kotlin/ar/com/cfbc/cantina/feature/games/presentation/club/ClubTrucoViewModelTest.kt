@@ -9,6 +9,7 @@ import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.SignInProvider
 import ar.com.cfbc.cantina.core.domain.onSuccess
+import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
@@ -31,10 +32,13 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoMove
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.domain.viewFor
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_say_truco
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Me
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Rival
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoAction
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoStage
+import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoState
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
@@ -49,6 +53,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -57,6 +62,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -171,6 +177,51 @@ class ClubTrucoViewModelTest {
         }
 
     @Test
+    fun `a truco called right after accepting the envido is not said without its answers`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(mano = Rival)
+            advanceTimeBy(DEALT)
+            server.play(Rival, TrucoMove.CallEnvido(EnvidoCall.ENVIDO))
+            advanceTimeBy(DEALT)
+            viewModel.onAction(TrucoAction.OnCallClick(TrucoMove.CallEnvido(EnvidoCall.REAL_ENVIDO)))
+            runCurrent()
+            val states = mutableListOf<TrucoState>()
+            backgroundScope.launch { viewModel.state.toList(states) }
+            // Las dos juntas: la app se entera de una sola vez.
+            server.play(Rival, TrucoMove.Accept)
+            server.play(Rival, TrucoMove.CallTruco(TrucoCall.TRUCO))
+            advanceTimeBy(LONG_WAIT)
+            assertThat(states.filter { it.says(Res.string.truco_say_truco) }).isEmpty()
+
+            viewModel.onAction(TrucoAction.OnContinueClick)
+            advanceTimeBy(DEALT)
+            assertThat(viewModel.state.value.says(Res.string.truco_say_truco)).isTrue()
+            assertThat(viewModel.offeredMoves()).contains(TrucoMove.Accept)
+        }
+
+    @Test
+    fun `the envido is told again when the same cards are dealt twice`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(mano = Me)
+            advanceTimeBy(DEALT)
+            viewModel.onAction(TrucoAction.OnCallClick(TrucoMove.CallEnvido(EnvidoCall.ENVIDO)))
+            advanceTimeBy(DEALT)
+            server.play(Rival, TrucoMove.Decline)
+            advanceTimeBy(DEALT)
+            viewModel.onAction(TrucoAction.OnCardClick(myCards[0]))
+            advanceTimeBy(DEALT)
+            server.play(Rival, TrucoMove.Fold)
+            advanceTimeBy(DEALT)
+            server.dealSame(mano = Rival)
+            advanceTimeBy(DEALT)
+            server.play(Rival, TrucoMove.CallEnvido(EnvidoCall.ENVIDO))
+            advanceTimeBy(DEALT)
+            viewModel.onAction(TrucoAction.OnCallClick(TrucoMove.Accept))
+            advanceTimeBy(DEALT)
+            assertThat(viewModel.state.value.panel.title).isNotNull()
+        }
+
+    @Test
     fun `without connection nothing is played and the table comes back alone`() =
         runTest(dispatcher) {
             val viewModel = openTable(mano = Me)
@@ -228,6 +279,8 @@ class ClubTrucoViewModelTest {
             .flatten()
             .mapNotNull { (it.action as? TrucoAction.OnCallClick)?.move }
 
+    private fun TrucoState.says(text: StringResource) = (rivalSays as? UiText.Resource)?.id == text
+
     /** El rival gana la baza y sale con otra: vuelve a tocarle a quien usa la app. */
     private fun FakeTrucoTable.answerAndLead() = rivalCards.take(2).forEach { play(Rival, TrucoMove.PlayCard(it)) }
 
@@ -282,11 +335,13 @@ private class FakeTrucoTable : FakeClubTable() {
         change(LastMove(player.ordinal, kind, byMachine)) { game.play(player, move).onSuccess { game = it } }
     }
 
-    fun dealNext() =
+    fun dealNext(deck: List<Card> = Deck.FORTY.cards) =
         change(null) {
             isReady = false
-            game.deal(Deck.FORTY.cards).onSuccess { game = it }
+            game.deal(deck).onSuccess { game = it }
         }
+
+    fun dealSame(mano: TrucoPlayer) = dealNext(deckFor(mano))
 
     private fun deckFor(mano: TrucoPlayer): List<Card> {
         val rounds = if (mano == Me) myCards.zip(rivalCards) else rivalCards.zip(myCards)
