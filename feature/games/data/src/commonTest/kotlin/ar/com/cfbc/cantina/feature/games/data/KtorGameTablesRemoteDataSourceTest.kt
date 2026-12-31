@@ -34,6 +34,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -198,6 +199,7 @@ class KtorGameTablesRemoteDataSourceTest {
             assertNoticesSilence { silent.act("ingreso-1", table, TableAction.NextHand) }
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun TestScope.assertNoticesSilence(request: suspend () -> Result<ClubTable?, TableError>) {
         val start = testScheduler.currentTime
         assertThat(request()).isEqualTo(Result.Failure(TableError.Network(DataError.Network.REQUEST_TIMEOUT)))
