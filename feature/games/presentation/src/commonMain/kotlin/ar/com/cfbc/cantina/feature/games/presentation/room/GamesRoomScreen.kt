@@ -38,6 +38,7 @@ import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
+import ar.com.cfbc.cantina.core.designsystem.SegmentCount
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.SudokuThumbnail
@@ -53,10 +54,10 @@ import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.club.MainAction
-import ar.com.cfbc.cantina.feature.games.presentation.club.WaitingBadge
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_go_to_table
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_open_table
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waiting_count
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waiting_rival
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon_text
@@ -70,12 +71,14 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.room_solo
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.room_with_people
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 private val ChinchonCards = (4..6).map { CardFace.Numbered(it, CardSuit.Coins) }
 private val TrucoCards = listOf(CardFace.Numbered(1, CardSuit.Swords), CardFace.Numbered(7, CardSuit.Coins))
 
-/** Con menos alto, como al girar el teléfono, lo fijo taparía los juegos: se desplaza todo junto. */
+/** Con menos alto, como al girar el teléfono, o con letra grande lo fijo taparía el resto: se desplaza todo junto. */
 private val MinHeightForFixedParts = 440.dp
 
 @Composable
@@ -90,7 +93,7 @@ internal fun GamesRoomRoot(
     onHaveCodeClick: () -> Unit,
     onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
-    viewModel: GamesRoomViewModel,
+    viewModel: GamesRoomViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveAsEvents(viewModel.events) { event ->
@@ -142,9 +145,13 @@ internal fun GamesRoomScreen(
             footer = {
                 if (state.isWithPeople) {
                     PeopleFooter(
-                        state = state,
-                        onAction = onAction,
+                        isSeated = state.myTable != null,
+                        isSignedIn = state.isSignedIn,
+                        isOffline = state.isOffline,
+                        isSitting = state.isSitting,
                         onMyTableClick = onMyTableClick,
+                        onRetryClick = { onAction(GamesRoomAction.OnRetryClick) },
+                        onOpenTableClick = { onAction(GamesRoomAction.OnOpenTableClick) },
                         onHaveCodeClick = onHaveCodeClick,
                         onSignInClick = onSignInClick,
                     )
@@ -154,7 +161,15 @@ internal fun GamesRoomScreen(
             },
         ) {
             if (state.isWithPeople) {
-                PeopleTab(state, onSitClick = { onAction(GamesRoomAction.OnSitClick(it)) })
+                PeopleTab(
+                    myTable = state.myTable,
+                    isSignedIn = state.isSignedIn,
+                    isOffline = state.isOffline,
+                    tables = state.tables,
+                    notice = state.notice,
+                    isSitting = state.isSitting,
+                    onSitClick = { onAction(GamesRoomAction.OnSitClick(it)) },
+                )
             } else {
                 SoloTab(onChinchonClick, onTrucoClick, onSudokuClick)
             }
@@ -178,7 +193,8 @@ private fun RoomLayout(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints {
-        val isFixed = maxHeight >= MinHeightForFixedParts
+        val isFixed =
+            maxHeight >= MinHeightForFixedParts && LocalDensity.current.fontScale <= LARGE_FONT_SCALE
         Column {
             if (isFixed) tabs()
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -200,7 +216,18 @@ private fun RoomTabs(
     Box(modifier = Modifier.fillMaxWidth().cloth().padding(horizontal = ScreenPadding, vertical = 16.dp)) {
         SegmentedSelector(
             first = SegmentOption(stringResource(Res.string.room_solo)),
-            second = SegmentOption(stringResource(Res.string.room_with_people)) { WaitingBadge(waitingCount) },
+            second =
+                SegmentOption(
+                    label = stringResource(Res.string.room_with_people),
+                    count =
+                        if (waitingCount == 0) {
+                            null
+                        } else {
+                            val description =
+                                pluralStringResource(Res.plurals.club_waiting_count, waitingCount, waitingCount)
+                            SegmentCount(waitingCount, description)
+                        },
+                ),
             secondSelected = isWithPeople,
             onSelect = onSelect,
         )

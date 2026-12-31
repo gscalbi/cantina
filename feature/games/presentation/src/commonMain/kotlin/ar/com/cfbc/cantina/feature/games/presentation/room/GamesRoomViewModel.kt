@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.games.presentation.room
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.Result
@@ -11,6 +12,7 @@ import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableStatus
+import ar.com.cfbc.cantina.feature.games.presentation.GamesRoute
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.pointsText
@@ -47,9 +49,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.Me as MyChinchonSeat
 
-/** @param isTableClosed viene de una mesa que se cerró mientras esperaba. */
 class GamesRoomViewModel(
-    isTableClosed: Boolean,
+    savedState: SavedStateHandle,
     savedSudoku: SavedSudoku,
     savedTruco: SavedTruco,
     savedChinchon: SavedChinchon,
@@ -58,13 +59,7 @@ class GamesRoomViewModel(
     private val remote: GameTablesRemoteDataSource,
     private val currentTable: CurrentTable,
 ) : ViewModel() {
-    private val _state =
-        MutableStateFlow(
-            GamesRoomState(
-                isWithPeople = isTableClosed,
-                notice = if (isTableClosed) UiText.Resource(Res.string.club_table_closed) else null,
-            ),
-        )
+    private val _state = MutableStateFlow(GamesRoomState())
     val state: StateFlow<GamesRoomState> = _state.asStateFlow()
 
     private val eventChannel = Channel<GamesRoomEvent>()
@@ -74,6 +69,10 @@ class GamesRoomViewModel(
     private var seating: Job? = null
 
     init {
+        // Se avisa una sola vez, aunque el sistema recree la pantalla.
+        if (savedState.remove<Boolean>(GamesRoute::isTableClosed.name) == true) {
+            _state.update { it.copy(isWithPeople = true, notice = UiText.Resource(Res.string.club_table_closed)) }
+        }
         combine(
             savedChinchon.match,
             savedTruco.match,
@@ -85,7 +84,8 @@ class GamesRoomViewModel(
         }.onEach { game -> _state.update { it.copy(savedGame = game) } }.launchIn(viewModelScope)
         currentTable.state
             .onEach { mine ->
-                _state.update { it.copy(myTable = mine.table?.takeIf(ClubTable::isTaken)?.toMyTableUi()) }
+                val myTable = mine.table?.takeIf(ClubTable::isTaken)?.toMyTableUi()
+                _state.update { it.copy(myTable = myTable, notice = it.notice.takeIf { myTable == null }) }
             }.launchIn(viewModelScope)
         viewModelScope.launch {
             _state.isWatched.collectLatest { isWatched -> if (isWatched) currentTable.follow() }
@@ -101,7 +101,7 @@ class GamesRoomViewModel(
             is GamesRoomAction.OnTabSelect -> _state.update { it.copy(isWithPeople = action.isWithPeople) }
             is GamesRoomAction.OnSitClick -> sit(action.tableId)
             GamesRoomAction.OnRetryClick -> refreshes.update { it + 1 }
-            GamesRoomAction.OnOpenTableClick -> _state.update { it.copy(isChoosingGame = true) }
+            GamesRoomAction.OnOpenTableClick -> _state.update { it.copy(isChoosingGame = !it.isSitting) }
             GamesRoomAction.OnGameSheetDismiss -> _state.update { it.copy(isChoosingGame = false) }
         }
     }

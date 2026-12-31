@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.games.presentation.room
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
@@ -33,6 +34,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,14 +85,17 @@ class GamesRoomViewModelTest {
         }
 
     @Test
-    fun `coming from a table that closed shows the others and says why`() =
-        runWith(isTableClosed = true) { viewModel ->
+    fun `coming from a table that closed shows the others and says why only once`() {
+        val savedState = SavedStateHandle(mapOf("isTableClosed" to true))
+        runWith(savedState) { viewModel ->
             watch(viewModel)
 
             assertThat(viewModel.state.value.isWithPeople).isTrue()
             assertThat(viewModel.state.value.notice).isNotNull()
             assertThat(viewModel.state.value.waitingCount).isEqualTo(1)
         }
+        runWith(savedState) { recreated -> assertThat(recreated.state.value.notice).isNull() }
+    }
 
     /** Se sentó en la última silla y la respuesta se perdió: la partida empezó y ya no está en la lista de mesas. */
     @Test
@@ -128,14 +133,14 @@ class GamesRoomViewModelTest {
 
     /** Al terminar corta lo que haya quedado buscando: en tiempo virtual no se detiene nunca. */
     private fun runWith(
-        isTableClosed: Boolean = false,
+        savedState: SavedStateHandle = SavedStateHandle(),
         savedTruco: SavedTruco = SavedTruco(FakeGameStore()),
         sessionStorage: SessionStorage = SignedIn,
         block: suspend TestScope.(GamesRoomViewModel) -> Unit,
     ) = runTest {
         val viewModel =
             GamesRoomViewModel(
-                isTableClosed = isTableClosed,
+                savedState = savedState,
                 savedSudoku = SavedSudoku(FakeGameStore()),
                 savedTruco = savedTruco,
                 savedChinchon = SavedChinchon(FakeGameStore()),

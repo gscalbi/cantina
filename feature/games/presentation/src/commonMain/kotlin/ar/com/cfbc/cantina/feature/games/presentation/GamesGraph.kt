@@ -37,7 +37,7 @@ fun NavGraphBuilder.gamesGraph(
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
     val onSignInToPlay = { onSignInRequired(false) }
-    composable<GamesRoute> { entry ->
+    composable<GamesRoute> {
         GamesRoomRoot(
             onBackClick = onBackClick,
             onChinchonClick = { navController.navigate(ChinchonSetupRoute()) { launchSingleTop = true } },
@@ -57,7 +57,6 @@ fun NavGraphBuilder.gamesGraph(
             onHaveCodeClick = { navController.navigate(TableCodeRoute) { launchSingleTop = true } },
             onSignInClick = onSignInToPlay,
             orderStrip = { orderStrip(false) },
-            viewModel = koinViewModel { parametersOf(entry.toRoute<GamesRoute>().isTableClosed) },
         )
     }
     sudokuScreens(navController, onSignInClick = { onSignInRequired(true) }, orderStrip)

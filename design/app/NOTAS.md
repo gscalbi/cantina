@@ -104,7 +104,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 
 **Entrada.** «Juegos» va a la derecha del encabezado del inicio, con el ícono de naipes, y «Abierta» o «Cerrada» pasa debajo del nombre. El encabezado mide lo mismo que antes, así que la carta de comidas no se corre. Con letra al 200 %, «Juegos» baja a un renglón propio. Si hay mesas esperando gente, un número en la esquina del ícono dice cuántas; sin haber ingresado no se ve.
 
-**La sala.** Dos pestañas sobre el mantel. «Solo» tiene los tres juegos contra la máquina y, abajo, la partida para seguir si quedó una. «Con gente» lleva el número de mesas que esperan y las muestra, con «Abrir una mesa» y «Tengo un código» abajo. Una partida guardada no tapa a quien espera. En una pantalla baja, como al girar el teléfono, las pestañas y el pie se desplazan con el resto.
+**La sala.** Dos pestañas sobre el mantel. «Solo» tiene los tres juegos contra la máquina y, abajo, la partida para seguir si quedó una. «Con gente» lleva el número de mesas que esperan y las muestra, con «Abrir una mesa» y «Tengo un código» abajo. Una partida guardada no tapa a quien espera. En una pantalla baja, como al girar el teléfono, o con letra grande, las pestañas y el pie se desplazan con el resto.
 
 **Fondo de la mesa.** El mantel a cuadros celeste y blanco, el mismo de la carta. Se define en un solo lugar: la variable CSS `--mesa`, al principio de `juegos.css`. La usan la mesa, los encabezados y las esperas. En Compose, un solo componente de fondo. Sobre el mantel van solo las cartas, los nombres y el papel blanco con los fósforos.
 

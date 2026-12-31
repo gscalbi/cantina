@@ -325,7 +325,7 @@ function armar(id){
   chinchon:['Chinchón',['4-oro','5-oro','6-oro','7-oro'],primera+opcion('Jugadores','jugadores',['2','3','4'])+opcion('Hasta','tope',['50','100'])+interruptor('comodines','Con comodines','50 cartas en vez de 48')],
   truco:['Truco',['1-espada','1-basto','7-espada','7-oro'],primera+opcion('Hasta','puntos',['15','30'])+interruptor('flor','Con flor','Tres del mismo palo valen 3')]
  }[juego];
- return cabecera(juego==='sudoku'?'Elegir sudoku':'Armar la mesa')+franja()+`<main>${cartas?banner(cartas,'bajo'):`<div class="mesa banner bajo" style="display:grid;justify-items:center" aria-hidden="true">${mini}</div>`}<div class="content"><div class="between"><h1>${titulo}</h1>${goBtn('ayuda-'+juego,'Cómo se juega')}</div>${cuerpo}</div></main>`
+ return cabecera(juego==='sudoku'?'Elegir sudoku':'Armar la mesa',gente?'mesas':'juegos')+franja()+`<main>${cartas?banner(cartas,'bajo'):`<div class="mesa banner bajo" style="display:grid;justify-items:center" aria-hidden="true">${mini}</div>`}<div class="content"><div class="between"><h1>${titulo}</h1>${goBtn('ayuda-'+juego,'Cómo se juega')}</div>${cuerpo}</div></main>`
  +acciones(espera?`<div><b>${espera[0]} espera rival ${espera[1]}</b><p class="menor">${espera[2]}</p></div>${goBtn(espera[3],'Sentarme con '+espera[0],'primary')}${abrir('Abrir otra mesa','link')}`:gente?abrir('Abrir la mesa','primary'):ruta?seguirla(ruta)+btn('empezar:'+juego,'Empezar otra','link'):btn('empezar:'+juego,'Empezar','primary'));
 }
 // Lo que se ve en «Con gente» cuando no hay una mesa para elegir.

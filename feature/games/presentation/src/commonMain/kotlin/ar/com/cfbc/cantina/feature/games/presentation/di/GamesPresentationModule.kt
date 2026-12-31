@@ -35,9 +35,7 @@ val gamesPresentationModule =
         singleOf(::SavedTruco)
         singleOf(::SavedChinchon)
         singleOf(::SeenTable)
-        viewModel { params ->
-            GamesRoomViewModel(params.get(), get(), get(), get(), get(), get(), get(), get())
-        }
+        viewModelOf(::GamesRoomViewModel)
         viewModelOf(::SudokuSetupViewModel)
         viewModelOf(::SudokuViewModel)
         viewModel { (level: SudokuLevel) -> SudokuBestViewModel(level, get(), get(), get()) }

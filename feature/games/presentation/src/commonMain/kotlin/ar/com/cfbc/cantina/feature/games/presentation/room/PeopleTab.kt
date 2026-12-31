@@ -40,10 +40,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.club.Notice
 import ar.com.cfbc.cantina.feature.games.presentation.club.OpenTableUi
 import ar.com.cfbc.cantina.feature.games.presentation.club.toOpenTableUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_chinchon
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_go_to_table
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_have_code
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_missing
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_none_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_none_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_offline_tables_text
@@ -55,7 +53,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_s
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_signed_out_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_sit_short
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_table_full
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_truco_no_flor
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waiting_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -64,14 +61,40 @@ private val BackCards = List<CardFace?>(3) { null }
 /** Las mesas que esperan gente. Quien ya está sentado ve la suya. */
 @Composable
 internal fun PeopleTab(
-    state: GamesRoomState,
+    myTable: MyTableUi?,
+    isSignedIn: Boolean,
+    isOffline: Boolean,
+    tables: List<OpenTableUi>?,
+    notice: UiText?,
+    isSitting: Boolean,
     onSitClick: (Long) -> Unit,
 ) {
-    val tables = state.tables
-    val message = state.message()
+    // Cuando no hay mesas para elegir. Hasta la primera respuesta no se dice nada.
+    val message =
+        when {
+            myTable != null -> {
+                myTable.title.asString() to myTable.detail.asString()
+            }
+
+            !isSignedIn -> {
+                stringResource(Res.string.club_signed_out_title) to stringResource(Res.string.club_signed_out_text)
+            }
+
+            isOffline -> {
+                stringResource(Res.string.club_offline_title) to stringResource(Res.string.club_offline_tables_text)
+            }
+
+            tables?.isEmpty() == true -> {
+                stringResource(Res.string.club_none_title) to stringResource(Res.string.club_none_text)
+            }
+
+            else -> {
+                null
+            }
+        }
     if (message != null) CardBanner(BackCards, BannerSize.Tall)
     Column(modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 20.dp)) {
-        state.notice?.let { Notice(it.asString()) }
+        notice?.let { Notice(it.asString()) }
         if (message != null) {
             Message(title = message.first, text = message.second)
         } else if (tables != null) {
@@ -80,63 +103,39 @@ internal fun PeopleTab(
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall,
             )
-            TableRows(tables, isEnabled = !state.isSitting, onSitClick)
+            TableRows(tables, isEnabled = !isSitting, onSitClick)
         }
     }
 }
 
-/** El título y el texto cuando no hay mesas para elegir; `null` si hay o todavía no se sabe. */
-@Composable
-private fun GamesRoomState.message(): Pair<String, String>? =
-    when {
-        myTable != null -> {
-            myTable.title.asString() to myTable.detail.asString()
-        }
-
-        !isSignedIn -> {
-            stringResource(Res.string.club_signed_out_title) to stringResource(Res.string.club_signed_out_text)
-        }
-
-        isOffline -> {
-            stringResource(Res.string.club_offline_title) to stringResource(Res.string.club_offline_tables_text)
-        }
-
-        tables?.isEmpty() == true -> {
-            stringResource(Res.string.club_none_title) to stringResource(Res.string.club_none_text)
-        }
-
-        else -> {
-            null
-        }
-    }
-
 @Composable
 internal fun PeopleFooter(
-    state: GamesRoomState,
-    onAction: (GamesRoomAction) -> Unit,
+    isSeated: Boolean,
+    isSignedIn: Boolean,
+    isOffline: Boolean,
+    isSitting: Boolean,
     onMyTableClick: () -> Unit,
+    onRetryClick: () -> Unit,
+    onOpenTableClick: () -> Unit,
     onHaveCodeClick: () -> Unit,
     onSignInClick: () -> Unit,
 ) = GamesFooter {
     when {
-        state.myTable != null -> {
+        isSeated -> {
             MainAction(stringResource(Res.string.club_go_to_table), onMyTableClick)
         }
 
-        !state.isSignedIn -> {
+        !isSignedIn -> {
             MainAction(stringResource(Res.string.club_sign_in), onSignInClick)
         }
 
-        state.isOffline -> {
-            MainAction(stringResource(Res.string.club_retry), onClick = { onAction(GamesRoomAction.OnRetryClick) })
+        isOffline -> {
+            MainAction(stringResource(Res.string.club_retry), onRetryClick)
         }
 
         else -> {
-            MainAction(
-                stringResource(Res.string.club_open_table),
-                onClick = { onAction(GamesRoomAction.OnOpenTableClick) },
-            )
-            FooterLink(stringResource(Res.string.club_have_code), onHaveCodeClick)
+            MainAction(stringResource(Res.string.club_open_table), onOpenTableClick, isEnabled = !isSitting)
+            FooterLink(stringResource(Res.string.club_have_code), onHaveCodeClick, isEnabled = !isSitting)
         }
     }
 }

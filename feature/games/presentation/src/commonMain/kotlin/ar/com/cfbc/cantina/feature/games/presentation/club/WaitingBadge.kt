@@ -51,15 +51,17 @@ class WaitingBadgeViewModel(
 @Composable
 fun WaitingBadgeRoot(viewModel: WaitingBadgeViewModel = koinViewModel()) {
     val count by viewModel.state.collectAsStateWithLifecycle()
-    WaitingBadge(count, Modifier.border(2.dp, MaterialTheme.colorScheme.background, CircleShape).padding(2.dp))
+    WaitingBadge(count)
 }
 
 @Composable
-internal fun WaitingBadge(
-    count: Int,
-    modifier: Modifier = Modifier,
-) {
-    if (count > 0) CountBadge(count, pluralStringResource(Res.plurals.club_waiting_count, count, count), modifier)
+private fun WaitingBadge(count: Int) {
+    if (count == 0) return
+    CountBadge(
+        count = count,
+        contentDescription = pluralStringResource(Res.plurals.club_waiting_count, count, count),
+        modifier = Modifier.border(2.dp, MaterialTheme.colorScheme.background, CircleShape).padding(2.dp),
+    )
 }
 
 @Preview
