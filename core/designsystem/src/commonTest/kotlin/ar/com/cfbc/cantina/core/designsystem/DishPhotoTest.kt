@@ -4,7 +4,9 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.allDrawableResources
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isSameInstanceAs
 import assertk.assertions.startsWith
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import kotlin.test.Test
@@ -24,6 +26,11 @@ class DishPhotoTest {
 
         assertThat(credit?.text).isEqualTo("Horacio Cambeiro (CC BY-SA 3.0)")
         assertThat(credit?.url.orEmpty()).startsWith("https://commons.wikimedia.org/?curid=")
+    }
+
+    @Test
+    fun `the photo of a product is always the same instance so its row can be skipped`() {
+        assertThat(dishPhoto("milanesa-napolitana")).isNotNull().isSameInstanceAs(dishPhoto("milanesa-napolitana"))
     }
 
     @Test
