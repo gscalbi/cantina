@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.games.data
 
 import ar.com.cfbc.cantina.feature.games.domain.BochasMove
+import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
 import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.LastMove
@@ -8,7 +9,9 @@ import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableProblem
 import ar.com.cfbc.cantina.feature.games.domain.TableSeat
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
+import ar.com.cfbc.cantina.feature.games.domain.TableStatus
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -94,7 +97,8 @@ internal data class LastMoveDto(
 @Serializable
 internal data class TableProblemDto(
     val problem: String,
-    val table: TableDto? = null,
+    /** Se lee aparte: aunque no se entienda, el motivo se conoce. */
+    val table: JsonElement? = null,
 )
 
 internal fun TableSettings.toCreateTableRequest(withCode: Boolean) =
@@ -121,12 +125,17 @@ internal fun OpenTableDto.toOpenTableOrNull(): OpenTable? =
 /** [timeSource] mide lo que falta desde que llegó la respuesta: la hora del teléfono puede no ser la del servidor. */
 internal fun TableDto.toClubTable(timeSource: TimeSource): ClubTable {
     val ring = SeatRing(mySeat, players.size)
+    val settings = TableSettings(enumOf(game), target, seats, withFlor, withJokers)
+    val status = enumOf<TableStatus>(status)
+    if (settings.game == ClubGame.BOCHAS && status != TableStatus.WAITING) {
+        requireNotNull(bochas) { "A started match without its view" }
+    }
     return ClubTable(
         id = id,
         version = version,
-        settings = TableSettings(enumOf(game), target, seats, withFlor, withJokers),
+        settings = settings,
         code = code,
-        status = enumOf(status),
+        status = status,
         seats = ring.inOrder(players).map { TableSeat(it.name, enumOf(it.status)) },
         isOpener = mySeat == 0,
         turnEndsAt = secondsLeft?.let { timeSource.markNow() + it.seconds },
@@ -144,8 +153,14 @@ private fun LastMoveDto.toLastMove(ring: SeatRing) =
         seat = ring.fromMe(seat),
         kind = enumOf(type),
         byMachine = byMachine,
-        bochasMove = if (aim == null || power == null) null else BochasMove(enumOf(type), aim, power),
+        bochasMove = enumOrNull<BochasThrow>(type)?.let(::toBochasMove),
     )
+
+private fun LastMoveDto.toBochasMove(kind: BochasThrow): BochasMove {
+    val move = BochasMove(kind, requireNotNull(aim), requireNotNull(power))
+    require(move.isInRange) { "Impossible throw: $move" }
+    return move
+}
 
 /** `null` si es un motivo que esta versión no conoce. */
 internal fun TableProblemDto.toTableProblem(): TableProblem? = enumOrNull<TableProblem>(problem)
