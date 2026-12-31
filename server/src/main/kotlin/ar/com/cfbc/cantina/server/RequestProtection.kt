@@ -29,7 +29,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.readByteArray
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -42,11 +41,11 @@ private object HttpBounds {
     val Deadline = 10.seconds
 }
 
-/** How long a request for news of a game table waits for a change before answering that there is none. */
-internal val UpdatesWait = 25.seconds
-
-/** The path of `GET /games/tables/{id}/updates`, the only request that may take longer than the rest. */
-internal fun isUpdatesPath(path: String): Boolean = path.startsWith("/games/") && path.endsWith("/updates")
+/**
+ * How long a request for news of a game table waits for a change before answering that there is none. Short, so that a
+ * phone whose connection died in silence notices soon, and well under [HttpBounds.Deadline].
+ */
+internal val UpdatesWait = 5.seconds
 
 private val ApplicationCall.isGame get() = request.path().let { it == "/games" || it.startsWith("/games/") }
 
@@ -97,9 +96,8 @@ internal fun Application.installRequestProtection(limits: RequestLimits?) {
             limits?.checkAddress(call)
             checkBodySize(call.request.contentLength() ?: 0)
             val slots = if (call.isGame) gamesInFlight else inFlight
-            val wait = if (isUpdatesPath(call.request.path())) UpdatesWait else Duration.ZERO
             val completed =
-                withTimeoutOrNull(HttpBounds.Deadline + wait) {
+                withTimeoutOrNull(HttpBounds.Deadline) {
                     // The body is read before taking a slot: slow clients must not use up the ones shared by everybody.
                     call.request.bufferBody()
                     // Everybody waits for a slot: a whole table, or 150 phones opening the menu, ask at the same time.

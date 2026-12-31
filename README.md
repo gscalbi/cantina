@@ -129,8 +129,7 @@ En IPv6 cada red /64 cuenta como una sola IP. Se admiten 1024 conexiones a la ve
 conexión se cierra si pasa 15 segundos sin completar las cabeceras o la respuesta, o sin uso.
 El ingreso admite 20 solicitudes por IP. Renovar la sesión cuenta aparte, con 300 por IP: una por persona y un reintento.
 Entre ingresos y renovaciones, cada cuenta tiene 10. La Sala de juegos también cuenta aparte, con 6000 por IP y 120 por
-cuenta. El cuerpo admite hasta 64 KiB y el procesamiento HTTP dispone de 10 segundos; la espera de
-novedades de una mesa, de 35. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso
+cuenta. El cuerpo admite hasta 64 KiB y el procesamiento HTTP dispone de 10 segundos. La carta y el estado del servidor se pueden consultar sin sesión. Las rutas de ingreso
 verifican los tokens o emiten el nonce. Los pedidos requieren sesión y pertenecen al cliente. Las rutas `/staff` exigen
 rol cantina.
 
@@ -194,8 +193,8 @@ pasó cerca de un día sin confirmarla: devolvela desde el panel de Mercado Pago
 
 Truco y chinchón [entre personas](docs/juegos.md#entre-personas). El servidor mezcla, reparte y valida cada jugada, y a
 cada uno le manda solo lo que puede ver. Todas las rutas piden sesión y empiezan con `/games`: si el proxy tiene una lista de rutas, hay que sumar ese
-prefijo. `GET /games/tables/{id}/updates` tarda hasta 25 segundos en contestar, así que el proxy tiene que esperar por lo
-menos 40 (nginx trae 60).
+prefijo. `GET /games/tables/{id}/updates` tarda hasta 5 segundos en contestar. La app corta a los 10: si se cambia esa
+espera, primero se actualiza el servidor.
 
 | Ruta | Qué hace |
 |---|---|
@@ -206,7 +205,7 @@ menos 40 (nginx trae 60).
 | `POST /games/tables/{id}/start` | Quien la abrió empieza con los que estén, si son dos o más. |
 | `DELETE /games/tables/{id}/seat` | Se levanta antes de empezar o al terminar, y contesta `204`. Si es quien la abrió y nadie empezó, la mesa se cierra. |
 | `GET /games/table` | Mi mesa, o `404` si no estoy en ninguna. |
-| `GET /games/tables/{id}/updates?version=N` | Mi mesa apenas deja de estar en la versión `N`; `204` si en 25 segundos no cambió. |
+| `GET /games/tables/{id}/updates?version=N` | Mi mesa apenas deja de estar en la versión `N`; `204` si en 5 segundos no cambió. |
 | `POST /games/tables/{id}/moves` | Juega: `version` y, tal como viene en `legalMoves`, `type` y `card`. |
 | `POST /games/tables/{id}/next-hand` | Terminada una mano, con su `version`: ya la miré. |
 | `POST /games/tables/{id}/withdraw` | Se retira de la partida. |
