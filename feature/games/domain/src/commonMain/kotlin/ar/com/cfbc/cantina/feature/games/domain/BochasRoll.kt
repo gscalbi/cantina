@@ -16,7 +16,7 @@ class RollingPiece internal constructor(
     var height: Double = 0.0
         internal set
 
-    /** Se anuló: llegó al fondo sin tocar nada. */
+    /** Se anuló: llegó al fondo sin tocar nada. El bochín nunca se anula así. */
     var isOut: Boolean = false
         internal set
 
@@ -58,6 +58,10 @@ class BochasRoll internal constructor(
     /** Lo que hay en la cancha: primero el bochín, si ya estaba; al final [thrown]. */
     val pieces: List<RollingPiece> = listOfNotNull(bochin) + bochas + thrown
 
+    /** El bochín tocó donde no puede, aunque después haya salido de ahí: el fondo al tirarlo, o la mitad de la cancha. */
+    internal var isBochinVoid = false
+        private set
+
     val isOver: Boolean get() = pieces.none { it.isMoving }
 
     init {
@@ -71,11 +75,38 @@ class BochasRoll internal constructor(
                 piece.slowDown()
                 piece.x += piece.speedX * STEP_SECONDS
                 piece.y += piece.speedY * STEP_SECONDS
-                piece.bounceOffBoards()
             }
         }
+        // Los choques van antes que las tablas: la que toca otra bocha y el fondo a la vez hizo juego, y vale.
+        forEachPair(::collide)
+        for (piece in pieces) if (piece.isMoving) piece.bounceOffBoards()
+        settleOverlaps()
+        watchBochin()
+    }
+
+    /** Separa lo que quedó encimado, también contra una tabla o ya quieto. */
+    private fun settleOverlaps() {
+        repeat(MAX_SETTLE_ROUNDS) {
+            var isSettled = true
+            forEachPair { a, b -> if (separate(a, b)) isSettled = false }
+            if (isSettled) return
+            for (piece in pieces) piece.keepInside()
+        }
+    }
+
+    private fun watchBochin() {
+        val piece = bochin ?: thrown
+        val isPlaced = bochin != null
+        val isBack = isPlaced && piece.y - piece.radius <= BochasCourt.MIDDLE
+        val isTooFar = !isPlaced && piece.y > BochasCourt.BOCHIN_LIMIT
+        if (isBack || isTooFar) isBochinVoid = true
+    }
+
+    private inline fun forEachPair(action: (RollingPiece, RollingPiece) -> Unit) {
         for (i in pieces.indices) {
-            for (j in i + 1 until pieces.size) collide(pieces[i], pieces[j])
+            for (j in i + 1 until pieces.size) {
+                if (!pieces[i].isOut && !pieces[j].isOut) action(pieces[i], pieces[j])
+            }
         }
     }
 
@@ -83,8 +114,8 @@ class BochasRoll internal constructor(
         while (!isOver) step()
     }
 
-    internal val bochinSpot: Spot?
-        get() = (bochin ?: thrown).takeUnless { it.isOut }?.let { Spot(it.x, it.y) }
+    internal val bochinSpot: Spot
+        get() = (bochin ?: thrown).let { Spot(it.x, it.y) }
 
     /** Las que valen: ni anuladas ni devueltas hasta la línea de tiro. */
     internal val playedBochas: List<PlayedBocha>
@@ -132,55 +163,77 @@ class BochasRoll internal constructor(
     }
 
     private fun RollingPiece.bounceOffBoards() {
-        if (x < radius) {
-            x = radius
-            speedX = -speedX * SIDE_BOUNCE
-        } else if (x > BochasCourt.WIDTH - radius) {
-            x = BochasCourt.WIDTH - radius
-            speedX = -speedX * SIDE_BOUNCE
-        }
-        if (y < radius) {
-            y = radius
-            speedY = -speedY * END_BOUNCE
-        } else if (y > BochasCourt.LENGTH - radius) {
-            y = BochasCourt.LENGTH - radius
-            speedY = -speedY * END_BOUNCE
-            // «Si tocara la cabecera sin hacer juego de ida, se anulará.»
-            if (this === thrown && !hasTouched) isOut = true
-        }
+        if (x < radius || x > BochasCourt.WIDTH - radius) speedX = -speedX * SIDE_BOUNCE
+        if (y < radius || y > BochasCourt.LENGTH - radius) speedY = -speedY * END_BOUNCE
+        // «Si tocara la cabecera sin hacer juego de ida, se anulará.»
+        if (player != null && this === thrown && !hasTouched && y > BochasCourt.LENGTH - radius) isOut = true
+        keepInside()
     }
 
+    private fun RollingPiece.keepInside() {
+        x = x.coerceIn(radius, BochasCourt.WIDTH - radius)
+        y = y.coerceIn(radius, BochasCourt.LENGTH - radius)
+    }
+
+    /** Se reparten el envión según lo que pesan. De separarlas se ocupa [settleOverlaps]. */
     private fun collide(
         a: RollingPiece,
         b: RollingPiece,
     ) {
-        if (a.isOut || b.isOut || (!a.isMoving && !b.isMoving)) return
-        val dx = b.x - a.x
-        val dy = b.y - a.y
-        val dz = b.height + b.radius - a.height - a.radius
-        val reach = a.radius + b.radius
-        val flat = dx * dx + dy * dy
-        if (flat + dz * dz >= reach * reach || flat < TINY) return
-        hasTouched = true
-
-        val distance = sqrt(flat)
-        val nx = dx / distance
-        val ny = dy / distance
-        val overlap = sqrt(max(0.0, reach * reach - dz * dz)) - distance
-        val total = a.mass + b.mass
-        a.x -= nx * overlap * b.mass / total
-        a.y -= ny * overlap * b.mass / total
-        b.x += nx * overlap * a.mass / total
-        b.y += ny * overlap * a.mass / total
-
+        if ((!a.isMoving && !b.isMoving) || overlapOf(a, b) <= 0.0) return
+        if (a === thrown || b === thrown) hasTouched = true
+        val (nx, ny) = directionFrom(a, b)
         val closing = (b.speedX - a.speedX) * nx + (b.speedY - a.speedY) * ny
         if (closing < 0.0) {
-            val impulse = -(1.0 + BALL_BOUNCE) * closing * a.mass * b.mass / total
+            val impulse = -(1.0 + BALL_BOUNCE) * closing * a.mass * b.mass / (a.mass + b.mass)
             a.speedX -= impulse / a.mass * nx
             a.speedY -= impulse / a.mass * ny
             b.speedX += impulse / b.mass * nx
             b.speedY += impulse / b.mass * ny
         }
+    }
+
+    /** Mitad cada una. Devuelve si hizo falta. */
+    private fun separate(
+        a: RollingPiece,
+        b: RollingPiece,
+    ): Boolean {
+        val overlap = overlapOf(a, b)
+        if (overlap <= TOUCHING) return false
+        val (nx, ny) = directionFrom(a, b)
+        a.x -= nx * overlap / 2
+        a.y -= ny * overlap / 2
+        b.x += nx * overlap / 2
+        b.y += ny * overlap / 2
+        return true
+    }
+
+    /** Cuánto habría que separarlas en el piso para que no se toquen. Negativo o cero si no se tocan. */
+    private fun overlapOf(
+        a: RollingPiece,
+        b: RollingPiece,
+    ): Double {
+        val rise = b.height + b.radius - a.height - a.radius
+        val reach = a.radius + b.radius
+        return sqrt(max(0.0, reach * reach - rise * rise)) - flatDistance(a, b)
+    }
+
+    /** Una justo encima de la otra: se van una para el fondo y otra para acá. */
+    private fun directionFrom(
+        a: RollingPiece,
+        b: RollingPiece,
+    ): Pair<Double, Double> {
+        val distance = flatDistance(a, b)
+        return if (distance == 0.0) 0.0 to 1.0 else (b.x - a.x) / distance to (b.y - a.y) / distance
+    }
+
+    private fun flatDistance(
+        a: RollingPiece,
+        b: RollingPiece,
+    ): Double {
+        val dx = b.x - a.x
+        val dy = b.y - a.y
+        return sqrt(dx * dx + dy * dy)
     }
 
     companion object {
@@ -200,6 +253,9 @@ class BochasRoll internal constructor(
         private const val SIDE_BOUNCE = 0.5
         private const val END_BOUNCE = 0.35
         private const val BALL_BOUNCE = 0.78
-        private const val TINY = 1e-9
+
+        /** Hasta acá se tocan sin encimarse. */
+        private const val TOUCHING = 1e-6
+        private const val MAX_SETTLE_ROUNDS = 40
     }
 }

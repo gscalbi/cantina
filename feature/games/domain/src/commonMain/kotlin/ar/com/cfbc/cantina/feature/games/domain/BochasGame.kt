@@ -43,13 +43,16 @@ data class BochasHand(
     val turn: BochasPlayer? = starter,
     val result: BochasHandResult? = null,
 ) {
-    /** Quién va ganando la mano; `null` si no hay ninguna bocha o si están igual de cerca. */
+    private val isVoid: Boolean get() = result != null && result.winner == null
+
+    /** Quién va ganando la mano; `null` si no hay ninguna bocha, si están igual de cerca o si se anuló. */
     val leader: BochasPlayer?
         get() {
             val (one, two) = BochasPlayer.entries.map { closest(it) }
             return when {
-                one < two -> BochasPlayer.ONE
-                two < one -> BochasPlayer.TWO
+                isVoid -> null
+                one < two - SAME_DISTANCE -> BochasPlayer.ONE
+                two < one - SAME_DISTANCE -> BochasPlayer.TWO
                 else -> null
             }
         }
@@ -59,7 +62,7 @@ data class BochasHand(
         get() {
             val leader = leader ?: return emptyList()
             val limit = closest(leader.rival)
-            return played.filter { it.player == leader && it.toBochin < limit }
+            return played.filter { it.player == leader && it.toBochin < limit - SAME_DISTANCE }
         }
 
     private val PlayedBocha.toBochin: Double get() = bochin?.let(spot::distanceTo) ?: Double.MAX_VALUE
@@ -69,6 +72,9 @@ data class BochasHand(
 
     companion object {
         const val BOCHAS_EACH = 4
+
+        /** Un milímetro: con menos diferencia están igual de cerca. */
+        private const val SAME_DISTANCE = 0.001
     }
 }
 
@@ -107,15 +113,21 @@ data class BochasGame(
             winner != null -> Result.Failure(BochasError.MATCH_OVER)
             hand.result != null -> Result.Failure(BochasError.HAND_OVER)
             player != turn -> Result.Failure(BochasError.NOT_YOUR_TURN)
-            move.kind !in legalThrows || !move.isInRange -> Result.Failure(BochasError.ILLEGAL_MOVE)
+            !isLegal(move) -> Result.Failure(BochasError.ILLEGAL_MOVE)
             else -> Result.Success(after(player, roll(move).apply { finish() }))
         }
 
     /**
-     * El movimiento de [move], que tiene que valer, para mostrarlo de a poco. Termina en el mismo lugar que [play]. Es
-     * cálculo puro, pero al terminarlo de una vez se llama fuera del hilo principal.
+     * El movimiento de [move], que tiene que valer, para mostrarlo de a poco. Las bochas terminan en el mismo lugar que
+     * con [play]. El bochín también, salvo que haya quedado donde no vale: ahí lo acomoda el juez.
      */
-    fun roll(move: BochasMove): BochasRoll = BochasRoll(hand, checkNotNull(turn), move)
+    fun roll(move: BochasMove): BochasRoll {
+        val player = requireNotNull(turn) { "No hay turno" }
+        require(isLegal(move)) { "No vale $move" }
+        return BochasRoll(hand, player, move)
+    }
+
+    private fun isLegal(move: BochasMove): Boolean = move.kind in legalThrows && move.isInRange
 
     /** Empieza la mano siguiente: tira el bochín quien ganó la anterior, o el mismo si se anuló. */
     fun nextHand(): Result<BochasGame, BochasError> =
@@ -129,15 +141,15 @@ data class BochasGame(
         player: BochasPlayer,
         roll: BochasRoll,
     ): BochasGame {
-        val bochin = roll.bochinSpot
+        val bochin = roll.bochinSpot.takeUnless { roll.isBochinVoid }
         if (hand.bochin == null) {
             return copy(hand = hand.copy(bochin = bochin?.takeIf { it.isValidStart } ?: BochasCourt.DEFAULT_BOCHIN))
         }
         val left = hand.left + (player to hand.left.getValue(player) - 1)
-        val next = hand.copy(bochin = bochin, played = roll.playedBochas, left = left)
+        val next = hand.copy(bochin = roll.bochinSpot, played = roll.playedBochas, left = left)
         return when {
             // No se cuentan los tantos de una mano en la que el bochín volvió hasta la mitad.
-            bochin == null || bochin.y - BochasCourt.BOCHIN_RADIUS <= BochasCourt.MIDDLE -> {
+            roll.isBochinVoid -> {
                 copy(hand = next.copy(turn = null, result = BochasHandResult(winner = null, points = 0)))
             }
 
@@ -171,7 +183,6 @@ data class BochasGame(
         get() {
             val gap = BochasCourt.BOCHIN_SIDE_GAP + BochasCourt.BOCHIN_RADIUS
             return y - BochasCourt.BOCHIN_RADIUS > BochasCourt.MIDDLE &&
-                y <= BochasCourt.BOCHIN_LIMIT &&
                 x in gap..BochasCourt.WIDTH - gap
         }
 
