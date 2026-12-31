@@ -15,6 +15,7 @@ import assertk.assertions.isEqualTo
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -95,11 +96,16 @@ internal suspend fun DataSource.newSession(
     return token
 }
 
+/** @property games lo que dice su app que sabe mostrar; `null` si es de las primeras, que no lo dicen. */
 internal class Player(
     private val client: HttpClient,
     val token: String,
     val name: String,
+    private val games: String? = null,
 ) {
+    /** La misma cuenta en otra versión de la app. */
+    fun with(games: String?) = Player(client, token, name, games)
+
     suspend fun send(
         method: HttpMethod,
         path: String,
@@ -108,6 +114,7 @@ internal class Player(
         client.request(path) {
             this.method = method
             bearerAuth(token)
+            if (games != null) parameter("games", games)
             if (body != null) {
                 contentType(ContentType.Application.Json)
                 setBody(body)

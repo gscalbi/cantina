@@ -190,7 +190,7 @@ internal class PostgresLobbyDataSource(
 
     private fun Connection.startMatch(waiting: GameTable): GameTable {
         val table = waiting.copy(settings = waiting.settings.copy(seatCount = waiting.seats.size))
-        return record(table, table.settings.newDeal(random), clock.now()).also { saveTable(it, clock.now()) }
+        return record(table, table.newDeal(random), clock.now()).also { saveTable(it, clock.now()) }
     }
 
     private companion object {

@@ -2,12 +2,14 @@ package ar.com.cfbc.cantina.server.game
 
 import ar.com.cfbc.cantina.feature.games.domain.BochasGame
 import ar.com.cfbc.cantina.feature.games.domain.BochasHand
+import ar.com.cfbc.cantina.feature.games.domain.BochasHandResult
 import ar.com.cfbc.cantina.feature.games.domain.BochasMove
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
 import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
 import ar.com.cfbc.cantina.feature.games.domain.PlayedBocha
 import ar.com.cfbc.cantina.feature.games.domain.Spot
+import ar.com.cfbc.cantina.server.execute
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -31,50 +33,83 @@ class BochasTablesTest : GameServerTest() {
         withServer {
             val players = bochasTable(target = 6)
             val random = Random(7)
-            var throws = 0
+            // El mismo partido, jugado seguido y sin guardarlo nunca.
+            var game = BochasGame.start(BochasRules(target = 6), starter = BochasPlayer.TWO)
+            var table = players[0].table()
             var hands = 1
-            var before = players[0].table()
-            while (before.winner == null) {
-                val turn = before.turn
+            while (table.winner == null) {
+                assertThat(table.toBochasGame()).isEqualTo(game)
+                val turn = table.turn
                 if (turn == null) {
-                    assertThat(players[0].throwBocha(before, ARRIME).problem()).isEqualTo("hand_over")
-                    players.forEach { it.nextHand(before).table() }
-                    before = players[0].table()
-                    assertThat(checkNotNull(before.bochas).played).isEmpty()
+                    assertThat(players[0].throwBocha(table, ARRIME).problem()).isEqualTo("hand_over")
+                    players.forEach { it.nextHand(table).table() }
+                    game = game.nextHand().orFail()
+                    table = players[0].table()
                     hands++
                     continue
                 }
-                val game = before.toBochasGame()
                 val type = game.legalThrows.random(random)
                 val move = BochasMove(type, aim = random.nextInt(-300, 301), power = random.nextInt(300, 801))
-                val answer = players[turn].throwBocha(before, move).table()
+                val answer = players[turn].throwBocha(table, move).table()
+                game = game.play(BochasPlayer.entries[turn], move).orFail()
 
                 assertThat(answer.lastMove)
                     .isEqualTo(LastMoveDto(turn, type.name.lowercase(), byMachine = false, move.aim, move.power))
-                // Todo lo demás se compara entero: con un decimal de menos, la bocha termina en otro lado.
-                val roll = game.roll(move).also { while (!it.isOver) it.step() }
-                val shown = roll.pieces.filter { it.player != null && !it.isOut && it.y >= THROW_LINE }
-                assertThat(checkNotNull(answer.bochas).played)
-                    .isEqualTo(shown.map { PlayedBochaDto(checkNotNull(it.player).ordinal, it.x, it.y) })
                 // La base guarda solo los tiros: leerla los vuelve a calcular.
-                before = players[1 - turn].table()
-                assertThat(before.bochas).isEqualTo(answer.bochas)
-                assertThat(before.lastMove).isEqualTo(answer.lastMove)
-                throws++
+                table = players[1 - turn].table()
+                assertThat(table.bochas).isEqualTo(answer.bochas)
+                assertThat(table.lastMove).isEqualTo(answer.lastMove)
             }
-            val last = before
-            assertThat(checkNotNull(last.bochas).scores[checkNotNull(last.winner)]).isEqualTo(6)
-            assertThat(last.status).isEqualTo("finished")
+            assertThat(table.toBochasGame()).isEqualTo(game)
+            assertThat(checkNotNull(table.bochas).scores[checkNotNull(table.winner)]).isEqualTo(6)
+            assertThat(table.status).isEqualTo("finished")
             assertThat(hands).isGreaterThan(1)
-            assertThat(throws).isGreaterThan(9)
-            assertThat(players[0].throwBocha(last, ARRIME).problem()).isEqualTo("game_over")
+            assertThat(players[0].throwBocha(table, ARRIME).problem()).isEqualTo("game_over")
+        }
+
+    @Test
+    fun anAnnulledHandGivesNothingAndTheSameSeatStartsAgain() =
+        withServer {
+            val players = bochasTable()
+
+            val annulled = players.playAnnulledHand()
+
+            assertThat(annulled.result).isEqualTo(BochasHandResultDto(winner = null, points = 0))
+            assertThat(annulled.turn).isNull()
+            for (player in players) assertThat(player.table().bochas).isEqualTo(annulled)
+            players.forEach { it.nextHand(players[0].table()).table() }
+            for (player in players) {
+                assertThat(player.table().bochas).isEqualTo(
+                    BochasViewDto(listOf(0, 0), starter = 1, turn = 1, null, emptyList(), listOf(4, 4), result = null),
+                )
+            }
+        }
+
+    @Test
+    fun annullingHandsForeverDoesNotMakeTheMatchCostMore() =
+        withServer {
+            val players = bochasTable()
+            players.winHandWithTheStarter()
+            repeat(10) {
+                players.forEach { it.nextHand(players[0].table()).table() }
+                // Si se leyera algo de antes de esta mano, la mesa no se podría armar más.
+                dataSource.execute(
+                    "UPDATE game_event SET kind = 'unreadable', starter = NULL " +
+                        "WHERE version < (SELECT max(version) FROM game_event)",
+                )
+                assertThat(players.playAnnulledHand().scores).containsExactly(0, 1)
+            }
+
+            players.forEach { it.nextHand(players[0].table()).table() }
+            players.winHandWithTheStarter()
+            assertThat(checkNotNull(players[0].table().bochas).scores).containsExactly(0, 2)
         }
 
     @Test
     fun whatIsNotAValidThrowIsRejectedWithoutChangingAnything() =
         withServer {
             val (opener, starter) = bochasTable()
-            val stranger = signIn("Tito")
+            val stranger = signIn("Tito").with(KNOWN)
             val bochin = BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480)
             assertThat(starter.throwBocha(starter.table(), ARRIME).problem()).isEqualTo("illegal_move")
             starter.throwBocha(starter.table(), bochin).table()
@@ -148,10 +183,17 @@ class BochasTablesTest : GameServerTest() {
             assertThat(bocha.lastMove).isEqualTo(LastMoveDto(1, "arrime", byMachine = true, aim = 0, power = 480))
             assertThat(checkNotNull(bocha.bochas).left).containsExactly(4, 3)
 
-            // Quien juega vuelve a tener tres; el tiro de la máquina no reinicia la cuenta.
-            assertThat(bocha.turn).isEqualTo(0)
-            opener.throwBocha(bocha, ARRIME.copy(aim = 300, power = 1000)).table()
+            // Jugar una vez vuelve la cuenta a cero: otras dos seguidas no la dejan afuera.
             while (opener.table().turn == 0) opener.throwBocha(opener.table(), Lost).table()
+            starter.throwBocha(starter.table(), Lost).table()
+            expire()
+            val over = expire()
+            assertThat(over.lastMove?.byMachine).isEqualTo(true)
+            assertThat(over.players.map { it.status }).containsExactly("playing", "playing")
+            assertThat(over.bochas?.result?.winner).isEqualTo(1)
+
+            // La tercera seguida, aunque sea en la mano siguiente, sí.
+            listOf(opener, starter).forEach { it.nextHand(over).table() }
             val lost = expire()
             assertThat(lost.lastMove).isEqualTo(LastMoveDto(1, "timed_out", byMachine = false))
             assertThat(lost.winner).isEqualTo(0)
@@ -162,38 +204,45 @@ class BochasTablesTest : GameServerTest() {
     @Test
     fun whoeverWithdrawsLosesEvenWhenAhead() =
         withServer {
-            val (opener, starter) = bochasTable()
-            starter.throwBocha(starter.table(), BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480)).table()
+            val players = bochasTable()
+            val (opener, starter) = players
+            players.winHandWithTheStarter()
+            players.forEach { it.nextHand(opener.table()).table() }
 
             val left = starter.post("/games/tables/${starter.table().id}/withdraw").table()
 
-            assertThat(left.winner).isEqualTo(0)
-            assertThat(opener.table().status).isEqualTo("finished")
-            assertThat(opener.table().turn).isNull()
+            for (table in listOf(left, opener.table())) {
+                assertThat(checkNotNull(table.bochas).scores).containsExactly(0, 1)
+                assertThat(table.winner).isEqualTo(0)
+                assertThat(table.status).isEqualTo("finished")
+                assertThat(table.turn).isNull()
+                assertThat(table.lastMove?.type).isEqualTo("withdrawn")
+            }
         }
 
     @Test
     fun anAppThatDoesNotKnowBochasNeitherSeesNorSitsAtThoseTables() =
         withServer {
-            val (ruben, marta, elsa, tito) = listOf("Rubén", "Marta", "Elsa", "Tito").map { signIn(it) }
+            val (ruben, marta, elsa, tito) = listOf("Rubén", "Marta", "Elsa", "Tito").map { signIn(it).with(KNOWN) }
             val open = ruben.create("""{"game":"bochas","target":12}""")
             val hidden = marta.create("""{"game":"bochas","target":12,"withCode":true}""")
             val truco = elsa.create(TRUCO)
             val code = """{"code":"${hidden.code}"}"""
             val before = storedTables()
 
-            for (games in listOf("", "?games=truco,chinchon", "?games=truco,sapo", "?other=bochas")) {
-                assertThat(tito.openTables(games)).containsExactly(truco.id)
-                assertThat(tito.post("/games/tables/${open.id}/seat$games").problem()).isEqualTo("not_found")
-                assertThat(tito.post("/games/seat$games", code).problem()).isEqualTo("not_found")
+            for (games in listOf(null, "truco,chinchon", "truco,sapo")) {
+                val old = tito.with(games)
+                assertThat(old.openTables()).containsExactly(truco.id)
+                assertThat(old.sit(open.id).problem()).isEqualTo("not_found")
+                assertThat(old.post("/games/seat", code).problem()).isEqualTo("not_found")
             }
             assertThat(storedTables()).isEqualTo(before)
 
-            assertThat(tito.openTables("?games=truco,sapo,bochas")).containsExactly(open.id, truco.id)
-            assertThat(tito.openTables("?games=")).isEmpty()
+            assertThat(tito.with("truco,sapo,bochas").openTables()).containsExactly(open.id, truco.id)
+            assertThat(tito.with("").openTables()).isEmpty()
             assertThat(
                 tito
-                    .post("/games/seat$KNOWN", code)
+                    .post("/games/seat", code)
                     .table()
                     .bochas
                     ?.starter,
@@ -201,9 +250,53 @@ class BochasTablesTest : GameServerTest() {
         }
 
     @Test
+    fun theSameAccountHasNoTableInAnAppThatDoesNotKnowTheGame() =
+        withServer {
+            val starter = bochasTable()[1]
+            val old = starter.with(null)
+            val table = starter.table()
+            val truco = signIn("Tito").create(TRUCO)
+
+            assertThat(old.send(HttpMethod.Get, "/games/table").status).isEqualTo(HttpStatusCode.NotFound)
+            assertThat(old.updates(table.id, 0).status).isEqualTo(HttpStatusCode.NotFound)
+            assertThat(old.sit(table.id).status).isEqualTo(HttpStatusCode.NotFound)
+            // Se le dice por qué no puede, sin la mesa.
+            for (refused in listOf(old.post("/games/tables", TRUCO), old.sit(truco.id))) {
+                assertThat(refused.status).isEqualTo(HttpStatusCode.Conflict)
+                assertThat(refused.bodyAsText()).isEqualTo("""{"problem":"already_seated","table":null}""")
+            }
+
+            val refused = starter.sit(truco.id).bodyAsText()
+            assertThat(Json.decodeFromString<TableProblemDto>(refused).table).isEqualTo(table)
+            assertThat(starter.updates(table.id, 0).table()).isEqualTo(table)
+            // Una mesa de cartas se ve en las dos versiones.
+            starter.post("/games/tables/${table.id}/withdraw").table()
+            assertThat(old.sit(truco.id).table()).isEqualTo(starter.table())
+        }
+
+    /** La sentencia es la del README, para volver a un servidor que no conoce las bochas. */
+    @Test
+    fun withoutItsTablesTheDatabaseIsAsIfBochasNeverExisted() =
+        withStoppedClock {
+            val cards = listOf("Rubén", "Marta", "Elsa").map { signIn(it) }
+            cards[1].sit(cards[0].create(TRUCO).id).table()
+            cards[1].play(cards[1].table(), cards[1].table().legalMoves.first()).table()
+            cards[2].create("""{"game":"chinchon","target":100,"seats":3}""")
+            val before = storedTables()
+            val views = cards.map { it.rawTable() }
+
+            bochasTable("Tito", "Nora").winHandWithTheStarter()
+            signIn("Beto").with(KNOWN).create("""{"game":"bochas","target":6}""")
+            dataSource.execute("DELETE FROM game_table WHERE game = 'bochas'")
+
+            assertThat(storedTables()).isEqualTo(before)
+            assertThat(cards.map { it.rawTable() }).isEqualTo(views)
+        }
+
+    @Test
     fun aBochasTableIsForTwoToSixOrTwelve() =
         withServer {
-            val ruben = signIn("Rubén")
+            val ruben = signIn("Rubén").with(KNOWN)
             for (body in listOf(
                 """{"game":"bochas","target":15}""",
                 """{"game":"bochas","target":0}""",
@@ -218,15 +311,41 @@ class BochasTablesTest : GameServerTest() {
         }
 
     /** Quien abrió la mesa está en la silla 0; empieza quien se sentó. */
-    private suspend fun HttpClient.bochasTable(target: Int = 12): List<Player> {
-        val players = listOf(signIn("Rubén"), signIn("Marta"))
+    private suspend fun HttpClient.bochasTable(
+        opener: String = "Rubén",
+        starter: String = "Marta",
+        target: Int = 12,
+    ): List<Player> {
+        val players = listOf(signIn(opener), signIn(starter)).map { it.with(KNOWN) }
         val open = players[0].create("""{"game":"bochas","target":$target}""")
-        assertThat(players[1].post("/games/tables/${open.id}/seat$KNOWN").table().turn).isEqualTo(1)
+        assertThat(players[1].sit(open.id).table().turn).isEqualTo(1)
         return players
     }
 
-    private suspend fun Player.openTables(query: String): List<Long> {
-        val text = send(HttpMethod.Get, "/games/tables$query").bodyAsText()
+    /** El bochazo trae el bochín hasta la mitad. */
+    private suspend fun List<Player>.playAnnulledHand(): BochasViewDto {
+        throwInTurn(BochasMove(BochasThrow.BOCHIN, aim = 0, power = 174))
+        throwInTurn(BochasMove(BochasThrow.ARRIME, aim = -192, power = 137))
+        val over = checkNotNull(throwInTurn(BochasMove(BochasThrow.BOCHAZO, aim = -2, power = 296)).bochas)
+        assertThat(over.result).isEqualTo(BochasHandResultDto(winner = null, points = 0))
+        return over
+    }
+
+    /** Arrima una y todas las demás se pierden: un tanto para quien empieza. */
+    private suspend fun List<Player>.winHandWithTheStarter() {
+        throwInTurn(BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480))
+        var table = throwInTurn(ARRIME)
+        while (table.turn != null) table = throwInTurn(Lost)
+        assertThat(table.bochas?.result).isEqualTo(BochasHandResultDto(winner = 1, points = 1))
+    }
+
+    private suspend fun List<Player>.throwInTurn(move: BochasMove): TableDto {
+        val table = first().table()
+        return this[checkNotNull(table.turn)].throwBocha(table, move).table()
+    }
+
+    private suspend fun Player.openTables(): List<Long> {
+        val text = send(HttpMethod.Get, "/games/tables").bodyAsText()
         return Json.decodeFromString<List<OpenTableDto>>(text).map { it.id }
     }
 
@@ -254,13 +373,13 @@ class BochasTablesTest : GameServerTest() {
                     played = view.played.map { PlayedBocha(players[it.seat], Spot(it.x, it.y)) },
                     left = players.zip(view.left).toMap(),
                     turn = view.turn?.let(players::get),
+                    result = view.result?.let { BochasHandResult(it.winner?.let(players::get), it.points) },
                 ),
         )
     }
 
     private companion object {
-        const val KNOWN = "?games=truco,chinchon,bochas"
-        const val THROW_LINE = 2.5
+        const val KNOWN = "truco,chinchon,bochas"
         val ARRIME = BochasMove(BochasThrow.ARRIME, aim = 0, power = 480)
 
         /** Llega al fondo sin tocar nada. */

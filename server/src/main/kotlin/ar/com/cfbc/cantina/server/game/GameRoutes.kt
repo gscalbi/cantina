@@ -37,7 +37,7 @@ internal fun Route.gameRoutes(
         route("/games") {
             get("/table") {
                 val own = matches.findCurrent(call.userId) ?: return@get call.respond(HttpStatusCode.NotFound)
-                call.respond(own.first.toTableDto(own.second, clock))
+                call.respondTable(own, clock)
             }
             post("/seat") {
                 val code =
@@ -98,6 +98,23 @@ private val RoutingCall.knownGames: Set<GameKind>
         parameters["games"]?.split(',')?.mapNotNull { enumOrNull<GameKind>(it) }?.toSet()
             ?: setOf(GameKind.TRUCO, GameKind.CHINCHON)
 
+/**
+ * La mesa propia y su silla como la recibe la app; `null` si no conoce ese juego. Toda respuesta que lleva una mesa
+ * sale de acá: para esa app, es como si la persona no tuviera ninguna.
+ */
+private fun RoutingCall.shown(
+    own: Pair<GameTable, Int>,
+    clock: Clock,
+): TableDto? {
+    val (table, seat) = own
+    return if (table.settings.game in knownGames) table.toTableDto(seat, clock) else null
+}
+
+private suspend fun RoutingCall.respondTable(
+    own: Pair<GameTable, Int>,
+    clock: Clock,
+) = shown(own, clock)?.let { respond(it) } ?: respond(HttpStatusCode.NotFound)
+
 private val RoutingCall.tableId get() = parameters["id"]?.toLongOrNull()
 
 private suspend fun RoutingCall.change(
@@ -129,7 +146,7 @@ private suspend fun RoutingCall.respondUpdate(
         when (own?.first?.version) {
             null -> respond(HttpStatusCode.NotFound)
             known -> respond(HttpStatusCode.NoContent)
-            else -> respond(own.first.toTableDto(own.second, clock))
+            else -> respondTable(own, clock)
         }
     } finally {
         waits.end(wait)
@@ -141,11 +158,11 @@ private suspend fun RoutingCall.respondChange(
     clock: Clock,
 ) = when (change) {
     is TableChange.Changed -> {
-        respond(change.table.toTableDto(change.seat, clock))
+        respondTable(change.table to change.seat, clock)
     }
 
     is TableChange.Unchanged -> {
-        respond(change.table.toTableDto(change.seat, clock))
+        respondTable(change.table to change.seat, clock)
     }
 
     is TableChange.Left -> {
@@ -153,8 +170,7 @@ private suspend fun RoutingCall.respondChange(
     }
 
     is TableChange.Refused -> {
-        val table = change.own?.let { (table, seat) -> table.toTableDto(seat, clock) }
-        respond(change.problem.httpStatus, TableProblemDto(change.problem.code, table))
+        respond(change.problem.httpStatus, TableProblemDto(change.problem.code, change.own?.let { shown(it, clock) }))
     }
 
     TableChange.AccountGone -> {

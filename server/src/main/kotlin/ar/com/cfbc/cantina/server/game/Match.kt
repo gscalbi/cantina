@@ -2,8 +2,6 @@ package ar.com.cfbc.cantina.server.game
 
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.map
-import ar.com.cfbc.cantina.feature.games.domain.BochasGame
-import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
 import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonError
@@ -73,7 +71,7 @@ internal sealed interface Match {
                 }
 
                 GameKind.BOCHAS -> {
-                    BochasMatch(BochasGame.start(BochasRules(settings.target), starter = BochasPlayer.TWO))
+                    BochasMatch.start(BochasRules(settings.target), event)
                 }
             }
     }
@@ -235,12 +233,17 @@ internal fun ChinchonMove.toGameMove(): GameMove =
     }
 
 /** Un reparto. Con cartas mezcladas por un [random] común, las que se ven permitirían deducir el resto. */
-internal fun TableSettings.newDeal(random: SecureRandom): GameEvent.Deal {
+internal fun GameTable.newDeal(random: SecureRandom): GameEvent.Deal {
     val deck =
-        when (game) {
+        when (settings.game) {
             GameKind.TRUCO -> Deck.FORTY
-            GameKind.CHINCHON -> ChinchonRules(seatCount, target, withJokers).deck
-            GameKind.BOCHAS -> return GameEvent.Deal()
+
+            GameKind.CHINCHON -> ChinchonRules(settings.seatCount, settings.target, settings.withJokers).deck
+
+            GameKind.BOCHAS -> return GameEvent.Deal(
+                bochas =
+                    (match as BochasMatch?)?.nextStart() ?: BochasMatch.FirstStart,
+            )
         }
     return GameEvent.Deal(deck.shuffled(random.asKotlinRandom()), deck.shuffled(random.asKotlinRandom()))
 }

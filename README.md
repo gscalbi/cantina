@@ -99,6 +99,17 @@ El usuario `65532` de la imagen debe poder leer el archivo montado. Si usás el 
 `CANTINA_DATABASE_PASSWORD_FILE=/run/secrets/db-password` en el archivo de entorno. La imagen activa producción por
 defecto. El servidor comprueba la base al arrancar y `GET /health` responde `200 ok` o `503 unavailable`.
 
+Para volver a una versión anterior a las bochas (sin la migración `V14`), con el servidor detenido hacé un respaldo de la
+base (`$DATABASE` es su URL) y sacá esas mesas: la anterior no sabe leerlas y no podría mostrar ninguna. Las partidas de
+bochas en curso se pierden. Lo que agregó la migración queda y no molesta.
+
+```sh
+pg_dump --format=custom --file=cantina.dump "$DATABASE"
+psql "$DATABASE" --command="DELETE FROM game_table WHERE game = 'bochas'"
+```
+
+Después arrancá la imagen con la etiqueta del commit anterior.
+
 | Variable | Qué hace |
 |---|---|
 | `CANTINA_PORT` | Puerto HTTP. Por defecto, `8080`. |
@@ -198,9 +209,9 @@ espera, primero se actualiza el servidor.
 
 | Ruta | Qué hace |
 |---|---|
-| `GET /games/tables` | Mesas abiertas que esperan gente, sin la propia. Con `?games=truco,chinchon,bochas`, los juegos que la app sabe mostrar; sin eso, solo las de cartas. |
+| `GET /games/tables` | Mesas abiertas que esperan gente, sin la propia. |
 | `POST /games/tables` | Abre una con `game` (`truco`, `chinchon` o `bochas`), `target` (15 o 30; 50 o 100; 6 o 12), `seats` (de 2 a 4 en el chinchón), `withFlor`, `withJokers` y `withCode`. |
-| `POST /games/tables/{id}/seat` | Se sienta en una mesa abierta. Con la última silla empieza la partida. También mira `games`: una mesa de un juego que la app no conoce es `not_found`. |
+| `POST /games/tables/{id}/seat` | Se sienta en una mesa abierta. Con la última silla empieza la partida. |
 | `POST /games/seat` | Lo mismo con `{"code":"000000"}`. Admite 20 intentos por hora y por cuenta; después, `429`. |
 | `POST /games/tables/{id}/start` | Quien la abrió empieza con los que estén, si son dos o más. |
 | `DELETE /games/tables/{id}/seat` | Se levanta antes de empezar o al terminar, y contesta `204`. Si es quien la abrió y nadie empezó, la mesa se cierra. |
@@ -211,7 +222,9 @@ espera, primero se actualiza el servidor.
 | `POST /games/tables/{id}/withdraw` | Se retira de la partida. |
 
 Las que cambian algo devuelven la mesa como queda. Trae en `truco`, `chinchon` o `bochas` lo que ve esa persona, y las sillas se
-cuentan desde 0 en el orden en que se sentaron. `version` cambia con cada novedad. Una jugada pensada
+cuentan desde 0 en el orden en que se sentaron. Todos los pedidos llevan `?games=truco,chinchon,bochas`, los juegos que
+la app sabe mostrar; sin eso son solo los de cartas. Una mesa de otro juego no está en la lista, no se puede ocupar
+(`not_found`) y, si es la propia, es como no tener ninguna. `version` cambia con cada novedad. Una jugada pensada
 para una mesa que ya cambió, también la misma repetida, no cambia nada y contesta `409` con `stale_version`. Los errores
 traen `problem` y, si la persona está en una mesa, `table`:
 

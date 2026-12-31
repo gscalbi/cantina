@@ -3,8 +3,10 @@ package ar.com.cfbc.cantina.server.game
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.feature.games.domain.BochasError
 import ar.com.cfbc.cantina.feature.games.domain.BochasGame
+import ar.com.cfbc.cantina.feature.games.domain.BochasHand
 import ar.com.cfbc.cantina.feature.games.domain.BochasMove
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
+import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
 import kotlin.random.Random
 
@@ -31,7 +33,13 @@ internal data class BochasMatch(
         }
     }
 
-    override fun deal(event: GameEvent.Deal): Match = copy(game = game.nextHand().orFail())
+    override fun deal(event: GameEvent.Deal): Match = start(game.rules, event)
+
+    /** Con qué empieza la mano que sigue. */
+    fun nextStart(): BochasStart =
+        game.nextHand().orFail().let { next ->
+            BochasStart(BochasPlayer.entries.map(next.scores::getValue), next.hand.starter.ordinal)
+        }
 
     override fun withdraw(seat: Int): Match = copy(withdrawn = BochasPlayer.entries[seat])
 
@@ -39,6 +47,22 @@ internal data class BochasMatch(
         seat: Int,
         random: Random,
     ): GameMove = game.placeholderMove().toGameMove()
+
+    companion object {
+        /** Empieza quien se sentó. */
+        val FirstStart = BochasStart(scores = listOf(0, 0), starter = 1)
+
+        /** Una mano, la primera o cualquiera: con lo que trae [event] alcanza y no se mira lo anterior. */
+        fun start(
+            rules: BochasRules,
+            event: GameEvent.Deal,
+        ): BochasMatch {
+            val (scores, starter) = requireNotNull(event.bochas) { "A bochas hand without its start" }
+            require(scores.all { it in 0 until rules.target }) { "Not a start: $scores" }
+            val hand = BochasHand(BochasPlayer.entries[starter])
+            return BochasMatch(BochasGame(rules, BochasPlayer.entries.zip(scores).toMap(), hand))
+        }
+    }
 }
 
 /** Provisorio: se reemplaza por `chooseMove(BochasLevel.EASY, random)` cuando exista la máquina de bochas. */

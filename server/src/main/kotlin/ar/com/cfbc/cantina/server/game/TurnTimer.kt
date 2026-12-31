@@ -24,7 +24,7 @@ internal class TurnTimer(
 
     /** Terminada una mano, reparte la siguiente. Si no, a la tercera vez seguida la persona queda afuera. */
     private fun Connection.expireTurn(table: GameTable): GameTable {
-        val seat = table.match?.turn ?: return record(table, table.settings.newDeal(random), clock.now())
+        val seat = table.match?.turn ?: return record(table, table.newDeal(random), clock.now())
         val missed = table.withSeat(seat) { copy(missedTurns = missedTurns + 1) }
         return if (missed.seats[seat].missedTurns < MAX_MISSED_TURNS) {
             playMachine(missed, seat)

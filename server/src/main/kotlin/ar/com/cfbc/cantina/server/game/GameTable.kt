@@ -74,12 +74,19 @@ internal data class GameMove(
     val power: Int? = null,
 )
 
+/** Con qué empieza una mano de bochas: los tantos de cada silla y la que tira el bochín. */
+internal data class BochasStart(
+    val scores: List<Int>,
+    val starter: Int,
+)
+
 /** Lo que cambia una partida. Los guardados, en orden, la vuelven a armar igual. */
 internal sealed interface GameEvent {
-    /** Empieza una mano. [reshuffleOrder] solo se usa en el chinchón. En las bochas no hay cartas. */
+    /** Empieza una mano. [reshuffleOrder] solo se usa en el chinchón. En las bochas hay [bochas] y no cartas. */
     data class Deal(
         val deck: List<Card> = emptyList(),
         val reshuffleOrder: List<Card> = emptyList(),
+        val bochas: BochasStart? = null,
     ) : GameEvent
 
     data class Move(
