@@ -150,10 +150,13 @@ class ClubBochasViewModel(
 private fun ClubTable.moveSince(before: ClubTable?): BochasMove? =
     lastMove?.bochasMove?.takeIf { before?.id == id && version == before.version + 1 }
 
-/** Mientras rueda una bocha solo se mira la cancha: el aviso y el reloj esperan a que frene. */
+/**
+ * Mientras rueda una bocha solo se mira la cancha: el aviso y el reloj esperan a que termine el tiro. El de la
+ * conexión, solo a que frene: sin ella el tiro no termina.
+ */
 private fun BochasState.showing(overlay: ClubOverlay): BochasState =
     copy(
-        notice = overlay.notice.takeIf { rolling == null || isThrowSeen },
+        notice = overlay.notice.takeIf { rolling == null || (isThrowSeen && overlay.isOffline) },
         clock = overlay.clock.takeIf { rolling == null },
     )
 

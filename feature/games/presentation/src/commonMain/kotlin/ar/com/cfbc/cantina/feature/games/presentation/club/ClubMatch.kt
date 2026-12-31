@@ -28,6 +28,8 @@ import kotlinx.coroutines.launch
 internal data class ClubOverlay(
     val notice: ClubNotice?,
     val clock: TurnClockUi?,
+    /** Si [notice] es porque se cortó la conexión. */
+    val isOffline: Boolean,
 )
 
 /**
@@ -62,7 +64,7 @@ internal class ClubMatch(
     val overlay: Flow<ClubOverlay> =
         combine(connection, machineNotice, turnEnd.toClock()) { connection, machine, clock ->
             val offline = connection.toNotice()
-            ClubOverlay(offline ?: machine, clock.takeIf { offline == null })
+            ClubOverlay(offline ?: machine, clock.takeIf { offline == null }, isOffline = offline != null)
         }
 
     /** Cada novedad, en orden: mientras se muestra una, las otras esperan. */

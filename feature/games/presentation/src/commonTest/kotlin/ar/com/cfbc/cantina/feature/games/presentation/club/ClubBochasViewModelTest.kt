@@ -286,6 +286,19 @@ class ClubBochasViewModelTest {
         }
 
     @Test
+    fun `a lost throw of the machine is told before its notice`() =
+        runTest(dispatcher) {
+            val viewModel = openTable(withBochin())
+            server.play(Me, Lost, byMachine = true)
+            advanceTimeBy(ROLLING + BochasPace.VOID - 1)
+            assertThat(viewModel.state.value.note).isNotNull()
+            assertThat(viewModel.state.value.notice).isNull()
+
+            advanceTimeBy(2)
+            assertThat(viewModel.noticeTitle()).isEqualTo(Res.string.club_machine_for_me)
+        }
+
+    @Test
     fun `a throw that came late gives way to the one of the machine`() =
         runTest(dispatcher) {
             val viewModel = openTable(withBochin())
@@ -445,6 +458,9 @@ class ClubBochasViewModelTest {
         val Bochin = BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480)
         val Near = BochasMove(BochasThrow.ARRIME, aim = 0, power = 500)
         val Far = BochasMove(BochasThrow.ARRIME, aim = 100, power = 300)
+
+        /** Llega al fondo sin tocar nada. */
+        val Lost = BochasMove(BochasThrow.ARRIME, aim = 200, power = BochasMove.MAX_POWER)
 
         /** Lo que tarda en frenar una bocha en la pantalla. */
         const val ROLLING = 4_000L
