@@ -9,13 +9,16 @@ import androidx.navigation.toRoute
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestRoot
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasScreen
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonRoot
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTableRoot
 import ar.com.cfbc.cantina.feature.games.presentation.club.TableCodeRoot
+import ar.com.cfbc.cantina.feature.games.presentation.help.BochasHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.help.ChinchonHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.help.SudokuHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.help.TrucoHelpScreen
 import ar.com.cfbc.cantina.feature.games.presentation.room.GamesRoomRoot
+import ar.com.cfbc.cantina.feature.games.presentation.setup.BochasSetupRoot
 import ar.com.cfbc.cantina.feature.games.presentation.setup.ChinchonSetupRoot
 import ar.com.cfbc.cantina.feature.games.presentation.setup.SudokuSetupRoot
 import ar.com.cfbc.cantina.feature.games.presentation.setup.TrucoSetupRoot
@@ -40,14 +43,13 @@ fun NavGraphBuilder.gamesGraph(
     composable<GamesRoute> {
         GamesRoomRoot(
             onBackClick = onBackClick,
-            onChinchonClick = { navController.navigate(ChinchonSetupRoute()) { launchSingleTop = true } },
-            onTrucoClick = { navController.navigate(TrucoSetupRoute()) { launchSingleTop = true } },
-            onSudokuClick = { navController.navigate(SudokuSetupRoute) { launchSingleTop = true } },
+            onGameClick = { kind -> navController.navigate(kind.setup()) { launchSingleTop = true } },
             onResumeClick = { kind ->
                 when (kind) {
                     GameKind.SUDOKU -> navController.navigate(SudokuRoute) { launchSingleTop = true }
                     GameKind.CHINCHON -> navController.navigate(ChinchonRoute) { launchSingleTop = true }
                     GameKind.TRUCO -> navController.navigate(TrucoRoute) { launchSingleTop = true }
+                    GameKind.BOCHAS -> navController.navigate(BochasRoute) { launchSingleTop = true }
                 }
             },
             onOpenMyTable = { navController.navigate(ClubTableRoute) { launchSingleTop = true } },
@@ -62,8 +64,18 @@ fun NavGraphBuilder.gamesGraph(
     sudokuScreens(navController, onSignInClick = { onSignInRequired(true) }, orderStrip)
     chinchonScreens(navController, onSignInToPlay, orderStrip)
     trucoScreens(navController, onSignInToPlay, orderStrip)
+    bochasScreens(navController, orderStrip)
     clubScreens(navController, orderStrip)
 }
+
+/** Dónde se arma contra la máquina. */
+private fun GameKind.setup(): Any =
+    when (this) {
+        GameKind.SUDOKU -> SudokuSetupRoute
+        GameKind.TRUCO -> TrucoSetupRoute()
+        GameKind.CHINCHON -> ChinchonSetupRoute()
+        GameKind.BOCHAS -> BochasSetupRoute
+    }
 
 private fun NavGraphBuilder.sudokuScreens(
     navController: NavController,
@@ -212,5 +224,32 @@ private fun NavGraphBuilder.trucoScreens(
     }
     composable<TrucoHelpRoute> {
         TrucoHelpScreen(onBackClick = onBackClick, orderStrip = { orderStrip(false) })
+    }
+}
+
+private fun NavGraphBuilder.bochasScreens(
+    navController: NavController,
+    orderStrip: @Composable (isPlaying: Boolean) -> Unit,
+) {
+    val onBackClick: () -> Unit = { navController.popBackStack() }
+    // Volver desde el partido lleva a la sala, no a armar otro.
+    val openGame: () -> Unit = { navController.navigate(BochasRoute) { popUpTo<GamesRoute>() } }
+    composable<BochasSetupRoute> {
+        BochasSetupRoot(
+            onBackClick = onBackClick,
+            onHelpClick = { navController.navigate(BochasHelpRoute) { launchSingleTop = true } },
+            onStarted = openGame,
+            onResumeClick = openGame,
+            orderStrip = { orderStrip(false) },
+        )
+    }
+    composable<BochasRoute> {
+        BochasScreen(
+            onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
+            orderStrip = { orderStrip(true) },
+        )
+    }
+    composable<BochasHelpRoute> {
+        BochasHelpScreen(onBackClick = onBackClick, orderStrip = { orderStrip(false) })
     }
 }

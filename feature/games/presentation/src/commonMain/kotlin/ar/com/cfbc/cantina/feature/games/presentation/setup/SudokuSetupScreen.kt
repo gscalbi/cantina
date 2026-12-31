@@ -2,10 +2,8 @@ package ar.com.cfbc.cantina.feature.games.presentation.setup
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -17,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,7 +26,6 @@ import ar.com.cfbc.cantina.core.designsystem.NoticeRow
 import ar.com.cfbc.cantina.core.designsystem.SudokuThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Trophy
 import ar.com.cfbc.cantina.core.designsystem.TrophyArt
-import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -98,7 +94,7 @@ internal fun SudokuSetupScreen(
         offer = state.savedGame?.toOffer(onResumeClick),
         isStarting = state.isStarting,
         orderStrip = orderStrip,
-        banner = { SudokuBanner() },
+        banner = { ArtBanner { SudokuThumbnail(Modifier.padding(bottom = 4.dp)) } },
     ) {
         SetupChoice(
             title = stringResource(Res.string.setup_level),
@@ -140,21 +136,6 @@ private fun BestRow(onClick: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
         )
         GlyphIcon(Glyph.Next, contentDescription = null)
-    }
-}
-
-@Composable
-private fun SudokuBanner() {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(112.dp)
-                .cloth()
-                .clearAndSetSemantics { },
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        SudokuThumbnail(Modifier.padding(bottom = 4.dp))
     }
 }
 

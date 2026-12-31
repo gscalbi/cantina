@@ -1,0 +1,94 @@
+package ar.com.cfbc.cantina.feature.games.presentation.bochas
+
+import ar.com.cfbc.cantina.feature.games.domain.BochasGame
+import ar.com.cfbc.cantina.feature.games.domain.BochasHand
+import ar.com.cfbc.cantina.feature.games.domain.BochasHandResult
+import ar.com.cfbc.cantina.feature.games.domain.BochasLevel
+import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
+import ar.com.cfbc.cantina.feature.games.domain.BochasRules
+import ar.com.cfbc.cantina.feature.games.domain.PlayedBocha
+import ar.com.cfbc.cantina.feature.games.domain.Spot
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+/** Cómo queda el partido en el teléfono. */
+@Serializable
+private data class StoredBochas(
+    val level: BochasLevel,
+    val target: Int,
+    val scores: Map<BochasPlayer, Int>,
+    val starter: BochasPlayer,
+    val bochin: StoredSpot? = null,
+    val played: List<StoredBocha>,
+    val left: Map<BochasPlayer, Int>,
+    val turn: BochasPlayer? = null,
+    val result: StoredResult? = null,
+)
+
+@Serializable
+private data class StoredSpot(
+    val x: Double,
+    val y: Double,
+)
+
+@Serializable
+private data class StoredBocha(
+    val player: BochasPlayer,
+    val spot: StoredSpot,
+)
+
+@Serializable
+private data class StoredResult(
+    val winner: BochasPlayer? = null,
+    val points: Int,
+)
+
+private val BochasJson = Json { ignoreUnknownKeys = true }
+
+internal fun BochasMatch.encode(): String {
+    val hand = game.hand
+    return BochasJson.encodeToString(
+        StoredBochas(
+            level = level,
+            target = game.rules.target,
+            scores = game.scores,
+            starter = hand.starter,
+            bochin = hand.bochin?.toStoredSpot(),
+            played = hand.played.map { StoredBocha(it.player, it.spot.toStoredSpot()) },
+            left = hand.left,
+            turn = hand.turn,
+            result = hand.result?.let { StoredResult(it.winner, it.points) },
+        ),
+    )
+}
+
+/** Un partido que ya no se puede leer se descarta: es mejor empezar otro que una app que no abre. */
+internal fun String.decodeBochasMatch(): BochasMatch? =
+    try {
+        BochasJson.decodeFromString<StoredBochas>(this).toBochasMatch()
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+private fun StoredBochas.toBochasMatch(): BochasMatch {
+    require(BochasPlayer.entries.all { it in scores && it in left })
+    // Sin turno ni resultado, la mano no podría seguir.
+    require((turn == null) == (result != null))
+    val hand =
+        BochasHand(
+            starter = starter,
+            bochin = bochin?.toSpot(),
+            played = played.map { PlayedBocha(it.player, it.spot.toSpot()) },
+            left = left,
+            turn = turn,
+            result = result?.let { BochasHandResult(it.winner, it.points) },
+        )
+    return BochasMatch(level, BochasGame(BochasRules(target), scores, hand))
+}
+
+private fun Spot.toStoredSpot() = StoredSpot(x, y)
+
+private fun StoredSpot.toSpot() = Spot(x, y)

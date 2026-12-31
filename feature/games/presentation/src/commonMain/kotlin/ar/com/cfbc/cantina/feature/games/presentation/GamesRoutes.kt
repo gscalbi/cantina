@@ -51,6 +51,17 @@ internal data object TrucoRoute
 @Serializable
 internal data object TrucoHelpRoute
 
+/** Armar el partido de bochas contra la máquina. */
+@Serializable
+internal data object BochasSetupRoute
+
+/** El partido de bochas guardado. */
+@Serializable
+internal data object BochasRoute
+
+@Serializable
+internal data object BochasHelpRoute
+
 /** Todo lo que necesita una cuenta: al terminar la sesión no queda nada de esto a la vista. */
 @Serializable
 data object ClubGamesRoute

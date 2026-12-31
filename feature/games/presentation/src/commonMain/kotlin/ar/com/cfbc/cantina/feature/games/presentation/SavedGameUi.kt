@@ -3,9 +3,11 @@ package ar.com.cfbc.cantina.feature.games.presentation
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.SudokuGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasMatch
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonMatch
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.pointsText
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon_score
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_elapsed
@@ -18,6 +20,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Me
 import ar.com.cfbc.cantina.feature.games.presentation.truco.Rival
 import ar.com.cfbc.cantina.feature.games.presentation.truco.TrucoMatch
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.Me as MyBochas
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.Rival as RivalBochas
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.Me as MyChinchonSeat
 
 /** La partida sin terminar que se ofrece seguir, en la sala y al armar ese juego. */
@@ -72,6 +76,19 @@ internal fun TrucoMatch.toSavedGameUi(): SavedGameUi? =
         SavedGameUi(
             kind = GameKind.TRUCO,
             title = UiText.Resource(Res.string.truco_title, listOf(game.rules.target)),
+            detail = UiText.Resource(Res.string.games_truco_score, scores),
+        )
+    }
+
+/** `null` si el partido ya tiene ganador. */
+internal fun BochasMatch.toSavedGameUi(): SavedGameUi? =
+    if (game.winner != null) {
+        null
+    } else {
+        val scores = listOf(MyBochas, RivalBochas).map { game.scores.getValue(it) }
+        SavedGameUi(
+            kind = GameKind.BOCHAS,
+            title = UiText.Resource(Res.string.bochas_title, listOf(game.rules.target)),
             detail = UiText.Resource(Res.string.games_truco_score, scores),
         )
     }

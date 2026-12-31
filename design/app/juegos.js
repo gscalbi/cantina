@@ -4,6 +4,12 @@ const {INK,card,joker,back,matches}=createNaipes(crest);
 
 const mini=`<svg viewBox="0 0 92 92" width="92" aria-hidden="true"><rect x="2" y="2" width="88" height="88" rx="8" fill="#fff"/><path d="M31 2h30v88H31zM2 31h88v30H2z" fill="#d9f4fd"/><path d="M31 31h30v30H31z" fill="#8fdcf5"/><path d="M31 2V90M61 2V90M2 31H90M2 61H90" stroke="${INK}" stroke-width="2.4"/><rect x="2" y="2" width="88" height="88" rx="8" fill="none" stroke="${INK}" stroke-width="2.6"/>${[[16,23,5],[46,53,1],[76,23,9],[16,83,3],[76,53,7],[46,83,8]].map(([x,y,n])=>`<text x="${x}" y="${y}" font-size="20" font-weight="800" text-anchor="middle" fill="${INK}" font-family="DM Sans">${n}</text>`).join('')}</svg>`;
 
+// Las bochas de cada dibujo: color, centro y radio. La celeste es de quien usa la app.
+const CELESTE='#1aa7dc',ROJA='#e4573d',BOCHIN='#ffc233';
+const bochas=(w,h,lista)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" aria-hidden="true">${lista.map(([,x,y,r])=>`<ellipse cx="${x}" cy="${y+r}" rx="${r}" ry="${r*.18}" fill="${INK}" opacity=".14"/>`).join('')}${lista.map(([color,x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="${INK}" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="${r*.62}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="${r*.13}" stroke-linecap="round" pathLength="360" stroke-dasharray="62 298" transform="rotate(190 ${x} ${y})"/>`).join('')}</svg>`;
+const dosBochas=bochas(112,80,[[CELESTE,80,34,27],[ROJA,32,43,27],[BOCHIN,66,64,11]]);
+const dosTantos=bochas(200,76,[[ROJA,130,20,16],[CELESTE,32,27,16],[BOCHIN,60,40,8],[ROJA,178,46,16],[CELESTE,86,54,16]]);
+
 // Una carta es «7-espada», «C» (comodín) o «» (boca abajo).
 const partes=c=>{const [n,palo]=c.split('-');return [Number(n),palo]};
 const nombre=c=>c==='C'?'comodín':c.replace('-',' de ');
@@ -298,7 +304,7 @@ function mejores(id){
 const mejoresMeses=id=>mejores(id)+hoja('Campeones de otros meses',filaMenu('go:mejores-otro-mes','star','Noviembre de 2026')+`<div class="gap">${goBtn('mejores-puntos','Cerrar','outline')}</div>`);
 
 /* ---------- Sala, armar la mesa y mesas entre personas ---------- */
-const guardadas=()=>({truco:['Truco a '+T.hasta,`Vas ${T.puntos.join(' a ')}`],chinchon:['Chinchón a 100','Tenés 24 puntos'],sudoku:['Sudoku '+NIVELES[S.nivel].toLowerCase(),'Llevás 08:42']});
+const guardadas=()=>({truco:['Truco a '+T.hasta,`Vas ${T.puntos.join(' a ')}`],chinchon:['Chinchón a 100','Tenés 24 puntos'],sudoku:['Sudoku '+NIVELES[S.nivel].toLowerCase(),'Llevás 08:42'],bochas:['Bochas a 12','Vas 7 a 5']});
 // Lo que se ofrece seguir, igual en la sala y al armar ese juego.
 const seguirla=ruta=>{const g=guardadas()[ruta.split('-')[0]];return `<div><b>${g[0]}</b><p class="menor">${g[1]}</p></div>${goBtn(ruta,'Seguir la partida','primary')}`};
 const pestanas=(conGente,cuantas=2)=>`<div class="mode cloth"><div role="group" aria-label="Con quién jugar" class="segment parejo ${conGente?'right':''}">${btn('go:juegos','Solo','',pulsada(!conGente))}${btn(sesion()?'go:mesas':'go:mesas-sin-sesion','Con gente'+(sesion()&&cuantas?`<span class="cuenta" aria-hidden="true">${cuantas}</span>`:''),'',pulsada(conGente)+(sesion()&&cuantas?` aria-label="Con gente, ${cuantas===1?'1 mesa espera':cuantas+' mesas esperan'} gente"`:''))}</div></div>`;
@@ -307,25 +313,26 @@ const filaChinchon=a=>filaJuego(a,abanico(['4-oro','5-oro','6-oro'],54,25),'Chin
 const filaTruco=a=>filaJuego(a,abanico(['1-espada','7-oro'],58,42),'Truco','Mano a mano, a 15 o a 30');
 function sala(id){
  const ruta=id==='juegos-retomar'?guardada||'truco':guardada;
- return cabecera('Sala de juegos','inicio')+franja()+pestanas(false)+`<main><div class="pad">${filaChinchon('armar-chinchon')}${filaTruco('armar-truco')}${filaJuego('armar-sudoku',mini,'Sudoku','Uno nuevo cada vez, en cuatro niveles')}</div></main>`+(ruta?acciones(seguirla(ruta)):'');
+ return cabecera('Sala de juegos','inicio')+franja()+pestanas(false)+`<main><div class="pad">${filaChinchon('armar-chinchon')}${filaTruco('armar-truco')}${filaJuego('armar-sudoku',mini,'Sudoku','Uno nuevo cada vez, en cuatro niveles')}${filaJuego('armar-bochas',dosBochas,'Bochas','Mano a mano, a 6 o a 12')}</div></main>`+(ruta?acciones(seguirla(ruta)):'');
 }
-const A={juego:'truco',nivel:1,jugadores:2,tope:1,puntos:1,comodines:true,flor:false,quien:0};
+const A={juego:'truco',nivel:1,jugadores:2,tope:1,puntos:1,tantos:1,comodines:true,flor:false,quien:0};
 const hastaArmado=()=>A.puntos?30:15;
 const opcion=(titulo,campo,lista)=>`<div class="opcion ${lista.length>3?'cuatro':''}" role="group" aria-label="${titulo}"><b>${titulo}</b><div class="fila">${lista.map((t,i)=>btn(`opcion:${campo}-${i}`,t,A[campo]===i?'primary':'outline',pulsada(A[campo]===i))).join('')}</div></div>`;
 const interruptor=(campo,titulo,texto)=>btn('alternar:'+campo,`<span>${titulo}<small>${texto}</small></span><i class="tog"></i>`,'interruptor',pulsada(A[campo]));
 function armar(id){
- const juego=id==='armar-sudoku'?'sudoku':['armar-chinchon','armar-guardada','armar-gente-chinchon'].includes(id)?'chinchon':'truco',gente=id.startsWith('armar-gente');
+ const juego=id==='armar-sudoku'?'sudoku':id.startsWith('armar-bochas')?'bochas':['armar-chinchon','armar-guardada','armar-gente-chinchon'].includes(id)?'chinchon':'truco',gente=id.startsWith('armar-gente');
  // Quien ya espera para ese juego: antes que abrir otra mesa, se ofrece sentarse ahí.
  const espera={'armar-gente':['Rubén','para el truco','A 30, sin flor','truco-persona'],'armar-gente-chinchon':['Marta','para el chinchón','A 100 · falta 1 de 3','chinchon']}[id];
  const abrir=(texto,cls)=>btn('go:'+(A.quien?'esperar-codigo':'esperar-rival'),texto,cls);
- const ruta=id==='armar-guardada'?guardada||'chinchon':juegoDe(guardada)===juego&&!(juego==='truco'&&conRuben())?guardada:'';
+ const ruta=id==='armar-guardada'?guardada||'chinchon':id==='armar-bochas-guardada'?'bochas':juegoDe(guardada)===juego&&!(juego==='truco'&&conRuben())?guardada:'';
  const primera=gente?opcion('Quién se puede sentar','quien',['Cualquiera','Con código']):opcion('Dificultad','nivel',NIVELES.slice(0,3));
  const [titulo,cartas,cuerpo]={
   sudoku:['Sudoku',null,opcion('Dificultad','nivel',NIVELES)+btn('go:mejores-tiempos',copa(COPAS[0][0],34)+'<b>Los mejores</b>'+icon('next'),'aMejores')],
   chinchon:['Chinchón',['4-oro','5-oro','6-oro','7-oro'],primera+opcion('Jugadores','jugadores',['2','3','4'])+opcion('Hasta','tope',['50','100'])+interruptor('comodines','Con comodines','50 cartas en vez de 48')],
-  truco:['Truco',['1-espada','1-basto','7-espada','7-oro'],primera+opcion('Hasta','puntos',['15','30'])+interruptor('flor','Con flor','Tres del mismo palo valen 3')]
+  truco:['Truco',['1-espada','1-basto','7-espada','7-oro'],primera+opcion('Hasta','puntos',['15','30'])+interruptor('flor','Con flor','Tres del mismo palo valen 3')],
+  bochas:['Bochas',null,primera+opcion('Hasta','tantos',['6','12'])]
  }[juego];
- return cabecera(juego==='sudoku'?'Elegir sudoku':'Armar la mesa',gente?'mesas':'juegos')+franja()+`<main>${cartas?banner(cartas,'bajo'):`<div class="mesa banner bajo" style="display:grid;justify-items:center" aria-hidden="true">${mini}</div>`}<div class="content"><div class="between"><h1>${titulo}</h1>${goBtn('ayuda-'+juego,'Cómo se juega')}</div>${cuerpo}</div></main>`
+ return cabecera({sudoku:'Elegir sudoku',bochas:'Armar el partido'}[juego]||'Armar la mesa',gente?'mesas':'juegos')+franja()+`<main>${cartas?banner(cartas,'bajo'):`<div class="mesa banner bajo" style="display:grid;justify-items:center" aria-hidden="true">${juego==='bochas'?dosBochas:mini}</div>`}<div class="content"><div class="between"><h1>${titulo}</h1>${goBtn('ayuda-'+juego,'Cómo se juega')}</div>${cuerpo}</div></main>`
  +acciones(espera?`<div><b>${espera[0]} espera rival ${espera[1]}</b><p class="menor">${espera[2]}</p></div>${goBtn(espera[3],'Sentarme con '+espera[0],'primary')}${abrir('Abrir otra mesa','link')}`:gente?abrir('Abrir la mesa','primary'):ruta?seguirla(ruta)+btn('empezar:'+juego,'Empezar otra','link'):btn('empezar:'+juego,'Empezar','primary'));
 }
 // Lo que se ve en «Con gente» cuando no hay una mesa para elegir.
@@ -370,8 +377,17 @@ const AYUDA={
  <h2>El comodín</h2>${muestra(['C'])}<p>Reemplaza a cualquier carta. Va uno solo por juego y no se puede tirar.</p>`,
  sudoku:`<h2>De qué se trata</h2><p>Hay que llenar el tablero con números del 1 al 9. Ninguno se repite en la misma fila, en la misma columna ni en el mismo cuadro de 3 por 3.</p>
  <h2>Cómo se juega</h2><ol><li>Tocá una casilla vacía.</li><li>Tocá el número.</li></ol><p>Si se repite, lo marcamos en rojo y subrayado.</p>
- <h2>Ayudas</h2><ul><li><b>Notas</b> anota números chiquitos para no olvidarte.</li><li><b>Deshacer</b> vuelve un paso atrás.</li><li><b>Borrar</b> vacía la casilla.</li><li><b>Pista</b> completa una casilla que ya se puede deducir y explica por qué. Si hay un número mal puesto, primero lo marca.</li></ul><p>Todos los tableros tienen una sola solución y salen sin adivinar. Se guarda solo: podés cerrar la app y seguir después.</p>`
+ <h2>Ayudas</h2><ul><li><b>Notas</b> anota números chiquitos para no olvidarte.</li><li><b>Deshacer</b> vuelve un paso atrás.</li><li><b>Borrar</b> vacía la casilla.</li><li><b>Pista</b> completa una casilla que ya se puede deducir y explica por qué. Si hay un número mal puesto, primero lo marca.</li></ul><p>Todos los tableros tienen una sola solución y salen sin adivinar. Se guarda solo: podés cerrar la app y seguir después.</p>`,
+ // Falta cómo se tira en la pantalla: va en «Arrimar o bochar» cuando esté elegido el gesto.
+ bochas:`<h2>De qué se trata</h2><p>Cada uno tiene cuatro bochas y trata de dejarlas cerca del bochín, la bocha chiquita. Cuando se tiraron todas, termina la mano y suma quien quedó más cerca. El partido es a 6 o a 12 tantos.</p>
+ <h2>El bochín</h2><p>Lo tira quien empieza y, después, quien ganó la mano anterior. Tiene que pasar la mitad de la cancha y no quedar contra el fondo ni contra las tablas. Si no vale, se pone en el centro, cerca del fondo.</p>
+ <h2>A quién le toca</h2><p>Quien tiró el bochín tira la primera bocha. Después tira siempre quien va perdiendo la mano, hasta quitar el tanto o quedarse sin bochas. Si no hay ninguna que valga, tira de nuevo el mismo.</p>
+ <h2>Arrimar o bochar</h2><ul><li><b>Arrimar</b> es tirarla rodando, para dejarla cerca del bochín.</li><li><b>Bochar</b> es tirarla por el aire, para sacar una bocha del otro.</li></ul>
+ <h2>Los tantos</h2><p>Quien gana la mano suma uno por cada bocha suya que quedó más cerca que la mejor del otro. Acá hay dos celestes más cerca que la mejor roja, así que la celeste suma 2:</p><div class="muestra">${dosTantos}</div>
+ <h2>Qué se anula</h2><ul><li>La bocha que llega al fondo sin tocar antes otra bocha o el bochín.</li><li>La que vuelve hasta la línea de tiro.</li><li>La mano entera, si el bochín vuelve hasta la mitad de la cancha. Se juega de nuevo y empieza el mismo.</li></ul><p>Pegar en la tabla del costado vale.</p>`
 };
+// El partido todavía no está diseñado: solo el encabezado, como en la app.
+const juegoBochas=()=>cabecera('Bochas')+franja()+'<main></main>';
 const ayuda=id=>cabecera('Cómo se juega',ayudaVuelta)+franja()+`<main class="reglas">${AYUDA[id.slice(6)]}</main>`;
 const juegoDe=ruta=>ruta.split('-')[0];
 const conPersonas=ruta=>juegoDe(ruta)==='chinchon'||conRuben();
@@ -388,22 +404,22 @@ function retirarse(){
 
 const views={
  juegos:sala,'juegos-retomar':sala,
- 'armar-truco':armar,'armar-chinchon':armar,'armar-sudoku':armar,'armar-gente':armar,'armar-gente-chinchon':armar,'armar-gente-sin-nadie':armar,'armar-guardada':armar,
+ 'armar-truco':armar,'armar-chinchon':armar,'armar-sudoku':armar,'armar-gente':armar,'armar-gente-chinchon':armar,'armar-gente-sin-nadie':armar,'armar-guardada':armar,'armar-bochas':armar,'armar-bochas-guardada':armar,bochas:juegoBochas,
  mesas,'mesas-vacias':mesas,'mesa-completa':mesas,'mesas-sin-conexion':mesas,'mesas-sin-sesion':mesas,'mesas-propia':mesas,'mesas-abrir':abrirMesa,'mesa-codigo':mesaCodigo,'mesa-codigo-error':mesaCodigo,'esperar-rival':esperar,'esperar-codigo':esperar,'juegos-ingreso':ingreso,
  ...Object.fromEntries(Object.keys(TRUCO).map(k=>[k,truco])),'truco-fin-mano':trucoFinMano,
  chinchon,'chinchon-robar':chinchon,'chinchon-descarte':chinchon,'chinchon-pozo':chinchon,'chinchon-cortar':chinchon,'chinchon-fin-mano':chinchonFinMano,
  ...Object.fromEntries(Object.keys(FINALES).map(k=>[k,final])),
  sudoku,'sudoku-repetido':sudoku,'sudoku-completo':sudoku,'sudoku-pista':sudoku,'sudoku-numero-completo':sudoku,'sudoku-sin-sumar':sudoku,'sudoku-resuelto':sudokuResuelto,'sudoku-resuelto-pista':sudokuResuelto,'sudoku-resuelto-espera':sudokuResuelto,
  'mejores-tiempos':mejores,'mejores-puntos':mejores,'mejores-lejos':mejores,'mejores-pocos':mejores,'mejores-sin-nadie':mejores,'mejores-sin-conexion':mejores,'mejores-sin-sesion':mejores,'mejores-otro-mes':mejores,'mejores-meses':mejoresMeses,'sudoku-menu':menuJuego,
- 'juego-menu':menuJuego,'juego-retirarse':retirarse,'ayuda-truco':ayuda,'ayuda-chinchon':ayuda,'ayuda-sudoku':ayuda
+ 'juego-menu':menuJuego,'juego-retirarse':retirarse,'ayuda-truco':ayuda,'ayuda-chinchon':ayuda,'ayuda-sudoku':ayuda,'ayuda-bochas':ayuda
 };
 const pages={juegos:'Sala · solo','juegos-retomar':'Sala · seguir una partida',
- 'armar-truco':'Armar truco','armar-chinchon':'Armar chinchón','armar-sudoku':'Elegir sudoku','armar-gente':'Armar truco con gente','armar-gente-chinchon':'Armar chinchón con gente','armar-gente-sin-nadie':'Armar con gente · nadie espera','armar-guardada':'Armar con una partida sin terminar',
+ 'armar-truco':'Armar truco','armar-chinchon':'Armar chinchón','armar-sudoku':'Elegir sudoku','armar-gente':'Armar truco con gente','armar-gente-chinchon':'Armar chinchón con gente','armar-gente-sin-nadie':'Armar con gente · nadie espera','armar-guardada':'Armar con una partida sin terminar','armar-bochas':'Armar bochas','armar-bochas-guardada':'Armar bochas con una partida sin terminar',
  mesas:'Sala · con gente','mesas-vacias':'Con gente · nadie espera','mesa-completa':'Con gente · ya se completó','mesas-sin-conexion':'Con gente · sin conexión','mesas-sin-sesion':'Con gente · sin ingresar','mesas-propia':'Con gente · mi mesa espera','mesas-abrir':'Con gente · elegir el juego','mesa-codigo':'Tengo un código','mesa-codigo-error':'Código equivocado','esperar-rival':'Esperando rival','esperar-codigo':'Esperando con código','juegos-ingreso':'Jugar sin sesión',
  truco:'Truco','truco-pedido':'Truco con pedido en curso','truco-persona':'Truco contra una persona','truco-envido':'Canto · envido','truco-real-envido':'Canto · real envido','truco-falta-envido':'Canto · falta envido','truco-tantos':'Envido ganado','truco-canto':'Canto · truco','truco-mi-canto':'Esperando respuesta','truco-retruco':'Canto · retruco','truco-vale-cuatro':'Canto · vale cuatro','truco-mi-flor':'Tenés flor','truco-flor':'Canto · flor','truco-flor-rival':'Flor del rival','truco-achico':'Con flor me achico','truco-contraflor':'Canto · contraflor','truco-contraflor-resto':'Canto · contraflor al resto',
  'truco-tiempo':'Tiempo por vencer','truco-maquina':'Jugó la máquina por vos','truco-maquina-rival':'Jugó la máquina por el rival','truco-sin-conexion':'Truco sin conexión','truco-reconectando':'Truco reconectando','truco-fin-mano':'Truco · fin de mano','truco-ganado':'Truco ganado','truco-perdido':'Truco perdido','truco-rival-retirado':'El rival se retiró','truco-perdido-tiempo':'Perdido por tiempo','truco-retirado':'Te retiraste',
  chinchon:'Chinchón','chinchon-robar':'Chinchón · robar','chinchon-descarte':'Chinchón · descarte','chinchon-pozo':'Chinchón · del pozo','chinchon-cortar':'Chinchón · cortar','chinchon-fin-mano':'Chinchón · fin de mano','chinchon-ganado':'Chinchón ganado','chinchon-perdido':'Chinchón perdido',
- sudoku:'Sudoku','sudoku-repetido':'Sudoku · repetido','sudoku-completo':'Sudoku · completo con error','sudoku-pista':'Sudoku · pista','sudoku-numero-completo':'Sudoku · número completo','sudoku-sin-sumar':'Sudoku · sin ingresar','sudoku-resuelto':'Sudoku resuelto','sudoku-resuelto-pista':'Sudoku resuelto · con pistas','sudoku-resuelto-espera':'Sudoku resuelto · sin conexión','mejores-tiempos':'Los mejores · tiempos','mejores-puntos':'Los mejores · puntos del mes','mejores-lejos':'Los mejores · fuera de los diez','mejores-pocos':'Los mejores · uno solo','mejores-sin-nadie':'Los mejores · sin nadie','mejores-sin-conexion':'Los mejores · sin conexión','mejores-sin-sesion':'Los mejores · sin ingresar','mejores-otro-mes':'Los mejores · otro mes','mejores-meses':'Los mejores · elegir el mes','sudoku-menu':'Menú del sudoku','juego-menu':'Menú del juego','juego-retirarse':'Retirarse','ayuda-truco':'Ayuda del truco','ayuda-chinchon':'Ayuda del chinchón','ayuda-sudoku':'Ayuda del sudoku'};
+ sudoku:'Sudoku','sudoku-repetido':'Sudoku · repetido','sudoku-completo':'Sudoku · completo con error','sudoku-pista':'Sudoku · pista','sudoku-numero-completo':'Sudoku · número completo','sudoku-sin-sumar':'Sudoku · sin ingresar','sudoku-resuelto':'Sudoku resuelto','sudoku-resuelto-pista':'Sudoku resuelto · con pistas','sudoku-resuelto-espera':'Sudoku resuelto · sin conexión','mejores-tiempos':'Los mejores · tiempos','mejores-puntos':'Los mejores · puntos del mes','mejores-lejos':'Los mejores · fuera de los diez','mejores-pocos':'Los mejores · uno solo','mejores-sin-nadie':'Los mejores · sin nadie','mejores-sin-conexion':'Los mejores · sin conexión','mejores-sin-sesion':'Los mejores · sin ingresar','mejores-otro-mes':'Los mejores · otro mes','mejores-meses':'Los mejores · elegir el mes','sudoku-menu':'Menú del sudoku','juego-menu':'Menú del juego','juego-retirarse':'Retirarse','ayuda-truco':'Ayuda del truco','ayuda-chinchon':'Ayuda del chinchón','ayuda-sudoku':'Ayuda del sudoku','ayuda-bochas':'Ayuda de las bochas'};
 const seSienta=()=>[A.juego==='chinchon'?['chinchon','Se sienta Marta']:['truco-persona','Se sienta Rubén']];
 const outcomes={
  truco:[['truco','Repartir de nuevo']],get 'truco-mi-canto'(){return [['rival:quiere','Quiere'],...T.pide<4?[['rival:sube','Sube a '+ESCALA[T.pide+1].toLowerCase()]]:[],['rival:no','No quiere']]},
@@ -539,7 +555,7 @@ function actuar(act,arg){
  case 'alternar':A[arg]=!A[arg];draw(true);return true;
  case 'empezar':
   T=nuevaMano({puntos:[0,0],hasta:hastaArmado(),flor:A.flor,nivel:A.nivel});C=nuevoChinchon();S=nuevoSudoku(A.nivel);
-  if(arg!=='sudoku')alEntrar='repartir';
+  if(!['sudoku','bochas'].includes(arg))alEntrar='repartir';
   navigate(arg==='chinchon'?'chinchon-robar':arg);return true;
  case 'otraMano':
   alEntrar='repartir';

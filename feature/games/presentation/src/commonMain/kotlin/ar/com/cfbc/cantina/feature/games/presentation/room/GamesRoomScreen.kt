@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.BochasArt
 import ar.com.cfbc.cantina.core.designsystem.CantinaSheet
 import ar.com.cfbc.cantina.core.designsystem.CantinaSheetContent
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
@@ -59,6 +60,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_g
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_open_table
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waiting_count
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waiting_rival
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_bochas
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_bochas_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_resume
@@ -84,9 +87,7 @@ private val MinHeightForFixedParts = 440.dp
 @Composable
 internal fun GamesRoomRoot(
     onBackClick: () -> Unit,
-    onChinchonClick: () -> Unit,
-    onTrucoClick: () -> Unit,
-    onSudokuClick: () -> Unit,
+    onGameClick: (GameKind) -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onOpenMyTable: () -> Unit,
     onOpenTableClick: (CardGame) -> Unit,
@@ -105,9 +106,7 @@ internal fun GamesRoomRoot(
         state = state,
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
-        onChinchonClick = onChinchonClick,
-        onTrucoClick = onTrucoClick,
-        onSudokuClick = onSudokuClick,
+        onGameClick = onGameClick,
         onResumeClick = onResumeClick,
         onMyTableClick = onOpenMyTable,
         onOpenTableClick = onOpenTableClick,
@@ -123,9 +122,7 @@ internal fun GamesRoomScreen(
     state: GamesRoomState,
     onAction: (GamesRoomAction) -> Unit,
     onBackClick: () -> Unit,
-    onChinchonClick: () -> Unit,
-    onTrucoClick: () -> Unit,
-    onSudokuClick: () -> Unit,
+    onGameClick: (GameKind) -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onMyTableClick: () -> Unit,
     onOpenTableClick: (CardGame) -> Unit,
@@ -171,7 +168,7 @@ internal fun GamesRoomScreen(
                     onSitClick = { onAction(GamesRoomAction.OnSitClick(it)) },
                 )
             } else {
-                SoloTab(onChinchonClick, onTrucoClick, onSudokuClick)
+                SoloTab(state.soloGames, onGameClick)
             }
         }
     }
@@ -236,20 +233,20 @@ private fun RoomTabs(
 
 @Composable
 private fun SoloTab(
-    onChinchonClick: () -> Unit,
-    onTrucoClick: () -> Unit,
-    onSudokuClick: () -> Unit,
+    games: List<GameKind>,
+    onGameClick: (GameKind) -> Unit,
 ) {
     Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
-        ChinchonRow(onChinchonClick)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        TrucoRow(onTrucoClick)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        GameRow(
-            title = stringResource(Res.string.games_sudoku),
-            text = stringResource(Res.string.games_sudoku_text),
-            onClick = onSudokuClick,
-        ) { SudokuThumbnail() }
+        games.forEachIndexed { index, game ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val onClick = { onGameClick(game) }
+            when (game) {
+                GameKind.CHINCHON -> ChinchonRow(onClick)
+                GameKind.TRUCO -> TrucoRow(onClick)
+                GameKind.SUDOKU -> SudokuRow(onClick)
+                GameKind.BOCHAS -> BochasRow(onClick)
+            }
+        }
     }
 }
 
@@ -276,6 +273,22 @@ private fun TrucoRow(onClick: () -> Unit) =
         text = stringResource(Res.string.games_truco_text),
         onClick = onClick,
     ) { CardFan(TrucoCards, cardWidth = 58.dp, cardStep = 42.dp, Modifier.fillMaxWidth()) }
+
+@Composable
+private fun SudokuRow(onClick: () -> Unit) =
+    GameRow(
+        title = stringResource(Res.string.games_sudoku),
+        text = stringResource(Res.string.games_sudoku_text),
+        onClick = onClick,
+    ) { SudokuThumbnail() }
+
+@Composable
+private fun BochasRow(onClick: () -> Unit) =
+    GameRow(
+        title = stringResource(Res.string.games_bochas),
+        text = stringResource(Res.string.games_bochas_text),
+        onClick = onClick,
+    ) { BochasArt() }
 
 @Composable
 private fun GameRow(
@@ -350,7 +363,7 @@ internal fun RoomPreview(
     orderStrip: @Composable () -> Unit = {},
 ) {
     CantinaTheme {
-        GamesRoomScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, orderStrip)
+        GamesRoomScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, orderStrip)
     }
 }
 
@@ -363,6 +376,10 @@ internal val PreviewMyTable =
 @Preview
 @Composable
 private fun RoomSoloPreview() = RoomPreview(GamesRoomState(isSignedIn = true, tables = PreviewTables))
+
+@Preview
+@Composable
+private fun RoomSoloWithBochasPreview() = RoomPreview(GamesRoomState(soloGames = SoloGames + GameKind.BOCHAS))
 
 @Preview
 @Composable
