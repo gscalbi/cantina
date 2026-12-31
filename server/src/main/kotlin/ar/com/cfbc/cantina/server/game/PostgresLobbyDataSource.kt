@@ -31,8 +31,11 @@ internal class PostgresLobbyDataSource(
 ) {
     private val random = SecureRandom()
 
-    /** Las que puede elegir [userId]: la suya no está. */
-    suspend fun openTables(userId: Long): List<OpenTable> =
+    /** Las que puede elegir [userId]: la suya no está, ni las de un juego que no está en [games]. */
+    suspend fun openTables(
+        userId: Long,
+        games: Set<GameKind>,
+    ): List<OpenTable> =
         dataSource.transaction {
             query(
                 "SELECT t.id, t.game, t.target, t.with_flor, t.with_jokers, t.seat_count, u.first_name, u.last_name, " +
@@ -44,6 +47,7 @@ internal class PostgresLobbyDataSource(
                     "ORDER BY t.id",
                 userId,
             ) { OpenTable(getLong("id"), toTableSettings(), publicName(), getInt("seated")) }
+                .filter { it.settings.game in games }
         }
 
     suspend fun create(
@@ -62,22 +66,29 @@ internal class PostgresLobbyDataSource(
             sitDown(userId, id)
         }
 
-    /** Una mesa con código no se encuentra por su número: contesta que no existe. */
+    /**
+     * Una mesa con código no se encuentra por su número: contesta que no existe. Tampoco una de un juego que no está en
+     * [games]: quien se siente no podría verla.
+     */
     suspend fun sit(
         userId: Long,
         tableId: Long,
+        games: Set<GameKind>,
     ): TableChange =
         seating(userId, tableId) {
-            val table = lockTable(tableId)?.takeIf { it.code == null }
+            val table = lockTable(tableId)?.takeIf { it.code == null && it.settings.game in games }
             sitAt(userId, table)
         }
 
     suspend fun sitWithCode(
         userId: Long,
         code: String,
+        games: Set<GameKind>,
     ): TableChange {
         val tableId = dataSource.transaction { queryLong("SELECT id FROM game_table WHERE code = ?", code) }
-        return seating(userId, tableId) { sitAt(userId, tableId?.let { lockTable(it) }) }
+        return seating(userId, tableId) {
+            sitAt(userId, tableId?.let { lockTable(it) }?.takeIf { it.settings.game in games })
+        }
     }
 
     /** Empezar sin esperar a que se llene. */

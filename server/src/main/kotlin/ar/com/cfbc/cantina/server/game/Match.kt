@@ -2,6 +2,9 @@ package ar.com.cfbc.cantina.server.game
 
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.map
+import ar.com.cfbc.cantina.feature.games.domain.BochasGame
+import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
+import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.Card
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonError
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonGame
@@ -25,7 +28,7 @@ import java.security.SecureRandom
 import kotlin.random.Random
 import kotlin.random.asKotlinRandom
 
-/** Una partida de cualquiera de los dos juegos. Las sillas se cuentan desde 0, en el orden en que se sentaron. */
+/** Una partida de cualquiera de los juegos. Las sillas se cuentan desde 0, en el orden en que se sentaron. */
 internal sealed interface Match {
     /** Quién tiene que jugar; `null` si terminó la mano o la partida. */
     val turn: Int?
@@ -67,6 +70,10 @@ internal sealed interface Match {
                     ChinchonMatch(
                         ChinchonGame.start(rules, mano = ChinchonPlayer.TWO, event.deck, event.reshuffleOrder),
                     )
+                }
+
+                GameKind.BOCHAS -> {
+                    BochasMatch(BochasGame.start(BochasRules(settings.target), starter = BochasPlayer.TWO))
                 }
             }
     }
@@ -146,7 +153,7 @@ internal data class ChinchonMatch(
 }
 
 /** Para lo que ya se comprobó que vale. */
-private fun <T> Result<T, *>.orFail(): T =
+internal fun <T> Result<T, *>.orFail(): T =
     when (this) {
         is Result.Success -> data
         is Result.Failure -> error("Unexpected $error")
@@ -197,19 +204,24 @@ private val CallMoves: Map<MoveKind, TrucoMove> =
     )
 private val CallKinds = CallMoves.entries.associate { (kind, move) -> move to kind }
 
-/** `null` si no es una jugada de truco o trae una carta que no lleva. */
-private fun GameMove.toTrucoMove(): TrucoMove? =
-    if (kind == MoveKind.PLAY_CARD) card?.let(TrucoMove::PlayCard) else CallMoves[kind].takeIf { card == null }
+/** `null` si no es una jugada de truco o trae algo que no lleva. */
+private fun GameMove.toTrucoMove(): TrucoMove? {
+    val move = if (kind == MoveKind.PLAY_CARD) card?.let(TrucoMove::PlayCard) else CallMoves[kind]
+    return move?.takeIf { it.toGameMove() == this }
+}
 
-/** `null` si no es una jugada de chinchón o trae una carta que no lleva. */
-private fun GameMove.toChinchonMove(): ChinchonMove? =
-    when (kind) {
-        MoveKind.DRAW_FROM_STOCK -> ChinchonMove.DrawFromStock.takeIf { card == null }
-        MoveKind.DRAW_FROM_PILE -> ChinchonMove.DrawFromPile.takeIf { card == null }
-        MoveKind.DISCARD -> card?.let(ChinchonMove::Discard)
-        MoveKind.CUT -> card?.let(ChinchonMove::Cut)
-        else -> null
-    }
+/** `null` si no es una jugada de chinchón o trae algo que no lleva. */
+private fun GameMove.toChinchonMove(): ChinchonMove? {
+    val move =
+        when (kind) {
+            MoveKind.DRAW_FROM_STOCK -> ChinchonMove.DrawFromStock
+            MoveKind.DRAW_FROM_PILE -> ChinchonMove.DrawFromPile
+            MoveKind.DISCARD -> card?.let(ChinchonMove::Discard)
+            MoveKind.CUT -> card?.let(ChinchonMove::Cut)
+            else -> null
+        }
+    return move?.takeIf { it.toGameMove() == this }
+}
 
 internal fun TrucoMove.toGameMove(): GameMove =
     if (this is TrucoMove.PlayCard) GameMove(MoveKind.PLAY_CARD, card) else GameMove(CallKinds.getValue(this))
@@ -228,6 +240,7 @@ internal fun TableSettings.newDeal(random: SecureRandom): GameEvent.Deal {
         when (game) {
             GameKind.TRUCO -> Deck.FORTY
             GameKind.CHINCHON -> ChinchonRules(seatCount, target, withJokers).deck
+            GameKind.BOCHAS -> return GameEvent.Deal()
         }
     return GameEvent.Deal(deck.shuffled(random.asKotlinRandom()), deck.shuffled(random.asKotlinRandom()))
 }

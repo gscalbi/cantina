@@ -47,12 +47,12 @@ internal fun Route.gameRoutes(
                         }
                     }
                 codeAttempts.check(call.userId)
-                val change = code?.let { lobby.sitWithCode(call.userId, it) }
+                val change = code?.let { lobby.sitWithCode(call.userId, it, call.knownGames) }
                 call.respondChange(change ?: TableChange.Refused(TableProblem.NOT_FOUND), clock)
             }
             route("/tables") {
                 get {
-                    call.respond(lobby.openTables(call.userId).map { it.toOpenTableDto() })
+                    call.respond(lobby.openTables(call.userId, call.knownGames).map { it.toOpenTableDto() })
                 }
                 post {
                     val request = call.receiveOrNull<CreateTableRequest>()
@@ -72,7 +72,7 @@ private fun Route.tableRoutes(
     matches: PostgresMatchDataSource,
     clock: Clock,
 ) {
-    post("/seat") { call.change(clock) { lobby.sit(call.userId, it) } }
+    post("/seat") { call.change(clock) { lobby.sit(call.userId, it, call.knownGames) } }
     delete("/seat") { call.change(clock) { lobby.stand(call.userId, it) } }
     post("/start") { call.change(clock) { lobby.start(call.userId, it) } }
     post("/withdraw") { call.change(clock) { matches.withdraw(call.userId, it) } }
@@ -88,6 +88,15 @@ private fun Route.tableRoutes(
 }
 
 internal val RoutingCall.userId get() = checkNotNull(principal<AuthenticatedUser>()).id
+
+/**
+ * Los juegos que la app dice que sabe mostrar, por ejemplo `games=truco,bochas`. Las primeras versiones no lo dicen y
+ * conocen solo los de cartas: una mesa de otro juego les rompe la lista, y sentadas en ella no podrían jugar.
+ */
+private val RoutingCall.knownGames: Set<GameKind>
+    get() =
+        parameters["games"]?.split(',')?.mapNotNull { enumOrNull<GameKind>(it) }?.toSet()
+            ?: setOf(GameKind.TRUCO, GameKind.CHINCHON)
 
 private val RoutingCall.tableId get() = parameters["id"]?.toLongOrNull()
 

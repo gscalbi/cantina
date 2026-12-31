@@ -81,7 +81,7 @@ internal class PostgresMatchDataSource(
             }
         }
 
-    /** Pierde el truco o queda afuera del chinchón, y puede sentarse en otra mesa. */
+    /** Pierde el partido o, en el chinchón, queda afuera, y puede sentarse en otra mesa. */
     suspend fun withdraw(
         userId: Long,
         tableId: Long,

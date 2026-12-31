@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.server.game
 
+import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.viewFor
@@ -118,6 +119,48 @@ internal data class ChinchonViewDto(
     val legalMoves: List<MoveDto>,
 )
 
+/** Un lugar de la cancha, en metros. Va con todos los decimales: desde ahí la app repite el tiro siguiente. */
+@Serializable
+internal data class SpotDto(
+    val x: Double,
+    val y: Double,
+)
+
+@Serializable
+internal data class PlayedBochaDto(
+    val seat: Int,
+    val x: Double,
+    val y: Double,
+)
+
+/** @property winner `null` si la mano se anuló. */
+@Serializable
+internal data class BochasHandResultDto(
+    val winner: Int?,
+    val points: Int,
+)
+
+/**
+ * El partido de bochas. No hay nada oculto: los dos ven lo mismo.
+ *
+ * @property scores los tantos, por silla.
+ * @property starter quien tira el bochín y la primera bocha de la mano.
+ * @property turn quién tira; `null` si terminó la mano o el partido.
+ * @property bochin `null` si todavía no se tiró.
+ * @property played las que siguen en la cancha, en el orden en que se tiraron.
+ * @property left cuántas bochas le quedan a cada silla.
+ */
+@Serializable
+internal data class BochasViewDto(
+    val scores: List<Int>,
+    val starter: Int,
+    val turn: Int?,
+    val bochin: SpotDto?,
+    val played: List<PlayedBochaDto>,
+    val left: List<Int>,
+    val result: BochasHandResultDto?,
+)
+
 internal fun TrucoMatch.toTrucoViewDto(seat: Int): TrucoViewDto {
     val view = game.viewFor(TrucoPlayer.entries[seat])
     return TrucoViewDto(
@@ -170,6 +213,19 @@ internal fun ChinchonMatch.toChinchonViewDto(seat: Int): ChinchonViewDto {
                 )
             },
         legalMoves = view.legalMoves.map { it.toGameMove().toMoveDto() },
+    )
+}
+
+internal fun BochasMatch.toBochasViewDto(): BochasViewDto {
+    val hand = game.hand
+    return BochasViewDto(
+        scores = BochasPlayer.entries.map(game.scores::getValue),
+        starter = hand.starter.ordinal,
+        turn = turn,
+        bochin = hand.bochin?.let { SpotDto(it.x, it.y) },
+        played = hand.played.map { PlayedBochaDto(it.player.ordinal, it.spot.x, it.spot.y) },
+        left = BochasPlayer.entries.map(hand.left::getValue),
+        result = hand.result?.let { BochasHandResultDto(it.winner?.ordinal, it.points) },
     )
 }
 

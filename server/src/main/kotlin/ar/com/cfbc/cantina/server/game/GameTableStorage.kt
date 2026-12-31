@@ -15,8 +15,9 @@ internal fun Connection.lockTable(id: Long): GameTable? {
 }
 
 /**
- * Vuelve a jugar la partida desde el principio: una larga, de 900 jugadas, son unos 15 ms. Sin bloquear la mesa, puede
- * haber un cambio a mitad de la lectura: las jugadas se leen hasta la versión que dice la mesa.
+ * Vuelve a jugar la partida desde el principio: una larga, de 900 jugadas de cartas, son unos 15 ms, y una de 150 tiros
+ * de bochas, 10. Sin bloquear la mesa, puede haber un cambio a mitad de la lectura: las jugadas se leen hasta la
+ * versión que dice la mesa.
  */
 internal fun Connection.loadTable(id: Long): GameTable? {
     val table =
@@ -33,7 +34,7 @@ internal fun Connection.loadTable(id: Long): GameTable? {
         ) { toSeat() }
     val events =
         query(
-            "SELECT kind, seat, card, by_machine, deck, reshuffle_order FROM game_event " +
+            "SELECT kind, seat, card, aim, power, by_machine, deck, reshuffle_order FROM game_event " +
                 "WHERE table_id = ? AND version <= ? ORDER BY version",
             id,
             table.version,
@@ -75,6 +76,8 @@ private fun ResultSet.toSeat() =
         isReady = getBoolean("is_ready"),
     )
 
+private fun ResultSet.getIntOrNull(column: String): Int? = getInt(column).takeUnless { wasNull() }
+
 private const val DEAL = "deal"
 
 private fun ResultSet.toGameEvent(): GameEvent {
@@ -90,7 +93,8 @@ private fun ResultSet.toGameEvent(): GameEvent {
         }
 
         else -> {
-            val move = GameMove(enumOf(kind), getString("card")?.let(::numberedCardOrNull))
+            val card = getString("card")?.let(::numberedCardOrNull)
+            val move = GameMove(enumOf(kind), card, getIntOrNull("aim"), getIntOrNull("power"))
             GameEvent.Move(seat, move, getBoolean("by_machine"))
         }
     }
@@ -132,24 +136,37 @@ internal fun Connection.record(
 ): GameTable {
     val next = table.after(event, table.match.after(event, table.settings, table.seats.size), now)
     val insert =
-        "INSERT INTO game_event (table_id, version, kind, seat, card, by_machine, deck, reshuffle_order) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO game_event (table_id, version, kind, seat, card, aim, power, by_machine, deck, reshuffle_order) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     when (event) {
         is GameEvent.Deal -> {
             val (deck, order) =
                 listOf(event.deck, event.reshuffleOrder).map { cards ->
                     cards.joinToString(",") { it.code }
                 }
-            update(insert, table.id, next.version, DEAL, null, null, false, deck, order)
+            update(insert, table.id, next.version, DEAL, null, null, null, null, false, deck, order)
         }
 
         is GameEvent.Move -> {
-            val (kind, card) = event.move
-            update(insert, table.id, next.version, kind.code, event.seat, card?.code, event.byMachine, null, null)
+            val (kind, card, aim, power) = event.move
+            val cardCode = card?.code
+            update(
+                insert,
+                table.id,
+                next.version,
+                kind.code,
+                event.seat,
+                cardCode,
+                aim,
+                power,
+                event.byMachine,
+                null,
+                null,
+            )
         }
 
         is GameEvent.Withdrawal -> {
-            update(insert, table.id, next.version, event.reason.code, event.seat, null, false, null, null)
+            update(insert, table.id, next.version, event.reason.code, event.seat, null, null, null, false, null, null)
         }
     }
     return next

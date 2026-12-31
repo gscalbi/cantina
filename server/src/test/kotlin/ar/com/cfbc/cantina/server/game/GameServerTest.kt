@@ -160,7 +160,7 @@ internal const val TRUCO = """{"game":"truco","target":15}"""
 
 internal val TableDto.legalMoves: List<MoveDto> get() = truco?.legalMoves ?: chinchon?.legalMoves.orEmpty()
 
-internal val TableDto.turn: Int? get() = if (truco != null) truco.turn else chinchon?.turn
+internal val TableDto.turn: Int? get() = truco?.turn ?: chinchon?.turn ?: bochas?.turn
 
 internal val TableDto.cards: List<String> get() = truco?.cards ?: chinchon?.cards.orEmpty()
 
