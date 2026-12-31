@@ -28,6 +28,8 @@ import kotlinx.coroutines.launch
 internal data class ClubOverlay(
     val notice: ClubNotice?,
     val clock: TurnClockUi?,
+    /** Si [notice] es porque se cortó la conexión. */
+    val isOffline: Boolean,
 )
 
 /**
@@ -46,9 +48,14 @@ internal class ClubMatch(
     /** Si el servidor no aceptó una jugada, la mesa vuelve a mostrarse aunque no haya cambiado. */
     private val redraws = MutableStateFlow(0)
     private var settling: Job? = null
+    private var lastSend = 0
 
     /** La última que se mostró. */
     var shown: ClubTable? = null
+        private set
+
+    /** Si todavía no se sabe qué hizo el servidor con la última jugada. */
+    var isSending = false
         private set
 
     /** Si la pantalla ya muestra lo que se puede tocar. Se apaga con cada jugada. */
@@ -57,7 +64,7 @@ internal class ClubMatch(
     val overlay: Flow<ClubOverlay> =
         combine(connection, machineNotice, turnEnd.toClock()) { connection, machine, clock ->
             val offline = connection.toNotice()
-            ClubOverlay(offline ?: machine, clock.takeIf { offline == null })
+            ClubOverlay(offline ?: machine, clock.takeIf { offline == null }, isOffline = offline != null)
         }
 
     /** Cada novedad, en orden: mientras se muestra una, las otras esperan. */
@@ -89,7 +96,15 @@ internal class ClubMatch(
     fun send(action: TableAction) {
         acceptsMove = false
         seen.playedVersion = shown?.version
-        scope.launch { currentTable.act(action).onFailure { redraw() } }
+        isSending = true
+        val send = ++lastSend
+        scope.launch {
+            val result = currentTable.act(action)
+            // La novedad pudo llegar antes que esta respuesta, y ya haberse jugado otra vez.
+            if (send != lastSend) return@launch
+            isSending = false
+            result.onFailure { redraw() }
+        }
     }
 
     fun leave() {

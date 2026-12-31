@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.BochasArt
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.CardFan
 import ar.com.cfbc.cantina.core.designsystem.OpenSeatLabel
@@ -29,10 +30,12 @@ import ar.com.cfbc.cantina.core.designsystem.TableCode
 import ar.com.cfbc.cantina.core.designsystem.TableLabel
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_close_table
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_code_label
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_missing_people
@@ -172,16 +175,24 @@ private fun WaitingTexts(
 
 @Composable
 private fun SeatedPeople(table: WaitingTableUi) {
-    if (table.code == null) {
-        CardFan(
-            cards = listOf(null, null, null),
-            cardWidth = WaitingSpec.CardWidth,
-            cardStep = WaitingSpec.CardStep,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    } else {
-        TableLabel(stringResource(Res.string.club_code_label))
-        TableCode(code = table.code.inHalves(), description = table.code.toList().joinToString(" "))
+    when {
+        table.code != null -> {
+            TableLabel(stringResource(Res.string.club_code_label))
+            TableCode(code = table.code.inHalves(), description = table.code.toList().joinToString(" "))
+        }
+
+        table.game == ClubGame.BOCHAS -> {
+            BochasArt()
+        }
+
+        else -> {
+            CardFan(
+                cards = listOf(null, null, null),
+                cardWidth = WaitingSpec.CardWidth,
+                cardStep = WaitingSpec.CardStep,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(WaitingSpec.Gap, Alignment.CenterHorizontally),
@@ -211,6 +222,19 @@ private fun WaitingPreview(state: ClubTableState) {
 @Preview
 @Composable
 private fun WaitingAnyonePreview() = WaitingPreview(ClubTableState(waiting = PreviewTable))
+
+@Preview
+@Composable
+private fun WaitingBochasPreview() =
+    WaitingPreview(
+        ClubTableState(
+            waiting =
+                PreviewTable.copy(
+                    game = ClubGame.BOCHAS,
+                    title = UiText.Resource(Res.string.bochas_title, listOf(BochasRules.LONG)),
+                ),
+        ),
+    )
 
 @Preview
 @Composable

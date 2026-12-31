@@ -452,6 +452,7 @@
     <string name="club_rival_inside">tu rival</string>
     <string name="club_rival_short">Rival</string>
     <string name="club_waits_truco">%1$s espera rival para el truco</string>
+    <string name="club_waits_bochas">%1$s espera rival para las bochas</string>
     <string name="club_waits_chinchon">%1$s espera gente para el chinchón</string>
     <string name="club_target">A %1$d</string>
     <string name="club_target_flor">A %1$d, con flor</string>

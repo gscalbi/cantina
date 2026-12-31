@@ -11,12 +11,45 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_note_bochin
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_note_bochin_void
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_note_line
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 
 /** Cómo salió un tiro. Con [isVoid], algo no valió y hay que leer por qué antes de seguir. */
 internal data class BochasOutcome(
     val note: UiText?,
     val isVoid: Boolean = false,
 )
+
+/**
+ * Muestra cómo quedó la cancha. Si rueda un tiro, espera a que esté todo quieto, y lo que se anuló sigue a la vista
+ * mientras se lee por qué.
+ */
+internal suspend fun MutableStateFlow<BochasState>.finishThrow(
+    after: BochasGame,
+    thinkingDispatcher: CoroutineDispatcher,
+) {
+    val shown = value
+    val outcome =
+        shown.rolling?.let { move ->
+            withContext(thinkingDispatcher) { shown.game.outcomeOf(move, after, shown.rival) }
+        }
+    if (outcome != null) first { it.isThrowSeen }
+    if (outcome?.isVoid == true) {
+        update { it.copy(note = outcome.note) }
+        delay(BochasPace.VOID)
+    }
+    val note =
+        when {
+            after.hand.bochin == null -> after.hand.starter.startsText(shown.rival)
+            outcome == null -> shown.note
+            else -> outcome.note.takeUnless { outcome.isVoid }
+        }
+    update { it.copy(game = after, rolling = null, note = note) }
+}
 
 /** Cómo salió [move], que se tiró en esta partida y la dejó como [after]. */
 internal fun BochasGame.outcomeOf(

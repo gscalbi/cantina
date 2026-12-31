@@ -4,10 +4,12 @@ import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.feature.games.domain.BochasError
 import ar.com.cfbc.cantina.feature.games.domain.BochasGame
 import ar.com.cfbc.cantina.feature.games.domain.BochasHand
+import ar.com.cfbc.cantina.feature.games.domain.BochasLevel
 import ar.com.cfbc.cantina.feature.games.domain.BochasMove
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
 import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
+import ar.com.cfbc.cantina.feature.games.domain.chooseMove
 import kotlin.random.Random
 
 /** [withdrawn] pierde, sin importar cómo iba el partido. */
@@ -46,7 +48,7 @@ internal data class BochasMatch(
     override fun easyMove(
         seat: Int,
         random: Random,
-    ): GameMove = game.placeholderMove().toGameMove()
+    ): GameMove = game.chooseMove(BochasLevel.EASY, random).toGameMove()
 
     companion object {
         /** Empieza quien se sentó. */
@@ -64,14 +66,6 @@ internal data class BochasMatch(
         }
     }
 }
-
-/** Provisorio: se reemplaza por `chooseMove(BochasLevel.EASY, random)` cuando exista la máquina de bochas. */
-private fun BochasGame.placeholderMove(): BochasMove =
-    BochasMove(
-        kind = if (BochasThrow.BOCHIN in legalThrows) BochasThrow.BOCHIN else BochasThrow.ARRIME,
-        aim = 0,
-        power = 480,
-    )
 
 private fun BochasError.toTableProblem(): TableProblem =
     when (this) {

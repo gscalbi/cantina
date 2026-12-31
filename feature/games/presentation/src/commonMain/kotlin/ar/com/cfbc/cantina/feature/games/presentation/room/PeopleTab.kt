@@ -226,6 +226,7 @@ internal val PreviewTables =
             openerName = "Marta",
             seatedCount = 2,
         ),
+        OpenTable(id = 3, TableSettings(ClubGame.BOCHAS, target = 12), openerName = "Tito", seatedCount = 1),
     ).map(OpenTable::toOpenTableUi)
 
 private val PreviewState = GamesRoomState(isWithPeople = true, isSignedIn = true)

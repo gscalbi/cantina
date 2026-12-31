@@ -256,6 +256,8 @@ private fun GameChoices(onSelect: (ClubGame) -> Unit) {
     ChinchonRow(onClick = { onSelect(ClubGame.CHINCHON) })
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     TrucoRow(onClick = { onSelect(ClubGame.TRUCO) })
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    BochasRow(onClick = { onSelect(ClubGame.BOCHAS) })
 }
 
 @Composable

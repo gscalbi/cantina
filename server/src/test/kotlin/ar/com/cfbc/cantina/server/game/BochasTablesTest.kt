@@ -115,15 +115,14 @@ class BochasTablesTest : GameServerTest() {
         withServer {
             val (opener, starter) = bochasTable()
             val stranger = signIn("Tito").with(KNOWN)
-            val bochin = BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480)
             assertThat(starter.throwBocha(starter.table(), ARRIME).problem()).isEqualTo("illegal_move")
-            starter.throwBocha(starter.table(), bochin).table()
+            starter.throwBocha(starter.table(), Bochin).table()
             val table = starter.table()
             val before = storedTables()
 
             for ((response, problem) in listOf(
                 opener.throwBocha(table, ARRIME) to "not_your_turn",
-                starter.throwBocha(table, bochin) to "illegal_move",
+                starter.throwBocha(table, Bochin) to "illegal_move",
                 starter.throwBocha(table, ARRIME.copy(aim = 1001)) to "illegal_move",
                 starter.throwBocha(table, ARRIME.copy(aim = -1001)) to "illegal_move",
                 starter.throwBocha(table, ARRIME.copy(power = 1001)) to "illegal_move",
@@ -169,12 +168,27 @@ class BochasTablesTest : GameServerTest() {
     @Test
     fun whenTimeRunsOutTheMachineThrowsOnceAndTheThirdTimeInARowLoses() =
         withServer {
-            val (opener, starter) = bochasTable()
+            val players = bochasTable()
+            val (opener, starter) = players
+
+            // A dónde va la bocha de la máquina es al azar: puede seguir cualquiera o terminar la mano.
+            suspend fun waitForStarter(): TableDto {
+                var table = opener.table()
+                while (table.turn != 1) {
+                    if (table.turn == null) {
+                        players.forEach { it.nextHand(table).table() }
+                    } else {
+                        opener.throwBocha(table, if (table.bochas?.bochin == null) Bochin else Lost).table()
+                    }
+                    table = opener.table()
+                }
+                return table
+            }
 
             suspend fun expire(): TableDto {
-                val version = opener.table().version
+                val table = waitForStarter()
                 clock.advance(60.seconds)
-                return opener.updates(opener.table().id, version).table()
+                return opener.updates(table.id, table.version).table()
             }
 
             val bochin = expire()
@@ -185,20 +199,19 @@ class BochasTablesTest : GameServerTest() {
             assertThat(checkNotNull(bochin.bochas).played).isEmpty()
             assertThat(bochin.secondsLeft).isEqualTo(60L)
             val bocha = expire()
-            assertThat(bocha.lastMove).isEqualTo(LastMoveDto(1, "arrime", byMachine = true, aim = 0, power = 480))
+            assertThat(bocha.lastMove?.type).isEqualTo("arrime")
+            assertThat(bocha.lastMove?.byMachine).isEqualTo(true)
             assertThat(checkNotNull(bocha.bochas).left).containsExactly(4, 3)
 
             // Jugar una vez vuelve la cuenta a cero: otras dos seguidas no la dejan afuera.
-            while (opener.table().turn == 0) opener.throwBocha(opener.table(), Lost).table()
-            starter.throwBocha(starter.table(), Lost).table()
-            expire()
-            val over = expire()
-            assertThat(over.lastMove?.byMachine).isEqualTo(true)
-            assertThat(over.players.map { it.status }).containsExactly("playing", "playing")
-            assertThat(over.bochas?.result?.winner).isEqualTo(1)
+            starter.throwBocha(waitForStarter(), Lost).table()
+            repeat(2) {
+                val table = expire()
+                assertThat(table.lastMove?.byMachine).isEqualTo(true)
+                assertThat(table.players.map { it.status }).containsExactly("playing", "playing")
+            }
 
-            // La tercera seguida, aunque sea en la mano siguiente, sí.
-            listOf(opener, starter).forEach { it.nextHand(over).table() }
+            // La tercera seguida, ya en la mano siguiente, sí.
             val lost = expire()
             assertThat(lost.lastMove).isEqualTo(LastMoveDto(1, "timed_out", byMachine = false))
             assertThat(lost.winner).isEqualTo(0)
@@ -392,7 +405,7 @@ class BochasTablesTest : GameServerTest() {
 
     /** Arrima una y todas las demás se pierden: un tanto para quien empieza. */
     private suspend fun List<Player>.winHandWithTheStarter() {
-        throwInTurn(BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480))
+        throwInTurn(Bochin)
         var table = throwInTurn(ARRIME)
         while (table.turn != null) table = throwInTurn(Lost)
         assertThat(table.bochas?.result).isEqualTo(BochasHandResultDto(winner = 1, points = 1))
@@ -439,6 +452,7 @@ class BochasTablesTest : GameServerTest() {
 
     private companion object {
         const val KNOWN = "truco,chinchon,bochas"
+        val Bochin = BochasMove(BochasThrow.BOCHIN, aim = 0, power = 480)
         val ARRIME = BochasMove(BochasThrow.ARRIME, aim = 0, power = 480)
 
         /** Llega al fondo sin tocar nada. */

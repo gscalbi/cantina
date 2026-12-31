@@ -34,9 +34,7 @@ internal fun BochasEnd(
 ) {
     val rivalName = rival.nameInside.asString()
     val hasWon = myScore > rivalScore
-    MatchEnd(
-        game = stringResource(Res.string.games_bochas),
-        banner = { BallsBanner() },
+    BochasEnd(
         title = stringResource(if (hasWon) Res.string.truco_won_match else Res.string.truco_lost_match, rivalName),
         text =
             if (hasWon) {
@@ -47,9 +45,27 @@ internal fun BochasEnd(
         onBackToRoomClick = onBackToRoomClick,
         onPlayAgainClick = onPlayAgainClick,
         orderStrip = orderStrip,
-        playAgainText = stringResource(Res.string.sudoku_play_again),
     )
 }
+
+/** Cómo terminó el partido, también si alguien se retiró. */
+@Composable
+internal fun BochasEnd(
+    title: String,
+    text: String,
+    onBackToRoomClick: () -> Unit,
+    orderStrip: @Composable () -> Unit,
+    onPlayAgainClick: (() -> Unit)? = null,
+) = MatchEnd(
+    game = stringResource(Res.string.games_bochas),
+    banner = { BallsBanner() },
+    title = title,
+    text = text,
+    onBackToRoomClick = onBackToRoomClick,
+    onPlayAgainClick = onPlayAgainClick,
+    orderStrip = orderStrip,
+    playAgainText = stringResource(Res.string.sudoku_play_again),
+)
 
 @Composable
 private fun BallsBanner() {

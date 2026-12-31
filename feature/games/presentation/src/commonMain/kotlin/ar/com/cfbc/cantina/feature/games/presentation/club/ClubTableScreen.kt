@@ -12,6 +12,7 @@ import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.games.domain.ClubGame
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasEnd
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonEnd
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonEndUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
@@ -76,8 +77,14 @@ internal fun ClubTableRoot(
                 )
             }
 
-            // Falta la pantalla de la cancha.
-            ClubStage.BOCHAS -> {}
+            ClubStage.BOCHAS -> {
+                ClubBochasRoot(
+                    onBackToRoomClick = onBackToRoomClick,
+                    onHelpClick = { onHelpClick(ClubGame.BOCHAS) },
+                    onPlayAgainClick = { onPlayAgainClick(ClubGame.BOCHAS) },
+                    orderStrip = orderStrip,
+                )
+            }
 
             ClubStage.OVER -> {
                 state.end?.let { TableEnd(it, onBackToRoomClick, orderStrip) }
@@ -92,8 +99,7 @@ private fun TableEnd(
     onBackToRoomClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) = when (end.game) {
-    // Las bochas todavía no tienen su final.
-    ClubGame.TRUCO, ClubGame.BOCHAS -> {
+    ClubGame.TRUCO -> {
         TrucoEnd(
             hasWon = end.hasWon,
             title = end.title.asString(),
@@ -108,6 +114,15 @@ private fun TableEnd(
             end = ChinchonEndUi(end.hasWon, end.title, end.text, standings = emptyList()),
             onBackToRoomClick = onBackToRoomClick,
             onPlayAgainClick = null,
+            orderStrip = orderStrip,
+        )
+    }
+
+    ClubGame.BOCHAS -> {
+        BochasEnd(
+            title = end.title.asString(),
+            text = end.text.asString(),
+            onBackToRoomClick = onBackToRoomClick,
             orderStrip = orderStrip,
         )
     }

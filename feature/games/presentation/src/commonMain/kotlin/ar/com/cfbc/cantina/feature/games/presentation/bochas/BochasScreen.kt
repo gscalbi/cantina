@@ -18,12 +18,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
+import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
+import ar.com.cfbc.cantina.feature.games.presentation.MatchSheet
 import ar.com.cfbc.cantina.feature.games.presentation.MatchSheets
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_bochas
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_continue
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_leave_text
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -47,10 +51,9 @@ internal fun BochasRoot(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     BochasScreen(state, viewModel::onAction, onBackToRoomClick, onPlayAgainClick, orderStrip)
-    MatchSheets(
+    BochasSheets(
         sheet = state.sheet,
-        game = stringResource(Res.string.games_bochas),
-        leaveText = stringResource(Res.string.truco_leave_text, state.rival.nameInside.asString()),
+        rivalName = state.rival.nameInside.asString(),
         onHelpClick = onHelpClick,
         onLeaveClick = { viewModel.onAction(BochasAction.OnLeaveClick) },
         onLeaveConfirm = {
@@ -60,6 +63,24 @@ internal fun BochasRoot(
         onDismiss = { viewModel.onAction(BochasAction.OnSheetDismiss) },
     )
 }
+
+@Composable
+internal fun BochasSheets(
+    sheet: MatchSheet?,
+    rivalName: String,
+    onHelpClick: () -> Unit,
+    onLeaveClick: () -> Unit,
+    onLeaveConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) = MatchSheets(
+    sheet = sheet,
+    game = stringResource(Res.string.games_bochas),
+    leaveText = stringResource(Res.string.truco_leave_text, rivalName),
+    onHelpClick = onHelpClick,
+    onLeaveClick = onLeaveClick,
+    onLeaveConfirm = onLeaveConfirm,
+    onDismiss = onDismiss,
+)
 
 @Composable
 internal fun BochasScreen(
@@ -140,18 +161,44 @@ private fun BochasPanel(
         }
     // Con letra grande el cartel taparía la cancha: lo dice acá.
     val note = if (isLargeText) state.courtNote() else null
-    val reason = state.hand.reasonText(state.rival)
-    if (reason != null) {
-        HandOverPanel(note?.asString(), reason.asString(), courtHeight) { onAction(BochasAction.OnContinueClick) }
-    } else {
-        ThrowPanel(
-            title = state.bochinText()?.asString(),
-            hint = (note ?: state.hintText()).asString(),
-            kind = state.kind,
-            isMyTurn = state.isMyTurn,
-            isBochinPlaced = state.hand.bochin != null,
-            courtHeight = courtHeight,
-            onKindSelect = { onAction(BochasAction.OnKindSelect(it)) },
-        )
+    val notice = state.notice
+    val handOver = state.handOverText()
+
+    @Composable
+    fun Message(
+        title: UiText?,
+        text: UiText,
+        button: StringResource?,
+    ) = MessagePanel(
+        title = title?.asString(),
+        text = text.asString(),
+        buttonText = button?.let { stringResource(it) },
+        isTimed = state.isTimed,
+        clock = state.clock,
+        courtHeight = courtHeight,
+        onContinueClick = { onAction(BochasAction.OnContinueClick) },
+    )
+    when {
+        notice != null -> {
+            Message(notice.title, notice.text, notice.button)
+        }
+
+        handOver != null -> {
+            Message(title = note, handOver, Res.string.truco_continue.takeUnless { state.isWaitingRival })
+        }
+
+        else -> {
+            ThrowPanel(
+                title = state.bochinText()?.asString(),
+                hint = (note ?: state.hintText()).asString(),
+                kind = state.kind,
+                canThrow = state.canThrow,
+                isBochinPlaced = state.hand.bochin != null,
+                isTimed = state.isTimed,
+                clock = state.clock,
+                courtHeight = courtHeight,
+                onKindSelect = { onAction(BochasAction.OnKindSelect(it)) },
+            )
+        }
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -41,7 +42,6 @@ import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.feature.games.domain.BochasCourt
-import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_you
 import org.jetbrains.compose.resources.stringResource
@@ -72,7 +72,6 @@ internal fun BochasCourtArea(
     val playback = rememberCourtPlayback(state, onThrowSeen)
     var held by remember { mutableStateOf<HeldPull?>(null) }
     val measure = remember(state.hand) { state.hand.toCourtMeasure() }
-    val kind = if (state.hand.bochin == null) BochasThrow.BOCHIN else state.kind
     // Con letra grande el marcador y el cartel taparían la cancha: uno va arriba y el otro, con los botones.
     val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     Column(modifier = modifier) {
@@ -85,14 +84,21 @@ internal fun BochasCourtArea(
                     maxHeight * CourtAreaSpec.CLOSE_UP_HEIGHT,
                 ).coerceAtLeast(CourtAreaSpec.SmallestCloseUp)
             BochasCourtView(
-                scene = { CourtScene(playback.pieces, playback.camera, held?.pull?.toCourtAim(kind), measure) },
+                scene = {
+                    CourtScene(
+                        playback.pieces,
+                        playback.camera,
+                        held?.pull?.toCourtAim(state.nextThrow),
+                        measure,
+                    )
+                },
                 description = state.courtText().asString(),
                 modifier =
                     Modifier
                         .fillMaxSize()
                         .fingerMark { held }
-                        .throwActions(isEnabled = state.isMyTurn, onThrow = onThrow)
-                        .throwGesture(isEnabled = state.isMyTurn, onHold = { held = it }, onThrow = onThrow),
+                        .throwActions(isEnabled = state.canThrow, onThrow = onThrow)
+                        .throwGesture(isEnabled = state.canThrow, onHold = { held = it }, onThrow = onThrow),
             )
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = CourtAreaSpec.Margin),
@@ -126,9 +132,11 @@ private fun rememberCourtPlayback(
         }
     val playback =
         rememberSaveable(saver = CourtPlayback.Saver) { CourtPlayback(target).apply { show(state.hand, inHand) } }
+    // De cada tiro, aunque uno empiece justo después de otro.
+    val seenSteps = rememberSaveable(state.game, state.rolling) { mutableIntStateOf(0) }
     LaunchedEffect(state.game, state.rolling, reducedMotion) {
         if (state.rolling != null) {
-            playback.play(state.game.roll(state.rolling), reducedMotion)
+            playback.play(state.game.roll(state.rolling), reducedMotion, seenSteps)
             currentOnThrowSeen()
         } else {
             playback.show(state.hand, inHand)

@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.bochas.SavedBochas
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
+import ar.com.cfbc.cantina.feature.games.presentation.club.ClubBochasViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTableViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubTrucoViewModel
@@ -47,11 +48,12 @@ val gamesPresentationModule =
         viewModel { TrucoViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModel { params -> ChinchonSetupViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { ChinchonViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
-        viewModelOf(::BochasSetupViewModel)
+        viewModel { params -> BochasSetupViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { BochasViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModelOf(::WaitingBadgeViewModel)
         viewModelOf(::TableCodeViewModel)
         viewModelOf(::ClubTableViewModel)
         viewModelOf(::ClubTrucoViewModel)
         viewModelOf(::ClubChinchonViewModel)
+        viewModel { ClubBochasViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
     }

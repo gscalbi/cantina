@@ -13,6 +13,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TableSeat
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_chinchon
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_chinchon_no_jokers
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_limit
@@ -31,7 +32,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_t
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_target_no_jokers
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_truco_flor
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_truco_no_flor
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_bochas
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
 
 /** El nombre de pila de alguien que quizás no se sabe. */
@@ -55,7 +55,7 @@ internal fun TableSettings.title(): UiText =
         when (game) {
             ClubGame.TRUCO -> Res.string.truco_title
             ClubGame.CHINCHON -> Res.string.club_chinchon
-            ClubGame.BOCHAS -> Res.string.games_bochas
+            ClubGame.BOCHAS -> Res.string.bochas_title
         },
         listOf(target),
     )
@@ -89,7 +89,7 @@ internal fun OpenTable.description(): UiText {
         }
 
         ClubGame.BOCHAS -> {
-            UiText.Resource(Res.string.games_bochas)
+            settings.title()
         }
     }
 }

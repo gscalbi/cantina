@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ar.com.cfbc.cantina.core.designsystem.CourtColors
@@ -65,6 +66,7 @@ internal fun BochasScore(
                 color = CourtColors.Ink,
                 // Con letra grande o un nombre largo se achica lo justo para que entren los dos carteles.
                 autoSize = TextAutoSize.StepBased(SignSpec.MinName, nameStyle.fontSize),
+                overflow = TextOverflow.Ellipsis,
                 softWrap = false,
                 maxLines = 1,
                 style = nameStyle,
