@@ -64,6 +64,7 @@ class SavedBochasTest {
         val game = BochasGame.start(BochasRules(), Me).play(Me, bochin).value()
         val hand = game.hand
         val ball = PlayedBocha(Me, Spot(2.0, 9.0))
+        val over = hand.copy(played = listOf(ball), left = mapOf(Me to 0, Rival to 0), turn = null)
         val broken =
             listOf(
                 hand.copy(left = mapOf(Me to 0, Rival to 0)),
@@ -73,6 +74,9 @@ class SavedBochasTest {
                 hand.copy(bochin = null, left = mapOf(Me to 3, Rival to 4)),
                 hand.copy(bochin = Spot(2.0, 90.0)),
                 hand.copy(turn = null, result = BochasHandResult(Me, points = 0)),
+                hand.copy(turn = null, result = BochasHandResult(Me, points = 1)),
+                over.copy(result = BochasHandResult(Rival, points = 1)),
+                over.copy(result = BochasHandResult(Me, points = 2)),
             ).map { game.copy(hand = it) } + game.copy(scores = mapOf(Me to 12, Rival to 0))
 
         assertThat(BochasMatch(BochasLevel.EASY, game).encode().decodeBochasMatch()).isNotNull()

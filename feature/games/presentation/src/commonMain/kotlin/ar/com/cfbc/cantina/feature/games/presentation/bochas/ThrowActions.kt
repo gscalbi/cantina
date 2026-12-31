@@ -80,7 +80,8 @@ private fun action(
 /** A cuántos metros de la mano está y para qué lado, contado igual que la puntería. */
 internal fun Spot.placeTexts(): List<Any> {
     val tenths = (distanceTo(BochasCourt.HAND) * ActionSpec.TENTHS).roundToInt()
-    val slope = (x - BochasCourt.HAND.x) / (y - BochasCourt.HAND.y)
+    val ahead = (y - BochasCourt.HAND.y).coerceAtLeast(BochasCourt.BOCHA_RADIUS)
+    val slope = (x - BochasCourt.HAND.x) / ahead
     val side = (slope / BochasRoll.MAX_SLOPE * ActionSpec.MAX_AIM).roundToInt()
     return listOf("${tenths / ActionSpec.TENTHS},${tenths % ActionSpec.TENTHS}", sideText(side))
 }
