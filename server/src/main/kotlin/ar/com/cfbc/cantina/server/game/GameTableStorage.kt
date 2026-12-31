@@ -16,22 +16,21 @@ internal fun Connection.lockTable(id: Long): GameTable? {
 
 /**
  * Vuelve a jugar la partida desde el principio: una larga, de 900 jugadas, son unos 15 ms. Las bochas, solo desde que
- * empezó la mano. Sin bloquear la mesa, puede haber un cambio a mitad de la lectura: las jugadas se leen hasta la
- * versión que dice la mesa.
+ * empezó la mano. Sin bloquear la mesa, puede haber un cambio a mitad de la lectura: la mesa y sus sillas salen de una
+ * sola consulta, y las jugadas se leen hasta esa versión.
  */
 internal fun Connection.loadTable(id: Long): GameTable? {
-    val table =
+    val rows =
         query(
-            "SELECT id, game, target, with_flor, with_jokers, seat_count, code, status, version, turn_deadline " +
-                "FROM game_table WHERE id = ?",
+            "SELECT t.id, t.game, t.target, t.with_flor, t.with_jokers, t.seat_count, t.code, t.status, t.version, " +
+                "t.turn_deadline, s.id AS seat_id, s.user_id, u.first_name, u.last_name, s.status AS seat_status, " +
+                "s.is_current, s.missed_turns, s.is_ready " +
+                "FROM game_table t JOIN game_seat s ON s.table_id = t.id LEFT JOIN app_user u ON u.id = s.user_id " +
+                "WHERE t.id = ? ORDER BY s.id",
             id,
-        ) { toGameTable() }.singleOrNull() ?: return null
-    val seats =
-        query(
-            "SELECT s.id, s.user_id, u.first_name, u.last_name, s.status, s.is_current, s.missed_turns, s.is_ready " +
-                "FROM game_seat s LEFT JOIN app_user u ON u.id = s.user_id WHERE s.table_id = ? ORDER BY s.id",
-            id,
-        ) { toSeat() }
+        ) { toGameTable() to toSeat() }
+    val table = rows.firstOrNull()?.first ?: return null
+    val seats = rows.map { it.second }
     val events = loadEvents(table)
     val match = events.fold(null as Match?) { match, event -> match.after(event, table.settings, seats.size) }
     return table.copy(seats = seats, match = match, lastEvent = events.lastOrNull())
@@ -61,10 +60,10 @@ internal fun ResultSet.toTableSettings() =
 
 private fun ResultSet.toSeat() =
     Seat(
-        id = getLong("id"),
+        id = getLong("seat_id"),
         userId = getLong("user_id").takeUnless { wasNull() },
         name = publicName(),
-        status = enumOf(getString("status")),
+        status = enumOf(getString("seat_status")),
         isCurrent = getBoolean("is_current"),
         missedTurns = getInt("missed_turns"),
         isReady = getBoolean("is_ready"),

@@ -224,7 +224,8 @@ espera, primero se actualiza el servidor.
 Las que cambian algo devuelven la mesa como queda. Trae en `truco`, `chinchon` o `bochas` lo que ve esa persona, y las sillas se
 cuentan desde 0 en el orden en que se sentaron. Todos los pedidos llevan `?games=truco,chinchon,bochas`, los juegos que
 la app sabe mostrar; sin eso son solo los de cartas. Una mesa de otro juego no está en la lista, no se puede ocupar
-(`not_found`) y, si es la propia, es como no tener ninguna. `version` cambia con cada novedad. Una jugada pensada
+(`not_found`) ni abrir (`invalid_table`). Si es la propia, es como no tener ninguna, pero la silla sigue ocupada: abrir
+o sentarse en otra contesta `seated_in_unknown_game`, sin `table`. `version` cambia con cada novedad. Una jugada pensada
 para una mesa que ya cambió, también la misma repetida, no cambia nada y contesta `409` con `stale_version`. Los errores
 traen `problem` y, si la persona está en una mesa, `table`:
 
@@ -233,7 +234,7 @@ traen `problem` y, si la persona está en una mesa, `table`:
 | `400` | `invalid_table` |
 | `403` | `not_opener` |
 | `404` | `not_found`: no existe, no es la suya o el código no es de ninguna. |
-| `409` | `already_seated`, `table_full`, `not_enough_players`, `game_not_started`, `game_started`, `game_over`, `hand_over`, `stale_version`, `not_your_turn`, `illegal_move`, `limit_reached` |
+| `409` | `already_seated`, `seated_in_unknown_game`, `table_full`, `not_enough_players`, `game_not_started`, `game_started`, `game_over`, `hand_over`, `stale_version`, `not_your_turn`, `illegal_move`, `limit_reached` |
 | `503` | `room_full` |
 
 Cada jugada tiene 60 segundos, y robar y tirar son dos. Al vencer juega la máquina en nivel fácil, que en el chinchón
