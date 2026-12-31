@@ -197,7 +197,7 @@ class ClubBochasViewModelTest {
     fun `a late answer to the bochin does not stop the bocha already thrown`() =
         runTest(dispatcher) {
             val viewModel = openTable(BochasGame.start(BochasRules(), Me))
-            server.answerLatency = ROLLING + SLOW_ANSWER
+            server.answerLatency = ROLLING + SLOW_ANSWER / 2
             viewModel.throwBall(Bochin)
             advanceTimeBy(ROLLING + 1)
             viewModel.throwBall(Near)
