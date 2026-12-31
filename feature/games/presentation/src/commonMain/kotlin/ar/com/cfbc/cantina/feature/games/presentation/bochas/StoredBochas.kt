@@ -86,7 +86,15 @@ private fun StoredBochas.toBochasMatch(): BochasMatch {
             turn = turn,
             result = result?.let { BochasHandResult(it.winner, it.points) },
         )
+    hand.requireFairResult()
     return BochasMatch(level, BochasGame(BochasRules(target), scores, hand))
+}
+
+/** Que haya ganado quien quedó más cerca, y por esos tantos. */
+private fun BochasHand.requireFairResult() {
+    val (winner, points) = result ?: return
+    if (winner != null) require(winner == leader && left.values.all { it == 0 })
+    require(points == scoring.size)
 }
 
 /** Con cuentas que no cierran, la mano podría no terminar nunca. */
@@ -96,9 +104,6 @@ private fun StoredBochas.requirePlayable() {
     require(left.all { (player, count) -> played.count { it.player == player } + count <= BochasHand.BOCHAS_EACH })
     if (bochin == null) require(turn == starter && left.values.all { it == BochasHand.BOCHAS_EACH })
     if (turn != null) require(left.getValue(turn) > 0 && scores.values.all { it < target })
-    if (result != null) {
-        require(result.points in if (result.winner == null) 0..0 else 1..BochasHand.BOCHAS_EACH)
-    }
     val spots = played.map { it.spot } + listOfNotNull(bochin)
     require(spots.all { it.x in 0.0..BochasCourt.WIDTH && it.y in 0.0..BochasCourt.LENGTH })
 }
