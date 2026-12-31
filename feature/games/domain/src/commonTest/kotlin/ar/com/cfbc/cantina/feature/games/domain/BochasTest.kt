@@ -96,7 +96,7 @@ class BochasTest {
     }
 
     @Test
-    fun `out of turn, out of range and wrong throws are refused`() {
+    fun `throws that are out of turn or out of range or not due are refused`() {
         val game = started()
         val fine = BochasMove(BochasThrow.ARRIME, aim = 0, power = 500)
         assertThat(game.play(BochasPlayer.TWO, fine)).isEqualTo(Result.Failure(BochasError.NOT_YOUR_TURN))
@@ -149,7 +149,7 @@ class BochasTest {
     }
 
     @Test
-    fun `mirrored bochas are a tie, whoever tied throws again and nobody scores`() {
+    fun `mirrored bochas are a tie and whoever tied throws again and nobody scores`() {
         var game = played(bochin(0, 0), arrime(-200, 720), arrime(200, 720))
         assertThat(game.hand.leader).isNull()
         assertThat(game.turn).isEqualTo(BochasPlayer.TWO)
