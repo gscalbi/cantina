@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.games.presentation.bochas
 
+import ar.com.cfbc.cantina.feature.games.domain.BochasCourt
 import ar.com.cfbc.cantina.feature.games.domain.BochasGame
 import ar.com.cfbc.cantina.feature.games.domain.BochasHand
 import ar.com.cfbc.cantina.feature.games.domain.BochasHandResult
@@ -75,8 +76,7 @@ internal fun String.decodeBochasMatch(): BochasMatch? =
 
 private fun StoredBochas.toBochasMatch(): BochasMatch {
     require(BochasPlayer.entries.all { it in scores && it in left })
-    // Sin turno ni resultado, la mano no podría seguir.
-    require((turn == null) == (result != null))
+    requirePlayable()
     val hand =
         BochasHand(
             starter = starter,
@@ -87,6 +87,20 @@ private fun StoredBochas.toBochasMatch(): BochasMatch {
             result = result?.let { BochasHandResult(it.winner, it.points) },
         )
     return BochasMatch(level, BochasGame(BochasRules(target), scores, hand))
+}
+
+/** Con cuentas que no cierran, la mano podría no terminar nunca. */
+private fun StoredBochas.requirePlayable() {
+    require((turn == null) == (result != null))
+    require(scores.values.all { it in 0..target } && left.values.all { it in 0..BochasHand.BOCHAS_EACH })
+    require(left.all { (player, count) -> played.count { it.player == player } + count <= BochasHand.BOCHAS_EACH })
+    if (bochin == null) require(turn == starter && left.values.all { it == BochasHand.BOCHAS_EACH })
+    if (turn != null) require(left.getValue(turn) > 0 && scores.values.all { it < target })
+    if (result != null) {
+        require(result.points in if (result.winner == null) 0..0 else 1..BochasHand.BOCHAS_EACH)
+    }
+    val spots = played.map { it.spot } + listOfNotNull(bochin)
+    require(spots.all { it.x in 0.0..BochasCourt.WIDTH && it.y in 0.0..BochasCourt.LENGTH })
 }
 
 private fun Spot.toStoredSpot() = StoredSpot(x, y)
