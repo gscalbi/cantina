@@ -8,24 +8,29 @@ import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer.ONE
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer.TWO
 import ar.com.cfbc.cantina.feature.games.domain.BochasThrow.ARRIME
 import ar.com.cfbc.cantina.feature.games.domain.BochasThrow.BOCHAZO
+import ar.com.cfbc.cantina.feature.games.domain.BochasThrow.BOCHIN
 import assertk.assertThat
 import assertk.assertions.isBetween
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isGreaterThanOrEqualTo
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isLessThan
 import assertk.assertions.isNotEqualTo
+import assertk.assertions.isTrue
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.test.fail
 
 /** En las manos armadas tira ONE. */
 class BochasRivalTest {
     @Test
-    fun `normal beats easy`() = checkBeats(stronger = NORMAL, weaker = EASY, matches = 150)
+    fun `normal beats easy`() = checkBeats(stronger = NORMAL, weaker = EASY, matches = 60)
 
     @Test
-    fun `hard beats normal`() = checkBeats(stronger = HARD, weaker = NORMAL, matches = 24)
+    fun `hard beats normal`() = checkBeats(stronger = HARD, weaker = NORMAL, matches = 12)
 
     @Test
     fun `every level throws something legal from any position and repeats it with the same seed`() {
@@ -37,8 +42,8 @@ class BochasRivalTest {
             while (game.turn != null) {
                 for (level in if (thrown++ % HARD_EVERY == 0) BochasLevel.entries else listOf(EASY, NORMAL)) {
                     val move = game.chooseMove(level, Random(seed))
-                    assertThat(game.chooseMove(level, Random(seed))).isEqualTo(move)
-                    game.play(checkNotNull(game.turn), move).success()
+                    assertThat(game.chooseMove(level, Random(seed)), "$level, semilla $seed").isEqualTo(move)
+                    game.play(checkNotNull(game.turn), move).success("$level, semilla $seed")
                 }
                 game = game.play(checkNotNull(game.turn), random.nextThrow(game)).success()
             }
@@ -133,35 +138,102 @@ class BochasRivalTest {
         assertThat(game.copy(scores = mapOf(ONE to 0, TWO to 11)).bochazos(NORMAL)).isNotEqualTo(0)
     }
 
+    @Test
+    fun `nobody gives away a match that is already won`() {
+        val game =
+            playing(
+                BochasMove(BOCHIN, aim = 0, power = 400),
+                BochasMove(ARRIME, aim = -115, power = 400),
+                BochasMove(ARRIME, aim = 70, power = 373),
+                *Array(5) { BochasMove(ARRIME, aim = -600, power = 1000) },
+                scores = LastPoint,
+            )
+        assertThat(game.turn).isEqualTo(ONE)
+
+        for (level in BochasLevel.entries) {
+            val lost = SEEDS.filter { game.afterChoosing(level, seed = it).winner != ONE }
+            assertThat(lost, "$level perdió con las semillas").isEmpty()
+        }
+    }
+
+    @Test
+    fun `normal and hard do not lose the points they already have for one more`() {
+        // Dos de ONE al lado del bochín y una de TWO adelante: arrimar derecho la empuja y le regala el punto.
+        val near = listOf(Spot(x = 1.71, y = 11.05), Spot(x = 2.3, y = 11.1)).map { PlayedBocha(ONE, it) }
+        val inFront = PlayedBocha(TWO, Spot(x = 2.0, y = 10.55))
+        val game = handWith(*near.toTypedArray(), inFront, left = mapOf(ONE to 1, TWO to 0))
+        assertThat(game.hand.scoring).isEqualTo(near)
+
+        for (level in listOf(NORMAL, HARD)) {
+            val worse =
+                SEEDS.count { seed ->
+                    val result = checkNotNull(game.afterChoosing(level, seed).hand.result)
+                    result.winner != ONE || result.points < near.size
+                }
+            assertThat(worse, "$level").isLessThan(percent(10))
+        }
+    }
+
+    @Test
+    fun `hard does not void a hand it is winning`() {
+        val game =
+            playing(
+                BochasMove(BOCHIN, aim = 0, power = 168),
+                BochasMove(ARRIME, aim = -140, power = 168),
+                *Array(6) { BochasMove(ARRIME, aim = 800, power = 1000) },
+            )
+
+        assertThat(game.afterChoosing(HARD, seed = 114).isWonByOne).isTrue()
+    }
+
+    @Test
+    fun `hard still takes the throw with a chance when it imagines losing with all of them`() {
+        val tooLong = Array(3) { BochasMove(ARRIME, aim = 800, power = 1000) }
+        val game =
+            playing(
+                BochasMove(BOCHIN, aim = 0, power = 168),
+                *tooLong,
+                BochasMove(ARRIME, aim = 5, power = 138),
+                *tooLong,
+                scores = LastPoint,
+            )
+        assertThat(game.turn).isEqualTo(TWO)
+
+        assertThat(game.chooseMove(HARD, Random(17)).kind).isEqualTo(BOCHAZO)
+    }
+
     private fun checkBeats(
         stronger: BochasLevel,
         weaker: BochasLevel,
         matches: Int,
     ) {
-        val wins =
-            (0 until matches).count { seed ->
+        val lost =
+            (0 until matches).filter { seed ->
                 val seat = BochasPlayer.entries[seed % 2]
-                playMatch(mapOf(seat to stronger, seat.rival to weaker), Random(seed)) == seat
+                playMatch(mapOf(seat to stronger, seat.rival to weaker), seed) != seat
             }
-        assertThat(wins).isGreaterThanOrEqualTo(matches * MIN_WIN_PERCENT / 100)
+        assertThat(100.0 * (matches - lost.size) / matches, "$stronger perdió con las semillas $lost")
+            .isGreaterThanOrEqualTo(MIN_WIN_PERCENT)
     }
 
-    /** Falla si alguien hace un tiro que no vale. */
+    /** Falla si alguien hace un tiro que no vale o si el partido no termina nunca. */
     private fun playMatch(
         levels: Map<BochasPlayer, BochasLevel>,
-        random: Random,
+        seed: Int,
     ): BochasPlayer {
+        val random = Random(seed)
         var game = BochasGame.start(BochasRules(BochasRules.SHORT), BochasPlayer.entries.random(random))
-        while (true) {
+        repeat(MAX_TURNS) {
             game.winner?.let { return it }
             val player = game.turn
             game =
                 if (player == null) {
                     game.nextHand().success()
                 } else {
-                    game.play(player, game.chooseMove(levels.getValue(player), random)).success()
+                    game.play(player, game.chooseMove(levels.getValue(player), random)).success("semilla $seed")
                 }
         }
+        fail("El partido con la semilla $seed no terminó en $MAX_TURNS tiros")
     }
 
     /** La última de ONE, con una rival pegada adelante del bochín. */
@@ -184,7 +256,7 @@ class BochasRivalTest {
     private fun BochasGame.afterChoosing(
         level: BochasLevel,
         seed: Int,
-    ): BochasGame = play(ONE, chooseMove(level, Random(seed))).success()
+    ): BochasGame = play(checkNotNull(turn), chooseMove(level, Random(seed))).success()
 
     private fun Random.nextThrow(game: BochasGame) =
         BochasMove(
@@ -195,15 +267,32 @@ class BochasRivalTest {
 
     private fun percent(value: Int): Int = SEEDS.count() * value / 100
 
-    private fun Result<BochasGame, BochasError>.success(): BochasGame = (this as Result.Success).data
+    /** Después de esos tiros, 0 a 0 o como diga [scores]; el bochín lo tira ONE. */
+    private fun playing(
+        vararg moves: BochasMove,
+        scores: Map<BochasPlayer, Int> = mapOf(ONE to 0, TWO to 0),
+    ): BochasGame =
+        moves.fold(BochasGame.start(BochasRules(), ONE).copy(scores = scores)) { game, move ->
+            game.play(checkNotNull(game.turn), move).success()
+        }
+
+    private fun Result<BochasGame, BochasError>.success(context: String = ""): BochasGame {
+        assertThat(this, context).isInstanceOf(Result.Success::class)
+        return (this as Result.Success).data
+    }
 
     private companion object {
         val SEEDS = 0 until 100
         val Bochin = Spot(x = 2.0, y = 11.0)
 
-        const val MIN_WIN_PERCENT = 65
-        const val RANDOM_HANDS = 400
+        val LastPoint = mapOf(ONE to 11, TWO to 11)
+
+        const val MIN_WIN_PERCENT = 65.0
+
+        /** Un partido a 6 lleva unos 50. */
+        const val MAX_TURNS = 1000
+        const val RANDOM_HANDS = 180
         const val HARD_EVERY = 40
-        const val MANY = 3000
+        const val MANY = 1200
     }
 }

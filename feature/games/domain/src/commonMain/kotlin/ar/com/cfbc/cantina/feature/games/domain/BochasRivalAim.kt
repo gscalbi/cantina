@@ -45,30 +45,47 @@ internal fun BochasThrow.towards(
     spot: Spot,
     short: Double = 0.0,
 ): BochasMove {
+    val reach = if (this == BochasThrow.BOCHAZO) FlyingReach else RollingReach
     val slope = (spot.x - BochasCourt.HAND.x) / (spot.y - BochasCourt.HAND.y)
     return BochasMove(
         kind = this,
         aim = (slope / MaxSlope * BochasMove.MAX_AIM).roundToInt().coerceIn(-BochasMove.MAX_AIM, BochasMove.MAX_AIM),
-        power = powerFor(BochasCourt.HAND.distanceTo(spot) - short),
+        power = reach.powerFor(BochasCourt.HAND.distanceTo(spot) - short),
     )
 }
 
-/** La fuerza justa para esa distancia. La busca tirando en una cancha vacía, para no repetir la física del juego. */
-private fun BochasThrow.powerFor(distance: Double): Int {
-    var low = 0
-    var high = BochasMove.MAX_POWER
-    while (low < high) {
-        val middle = (low + high) / 2
-        if (reach(middle) < distance) low = middle + 1 else high = middle
+/**
+ * Hasta dónde llega cada fuerza, de a saltos parejos. Se mide una sola vez, tirando en una cancha vacía: así no repite
+ * la física del juego. Buscarla de nuevo en cada tiro costaba más que imaginarlo.
+ */
+private class ReachTable(
+    kind: BochasThrow,
+) {
+    private val reaches =
+        List(STEPS + 1) { index ->
+            val roll = emptyRoll(BochasMove(kind, aim = 0, power = index * BochasMove.MAX_POWER / STEPS))
+            do roll.step() while (if (kind == BochasThrow.BOCHAZO) roll.thrown.height > 0 else !roll.isOver)
+            if (roll.thrown.isOut) BochasCourt.LENGTH else roll.thrown.y - BochasCourt.HAND.y
+        }
+
+    /** La justa para [distance], entre las dos medidas que la encierran. */
+    fun powerFor(distance: Double): Int {
+        val steps =
+            when (val next = reaches.indexOfFirst { it >= distance }) {
+                -1 -> STEPS.toDouble()
+                0 -> 0.0
+                else -> next - (reaches[next] - distance) / (reaches[next] - reaches[next - 1])
+            }
+        return (steps * BochasMove.MAX_POWER / STEPS).roundToInt()
     }
-    return low
+
+    private companion object {
+        const val STEPS = 50
+    }
 }
 
-private fun BochasThrow.reach(power: Int): Double {
-    val roll = emptyRoll(BochasMove(this, aim = 0, power))
-    do roll.step() while (if (this == BochasThrow.BOCHAZO) roll.thrown.height > 0 else !roll.isOver)
-    return if (roll.thrown.isOut) BochasCourt.LENGTH else roll.thrown.y - BochasCourt.HAND.y
-}
+private val RollingReach = ReachTable(BochasThrow.ARRIME)
+private val FlyingReach = ReachTable(BochasThrow.BOCHAZO)
 
 private fun emptyRoll(move: BochasMove) = BochasRoll(BochasHand(BochasPlayer.ONE), BochasPlayer.ONE, move)
 
