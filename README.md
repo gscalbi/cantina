@@ -194,8 +194,8 @@ pasó cerca de un día sin confirmarla: devolvela desde el panel de Mercado Pago
 
 Truco y chinchón [entre personas](docs/juegos.md#entre-personas). El servidor mezcla, reparte y valida cada jugada, y a
 cada uno le manda solo lo que puede ver. Todas las rutas piden sesión y empiezan con `/games`: si el proxy tiene una lista de rutas, hay que sumar ese
-prefijo. `GET /games/tables/{id}/updates` tarda hasta 25 segundos en contestar, así que el proxy tiene que esperar por lo
-menos 40 (nginx trae 60).
+prefijo. `GET /games/tables/{id}/updates` tarda hasta 5 segundos en contestar. La app corta a los 10: si se cambia esa
+espera, primero se actualiza el servidor.
 
 | Ruta | Qué hace |
 |---|---|
@@ -206,7 +206,7 @@ menos 40 (nginx trae 60).
 | `POST /games/tables/{id}/start` | Quien la abrió empieza con los que estén, si son dos o más. |
 | `DELETE /games/tables/{id}/seat` | Se levanta antes de empezar o al terminar, y contesta `204`. Si es quien la abrió y nadie empezó, la mesa se cierra. |
 | `GET /games/table` | Mi mesa, o `404` si no estoy en ninguna. |
-| `GET /games/tables/{id}/updates?version=N` | Mi mesa apenas deja de estar en la versión `N`; `204` si en 25 segundos no cambió. |
+| `GET /games/tables/{id}/updates?version=N` | Mi mesa apenas deja de estar en la versión `N`; `204` si en 5 segundos no cambió. |
 | `POST /games/tables/{id}/moves` | Juega: `version` y, tal como viene en `legalMoves`, `type` y `card`. |
 | `POST /games/tables/{id}/next-hand` | Terminada una mano, con su `version`: ya la miré. |
 | `POST /games/tables/{id}/withdraw` | Se retira de la partida. |

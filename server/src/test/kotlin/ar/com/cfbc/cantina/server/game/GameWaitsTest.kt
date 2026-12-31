@@ -10,7 +10,6 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
-import assertk.assertions.isLessThan
 import assertk.assertions.isTrue
 import kotlinx.coroutines.runBlocking
 import java.net.ServerSocket
@@ -57,16 +56,15 @@ class GameWaitsTest {
                 assertThat(send(tokens[0], "GET", "/health").join().body()).isEqualTo("ok")
                 eventually { connections() <= IDLE_CONNECTIONS }
                 assertThat(waits.count { it.isDone }).isEqualTo(0)
-                assertThat(start.elapsedNow()).isLessThan(20.seconds)
 
                 // Una novedad les llega enseguida a los dos de esa mesa y a nadie más.
                 send(tokens[0], "POST", "/games/tables/${tables[0]}/withdraw").join()
                 eventually { waits.count { it.isDone } == 2 }
                 assertThat(waits[1].join().body().contains("withdrawn")).isTrue()
 
-                // Los demás esperan los 25 segundos: ni el límite del pedido ni el de la conexión los corta antes.
+                // Los demás esperan los 5 segundos: ni el límite del pedido ni el de la conexión los corta antes.
                 assertThat(waits.drop(2).map { it.join().statusCode() }.distinct()).containsExactly(204)
-                assertThat(start.elapsedNow()).isGreaterThan(25.seconds)
+                assertThat(start.elapsedNow()).isGreaterThan(5.seconds)
             }
         } finally {
             server.stop(0, 0)

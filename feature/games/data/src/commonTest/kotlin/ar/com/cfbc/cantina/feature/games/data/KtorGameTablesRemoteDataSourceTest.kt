@@ -158,14 +158,25 @@ class KtorGameTablesRemoteDataSourceTest {
         }
 
     @Test
-    fun waitingForNewsTakesLongerThanAnyOtherRequest() =
+    fun waitsForTheServerToSayThatThereIsNoNews() =
         runTest {
             val table = dataSource(HttpStatusCode.OK, trucoJson).currentTable()
 
-            val news = dataSource(HttpStatusCode.NoContent, pause = 25.seconds).awaitChange("ingreso-1", table)
+            val news = dataSource(HttpStatusCode.NoContent, pause = 5.seconds).awaitChange("ingreso-1", table)
 
             assertThat(news).isEqualTo(Result.Success(null))
             assertThat(requests.last().url.encodedPathAndQuery).isEqualTo("/games/tables/4/updates?version=9")
+        }
+
+    @Test
+    fun aConnectionThatDiedInSilenceIsNoticedWhileWaitingAndWhilePlaying() =
+        runTest {
+            val table = dataSource(HttpStatusCode.OK, trucoJson).currentTable()
+            val silent = dataSource(HttpStatusCode.OK, trucoJson, pause = 11.seconds)
+            val timeout = Result.Failure(TableError.Network(DataError.Network.REQUEST_TIMEOUT))
+
+            assertThat(silent.awaitChange("ingreso-1", table)).isEqualTo(timeout)
+            assertThat(silent.act("ingreso-1", table, TableAction.NextHand)).isEqualTo(timeout)
         }
 
     @Test

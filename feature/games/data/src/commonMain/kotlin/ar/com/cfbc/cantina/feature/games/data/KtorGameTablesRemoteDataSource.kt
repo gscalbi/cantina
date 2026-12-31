@@ -57,11 +57,8 @@ class KtorGameTablesRemoteDataSource(
             request = {
                 httpClient.get("/games/tables/${table.id}/updates") {
                     requireSession(sessionId)
+                    noticeSilence()
                     parameter("version", table.version)
-                    timeout {
-                        requestTimeoutMillis = WAIT_TIMEOUT_MILLIS
-                        socketTimeoutMillis = WAIT_TIMEOUT_MILLIS
-                    }
                 }
             },
             read = { response ->
@@ -125,11 +122,19 @@ class KtorGameTablesRemoteDataSource(
             request = {
                 httpClient.post(path) {
                     requireSession(sessionId)
+                    noticeSilence()
                     body()
                 }
             },
             read = { it.readTable() },
         )
+
+    /** Si la red se cortó sin avisar, se sabe antes que con el límite común: del otro lado hay gente esperando. */
+    private fun HttpRequestBuilder.noticeSilence() =
+        timeout {
+            requestTimeoutMillis = SILENCE_MILLIS
+            socketTimeoutMillis = SILENCE_MILLIS
+        }
 
     private suspend fun <T> call(
         request: suspend () -> HttpResponse,
@@ -172,7 +177,7 @@ class KtorGameTablesRemoteDataSource(
     private companion object {
         val ProblemJson = Json { ignoreUnknownKeys = true }
 
-        /** El servidor contesta a los 25 segundos aunque no haya novedades. */
-        const val WAIT_TIMEOUT_MILLIS = 35_000L
+        /** El servidor contesta a los 5 segundos aunque no haya novedades. */
+        const val SILENCE_MILLIS = 10_000L
     }
 }
