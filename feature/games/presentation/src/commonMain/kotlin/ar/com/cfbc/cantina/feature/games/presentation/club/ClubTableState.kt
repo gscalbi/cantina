@@ -2,7 +2,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.club
 
 import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 
 @Stable
 data class ClubTableState(
@@ -21,6 +21,7 @@ enum class ClubStage {
     WAITING,
     TRUCO,
     CHINCHON,
+    BOCHAS,
 
     /** El partido terminó porque alguien se retiró o no jugó. Si terminó jugando, lo cuenta la mesa. */
     OVER,
@@ -28,7 +29,7 @@ enum class ClubStage {
 
 /** Una mesa que espera gente. */
 data class WaitingTableUi(
-    val game: CardGame,
+    val game: ClubGame,
     val title: UiText,
     /** `null` si puede sentarse cualquiera. */
     val code: String?,
@@ -44,7 +45,7 @@ data class WaitingTableUi(
 }
 
 data class TableEndUi(
-    val game: CardGame,
+    val game: ClubGame,
     val hasWon: Boolean,
     val title: UiText,
     val text: UiText,

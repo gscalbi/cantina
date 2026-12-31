@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.server.game
 
+import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
@@ -8,9 +9,9 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * @property game `truco` o `chinchon`.
- * @property target 15 o 30 en el truco; 50 o 100 en el chinchón.
- * @property seats cuántos juegan: 2 en el truco y de 2 a 4 en el chinchón.
+ * @property game `truco`, `chinchon` o `bochas`.
+ * @property target 15 o 30 en el truco; 50 o 100 en el chinchón; 6 o 12 en las bochas.
+ * @property seats cuántos juegan: de 2 a 4 en el chinchón y 2 en los demás.
  * @property withCode si solo entra quien tiene el código. Si no, la ve cualquiera.
  */
 @Serializable
@@ -38,12 +39,15 @@ internal data class NextHandRequest(
  * @property version la de la mesa que se estaba viendo.
  * @property type el [MoveKind], en minúsculas.
  * @property card por ejemplo `7-coins`, si la jugada es con una carta.
+ * @property aim y [power] son de un tiro de bochas: hacia dónde, de -1000 a 1000, y con cuánta fuerza, de 0 a 1000.
  */
 @Serializable
 internal data class MoveRequest(
     val version: Long,
     val type: String,
     val card: String? = null,
+    val aim: Int? = null,
+    val power: Int? = null,
 )
 
 /** @property openerName nombre de pila de quien la abrió; `null` si no se sabe cuál es. */
@@ -88,6 +92,7 @@ internal data class TableDto(
     val winner: Int?,
     val truco: TrucoViewDto?,
     val chinchon: ChinchonViewDto?,
+    val bochas: BochasViewDto?,
 )
 
 /**
@@ -105,12 +110,15 @@ internal data class PlayerDto(
  *
  * @property type el [MoveKind], `withdrawn` o `timed_out`, en minúsculas.
  * @property byMachine si jugó la máquina porque se venció el tiempo.
+ * @property aim y [power] son de un tiro de bochas: con ellos la app lo repite desde la mesa de la versión anterior.
  */
 @Serializable
 internal data class LastMoveDto(
     val seat: Int,
     val type: String,
     val byMachine: Boolean,
+    val aim: Int? = null,
+    val power: Int? = null,
 )
 
 /**
@@ -130,6 +138,7 @@ internal fun CreateTableRequest.toTableSettings(): TableSettings? {
         when (kind) {
             GameKind.TRUCO -> listOf(TrucoRules.SHORT, TrucoRules.LONG) to 2..2
             GameKind.CHINCHON -> listOf(ChinchonRules.SHORT, ChinchonRules.LONG) to 2..ChinchonPlayer.entries.size
+            GameKind.BOCHAS -> listOf(BochasRules.SHORT, BochasRules.LONG) to 2..2
         }
     return TableSettings(
         game = kind,
@@ -144,7 +153,7 @@ internal fun CreateTableRequest.toTableSettings(): TableSettings? {
 internal fun MoveRequest.toGameMove(): GameMove? {
     val kind = enumOrNull<MoveKind>(type)
     val parsedCard = card?.let(::numberedCardOrNull)
-    return if (kind == null || (card != null && parsedCard == null)) null else GameMove(kind, parsedCard)
+    return if (kind == null || (card != null && parsedCard == null)) null else GameMove(kind, parsedCard, aim, power)
 }
 
 internal fun OpenTable.toOpenTableDto() =
@@ -180,11 +189,12 @@ internal fun GameTable.toTableDto(
     winner = match?.winner,
     truco = (match as? TrucoMatch)?.toTrucoViewDto(seat),
     chinchon = (match as? ChinchonMatch)?.toChinchonViewDto(seat),
+    bochas = (match as? BochasMatch)?.toBochasViewDto(),
 )
 
 private fun GameEvent.toLastMoveDto(): LastMoveDto? =
     when (this) {
         is GameEvent.Deal -> null
-        is GameEvent.Move -> LastMoveDto(seat, move.kind.code, byMachine)
+        is GameEvent.Move -> LastMoveDto(seat, move.kind.code, byMachine, move.aim, move.power)
         is GameEvent.Withdrawal -> LastMoveDto(seat, reason.code, byMachine = false)
     }

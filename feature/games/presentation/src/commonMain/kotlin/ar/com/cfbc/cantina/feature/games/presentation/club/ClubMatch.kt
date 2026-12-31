@@ -31,7 +31,7 @@ internal data class ClubOverlay(
 )
 
 /**
- * Lo común a los dos juegos entre gente: las novedades de la mesa, los avisos, el reloj, y que nada se juegue dos veces
+ * Lo común a los juegos entre gente: las novedades de la mesa, los avisos, el reloj, y que nada se juegue dos veces
  * ni sobre una mesa que ya cambió. Juega el servidor: cada pantalla solo muestra lo que pasó.
  */
 internal class ClubMatch(
@@ -157,7 +157,7 @@ internal class ClubMatch(
 }
 
 /** Quién tiene que jugar; `null` si terminó la mano. */
-private val ClubTable.turnSeat: Int? get() = truco?.turn?.ordinal ?: chinchon?.turn?.ordinal
+private val ClubTable.turnSeat: Int? get() = truco?.turn?.ordinal ?: chinchon?.turn?.ordinal ?: bochas?.turn?.ordinal
 
 internal val MoveKind.isLeaving: Boolean get() = this == MoveKind.WITHDRAWN || this == MoveKind.TIMED_OUT
 

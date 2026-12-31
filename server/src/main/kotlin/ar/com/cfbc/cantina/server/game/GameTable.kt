@@ -8,7 +8,7 @@ import kotlin.time.Instant
 /** Lo que tiene cada uno para jugar y, terminada una mano, para mirarla antes de que se reparta la siguiente. */
 internal val TurnTime = 60.seconds
 
-internal enum class GameKind { TRUCO, CHINCHON }
+internal enum class GameKind { TRUCO, CHINCHON, BOCHAS }
 
 internal data class TableSettings(
     val game: GameKind,
@@ -61,20 +61,32 @@ internal enum class MoveKind {
     DRAW_FROM_PILE,
     DISCARD,
     CUT,
+    BOCHIN,
+    ARRIME,
+    BOCHAZO,
 }
 
-/** Una jugada de cualquiera de los dos juegos. */
+/** Una jugada de cualquiera de los juegos. [aim] y [power] son de un tiro de bochas. */
 internal data class GameMove(
     val kind: MoveKind,
     val card: Card.Numbered? = null,
+    val aim: Int? = null,
+    val power: Int? = null,
+)
+
+/** Con qué empieza una mano de bochas: los tantos de cada silla y la que tira el bochín. */
+internal data class BochasStart(
+    val scores: List<Int>,
+    val starter: Int,
 )
 
 /** Lo que cambia una partida. Los guardados, en orden, la vuelven a armar igual. */
 internal sealed interface GameEvent {
-    /** [reshuffleOrder] solo se usa en el chinchón. */
+    /** Empieza una mano. [reshuffleOrder] solo se usa en el chinchón. En las bochas hay [bochas] y no cartas. */
     data class Deal(
-        val deck: List<Card>,
-        val reshuffleOrder: List<Card>,
+        val deck: List<Card> = emptyList(),
+        val reshuffleOrder: List<Card> = emptyList(),
+        val bochas: BochasStart? = null,
     ) : GameEvent
 
     data class Move(
@@ -164,6 +176,9 @@ internal enum class TableProblem : Error {
 
     /** Ya está en otra mesa. */
     ALREADY_SEATED,
+
+    /** Está en otra, de un juego que su app no conoce. Las apps publicadas lo muestran como un rechazo cualquiera. */
+    SEATED_IN_UNKNOWN_GAME,
     TABLE_FULL,
 
     /** Solo empieza quien abrió la mesa. */
