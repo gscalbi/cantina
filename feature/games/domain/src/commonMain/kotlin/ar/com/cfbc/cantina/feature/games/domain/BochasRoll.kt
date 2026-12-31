@@ -115,10 +115,15 @@ class BochasRoll internal constructor(
         if (x < radius || x > BochasCourt.WIDTH - radius) speedX = -speedX * SIDE_BOUNCE
         val isAtBack = y > BochasCourt.LENGTH - radius
         if (y < radius || isAtBack) speedY = -speedY * END_BOUNCE
-        // «Si tocara la cabecera sin hacer juego de ida, se anulará.»
-        val hasPlayed = this !== thrown || hasTouched
-        if (player != null && isAtBack && !hasPlayed) isOut = true
         keepInside()
+        if (this === thrown && isAtBack) voidIfUntouched()
+    }
+
+    /** «Si tocara la cabecera sin hacer juego de ida, se anulará.» El bochín no se anula: se acomoda. */
+    private fun voidIfUntouched() {
+        // Ya contra la tabla, puede estar tocando otra que en el mismo paso todavía no alcanzaba.
+        if (pieces.any { it !== thrown && !it.isOut && overlapOf(thrown, it) > 0.0 }) hasTouched = true
+        if (thrown.player != null && !hasTouched) thrown.isOut = true
     }
 
     /** Se reparten el envión según lo que pesan. De separarlas se ocupa [settleOverlaps]. */
@@ -153,6 +158,7 @@ class BochasRoll internal constructor(
         private const val END_BOUNCE = 0.35
         private const val BALL_BOUNCE = 0.78
 
-        private const val MAX_SETTLE_ROUNDS = 40
+        /** Casi siempre alcanza con una o dos; muchas juntas contra el fondo necesitan más. */
+        private const val MAX_SETTLE_ROUNDS = 400
     }
 }

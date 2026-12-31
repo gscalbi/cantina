@@ -167,6 +167,21 @@ class BochasTest {
     fun `a bocha that touches another one as it reaches the back counts`() {
         val game = played(bochin(0, 0), arrime(487, 792), arrime(327, 991))
         assertThat(game.hand.played.size).isEqualTo(2)
+        val pushedByTheBoard = played(bochin(0, 0), arrime(999, 841), bochazo(72, 866))
+        assertThat(pushedByTheBoard.hand.played.size).isEqualTo(2)
+        assertThat(pushedByTheBoard.turn).isEqualTo(BochasPlayer.ONE)
+    }
+
+    @Test
+    fun `a pile against the back never overlaps while it moves`() {
+        val before = played(bochin(0, 0), *Array(2 * BochasHand.BOCHAS_EACH - 1) { bochazo(0, 950) })
+        val roll = before.roll(bochazo(0, 950))
+        while (!roll.isOver) {
+            roll.step()
+            val pieces = roll.pieces.filterNot { it.isOut }
+            val deepest = pieces.flatMap { a -> pieces.filter { it !== a }.map { overlapOf(a, it) } }.max()
+            assertThat(deepest).isLessThan(OVERLAP)
+        }
     }
 
     private fun bochin(
