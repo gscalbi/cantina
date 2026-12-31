@@ -83,8 +83,8 @@ class ClubTrucoViewModel(
     /** Lo último que se dijo en voz alta; `null` después de jugar una carta. */
     private var lastSaid: Said? = null
 
-    /** La mano de la que ya se contó cómo terminó el envido o la flor. */
-    private var tantoSeenIn: Set<Card>? = null
+    /** Si en esta mano ya se contó cómo terminó el envido o la flor. */
+    private var isTantoSeen = false
 
     init {
         viewModelScope.launch { club.tables.collect { table -> table.truco?.let { show(table, it) } } }
@@ -111,8 +111,8 @@ class ClubTrucoViewModel(
     private fun play(move: TrucoMove) {
         val view = club.shown?.truco ?: return
         if (!club.canPlay) return
-        // No hace falta contarle a quien usa la app lo que no quiso.
-        if (move == TrucoMove.Decline) tantoSeenIn = view.dealt
+        // No hace falta contarle a quien usa la app lo que no quiso, ni otra vez lo que leyó antes de jugar.
+        if (move == TrucoMove.Decline || view.tanto != null) isTantoSeen = true
         send(TableAction.PlayTruco(move))
     }
 
@@ -129,7 +129,7 @@ class ClubTrucoViewModel(
         val view = club.shown?.truco ?: return
         when {
             match.value.stage == TrucoStage.PLAYING -> {
-                tantoSeenIn = view.dealt
+                isTantoSeen = true
                 lastSaid = null
                 club.redraw()
             }
@@ -152,12 +152,12 @@ class ClubTrucoViewModel(
         val before = club.show(table)
         if (before == null) {
             // Lo que pasó antes de abrir la mesa ya no se cuenta.
-            if (view.tanto != null) tantoSeenIn = view.dealt
+            isTantoSeen = view.tanto != null
         } else if (before.version != table.version) {
             lastSaid = table.lastMove?.said(before.truco ?: view)
-            if (before.truco?.dealt != view.dealt) gather()
+            if (before.truco?.isSameHandAs(view) != true) gather()
         }
-        val tanto = view.tanto?.takeIf { tantoSeenIn != view.dealt }
+        val tanto = view.tanto?.takeUnless { isTantoSeen }
         when {
             view.turn == null -> showHandOver(table, view)
             tanto != null -> showTanto(view, tanto)
@@ -167,6 +167,7 @@ class ClubTrucoViewModel(
     }
 
     private suspend fun gather() {
+        isTantoSeen = false
         club.forgetRivalNotice()
         match.update { it.copy(cards = TrucoCardsUi(), stage = TrucoStage.PLAYING, panel = TrucoPanelUi()) }
         delay(TrucoPace.GATHER)
@@ -194,6 +195,8 @@ class ClubTrucoViewModel(
         view: TrucoView,
         tanto: TantoResult,
     ) {
+        // Un truco sin contestar se dice recién al seguir la mano, con los botones para contestarlo.
+        if (lastSaid == view.pendingCall()) lastSaid = null
         val rivalTanto = view.rivalTantoSaid(tanto)
         val isShown = match.value.panel.title != null
         if (!isShown && (rivalTanto != null || lastSaid?.player == Me)) {
@@ -253,8 +256,11 @@ class ClubTrucoViewModel(
         }
 }
 
-/** Las tres que se repartieron, para saber si sigue la misma mano. */
+/** Las tres que se repartieron. */
 private val TrucoView.dealt: Set<Card> get() = (cards + plays.filter { it.player == Me }.map { it.card }).toSet()
+
+/** Pueden repartirse las mismas tres dos veces seguidas, pero la mano va cambiando. */
+private fun TrucoView.isSameHandAs(other: TrucoView): Boolean = mano == other.mano && dealt == other.dealt
 
 private fun TrucoState.noticing(notice: ClubNotice?): TrucoState {
     if (notice == null || stage == TrucoStage.MATCH_OVER) return this
