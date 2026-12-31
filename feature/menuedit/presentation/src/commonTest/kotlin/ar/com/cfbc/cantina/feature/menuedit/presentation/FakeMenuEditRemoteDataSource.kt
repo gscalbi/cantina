@@ -16,32 +16,59 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
     var menu =
         EditableMenu(
             isOpen = true,
+            deliveryFee = Money(120_000),
             version = 1,
             categories =
                 listOf(
                     EditableCategory(
                         "bebidas",
                         "Bebidas",
-                        listOf(EditableProduct("agua", "Agua", "Mineral", Money(160_000), true, version = 1)),
+                        listOf(
+                            EditableProduct(
+                                id = "agua",
+                                name = "Agua",
+                                description = "Mineral",
+                                price = Money(160_000),
+                                inStock = true,
+                                version = 1,
+                                optionPrices = emptyList(),
+                                hasExtras = false,
+                            ),
+                        ),
                     ),
                 ),
         )
     var failure: DataError.Network? = null
+    var loadFailure: DataError.Network? = null
 
-    /** Si está, `setOpen` espera a que se complete: la respuesta llega después de otros cambios. */
+    /** Si está, un cambio de la cantina espera a que se complete: la respuesta llega después de otros cambios. */
     var shopGate: CompletableDeferred<Unit>? = null
     var menuGate: CompletableDeferred<Unit>? = null
     val edits = mutableListOf<Triple<String, Long, ProductEdit>>()
+    val fees = mutableListOf<Money>()
 
     override suspend fun getMenu(): Result<EditableMenu, DataError.Network> {
         val snapshot = menu
         menuGate?.await()
-        return Result.Success(snapshot)
+        return loadFailure?.let { Result.Failure(it) } ?: Result.Success(snapshot)
     }
 
     override suspend fun setOpen(
         isOpen: Boolean,
         version: Long,
+    ): Result<Shop, DataError.Network> = changeShop(version) { it.copy(isOpen = isOpen) }
+
+    override suspend fun setDeliveryFee(
+        fee: Money,
+        version: Long,
+    ): Result<Shop, DataError.Network> {
+        fees += fee
+        return changeShop(version) { it.copy(deliveryFee = fee) }
+    }
+
+    private suspend fun changeShop(
+        version: Long,
+        change: (EditableMenu) -> EditableMenu,
     ): Result<Shop, DataError.Network> {
         shopGate?.await()
         return when {
@@ -54,8 +81,8 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
             }
 
             else -> {
-                menu = menu.copy(isOpen = isOpen, version = version + 1)
-                Result.Success(Shop(menu.isOpen, menu.version))
+                menu = change(menu).copy(version = version + 1)
+                Result.Success(Shop(menu.isOpen, menu.deliveryFee, menu.version))
             }
         }
     }
@@ -82,6 +109,10 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
                         name = edit.name ?: current.name,
                         description = edit.description ?: current.description,
                         price = edit.price ?: current.price,
+                        optionPrices =
+                            current.optionPrices.map {
+                                it.copy(price = edit.optionPrices?.getValue(it.optionId) ?: it.price)
+                            },
                         inStock = edit.inStock ?: current.inStock,
                         version = version + 1,
                     )

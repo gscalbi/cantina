@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.core.presentation.format
 import ar.com.cfbc.cantina.core.presentation.toUiText
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableMenu
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableProduct
@@ -71,10 +72,12 @@ class MenuEditViewModel(
                     // Sobre la carta de ahora: mientras esperaba, un producto pudo cambiar.
                     menu =
                         menu?.let {
-                            if (shop.version >=
-                                it.version
-                            ) {
-                                it.copy(isOpen = shop.isOpen, version = shop.version)
+                            if (shop.version >= it.version) {
+                                it.copy(
+                                    isOpen = shop.isOpen,
+                                    deliveryFee = shop.deliveryFee,
+                                    version = shop.version,
+                                )
                             } else {
                                 it
                             }
@@ -126,6 +129,7 @@ class MenuEditViewModel(
                 error = null,
                 isOffline = false,
                 isOpen = current.isOpen,
+                formattedDeliveryFee = current.deliveryFee.format(),
                 categories = categories,
                 selectedCategoryIndex = it.selectedCategoryIndex.coerceIn(0, (categories.size - 1).coerceAtLeast(0)),
             )
@@ -158,6 +162,7 @@ private fun EditableMenu.mergeNewest(loaded: EditableMenu): EditableMenu {
     val currentProducts = categories.flatMap { it.products }.associateBy { it.id }
     return loaded.copy(
         isOpen = if (version > loaded.version) isOpen else loaded.isOpen,
+        deliveryFee = if (version > loaded.version) deliveryFee else loaded.deliveryFee,
         version = maxOf(version, loaded.version),
         categories =
             loaded.categories.map { category ->

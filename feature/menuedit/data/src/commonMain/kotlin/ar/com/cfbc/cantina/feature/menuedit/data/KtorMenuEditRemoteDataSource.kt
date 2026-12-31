@@ -4,6 +4,7 @@ import ar.com.cfbc.cantina.core.data.networking.get
 import ar.com.cfbc.cantina.core.data.networking.patch
 import ar.com.cfbc.cantina.core.data.networking.put
 import ar.com.cfbc.cantina.core.domain.DataError
+import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.map
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableMenu
@@ -22,10 +23,12 @@ class KtorMenuEditRemoteDataSource(
     override suspend fun setOpen(
         isOpen: Boolean,
         version: Long,
-    ): Result<Shop, DataError.Network> =
-        httpClient
-            .put<ChangeShopRequestDto, ShopDto>("/staff/shop", ChangeShopRequestDto(isOpen, version))
-            .map { it.toShop() }
+    ): Result<Shop, DataError.Network> = changeShop(ChangeShopRequestDto(version, isOpen = isOpen))
+
+    override suspend fun setDeliveryFee(
+        fee: Money,
+        version: Long,
+    ): Result<Shop, DataError.Network> = changeShop(ChangeShopRequestDto(version, deliveryFeeCents = fee.cents))
 
     override suspend fun editProduct(
         id: String,
@@ -35,4 +38,7 @@ class KtorMenuEditRemoteDataSource(
         httpClient
             .patch<ChangeProductRequestDto, EditableProductDto>("/staff/products/$id", edit.toRequest(version))
             .map { it.toEditableProduct() }
+
+    private suspend fun changeShop(request: ChangeShopRequestDto): Result<Shop, DataError.Network> =
+        httpClient.put<ChangeShopRequestDto, ShopDto>("/staff/shop", request).map { it.toShop() }
 }
