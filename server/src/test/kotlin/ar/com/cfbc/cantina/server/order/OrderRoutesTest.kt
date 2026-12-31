@@ -316,27 +316,37 @@ class OrderRoutesTest {
         }
 
     @Test
-    fun anOrderPricedWhileTheFeeAndTheOptionPricesChangeSeesThemAllChanged() =
+    fun anOrderPricedWhileTheFeeChangesWaitsAndSeesTheNewOne() =
+        withServer {
+            val problem = priceChangeWhileOrdering("UPDATE shop SET delivery_fee_cents = 150000")
+
+            assertThat(problem.quote?.deliveryFeeCents).isEqualTo(150_000L)
+        }
+
+    @Test
+    fun anOrderPricedWhileTheOptionPricesChangeSeesThemAllChanged() =
         withServer {
             // Sin confirmar, el precio base ya bajó y el extra ya subió: el pedido espera y no mezcla.
-            val change =
-                "UPDATE shop SET delivery_fee_cents = 150000; " +
+            val problem =
+                priceChangeWhileOrdering(
                     "UPDATE product SET price_cents = 900000 WHERE id = 'mila'; " +
-                    "UPDATE option SET extra_cents = 700000 WHERE product_id = 'mila' AND id = 'compartir'"
+                        "UPDATE option SET extra_cents = 700000 WHERE product_id = 'mila' AND id = 'compartir'",
+                )
 
-            coroutineScope {
-                val pending =
-                    dataSource.holding(change) {
-                        async { createOrder(delivery()) }.also { dataSource.awaitBlocked(1) }
-                    }
+            assertThat(problem.quote?.lines?.map { it.unitPriceCents }).isEqualTo(listOf(1_650_000L, 160_000L))
+        }
 
-                val problem = pending.await().body<OrderProblemDto>()
-                assertThat(problem.problem).isEqualTo(OrderProblemCode.PRICE_CHANGED)
-                assertThat(problem.quote?.deliveryFeeCents).isEqualTo(150_000L)
-                assertThat(problem.quote?.lines?.map { it.unitPriceCents })
-                    .isEqualTo(listOf(1_650_000L, 160_000L))
-            }
+    /** El pedido llega con [change] hecho pero sin confirmar, y tiene que esperarlo. */
+    private suspend fun Api.priceChangeWhileOrdering(change: String): OrderProblemDto =
+        coroutineScope {
+            val pending =
+                dataSource.holding(change) {
+                    async { createOrder(delivery()) }.also { dataSource.awaitBlocked(1) }
+                }
+            val problem = pending.await().body<OrderProblemDto>()
+            assertThat(problem.problem).isEqualTo(OrderProblemCode.PRICE_CHANGED)
             assertThat(orderCount()).isEqualTo(0)
+            problem
         }
 
     @Test

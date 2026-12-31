@@ -1,9 +1,13 @@
 package ar.com.cfbc.cantina.feature.menuedit.presentation
 
+import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.presentation.toUiText
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableProduct
 import ar.com.cfbc.cantina.feature.menuedit.domain.OptionPrice
 import ar.com.cfbc.cantina.feature.menuedit.domain.ProductEdit
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_changed_by_other
 import ar.com.cfbc.cantina.feature.menuedit.presentation.product.ProductEditAction
 import ar.com.cfbc.cantina.feature.menuedit.presentation.product.ProductEditEvent
 import ar.com.cfbc.cantina.feature.menuedit.presentation.product.ProductEditViewModel
@@ -143,6 +147,33 @@ class OptionPricesTest {
         val (halfField, wholeField) = viewModel.state.value.prices
         assertThat(halfField.error).isNull()
         assertThat(wholeField.text).isEqualTo("14000")
-        assertThat(wholeField.error).isNotNull()
+        assertThat(wholeField.error.resource().id).isEqualTo(Res.string.product_edit_changed_by_other)
+        assertThat(wholeField.error.resource().args).isEqualTo(listOf("$\u00A015.000"))
+    }
+
+    @Test
+    fun aConflictThatCannotBeReloadedShowsWhy() {
+        val viewModel = editor()
+        serverHas(pizza.copy(version = 2))
+        dataSource.loadFailure = DataError.Network.NO_INTERNET
+        viewModel.onAction(ProductEditAction.OnPriceChange("14000", "entera"))
+
+        viewModel.onAction(ProductEditAction.OnSaveClick)
+
+        assertThat(
+            viewModel.state.value.saveError
+                .resource()
+                .id,
+        ).isEqualTo(
+            DataError.Network.NO_INTERNET
+                .toUiText()
+                .resource()
+                .id,
+        )
+        assertThat(
+            viewModel.state.value.prices
+                .last()
+                .text,
+        ).isEqualTo("14000")
     }
 }

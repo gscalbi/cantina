@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -107,16 +108,9 @@ class ProductEditViewModel(
     private fun load() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null, isOffline = false) }
-            dataSource
-                .getMenu()
-                .onSuccess { menu ->
-                    val product = menu.categories.flatMap { it.products }.firstOrNull { it.id == productId }
-                    if (product == null) {
-                        _state.update { it.copy(isLoading = false, error = DataError.Network.NOT_FOUND.toUiText()) }
-                    } else {
-                        open(product)
-                    }
-                }.onFailure { error ->
+            readProduct()
+                .onSuccess(::open)
+                .onFailure { error ->
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -127,6 +121,21 @@ class ProductEditViewModel(
                 }
         }
     }
+
+    private suspend fun readProduct(): Result<EditableProduct, DataError.Network> =
+        when (val result = dataSource.getMenu()) {
+            is Result.Failure -> {
+                result
+            }
+
+            is Result.Success -> {
+                result.data.categories
+                    .flatMap { it.products }
+                    .firstOrNull { it.id == productId }
+                    ?.let { Result.Success(it) }
+                    ?: Result.Failure(DataError.Network.NOT_FOUND)
+            }
+        }
 
     private fun open(product: EditableProduct) {
         original = product
@@ -194,16 +203,12 @@ class ProductEditViewModel(
                     _state.update { it.copy(isSaving = false) }
                     eventChannel.send(ProductEditEvent.Saved)
                 }.onFailure { error ->
-                    if (error == DataError.Network.CONFLICT) reconcile()
+                    val unresolved = if (error == DataError.Network.CONFLICT) reconcile(product) else error
                     _state.update {
                         it.copy(
                             isSaving = false,
                             saveError =
-                                if (error == DataError.Network.CONFLICT) {
-                                    UiText.Resource(Res.string.product_edit_conflict)
-                                } else {
-                                    error.toUiText()
-                                },
+                                unresolved?.toUiText() ?: UiText.Resource(Res.string.product_edit_conflict),
                         )
                     }
                 }
@@ -213,44 +218,46 @@ class ProductEditViewModel(
     /**
      * Tras un conflicto se vuelve a leer el producto. Lo que la cantina editó se queda; lo demás se pone como está en
      * el servidor, para no pisar el cambio de otra persona. Si las dos editaron el mismo campo, se muestra qué dice
-     * ahora.
+     * ahora. Devuelve el error si no se pudo volver a leer.
      */
-    private suspend fun reconcile() {
-        dataSource.getMenu().onSuccess { menu ->
-            val server = menu.categories.flatMap { it.products }.firstOrNull { it.id == productId } ?: return@onSuccess
-            val old = original ?: return@onSuccess
-            val prices = server.toPriceFields().map { keepEditedPrice(it, old, server) }
-            original = server
-            editedPrices =
-                prices
-                    .filter { it.optionId in editedPrices && it.text.pesosToMoney() != server.priceOf(it.optionId) }
-                    .map { it.optionId }
-                    .toSet()
-            _state.update {
-                val name = it.name.trim()
-                val description = it.description.trim()
-                it.copy(
-                    heading = server.name,
-                    name = if (name == old.name) server.name else it.name,
-                    description = if (description == old.description) server.description else it.description,
-                    prices = prices,
-                    nameError =
-                        changedBehind(
-                            name != old.name,
-                            server.name != old.name,
-                            name != server.name,
-                            server.name,
-                        ),
-                    descriptionError =
-                        changedBehind(
-                            description != old.description,
-                            server.description != old.description,
-                            description != server.description,
-                            server.description,
-                        ),
-                )
+    private suspend fun reconcile(old: EditableProduct): DataError.Network? {
+        val server =
+            when (val result = readProduct()) {
+                is Result.Failure -> return result.error
+                is Result.Success -> result.data
             }
+        val prices = server.toPriceFields().map { keepEditedPrice(it, old, server) }
+        original = server
+        editedPrices =
+            prices
+                .filter { it.optionId in editedPrices && it.text.pesosToMoney() != server.priceOf(it.optionId) }
+                .map { it.optionId }
+                .toSet()
+        _state.update {
+            val name = it.name.trim()
+            val description = it.description.trim()
+            it.copy(
+                heading = server.name,
+                name = if (name == old.name) server.name else it.name,
+                description = if (description == old.description) server.description else it.description,
+                prices = prices,
+                nameError =
+                    changedBehind(
+                        name != old.name,
+                        server.name != old.name,
+                        name != server.name,
+                        server.name,
+                    ),
+                descriptionError =
+                    changedBehind(
+                        description != old.description,
+                        server.description != old.description,
+                        description != server.description,
+                        server.description,
+                    ),
+            )
         }
+        return null
     }
 
     /** [field] trae el precio de ahora: queda el que se escribió acá, si se tocó. */

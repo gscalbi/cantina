@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.feature.menuedit.presentation
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableCategory
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableMenu
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableProduct
@@ -132,3 +133,5 @@ class FakeMenuEditRemoteDataSource : MenuEditRemoteDataSource {
         menu = menu.copy(categories = menu.categories.map { it.copy(products = listOf(changed)) })
     }
 }
+
+internal fun UiText?.resource() = this as UiText.Resource

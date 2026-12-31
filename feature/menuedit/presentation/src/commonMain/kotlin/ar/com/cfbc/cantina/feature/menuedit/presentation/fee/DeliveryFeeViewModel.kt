@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -118,38 +119,40 @@ class DeliveryFeeViewModel(
                     _state.update { it.copy(isSaving = false) }
                     eventChannel.send(DeliveryFeeEvent.Saved)
                 }.onFailure { error ->
-                    val isConflict = error == DataError.Network.CONFLICT
-                    if (isConflict) reconcile(fee)
+                    val unresolved = if (error == DataError.Network.CONFLICT) reconcile(fee) else error
                     _state.update {
                         it.copy(
                             isSaving = false,
                             saveError =
-                                if (isConflict) {
-                                    UiText.Resource(Res.string.product_edit_conflict)
-                                } else {
-                                    error.toUiText()
-                                },
+                                unresolved?.toUiText() ?: UiText.Resource(Res.string.product_edit_conflict),
                         )
                     }
                 }
         }
     }
 
-    /** Lo escrito se queda, ahora sobre la versión vigente. Si otra persona cambió el envío, se muestra cuánto dice. */
-    private suspend fun reconcile(entered: Money) {
-        dataSource.getMenu().onSuccess { server ->
-            val now = server.deliveryFee
-            val changedBehind = now != menu?.deliveryFee && now != entered
-            menu = server
-            isEdited = now != entered
-            _state.update {
-                it.copy(
-                    feeError =
-                        UiText
-                            .Resource(Res.string.product_edit_changed_by_other, listOf(now.format()))
-                            .takeIf { changedBehind },
-                )
+    /**
+     * Lo escrito se queda, ahora sobre la versión vigente. Si otra persona cambió el envío, se muestra cuánto dice.
+     * Devuelve el error si no se pudo volver a leer.
+     */
+    private suspend fun reconcile(entered: Money): DataError.Network? {
+        val server =
+            when (val result = dataSource.getMenu()) {
+                is Result.Failure -> return result.error
+                is Result.Success -> result.data
             }
+        val now = server.deliveryFee
+        val changedBehind = now != menu?.deliveryFee && now != entered
+        menu = server
+        isEdited = now != entered
+        _state.update {
+            it.copy(
+                feeError =
+                    UiText
+                        .Resource(Res.string.product_edit_changed_by_other, listOf(now.format()))
+                        .takeIf { changedBehind },
+            )
         }
+        return null
     }
 }

@@ -2,9 +2,12 @@ package ar.com.cfbc.cantina.feature.menuedit.presentation
 
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.presentation.toUiText
 import ar.com.cfbc.cantina.feature.menuedit.presentation.fee.DeliveryFeeAction
 import ar.com.cfbc.cantina.feature.menuedit.presentation.fee.DeliveryFeeEvent
 import ar.com.cfbc.cantina.feature.menuedit.presentation.fee.DeliveryFeeViewModel
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_changed_by_other
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -104,7 +107,16 @@ class DeliveryFeeViewModelTest {
         viewModel.save("1500")
 
         assertThat(viewModel.state.value.feeText).isEqualTo("1500")
-        assertThat(viewModel.state.value.feeError).isNotNull()
+        assertThat(
+            viewModel.state.value.feeError
+                .resource()
+                .id,
+        ).isEqualTo(Res.string.product_edit_changed_by_other)
+        assertThat(
+            viewModel.state.value.feeError
+                .resource()
+                .args,
+        ).isEqualTo(listOf("$\u00A01.300"))
         assertThat(viewModel.state.value.saveError).isNotNull()
         viewModel.onAction(DeliveryFeeAction.OnSaveClick)
         assertThat(dataSource.menu.deliveryFee).isEqualTo(Money(150_000))
@@ -122,6 +134,30 @@ class DeliveryFeeViewModelTest {
         viewModel.onAction(DeliveryFeeAction.OnSaveClick)
         assertThat(dataSource.menu.deliveryFee).isEqualTo(Money(150_000))
         assertThat(dataSource.menu.isOpen).isFalse()
+    }
+
+    @Test
+    fun aConflictThatCannotBeReloadedShowsWhyAndCanBeSavedAgain() {
+        val viewModel = DeliveryFeeViewModel(dataSource)
+        dataSource.menu = dataSource.menu.copy(isOpen = false, version = 2)
+        dataSource.loadFailure = DataError.Network.NO_INTERNET
+
+        viewModel.save("1500")
+        assertThat(
+            viewModel.state.value.saveError
+                .resource()
+                .id,
+        ).isEqualTo(
+            DataError.Network.NO_INTERNET
+                .toUiText()
+                .resource()
+                .id,
+        )
+
+        dataSource.loadFailure = null
+        viewModel.onAction(DeliveryFeeAction.OnSaveClick)
+        viewModel.onAction(DeliveryFeeAction.OnSaveClick)
+        assertThat(dataSource.menu.deliveryFee).isEqualTo(Money(150_000))
     }
 
     @Test
