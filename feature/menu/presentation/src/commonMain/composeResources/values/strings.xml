@@ -9,6 +9,7 @@
     <string name="menu_closed_note">La cantina está cerrada. Podés mirar la carta y pedir cuando vuelva a abrir.</string>
     <string name="menu_loading">Trayendo la carta…</string>
     <string name="menu_out_of_stock">Sin stock</string>
+    <string name="menu_price_from">Desde %1$s</string>
     <string name="menu_add_to_order">Agregar %1$s</string>
     <string name="menu_remove_from_order">Restar %1$s</string>
     <string name="menu_quantity">Cantidad de %1$s: %2$d</string>

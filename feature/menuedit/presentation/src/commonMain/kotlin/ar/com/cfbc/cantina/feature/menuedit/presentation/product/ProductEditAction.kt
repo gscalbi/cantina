@@ -9,8 +9,10 @@ sealed interface ProductEditAction {
         val description: String,
     ) : ProductEditAction
 
+    /** [optionId] es `null` en el precio del producto. */
     data class OnPriceChange(
         val price: String,
+        val optionId: String? = null,
     ) : ProductEditAction
 
     data object OnSaveClick : ProductEditAction

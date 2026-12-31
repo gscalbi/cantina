@@ -39,7 +39,10 @@ data class CategoryUi(
     val products: List<ProductUi>,
 )
 
-/** [garnish] es la guarnición que viene marcada, la que se ve en la carta. */
+/**
+ * [garnish] es la guarnición que viene marcada, la que se ve en la carta. Con [hasExtras] alguna opción suma plata y el
+ * precio es «desde».
+ */
 @Immutable
 data class ProductUi(
     val id: String,
@@ -50,6 +53,7 @@ data class ProductUi(
     val dish: DishArt?,
     val garnish: Garnish?,
     val hasOptions: Boolean = false,
+    val hasExtras: Boolean = false,
 )
 
 internal fun Category.toCategoryUi() = CategoryUi(id, name, products.map { it.toProductUi() })
@@ -70,6 +74,7 @@ internal fun Product.toProductUi() =
                 ?.id
                 ?.toGarnish(),
         hasOptions = optionGroups.isNotEmpty(),
+        hasExtras = optionGroups.any { group -> group.options.any { it.extra.cents > 0 } },
     )
 
 internal fun FollowedOrder.toActiveOrderUi(timeZone: TimeZone): ActiveOrderUi {

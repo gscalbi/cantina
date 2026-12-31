@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -12,14 +13,18 @@ import ar.com.cfbc.cantina.core.presentation.toUiText
 import ar.com.cfbc.cantina.feature.menuedit.domain.EditableProduct
 import ar.com.cfbc.cantina.feature.menuedit.domain.MenuEditRemoteDataSource
 import ar.com.cfbc.cantina.feature.menuedit.domain.ProductEdit
+import ar.com.cfbc.cantina.feature.menuedit.presentation.MaxAmount
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_changed_by_other
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_conflict
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_description_error
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_name_error
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_price_error
+import ar.com.cfbc.cantina.feature.menuedit.presentation.pesosToMoney
 import ar.com.cfbc.cantina.feature.menuedit.presentation.toDishArt
 import ar.com.cfbc.cantina.feature.menuedit.presentation.toLoadErrorText
+import ar.com.cfbc.cantina.feature.menuedit.presentation.toPesosDigits
+import ar.com.cfbc.cantina.feature.menuedit.presentation.toPesosText
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,9 +37,6 @@ import kotlinx.coroutines.launch
 internal object ProductEditLimits {
     const val NAME_LENGTH = 80
     const val DESCRIPTION_LENGTH = 300
-    const val PRICE_DIGITS = 7
-    const val MAX_PRICE_PESOS = 1_000_000L
-    const val CENTS_PER_PESO = 100L
 }
 
 class ProductEditViewModel(
@@ -49,8 +51,9 @@ class ProductEditViewModel(
 
     /** El producto como se abrió: sirve para mandar solo lo que cambió y con la versión que se vio. */
     private var original: EditableProduct? = null
-    private var originalPriceText = ""
-    private var priceEdited = false
+
+    /** De quién es cada precio tocado: el id de la opción, o `null` si es el del producto. */
+    private var editedPrices = emptySet<String?>()
 
     init {
         load()
@@ -75,9 +78,7 @@ class ProductEditViewModel(
             }
 
             is ProductEditAction.OnPriceChange -> {
-                val digits = action.price.filter { it.isDigit() }.take(ProductEditLimits.PRICE_DIGITS)
-                priceEdited = digits.toLongOrNull()?.times(ProductEditLimits.CENTS_PER_PESO) != original?.price?.cents
-                _state.update { it.copy(priceText = digits, priceError = null, saveError = null) }
+                changePrice(action.price.toPesosDigits(), action.optionId)
             }
 
             ProductEditAction.OnSaveClick -> {
@@ -90,19 +91,26 @@ class ProductEditViewModel(
         }
     }
 
+    private fun changePrice(
+        text: String,
+        optionId: String?,
+    ) {
+        val isSame = text.pesosToMoney() == original?.priceOf(optionId)
+        editedPrices = if (isSame) editedPrices - optionId else editedPrices + optionId
+        _state.update { state ->
+            state.copy(
+                prices = state.prices.map { if (it.optionId == optionId) it.copy(text = text, error = null) else it },
+                saveError = null,
+            )
+        }
+    }
+
     private fun load() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null, isOffline = false) }
-            dataSource
-                .getMenu()
-                .onSuccess { menu ->
-                    val product = menu.categories.flatMap { it.products }.firstOrNull { it.id == productId }
-                    if (product == null) {
-                        _state.update { it.copy(isLoading = false, error = DataError.Network.NOT_FOUND.toUiText()) }
-                    } else {
-                        open(product)
-                    }
-                }.onFailure { error ->
+            readProduct()
+                .onSuccess(::open)
+                .onFailure { error ->
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -114,9 +122,23 @@ class ProductEditViewModel(
         }
     }
 
+    private suspend fun readProduct(): Result<EditableProduct, DataError.Network> =
+        when (val result = dataSource.getMenu()) {
+            is Result.Failure -> {
+                result
+            }
+
+            is Result.Success -> {
+                result.data.categories
+                    .flatMap { it.products }
+                    .firstOrNull { it.id == productId }
+                    ?.let { Result.Success(it) }
+                    ?: Result.Failure(DataError.Network.NOT_FOUND)
+            }
+        }
+
     private fun open(product: EditableProduct) {
         original = product
-        originalPriceText = (product.price.cents / ProductEditLimits.CENTS_PER_PESO).toString()
         _state.update {
             it.copy(
                 isLoading = false,
@@ -124,7 +146,7 @@ class ProductEditViewModel(
                 dish = product.id.toDishArt(),
                 name = product.name,
                 description = product.description,
-                priceText = originalPriceText,
+                prices = product.toPriceFields(),
             )
         }
     }
@@ -145,24 +167,27 @@ class ProductEditViewModel(
         val current = _state.value
         val name = current.name.trim()
         val description = current.description.trim()
-        val pesos = current.priceText.toLongOrNull()
         val nameError = UiText.Resource(Res.string.product_edit_name_error).takeIf { name.isEmpty() }
         val descriptionError =
             UiText.Resource(Res.string.product_edit_description_error).takeIf { description.isEmpty() }
-        val priceError =
-            UiText
-                .Resource(Res.string.product_edit_price_error)
-                .takeIf { pesos == null || pesos !in 1..ProductEditLimits.MAX_PRICE_PESOS }
-        _state.update { it.copy(nameError = nameError, descriptionError = descriptionError, priceError = priceError) }
-        val valid = nameError == null && descriptionError == null && priceError == null
-        // El precio solo viaja si se tocó: uno con centavos no se redondea sin querer.
+        val prices =
+            current.prices.map { field ->
+                val cents = field.text.pesosToMoney()?.cents
+                val isValid = cents != null && cents in 1..MaxAmount.cents
+                field.copy(error = UiText.Resource(Res.string.product_edit_price_error).takeUnless { isValid })
+            }
+        _state.update { it.copy(nameError = nameError, descriptionError = descriptionError, prices = prices) }
+        val valid = nameError == null && descriptionError == null && prices.all { it.error == null }
+        // Un precio solo cambia si se tocó: uno con centavos no se redondea sin querer.
+        val edited = prices.filter { it.optionId in editedPrices }.associate { it.optionId to it.text.pesosToMoney() }
         return ProductEdit(
             name = name.takeIf { it != product.name },
             description = description.takeIf { it != product.description },
-            price =
-                pesos?.takeIf { priceEdited }?.let {
-                    Money(it * ProductEditLimits.CENTS_PER_PESO)
-                },
+            price = edited[null],
+            optionPrices =
+                product.optionPrices
+                    .associate { it.optionId to (edited[it.optionId] ?: it.price) }
+                    .takeIf { it.isNotEmpty() && edited.isNotEmpty() },
         ).takeIf { valid }
     }
 
@@ -178,16 +203,12 @@ class ProductEditViewModel(
                     _state.update { it.copy(isSaving = false) }
                     eventChannel.send(ProductEditEvent.Saved)
                 }.onFailure { error ->
-                    if (error == DataError.Network.CONFLICT) reconcile()
+                    val unresolved = if (error == DataError.Network.CONFLICT) reconcile(product) else error
                     _state.update {
                         it.copy(
                             isSaving = false,
                             saveError =
-                                if (error == DataError.Network.CONFLICT) {
-                                    UiText.Resource(Res.string.product_edit_conflict)
-                                } else {
-                                    error.toUiText()
-                                },
+                                unresolved?.toUiText() ?: UiText.Resource(Res.string.product_edit_conflict),
                         )
                     }
                 }
@@ -197,52 +218,66 @@ class ProductEditViewModel(
     /**
      * Tras un conflicto se vuelve a leer el producto. Lo que la cantina editó se queda; lo demás se pone como está en
      * el servidor, para no pisar el cambio de otra persona. Si las dos editaron el mismo campo, se muestra qué dice
-     * ahora.
+     * ahora. Devuelve el error si no se pudo volver a leer.
      */
-    private suspend fun reconcile() {
-        dataSource.getMenu().onSuccess { menu ->
-            val server = menu.categories.flatMap { it.products }.firstOrNull { it.id == productId } ?: return@onSuccess
-            val old = original ?: return@onSuccess
-            val editedPrice = priceEdited
-            val enteredPrice =
-                _state.value.priceText
-                    .toLongOrNull()
-                    ?.times(ProductEditLimits.CENTS_PER_PESO)
-            original = server
-            originalPriceText = (server.price.cents / ProductEditLimits.CENTS_PER_PESO).toString()
-            priceEdited = editedPrice && enteredPrice != server.price.cents
-            _state.update {
-                val name = it.name.trim()
-                val description = it.description.trim()
-                it.copy(
-                    heading = server.name,
-                    name = if (name == old.name) server.name else it.name,
-                    description = if (description == old.description) server.description else it.description,
-                    priceText = if (!editedPrice) originalPriceText else it.priceText,
-                    nameError =
-                        changedBehind(
-                            name != old.name,
-                            server.name != old.name,
-                            name != server.name,
-                            server.name,
-                        ),
-                    descriptionError =
-                        changedBehind(
-                            description != old.description,
-                            server.description != old.description,
-                            description != server.description,
-                            server.description,
-                        ),
-                    priceError =
-                        changedBehind(
-                            editedPrice,
-                            server.price.cents != old.price.cents,
-                            enteredPrice != server.price.cents,
-                            server.price.format(),
-                        ),
-                )
+    private suspend fun reconcile(old: EditableProduct): DataError.Network? {
+        val server =
+            when (val result = readProduct()) {
+                is Result.Failure -> return result.error
+                is Result.Success -> result.data
             }
+        val prices = server.toPriceFields().map { keepEditedPrice(it, old, server) }
+        original = server
+        editedPrices =
+            prices
+                .filter { it.optionId in editedPrices && it.text.pesosToMoney() != server.priceOf(it.optionId) }
+                .map { it.optionId }
+                .toSet()
+        _state.update {
+            val name = it.name.trim()
+            val description = it.description.trim()
+            it.copy(
+                heading = server.name,
+                name = if (name == old.name) server.name else it.name,
+                description = if (description == old.description) server.description else it.description,
+                prices = prices,
+                nameError =
+                    changedBehind(
+                        name != old.name,
+                        server.name != old.name,
+                        name != server.name,
+                        server.name,
+                    ),
+                descriptionError =
+                    changedBehind(
+                        description != old.description,
+                        server.description != old.description,
+                        description != server.description,
+                        server.description,
+                    ),
+            )
         }
+        return null
+    }
+
+    /** [field] trae el precio de ahora: queda el que se escribió acá, si se tocó. */
+    private fun keepEditedPrice(
+        field: PriceFieldUi,
+        old: EditableProduct,
+        server: EditableProduct,
+    ): PriceFieldUi {
+        val entered = _state.value.prices.firstOrNull { it.optionId == field.optionId && it.optionId in editedPrices }
+        val now = server.priceOf(field.optionId)
+        if (entered == null || now == null) return field
+        return entered.copy(
+            error =
+                changedBehind(
+                    editedHere = true,
+                    editedThere = now != old.priceOf(field.optionId),
+                    differ = entered.text.pesosToMoney() != now,
+                    now = now.format(),
+                ),
+        )
     }
 
     private fun changedBehind(
@@ -255,3 +290,14 @@ class ProductEditViewModel(
             editedHere && editedThere && differ
         }
 }
+
+private fun EditableProduct.priceOf(optionId: String?): Money? =
+    if (optionId == null) price else optionPrices.firstOrNull { it.optionId == optionId }?.price
+
+/** Un campo por opción si la opción fija el precio; si no, el del producto. */
+private fun EditableProduct.toPriceFields(): List<PriceFieldUi> =
+    if (optionPrices.isEmpty()) {
+        listOf(PriceFieldUi(optionId = null, optionName = null, text = price.toPesosText()))
+    } else {
+        optionPrices.map { PriceFieldUi(it.optionId, it.name, it.price.toPesosText()) }
+    }

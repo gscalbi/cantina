@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.server.database.loadSampleMenu
 import ar.com.cfbc.cantina.server.database.migrate
 import ar.com.cfbc.cantina.server.execute
 import ar.com.cfbc.cantina.server.module
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -72,7 +73,8 @@ class MenuRoutesTest {
             val products = getMenu().categories.flatMap { it.products }.associateBy { it.id }
 
             val mila = products.getValue("mila")
-            assertThat(mila.optionGroups.map { it.name }).containsExactly("Guarnición", "Tamaño")
+            assertThat(mila.optionGroups.map { it.name to it.setsPrice })
+                .containsExactly("Guarnición" to false, "Tamaño" to true)
             assertThat(mila.optionGroups[0].options.map { it.name to it.extraCents })
                 .containsExactly("Papas fritas" to 0L, "Ensalada mixta" to 0L, "Puré de papas" to 50_000L)
             assertThat(mila.optionGroups[1].options.map { it.name to it.extraCents })
@@ -87,6 +89,11 @@ class MenuRoutesTest {
             ).containsExactly("Chica · 4 porciones" to 0L, "Grande · 8 porciones" to 320_000L)
             assertThat(products.getValue("agua").optionGroups).isEmpty()
         }
+
+    @Test
+    fun aProductHasAtMostOneGroupThatSetsItsPrice() {
+        assertFailure { dataSource.execute("UPDATE option_group SET sets_price = true WHERE product_id = 'mila'") }
+    }
 
     @Test
     fun menuReflectsPriceStockAndClosingChangesWhileRunning() =

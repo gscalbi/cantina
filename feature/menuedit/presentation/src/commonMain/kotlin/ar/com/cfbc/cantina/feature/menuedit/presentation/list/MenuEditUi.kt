@@ -16,4 +16,5 @@ internal fun EditableProduct.toEditProductUi(isChanging: Boolean) =
         inStock = inStock,
         dish = id.toDishArt(),
         isChanging = isChanging,
+        hasExtras = hasExtras,
     )

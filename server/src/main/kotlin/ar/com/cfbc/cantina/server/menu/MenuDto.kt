@@ -33,6 +33,7 @@ data class ProductDto(
 data class OptionGroupDto(
     val id: String,
     val name: String,
+    val setsPrice: Boolean,
     val options: List<ProductOptionDto>,
 )
 
@@ -66,4 +67,9 @@ fun Product.toProductDto() =
     )
 
 private fun OptionGroup.toOptionGroupDto() =
-    OptionGroupDto(id = id, name = name, options = options.map { ProductOptionDto(it.id, it.name, it.extra.cents) })
+    OptionGroupDto(
+        id = id,
+        name = name,
+        setsPrice = setsPrice,
+        options = options.map { ProductOptionDto(it.id, it.name, it.extra.cents) },
+    )

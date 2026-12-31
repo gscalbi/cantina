@@ -10,6 +10,7 @@ data class MenuEditState(
     val isLoading: Boolean = true,
     val isOpen: Boolean = true,
     val isShopChanging: Boolean = false,
+    val formattedDeliveryFee: String = "",
     val categories: List<EditCategoryUi> = emptyList(),
     val selectedCategoryIndex: Int = 0,
     val error: UiText? = null,
@@ -25,6 +26,7 @@ data class EditCategoryUi(
     val products: List<EditProductUi>,
 )
 
+/** Con [hasExtras] alguna opción suma plata y el precio es «desde». */
 @Immutable
 data class EditProductUi(
     val id: String,
@@ -33,4 +35,5 @@ data class EditProductUi(
     val inStock: Boolean,
     val dish: DishArt?,
     val isChanging: Boolean,
+    val hasExtras: Boolean,
 )

@@ -324,6 +324,24 @@ class ConfirmViewModelTest {
         }
 
     @Test
+    fun aNewDeliveryFeeAloneIsShownBeforeOrdering() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.fill()
+            val quote = OrderQuote(listOf(QuotedLine(Money(1_050_000), true)), deliveryFee = Money(150_000))
+            server.createResults += Result.Failure(SubmitOrderError.Refused(OrderProblem.PRICE_CHANGED, quote))
+
+            viewModel.onAction(ConfirmAction.OnConfirmClick)
+
+            val changes = viewModel.state.value.changes!!
+            assertThat(changes.changed).isEmpty()
+            assertThat(changes.formattedPreviousTotal).isEqualTo("$\u00A022.200")
+            assertThat(changes.formattedNewTotal).isEqualTo("$\u00A022.500")
+            viewModel.onAction(ConfirmAction.OnAcceptChangesClick)
+            assertThat(draft.value.fee).isEqualTo(Money(150_000))
+        }
+
+    @Test
     fun acceptingWhenEverythingSoldOutLeavesTheOrderEmptySoSoldOutDishesDoNotComeBack() =
         runTest {
             val viewModel = viewModel()

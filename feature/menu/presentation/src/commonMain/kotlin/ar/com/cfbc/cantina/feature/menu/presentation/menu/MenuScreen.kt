@@ -86,6 +86,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_or
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_empty
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_out_of_stock
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_price_from
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_quantity
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_remove_from_order
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_title
@@ -544,7 +545,7 @@ private fun MenuItemRow(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     if (product.inStock) {
-                        PriceLine(product.formattedPrice, isCounterOpen = quantity > 0)
+                        PriceLine(product.formattedPrice, product.hasExtras, isCounterOpen = quantity > 0)
                     } else {
                         Text(
                             text = stringResource(Res.string.menu_out_of_stock),
@@ -574,10 +575,19 @@ private fun MenuItemRow(
 @Composable
 private fun PriceLine(
     formattedPrice: String,
+    isStartingPrice: Boolean,
     isCounterOpen: Boolean,
 ) {
     FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(text = formattedPrice, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text =
+                if (isStartingPrice) {
+                    stringResource(Res.string.menu_price_from, formattedPrice)
+                } else {
+                    formattedPrice
+                },
+            style = MaterialTheme.typography.titleMedium,
+        )
         Spacer(Modifier.size(if (isCounterOpen) CounterSpace else AddSpace, AddSpace))
     }
 }
@@ -668,6 +678,8 @@ private val PreviewCategories =
                         true,
                         DishArt.Milanesa,
                         Garnish.Fries,
+                        hasOptions = true,
+                        hasExtras = true,
                     ),
                     ProductUi(
                         "ravioli",

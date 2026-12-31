@@ -2,11 +2,11 @@
 
 package ar.com.cfbc.cantina.feature.menuedit.presentation.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,17 +49,16 @@ import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menuedit.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.delivery_fee_title
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_back
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_closed
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_edit
-import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_edit_of
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_in_stock
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_loading
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_open
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_orders
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_out_of_stock
-import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_shop_switch
-import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_stock_of
+import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_price_from
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -75,6 +74,7 @@ private val ScreenPadding = 20.dp
 fun MenuEditRoot(
     onMenuClick: () -> Unit,
     onOrdersClick: () -> Unit,
+    onDeliveryFeeClick: () -> Unit,
     onEditClick: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MenuEditViewModel = koinViewModel(),
@@ -87,6 +87,7 @@ fun MenuEditRoot(
         onAction = viewModel::onAction,
         onMenuClick = onMenuClick,
         onOrdersClick = onOrdersClick,
+        onDeliveryFeeClick = onDeliveryFeeClick,
         onEditClick = onEditClick,
         modifier = modifier,
     )
@@ -98,6 +99,7 @@ fun MenuEditScreen(
     onAction: (MenuEditAction) -> Unit,
     onMenuClick: () -> Unit,
     onOrdersClick: () -> Unit,
+    onDeliveryFeeClick: () -> Unit,
     onEditClick: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -133,49 +135,83 @@ fun MenuEditScreen(
             }
 
             else -> {
-                MenuEditCategories(state, onAction, onEditClick, Modifier.weight(1f))
+                MenuEditCategories(state, onAction, onDeliveryFeeClick, onEditClick, Modifier.weight(1f))
             }
         }
     }
 }
 
+/** El costo de envío se desplaza con los platos y las solapas quedan a mano: con letra grande, fijo los taparía. */
 @Composable
 private fun MenuEditCategories(
     state: MenuEditState,
     onAction: (MenuEditAction) -> Unit,
+    onDeliveryFeeClick: () -> Unit,
     onEditClick: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
-        CantinaTabs(
-            titles = state.categories.map { it.name },
-            selectedIndex = state.selectedCategoryIndex,
-            onSelect = { onAction(MenuEditAction.OnCategorySelect(it)) },
-            modifier = Modifier.padding(horizontal = ScreenPadding),
-        )
-        val products =
-            state.categories
-                .getOrNull(state.selectedCategoryIndex)
-                ?.products
-                .orEmpty()
-        LazyColumn(
-            modifier =
-                Modifier.weight(1f).enterOnChange(
-                    state.selectedCategoryIndex,
-                    fromY = 6.dp,
-                    fromAlpha = 0.25f,
-                    millis = MenuEditScreenSpec.CATEGORY_MILLIS,
-                ),
-            contentPadding = PaddingValues(horizontal = ScreenPadding),
-        ) {
-            items(products, key = { it.id }) { product ->
-                MenuEditRow(
-                    product = product,
-                    onStockChange = { onAction(MenuEditAction.OnStockChange(product.id, it)) },
-                    onEditClick = { onEditClick(product.id) },
-                )
-            }
+    val products =
+        state.categories
+            .getOrNull(state.selectedCategoryIndex)
+            ?.products
+            .orEmpty()
+    LazyColumn(modifier = modifier) {
+        item(key = "delivery-fee") {
+            DeliveryFeeRow(
+                formattedFee = state.formattedDeliveryFee,
+                onEditClick = onDeliveryFeeClick,
+                modifier = Modifier.padding(horizontal = ScreenPadding),
+            )
         }
+        stickyHeader(key = "tabs") {
+            CantinaTabs(
+                titles = state.categories.map { it.name },
+                selectedIndex = state.selectedCategoryIndex,
+                onSelect = { onAction(MenuEditAction.OnCategorySelect(it)) },
+                modifier =
+                    Modifier
+                        .background(MaterialTheme.colorScheme.background)
+                        .padding(horizontal = ScreenPadding),
+            )
+        }
+        items(products, key = { it.id }) { product ->
+            MenuEditRow(
+                product = product,
+                onStockChange = { onAction(MenuEditAction.OnStockChange(product.id, it)) },
+                onEditClick = { onEditClick(product.id) },
+                modifier =
+                    Modifier
+                        .enterOnChange(
+                            state.selectedCategoryIndex,
+                            fromY = 6.dp,
+                            fromAlpha = 0.25f,
+                            millis = MenuEditScreenSpec.CATEGORY_MILLIS,
+                        ).padding(horizontal = ScreenPadding),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeliveryFeeRow(
+    formattedFee: String,
+    onEditClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column {
+            Text(text = stringResource(Res.string.delivery_fee_title), style = MaterialTheme.typography.titleMedium)
+            Text(text = formattedFee, style = MaterialTheme.typography.bodyLarge)
+        }
+        LinkButton(
+            text = stringResource(Res.string.menuedit_edit),
+            onClick = onEditClick,
+            leadingGlyph = Glyph.Edit,
+        )
     }
 }
 
@@ -248,9 +284,10 @@ private fun MenuEditRow(
     product: EditProductUi,
     onStockChange: (Boolean) -> Unit,
     onEditClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
-    Column {
+    Column(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -267,7 +304,15 @@ private fun MenuEditRow(
             }
             Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(text = product.name, style = MaterialTheme.typography.titleMedium)
-                Text(text = product.formattedPrice, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text =
+                        if (product.hasExtras) {
+                            stringResource(Res.string.menuedit_price_from, product.formattedPrice)
+                        } else {
+                            product.formattedPrice
+                        },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -301,8 +346,8 @@ private val PreviewCategories =
             name = "Platos",
             products =
                 listOf(
-                    EditProductUi("mila", "Milanesa napolitana", "$ 9.800", true, DishArt.Milanesa, false),
-                    EditProductUi("ravioli", "Ravioles con tuco", "$ 8.500", false, DishArt.Ravioles, false),
+                    EditProductUi("mila", "Milanesa napolitana", "$ 9.800", true, DishArt.Milanesa, false, true),
+                    EditProductUi("ravioli", "Ravioles con tuco", "$ 8.500", false, DishArt.Ravioles, false, false),
                 ),
         ),
         EditCategoryUi(id = "bebidas", name = "Bebidas", products = emptyList()),
@@ -311,18 +356,31 @@ private val PreviewCategories =
 @Composable
 private fun MenuEditPreview(state: MenuEditState) {
     CantinaTheme {
-        MenuEditScreen(state = state, onAction = {}, onMenuClick = {}, onOrdersClick = {}, onEditClick = {})
+        MenuEditScreen(
+            state = state,
+            onAction = {},
+            onMenuClick = {},
+            onOrdersClick = {},
+            onDeliveryFeeClick = {},
+            onEditClick = {},
+        )
     }
 }
 
-@Preview
-@Composable
-private fun MenuEditOpenPreview() = MenuEditPreview(MenuEditState(isLoading = false, categories = PreviewCategories))
+private val PreviewState =
+    MenuEditState(isLoading = false, formattedDeliveryFee = "$ 1.200", categories = PreviewCategories)
 
 @Preview
 @Composable
-private fun MenuEditClosedPreview() =
-    MenuEditPreview(MenuEditState(isLoading = false, isOpen = false, categories = PreviewCategories))
+private fun MenuEditOpenPreview() = MenuEditPreview(PreviewState)
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun MenuEditLargeTextPreview() = MenuEditPreview(PreviewState)
+
+@Preview
+@Composable
+private fun MenuEditClosedPreview() = MenuEditPreview(PreviewState.copy(isOpen = false))
 
 @Preview
 @Composable

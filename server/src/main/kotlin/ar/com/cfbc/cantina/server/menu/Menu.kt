@@ -25,10 +25,15 @@ data class Product(
     val optionGroups: List<OptionGroup>,
 )
 
-/** Elección única: la primera opción es la que viene marcada. */
+/**
+ * Elección única: la primera opción es la que viene marcada.
+ *
+ * @property setsPrice si la cantina edita el precio final de cada opción. Hay como mucho uno por producto.
+ */
 data class OptionGroup(
     val id: String,
     val name: String,
+    val setsPrice: Boolean,
     val options: List<ProductOption>,
 )
 

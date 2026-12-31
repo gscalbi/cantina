@@ -19,14 +19,14 @@ INSERT INTO product (id, category_id, name, description, price_cents, position) 
     ('cola', 'bebidas', 'Gaseosa cola', 'Botella de 1,5 litros.', 350000, 8),
     ('agua', 'bebidas', 'Agua sin gas', 'Botella de 500 ml.', 160000, 9);
 
-INSERT INTO option_group (product_id, id, name, position) VALUES
-    ('mila', 'guarnicion', 'Guarnición', 0),
-    ('mila', 'tamano', 'Tamaño', 1),
-    ('pollo', 'guarnicion', 'Guarnición', 0),
-    ('bife', 'guarnicion', 'Guarnición', 0),
-    ('ravioli', 'tamano', 'Tamaño', 0),
-    ('pizza', 'tamano', 'Tamaño', 0),
-    ('nape', 'tamano', 'Tamaño', 0);
+INSERT INTO option_group (product_id, id, name, position, sets_price) VALUES
+    ('mila', 'guarnicion', 'Guarnición', 0, false),
+    ('mila', 'tamano', 'Tamaño', 1, true),
+    ('pollo', 'guarnicion', 'Guarnición', 0, false),
+    ('bife', 'guarnicion', 'Guarnición', 0, false),
+    ('ravioli', 'tamano', 'Tamaño', 0, true),
+    ('pizza', 'tamano', 'Tamaño', 0, true),
+    ('nape', 'tamano', 'Tamaño', 0, true);
 
 INSERT INTO option (product_id, group_id, id, name, extra_cents, position) VALUES
     ('mila', 'guarnicion', 'papas-fritas', 'Papas fritas', 0, 0),

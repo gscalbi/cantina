@@ -82,7 +82,18 @@ class MenuEditViewModelTest {
         viewModel.onAction(MenuEditAction.OnShopOpenChange(true))
 
         assertThat(viewModel.state.value.isOpen).isTrue()
+        assertThat(viewModel.state.value.formattedDeliveryFee).isEqualTo("$\u00A01.200")
         assertThat(dataSource.menu.version).isEqualTo(3)
+    }
+
+    @Test
+    fun comingBackFromEditingTheFeeShowsTheNewOne() {
+        val viewModel = list()
+        dataSource.menu = dataSource.menu.copy(deliveryFee = Money(150_000), version = 2)
+
+        viewModel.onAction(MenuEditAction.OnStart)
+
+        assertThat(viewModel.state.value.formattedDeliveryFee).isEqualTo("$\u00A01.500")
     }
 
     @Test
@@ -132,7 +143,11 @@ class MenuEditViewModelTest {
 
         assertThat(dataSource.edits.size).isEqualTo(0)
         assertThat(viewModel.state.value.nameError).isNotNull()
-        assertThat(viewModel.state.value.priceError).isNotNull()
+        assertThat(
+            viewModel.state.value.prices
+                .single()
+                .error,
+        ).isNotNull()
     }
 
     @Test
@@ -206,7 +221,11 @@ class MenuEditViewModelTest {
 
             viewModel.onAction(ProductEditAction.OnSaveClick)
             assertThat(viewModel.state.value.description).isEqualTo("Sin gas")
-            assertThat(viewModel.state.value.priceText).isEqualTo("2000")
+            assertThat(
+                viewModel.state.value.prices
+                    .single()
+                    .text,
+            ).isEqualTo("2000")
             assertThat(viewModel.state.value.descriptionError).isNull()
 
             val events = collectEvents(viewModel)
@@ -274,7 +293,11 @@ class MenuEditViewModelTest {
                         },
                 )
             viewModel.onAction(ProductEditAction.OnSaveClick)
-            assertThat(viewModel.state.value.priceError).isNotNull()
+            assertThat(
+                viewModel.state.value.prices
+                    .single()
+                    .error,
+            ).isNotNull()
             val events = collectEvents(viewModel)
             viewModel.onAction(ProductEditAction.OnSaveClick)
             assertThat(events).containsExactly(ProductEditEvent.Saved)

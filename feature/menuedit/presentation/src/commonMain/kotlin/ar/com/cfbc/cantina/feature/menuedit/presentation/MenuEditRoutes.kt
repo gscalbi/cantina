@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 data object MenuEditRoute
 
 @Serializable
+data object DeliveryFeeRoute
+
+@Serializable
 data class ProductEditRoute(
     val productId: String,
 )
