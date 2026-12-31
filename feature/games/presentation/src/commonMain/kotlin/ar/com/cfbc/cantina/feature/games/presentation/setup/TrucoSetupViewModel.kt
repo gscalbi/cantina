@@ -15,6 +15,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.club.firstFor
+import ar.com.cfbc.cantina.feature.games.presentation.club.isTableGone
 import ar.com.cfbc.cantina.feature.games.presentation.club.takeSeat
 import ar.com.cfbc.cantina.feature.games.presentation.club.toUiText
 import ar.com.cfbc.cantina.feature.games.presentation.club.watchOpenTables
@@ -51,12 +52,16 @@ class TrucoSetupViewModel(
     private var isSigningIn = false
     private var starting: Job? = null
 
+    /** La última donde ya no hay lugar. Una lista pedida antes de saberlo puede llegar después y todavía traerla. */
+    private var goneTableId: Long? = null
+
     init {
         if (withPeople) {
             remote
                 .watchOpenTables(sessionStorage, _state.isWatched)
-                .onEach { tables -> _state.update { it.copy(waitingTable = tables.firstFor(CardGame.TRUCO)) } }
-                .launchIn(viewModelScope)
+                .onEach { tables ->
+                    _state.update { it.copy(waitingTable = tables.firstFor(CardGame.TRUCO, goneTableId)) }
+                }.launchIn(viewModelScope)
         }
     }
 
@@ -162,17 +167,21 @@ class TrucoSetupViewModel(
     private fun sit(tableId: Long) {
         if (_state.value.isStarting) return
         starting?.cancel()
-        starting = viewModelScope.launch { takeSeat { sit(tableId) } }
+        starting = viewModelScope.launch { takeSeat(tableId) { sit(tableId) } }
     }
 
-    private suspend fun takeSeat(request: suspend CurrentTable.() -> EmptyResult<TableError>) {
+    /** @param tableId la mesa que ya existe; `null` si se abre otra. */
+    private suspend fun takeSeat(
+        tableId: Long? = null,
+        request: suspend CurrentTable.() -> EmptyResult<TableError>,
+    ) {
         _state.update { it.copy(isStarting = true, error = null) }
         val isSeated =
             currentTable.takeSeat(_state.isWatched, request) { error ->
-                _state.update {
-                    // La que se completó o se cerró no se vuelve a ofrecer.
-                    val waitingTable = it.waitingTable.takeIf { error !is TableError.Refused }
-                    it.copy(isStarting = false, error = error.toUiText(), waitingTable = waitingTable)
+                if (tableId != null && error.isTableGone) goneTableId = tableId
+                _state.update { state ->
+                    val waitingTable = state.waitingTable?.takeIf { it.id != goneTableId }
+                    state.copy(isStarting = false, error = error.toUiText(), waitingTable = waitingTable)
                 }
             }
         if (isSeated) eventChannel.send(SetupEvent.TableOpened)

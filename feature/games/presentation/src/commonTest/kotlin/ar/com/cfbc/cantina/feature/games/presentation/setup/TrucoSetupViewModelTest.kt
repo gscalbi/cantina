@@ -31,6 +31,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -106,7 +107,7 @@ class TrucoSetupViewModelTest {
         runTest {
             session.value = SignedIn.session.value
             server.waiting = listOf(waiting(id = 4, CardGame.TRUCO))
-            server.isFull = true
+            server.refusal = TableProblem.TABLE_FULL
             val viewModel = viewModel()
             CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)).launch {
                 viewModel.state.collect {}
@@ -115,6 +116,25 @@ class TrucoSetupViewModelTest {
             viewModel.onAction(TrucoSetupAction.OnSitClick(4))
             assertThat(viewModel.state.value.waitingTable).isNull()
             assertThat(viewModel.state.value.error).isNotNull()
+
+            // La lista que ya venía en camino todavía la trae.
+            advanceTimeBy(5_001)
+            assertThat(viewModel.state.value.waitingTable).isNull()
+
+            server.waiting += waiting(id = 5, CardGame.TRUCO)
+            advanceTimeBy(5_000)
+            assertThat(
+                viewModel.state.value.waitingTable
+                    ?.id,
+            ).isEqualTo(5)
+
+            // No poder abrir otra no quita la que espera.
+            server.refusal = TableProblem.ROOM_FULL
+            viewModel.onAction(TrucoSetupAction.OnStartClick)
+            assertThat(
+                viewModel.state.value.waitingTable
+                    ?.id,
+            ).isEqualTo(5)
             viewModel.viewModelScope.cancel()
         }
 
@@ -137,7 +157,7 @@ private class OpeningServer : FakeClubTable() {
     val opened = mutableListOf<TableSettings>()
     val satAt = mutableListOf<Long>()
     var waiting = emptyList<OpenTable>()
-    var isFull = false
+    var refusal: TableProblem? = null
 
     override val table: ClubTable
         get() =
@@ -159,7 +179,7 @@ private class OpeningServer : FakeClubTable() {
         sessionId: String,
         tableId: Long,
     ): Result<ClubTable, TableError> {
-        if (isFull) return Result.Failure(TableError.Refused(TableProblem.TABLE_FULL))
+        refusal?.let { return Result.Failure(TableError.Refused(it)) }
         satAt += tableId
         return Result.Success(table)
     }
@@ -169,6 +189,7 @@ private class OpeningServer : FakeClubTable() {
         settings: TableSettings,
         withCode: Boolean,
     ): Result<ClubTable, TableError> {
+        refusal?.let { return Result.Failure(TableError.Refused(it)) }
         opened += settings
         return Result.Success(table)
     }

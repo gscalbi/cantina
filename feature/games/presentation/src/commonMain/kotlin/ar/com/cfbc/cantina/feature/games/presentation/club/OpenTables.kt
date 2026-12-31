@@ -6,6 +6,7 @@ import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableError
+import ar.com.cfbc.cantina.feature.games.domain.TableProblem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +53,12 @@ internal fun GameTablesRemoteDataSource.watchOpenTables(
             }
         }
 
-/** La primera que espera gente para [game], si se sabe de alguna. */
-internal fun Result<List<OpenTable>, TableError>?.firstFor(game: CardGame): OpenTableUi? =
-    (this as? Result.Success)?.data?.find { it.settings.game == game }?.toOpenTableUi()
+/** La primera que espera gente para [game], si se sabe de alguna. [goneId]: una que ya no está, aunque figure. */
+internal fun Result<List<OpenTable>, TableError>?.firstFor(
+    game: CardGame,
+    goneId: Long?,
+): OpenTableUi? = (this as? Result.Success)?.data?.find { it.settings.game == game && it.id != goneId }?.toOpenTableUi()
+
+/** La mesa se completó o se cerró: no vuelve a esperar gente. */
+internal val TableError.isTableGone: Boolean
+    get() = this is TableError.Refused && problem in listOf(TableProblem.TABLE_FULL, TableProblem.NOT_FOUND)
