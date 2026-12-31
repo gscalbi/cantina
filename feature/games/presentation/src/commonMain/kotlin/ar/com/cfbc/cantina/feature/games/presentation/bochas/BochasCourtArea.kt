@@ -96,6 +96,7 @@ internal fun BochasCourtArea(
                     Modifier
                         .fillMaxSize()
                         .fingerMark { held }
+                        .throwActions(isEnabled = state.canThrow, onThrow = onThrow)
                         .throwGesture(isEnabled = state.canThrow, onHold = { held = it }, onThrow = onThrow),
             )
             Column(
@@ -123,7 +124,7 @@ private fun rememberCourtPlayback(
 ): CourtPlayback {
     val currentOnThrowSeen by rememberUpdatedState(onThrowSeen)
     val reducedMotion = rememberReducedMotion()
-    val target = if (state.hand.result == null) CourtCamera.THROWING else CourtCamera.MEASURING
+    val target = remember(state.hand) { state.hand.toCameraProgress() }
     val inHand =
         state.game.turn?.let { turn ->
             CourtPiece(player = turn.takeIf { state.hand.bochin != null }, BochasCourt.HAND)

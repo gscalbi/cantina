@@ -47,7 +47,7 @@ private object CourtPreviewSpec {
         CourtScene(
             pieces = Eight,
             camera = CourtCamera.MEASURING,
-            measure = CourtMeasure(Bochin, Closest),
+            measure = CourtMeasure(Bochin, Closest, Rival),
         )
 }
 
@@ -73,15 +73,6 @@ private fun FlyingPreview() = CourtPreview(CourtPreviewSpec.Flying)
 @Preview(widthDp = 390, heightDp = 560)
 @Composable
 private fun MeasuringPreview() = CourtPreview(CourtPreviewSpec.Measuring)
-
-@Preview(widthDp = 390, heightDp = 560)
-@Composable
-private fun MeasuringWithLinesPreview() =
-    CourtPreview(
-        CourtPreviewSpec.Measuring.copy(
-            measure = CourtMeasure(CourtPreviewSpec.Bochin, CourtPreviewSpec.Closest, rival = CourtPreviewSpec.Rival),
-        ),
-    )
 
 @Preview(widthDp = 320, heightDp = 400)
 @Composable

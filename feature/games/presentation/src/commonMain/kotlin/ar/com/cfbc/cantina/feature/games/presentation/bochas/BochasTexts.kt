@@ -4,6 +4,7 @@ import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.BochasHand
 import ar.com.cfbc.cantina.feature.games.domain.BochasLevel
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
+import ar.com.cfbc.cantina.feature.games.domain.Spot
 import ar.com.cfbc.cantina.feature.games.presentation.RivalUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_closer
@@ -11,6 +12,8 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_closer_rival
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_closer_rival_many
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_court
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_court_bochin
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_court_mine
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_court_no_bochas
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_court_no_bochin
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_drag
@@ -134,8 +137,17 @@ internal fun BochasState.courtText(): UiText {
             hand.played.isEmpty() -> UiText.Resource(Res.string.bochas_court_no_bochas)
             else -> hand.leaderText(rival)
         }
-    return UiText.Resource(Res.string.bochas_court, listOfNotNull(detail))
+    return UiText
+        .Resource(Res.string.bochas_court, listOfNotNull(detail))
+        .adding(Res.string.bochas_court_bochin, hand.bochin)
+        .adding(Res.string.bochas_court_mine, hand.played.lastOrNull { it.player == Me }?.spot)
 }
+
+/** Dice también dónde está [spot], con [text]; si no hay nada que ubicar queda igual. */
+private fun UiText.adding(
+    text: StringResource,
+    spot: Spot?,
+): UiText = if (spot == null) this else UiText.Resource(text, listOf(this) + spot.placeTexts())
 
 private fun RivalUi.inside(
     text: StringResource,

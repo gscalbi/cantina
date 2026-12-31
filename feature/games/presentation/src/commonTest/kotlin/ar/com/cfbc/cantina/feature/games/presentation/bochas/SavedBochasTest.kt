@@ -6,6 +6,9 @@ import ar.com.cfbc.cantina.feature.games.domain.BochasHandResult
 import ar.com.cfbc.cantina.feature.games.domain.BochasLevel
 import ar.com.cfbc.cantina.feature.games.domain.BochasMove
 import ar.com.cfbc.cantina.feature.games.domain.BochasRules
+import ar.com.cfbc.cantina.feature.games.domain.BochasThrow
+import ar.com.cfbc.cantina.feature.games.domain.PlayedBocha
+import ar.com.cfbc.cantina.feature.games.domain.Spot
 import ar.com.cfbc.cantina.feature.games.presentation.FakeGameStore
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -34,7 +37,8 @@ class SavedBochasTest {
     @Test
     fun `a hand that does not count is kept without a winner`() {
         val game = BochasGame.start(BochasRules(), Rival)
-        val void = game.copy(hand = game.hand.copy(turn = null, result = BochasHandResult(winner = null, points = 0)))
+        val result = BochasHandResult(winner = null, points = 0)
+        val void = game.copy(hand = game.hand.copy(bochin = Spot(2.0, 7.0), turn = null, result = result))
         val match = BochasMatch(BochasLevel.EASY, void)
 
         assertThat(match.encode().decodeBochasMatch()).isEqualTo(match)
@@ -52,6 +56,27 @@ class SavedBochasTest {
         listOf(otherLevel, otherTarget, onePlayer, nobodysTurn).forEach { assertThat(it == encoded).isEqualTo(false) }
         listOf("", "{}", encoded.dropLast(1), otherLevel, otherTarget, onePlayer, nobodysTurn)
             .forEach { broken -> assertThat(SavedBochas(FakeGameStore("bochas" to broken)).match.value).isNull() }
+    }
+
+    @Test
+    fun `a match whose numbers do not add up is discarded`() {
+        val bochin = BochasMove(BochasThrow.BOCHIN, aim = 0, power = 600)
+        val game = BochasGame.start(BochasRules(), Me).play(Me, bochin).value()
+        val hand = game.hand
+        val ball = PlayedBocha(Me, Spot(2.0, 9.0))
+        val broken =
+            listOf(
+                hand.copy(left = mapOf(Me to 0, Rival to 0)),
+                hand.copy(left = mapOf(Me to 0, Rival to 4)),
+                hand.copy(left = mapOf(Me to 5, Rival to 4)),
+                hand.copy(played = listOf(ball)),
+                hand.copy(bochin = null, left = mapOf(Me to 3, Rival to 4)),
+                hand.copy(bochin = Spot(2.0, 90.0)),
+                hand.copy(turn = null, result = BochasHandResult(Me, points = 0)),
+            ).map { game.copy(hand = it) } + game.copy(scores = mapOf(Me to 12, Rival to 0))
+
+        assertThat(BochasMatch(BochasLevel.EASY, game).encode().decodeBochasMatch()).isNotNull()
+        broken.forEach { assertThat(BochasMatch(BochasLevel.EASY, it).encode().decodeBochasMatch()).isNull() }
     }
 
     private fun Random.throwFor(game: BochasGame) =

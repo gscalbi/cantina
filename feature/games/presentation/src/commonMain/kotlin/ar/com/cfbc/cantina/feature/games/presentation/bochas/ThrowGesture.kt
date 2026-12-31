@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CourtColors
 import ar.com.cfbc.cantina.core.designsystem.withoutBackSwipe
+import kotlin.math.min
 
 private object GestureSpec {
     /** Contra el borde de abajo está el gesto del sistema para salir de la app. */
@@ -107,7 +108,8 @@ internal fun Modifier.fingerMark(held: () -> HeldPull?): Modifier =
     }
 
 private fun DrawScope.drawFinger(finger: Offset) {
-    val margin = GestureSpec.FingerMargin.toPx()
+    // Con letra muy grande puede quedar una cancha más baja que los dos márgenes.
+    val margin = min(GestureSpec.FingerMargin.toPx(), size.minDimension / 2)
     val center = Offset(finger.x.coerceIn(margin, size.width - margin), finger.y.coerceIn(margin, size.height - margin))
     val radius = GestureSpec.FingerRadius.toPx()
     drawCircle(CourtColors.Ink, radius, center, alpha = GestureSpec.FINGER_FILL)

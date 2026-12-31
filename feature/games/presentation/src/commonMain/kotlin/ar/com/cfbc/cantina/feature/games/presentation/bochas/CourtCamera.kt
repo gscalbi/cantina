@@ -11,8 +11,8 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Desde dónde se ve la cancha: pasa de metros a píxeles, en un dibujo de [width] × [height], y al revés. [progress] va
- * de [THROWING], detrás de quien tira, a [MEASURING], cerca del bochín.
+ * Desde dónde se ve la cancha: pasa de metros a píxeles, en un dibujo de [width] × [height]. [progress] va de
+ * [THROWING], detrás de quien tira, a [MEASURING], cerca del fondo.
  */
 @Immutable
 internal data class CourtCamera(
@@ -54,19 +54,28 @@ internal data class CourtCamera(
         z: Float = 0f,
     ): Float = focal / max(MIN_DEPTH, (y - eyeY) * cosine - (z - eyeZ) * sine)
 
-    /** El lugar del piso que se ve en [point], aunque caiga fuera de la cancha; `null` si ahí no hay piso. */
-    fun spotAt(point: Offset): Spot? {
-        val rise = (centerY - point.y) / focal
-        val facing = sine - rise * cosine
-        if (facing <= 0f) return null
-        val y = eyeZ * (cosine + rise * sine) / facing
-        val depth = y * cosine + eyeZ * sine
-        return Spot(x = (EYE_X + (point.x - centerX) / focal * depth).toDouble(), y = (eyeY + y).toDouble())
+    private fun isClear(spot: Spot): Boolean {
+        val point = project(spot.x.toFloat(), spot.y.toFloat())
+        return point.x in SIDE_MARGIN..width - SIDE_MARGIN && point.y <= height * LOWEST_CLEAR
     }
 
     companion object {
         const val THROWING = 0f
         const val MEASURING = 1f
+
+        /** El `progress` más cercano al fondo desde donde se ven [spots], sin que los tape el cartel. */
+        fun progressToSee(spots: List<Spot>): Float =
+            (PROGRESS_STEPS downTo 0)
+                .map { it.toFloat() / PROGRESS_STEPS }
+                // En la lámina más baja: en cualquier otra entra más piso.
+                .firstOrNull { progress ->
+                    val camera = CourtCamera(LAMINA_WIDTH, LAMINA_MIN_HEIGHT, progress)
+                    spots.all(camera::isClear)
+                } ?: THROWING
+
+        private const val PROGRESS_STEPS = 20
+        private const val SIDE_MARGIN = 20f
+        private const val LOWEST_CLEAR = 0.7f
 
         private const val LAMINA_WIDTH = 390f
         private const val LAMINA_MIN_HEIGHT = 487f

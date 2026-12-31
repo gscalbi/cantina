@@ -1,13 +1,10 @@
 package ar.com.cfbc.cantina.feature.games.presentation.bochas
 
-import androidx.compose.ui.geometry.Offset
 import ar.com.cfbc.cantina.feature.games.domain.BochasCourt
 import ar.com.cfbc.cantina.feature.games.domain.Spot
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val RADIUS = BochasCourt.BOCHA_RADIUS.toFloat()
@@ -20,27 +17,6 @@ class CourtCameraTest {
     private fun everyCamera(check: (camera: CourtCamera) -> Unit) {
         for ((width, height) in sizes) {
             for (progress in views) check(CourtCamera(width, height, progress))
-        }
-    }
-
-    @Test
-    fun aTouchOnTheFloorGoesBackToTheSameSpot() {
-        everyCamera { camera ->
-            for (spot in listOf(Spot(0.0, 8.0), Spot(2.0, 9.5), Spot(3.7, 11.3), Spot(0.4, 15.0))) {
-                val found = camera.spotAt(camera.project(spot.x.toFloat(), spot.y.toFloat()))
-                assertNotNull(found, "$camera")
-                assertEquals(spot.x, found.x, absoluteTolerance = 0.01, message = "$camera")
-                assertEquals(spot.y, found.y, absoluteTolerance = 0.01, message = "$camera")
-            }
-        }
-    }
-
-    @Test
-    fun thereIsNoFloorInTheSky() {
-        for ((width, height) in sizes) {
-            val camera = CourtCamera(width, height, CourtCamera.THROWING)
-            assertNull(camera.spotAt(Offset(width / 2, 0f)))
-            assertNull(camera.spotAt(Offset(width / 2, camera.horizon - 5 * camera.unit)))
         }
     }
 
@@ -103,6 +79,33 @@ class CourtCameraTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun whatIsMeasuredIsAlwaysSeen() {
+        val measured =
+            listOf(
+                listOf(Spot(2.0, 7.7), Spot(2.0, 7.3)),
+                listOf(Spot(0.3, 7.6), Spot(3.81, 14.8)),
+                listOf(Spot(2.0, 14.3), Spot(0.19, 3.0)),
+                listOf(Spot(2.0, 6.0)),
+            )
+        for (spots in measured) {
+            val progress = CourtCamera.progressToSee(spots)
+            for ((width, height) in sizes) {
+                val camera = CourtCamera(width, height, progress)
+                for (spot in spots) {
+                    val point = camera.project(spot.x.toFloat(), spot.y.toFloat())
+                    assertTrue(point.x in 0f..width && point.y in 0f..height * 0.8f, "$camera, $spot, $point")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun nearTheBackItIsMeasuredFromUpClose() {
+        val spots = listOf(Spot(2.0, 12.0), Spot(1.4, 11.5), Spot(2.9, 13.0))
+        assertEquals(CourtCamera.MEASURING, CourtCamera.progressToSee(spots))
     }
 
     @Test

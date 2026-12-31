@@ -408,6 +408,18 @@
     <string name="bochas_court">La cancha. %1$s.</string>
     <string name="bochas_court_no_bochin">Falta tirar el bochín</string>
     <string name="bochas_court_no_bochas">Está el bochín solo</string>
+    <string name="bochas_court_bochin">%1$s El bochín está a %2$s metros, %3$s.</string>
+    <string name="bochas_court_mine">%1$s Tu última bocha quedó a %2$s metros, %3$s.</string>
+    <string name="bochas_side_none">derecho</string>
+    <string name="bochas_side_left">%1$d a la izquierda</string>
+    <string name="bochas_side_right">%1$d a la derecha</string>
+    <!-- Para tirar sin arrastrar, con el lector de pantalla. -->
+    <string name="bochas_ready">Apuntás %1$s, con fuerza %2$d de %3$d</string>
+    <string name="bochas_aim_left">Apuntar más a la izquierda</string>
+    <string name="bochas_aim_right">Apuntar más a la derecha</string>
+    <string name="bochas_stronger">Más fuerte</string>
+    <string name="bochas_softer">Más suave</string>
+    <string name="bochas_throw">Tirar</string>
     <string name="bochas_score">%1$s: %2$d. Bochas por tirar: %3$d</string>
     <string name="help_bochas_about">Cada uno tiene cuatro bochas y trata de dejarlas cerca del bochín, la bocha chiquita. Cuando se tiraron todas, termina la mano y suma quien quedó más cerca. El partido es a 6 o a 12 tantos.</string>
     <string name="help_bochas_bochin">El bochín</string>

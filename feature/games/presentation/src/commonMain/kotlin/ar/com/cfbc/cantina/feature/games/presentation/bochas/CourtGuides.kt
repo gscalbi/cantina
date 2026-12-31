@@ -76,13 +76,11 @@ internal class CourtGuides(
     ) {
         traceCircle(camera, measure.bochin, measure.bochin.distanceTo(measure.closest))
         pen.stroke(canvas, CourtColors.MeasureCircle, GuideSpec.CIRCLE_STROKE * camera.unit)
-        if (measure.rival != null) {
-            val bochin = camera.onFloor(measure.bochin)
-            val closest = camera.onFloor(measure.closest)
-            canvas.drawLine(camera.onFloor(measure.rival), bochin, dashes(camera.unit))
-            pen.line(canvas, closest, bochin, CourtColors.Paper, GuideSpec.CLOSEST_EDGE * camera.unit)
-            pen.line(canvas, closest, bochin, CourtColors.MeasureClosest, GuideSpec.CLOSEST_LINE * camera.unit)
-        }
+        val bochin = camera.onFloor(measure.bochin)
+        val closest = camera.onFloor(measure.closest)
+        if (measure.rival != null) canvas.drawLine(camera.onFloor(measure.rival), bochin, dashes(camera.unit))
+        pen.line(canvas, closest, bochin, CourtColors.Paper, GuideSpec.CLOSEST_EDGE * camera.unit)
+        pen.line(canvas, closest, bochin, CourtColors.MeasureClosest, GuideSpec.CLOSEST_LINE * camera.unit)
     }
 
     /** Lo que cae afuera de la cancha no se dibuja. */
