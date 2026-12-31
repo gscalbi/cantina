@@ -5,6 +5,8 @@
     <string name="games_more">Más opciones</string>
     <string name="games_resume">Seguir la partida</string>
     <string name="games_elapsed">Llevás %1$s</string>
+    <string name="room_solo">Solo</string>
+    <string name="room_with_people">Con gente</string>
     <string name="games_sudoku">Sudoku</string>
     <string name="games_sudoku_text">Uno nuevo cada vez, en cuatro niveles</string>
     <string name="games_sudoku_easy">Sudoku fácil</string>
@@ -37,13 +39,11 @@
     <string name="setup_start">Empezar</string>
     <string name="setup_start_another">Empezar otra</string>
     <string name="setup_table_title">Armar la mesa</string>
-    <string name="setup_against">Contra quién</string>
-    <string name="setup_against_machine">La máquina</string>
-    <string name="setup_against_people">Gente del club</string>
     <string name="setup_access">Quién se puede sentar</string>
     <string name="setup_access_anyone">Cualquiera</string>
     <string name="setup_access_code">Con código</string>
     <string name="setup_open_table">Abrir la mesa</string>
+    <string name="setup_open_another">Abrir otra mesa</string>
     <string name="setup_target">Hasta</string>
     <string name="setup_flor">Con flor</string>
     <string name="setup_flor_text">Tres del mismo palo valen 3</string>
@@ -372,9 +372,6 @@
     <string name="help_chinchon_joker">El comodín</string>
     <string name="help_chinchon_joker_text">Reemplaza a cualquier carta. Va uno solo por juego y no se puede tirar.</string>
     <!-- Mesas entre gente del club. -->
-    <string name="club_play_with_people">Jugar con gente del club</string>
-    <string name="club_all_tables">Ver todas las mesas</string>
-    <string name="club_sit">Sentarme a jugar</string>
     <string name="club_retry">Reintentar</string>
     <string name="club_go_to_table">Volver a la mesa</string>
     <string name="club_someone">Alguien del club</string>
@@ -393,11 +390,18 @@
     <string name="club_chinchon_no_jokers">Chinchón a %1$d, sin comodines</string>
     <string name="club_missing">%1$s · falta %2$d de %3$d</string>
     <string name="club_missing_many">%1$s · faltan %2$d de %3$d</string>
+    <string name="club_sit">Sentarme a jugar</string>
+    <string name="club_waiting_title">Esperan rival</string>
+    <plurals name="club_waiting_count">
+        <item quantity="one">%1$d mesa espera gente</item>
+        <item quantity="other">%1$d mesas esperan gente</item>
+    </plurals>
+    <string name="club_signed_out_title">Para jugar con otros, ingresá</string>
+    <string name="club_signed_out_text">Contra la máquina podés jugar sin cuenta.</string>
+    <string name="club_sign_in">Ingresar</string>
     <string name="club_none_title">No hay mesas esperando</string>
-    <string name="club_none_room_text">Podés abrir una para que se siente alguien.</string>
     <string name="club_none_text">Abrí una y esperá a que se siente alguien, o pasale el código a quien quieras.</string>
     <string name="club_offline_title">Sin conexión</string>
-    <string name="club_offline_room_text">Contra la máquina y el sudoku se juegan igual.</string>
     <string name="club_offline_tables_text">No pudimos traer las mesas. Contra la máquina podés jugar igual.</string>
     <string name="club_offline_waiting_text">Tu mesa sigue abierta.</string>
     <string name="club_offline_game_text">La partida sigue en la mesa. Si se termina tu tiempo, la máquina juega por vos.</string>
@@ -425,8 +429,8 @@
     <string name="club_waiting_code">Pasale el código a quien quieras que se siente.</string>
     <string name="club_open_seat">Lugar libre</string>
     <string name="club_share">Compartir el código</string>
-    <string name="club_share_truco">Te espero para jugar al truco en la app de la cantina. En Sala de juegos, entrá a las mesas del club, tocá «Tengo un código» y poné %1$s.</string>
-    <string name="club_share_chinchon">Te espero para jugar al chinchón en la app de la cantina. En Sala de juegos, entrá a las mesas del club, tocá «Tengo un código» y poné %1$s.</string>
+    <string name="club_share_truco">Te espero para jugar al truco en la app de la cantina. En Sala de juegos, tocá «Con gente», después «Tengo un código» y poné %1$s.</string>
+    <string name="club_share_chinchon">Te espero para jugar al chinchón en la app de la cantina. En Sala de juegos, tocá «Con gente», después «Tengo un código» y poné %1$s.</string>
     <string name="club_start_now">Empezar con los que están</string>
     <string name="club_close_table">Cerrar la mesa</string>
     <string name="club_stand">Levantarme</string>

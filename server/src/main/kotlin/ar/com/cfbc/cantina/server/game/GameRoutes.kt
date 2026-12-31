@@ -52,7 +52,7 @@ internal fun Route.gameRoutes(
             }
             route("/tables") {
                 get {
-                    call.respond(lobby.openTables().map { it.toOpenTableDto() })
+                    call.respond(lobby.openTables(call.userId).map { it.toOpenTableDto() })
                 }
                 post {
                     val request = call.receiveOrNull<CreateTableRequest>()

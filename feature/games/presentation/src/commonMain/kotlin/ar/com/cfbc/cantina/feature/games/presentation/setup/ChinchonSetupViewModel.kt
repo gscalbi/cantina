@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.setup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonGame
@@ -9,11 +10,15 @@ import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
+import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
+import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonMatch
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
+import ar.com.cfbc.cantina.feature.games.presentation.club.firstFor
 import ar.com.cfbc.cantina.feature.games.presentation.club.takeSeat
 import ar.com.cfbc.cantina.feature.games.presentation.club.toUiText
+import ar.com.cfbc.cantina.feature.games.presentation.club.watchOpenTables
 import ar.com.cfbc.cantina.feature.games.presentation.isWatched
 import ar.com.cfbc.cantina.feature.games.presentation.toSavedGameUi
 import kotlinx.coroutines.Job
@@ -21,6 +26,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,6 +38,7 @@ class ChinchonSetupViewModel(
     private val savedChinchon: SavedChinchon,
     private val currentTable: CurrentTable,
     private val sessionStorage: SessionStorage,
+    remote: GameTablesRemoteDataSource,
 ) : ViewModel() {
     private val _state = MutableStateFlow(lastSetup(withPeople))
     val state: StateFlow<ChinchonSetupState> = _state.asStateFlow()
@@ -42,12 +50,17 @@ class ChinchonSetupViewModel(
     private var isSigningIn = false
     private var starting: Job? = null
 
+    init {
+        if (withPeople) {
+            remote
+                .watchOpenTables(sessionStorage, _state.isWatched)
+                .onEach { tables -> _state.update { it.copy(waitingTable = tables.firstFor(CardGame.CHINCHON)) } }
+                .launchIn(viewModelScope)
+        }
+    }
+
     fun onAction(action: ChinchonSetupAction) {
         when (action) {
-            is ChinchonSetupAction.OnOpponentSelect -> {
-                _state.update { it.copy(withPeople = action.withPeople, error = null) }
-            }
-
             is ChinchonSetupAction.OnAccessSelect -> {
                 _state.update { it.copy(withCode = action.withCode) }
             }
@@ -66,6 +79,10 @@ class ChinchonSetupViewModel(
 
             is ChinchonSetupAction.OnJokersToggle -> {
                 _state.update { it.copy(withJokers = action.withJokers) }
+            }
+
+            is ChinchonSetupAction.OnSitClick -> {
+                sit(action.tableId)
             }
 
             ChinchonSetupAction.OnStartClick -> {
@@ -90,7 +107,7 @@ class ChinchonSetupViewModel(
             ChinchonSetupState(
                 withPeople = withPeople,
                 level = match?.level ?: ChinchonLevel.NORMAL,
-                savedGame = match?.toSavedGameUi(),
+                savedGame = match?.takeUnless { withPeople }?.toSavedGameUi(),
             )
         return rules?.let { setup.copy(playerCount = it.playerCount, target = it.target, withJokers = it.withJokers) }
             ?: setup
@@ -143,11 +160,22 @@ class ChinchonSetupViewModel(
     }
 
     private suspend fun openTable(setup: ChinchonSetupState) {
-        _state.update { it.copy(isStarting = true, error = null) }
         val settings =
             TableSettings(CardGame.CHINCHON, setup.target, setup.playerCount, withJokers = setup.withJokers)
+        takeSeat { open(settings, setup.withCode) }
+    }
+
+    /** Se sienta con quien ya espera, en vez de abrir otra. */
+    private fun sit(tableId: Long) {
+        if (_state.value.isStarting) return
+        starting?.cancel()
+        starting = viewModelScope.launch { takeSeat { sit(tableId) } }
+    }
+
+    private suspend fun takeSeat(request: suspend CurrentTable.() -> EmptyResult<TableError>) {
+        _state.update { it.copy(isStarting = true, error = null) }
         val isSeated =
-            currentTable.takeSeat(_state.isWatched, { open(settings, setup.withCode) }) { error ->
+            currentTable.takeSeat(_state.isWatched, request) { error ->
                 _state.update { it.copy(isStarting = false, error = error.toUiText()) }
             }
         if (isSeated) eventChannel.send(SetupEvent.TableOpened)

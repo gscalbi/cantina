@@ -31,14 +31,18 @@ internal class PostgresLobbyDataSource(
 ) {
     private val random = SecureRandom()
 
-    suspend fun openTables(): List<OpenTable> =
+    /** Las que puede elegir [userId]: la suya no está. */
+    suspend fun openTables(userId: Long): List<OpenTable> =
         dataSource.transaction {
             query(
                 "SELECT t.id, t.game, t.target, t.with_flor, t.with_jokers, t.seat_count, u.first_name, u.last_name, " +
                     "(SELECT count(*) FROM game_seat s WHERE s.table_id = t.id) AS seated " +
                     "FROM game_table t LEFT JOIN app_user u ON u.id = " +
                     "(SELECT s.user_id FROM game_seat s WHERE s.table_id = t.id ORDER BY s.id LIMIT 1) " +
-                    "WHERE t.status = 'waiting' AND t.code IS NULL ORDER BY t.id",
+                    "WHERE t.status = 'waiting' AND t.code IS NULL " +
+                    "AND NOT EXISTS (SELECT 1 FROM game_seat s WHERE s.table_id = t.id AND s.user_id = ?) " +
+                    "ORDER BY t.id",
+                userId,
             ) { OpenTable(getLong("id"), toTableSettings(), publicName(), getInt("seated")) }
         }
 

@@ -60,7 +60,7 @@ internal abstract class FakeClubTable : GameTablesRemoteDataSource {
     private fun answer(): Result<ClubTable, TableError> =
         if (isOffline) Result.Failure(TableError.Network(DataError.Network.NO_INTERNET)) else Result.Success(table)
 
-    override suspend fun current(sessionId: String) = answer()
+    override suspend fun current(sessionId: String): Result<ClubTable?, TableError> = answer()
 
     override suspend fun awaitChange(
         sessionId: String,

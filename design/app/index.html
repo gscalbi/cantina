@@ -572,7 +572,7 @@ const available=()=>opened&&cart.every(l=>product(l.id).stock);
 const count=()=>cart.reduce((s,l)=>s+l.qty,0);
 const summary=()=>`<div class="receipt spread">${priceRow('Subtotal',subtotal(cart))}${priceRow(pickup?'Retiro en sede':'Envío en Conesa',fee(pickup))}${priceRow('Total',total(cart,pickup),'total')}</div>`;
 const status=()=>`<span class="status ${opened?'':'bad'}">${opened?'Abierta':'Cerrada'}</span>`;
-const brand=(state=status())=>`<header class="brand row">${shield}<div class="grow"><h1>La cantina</h1><p>Conesa Foot Ball Club</p>${state}</div>${btn('go:juegos',icon('naipes')+'Juegos','aJuegos link')}${provider?btn('go:cuenta',icon('account'),'account link','aria-label="Mi cuenta"'):''}</header>`;
+const brand=(state=status())=>`<header class="brand row">${shield}<div class="grow"><h1>La cantina</h1><p>Conesa Foot Ball Club</p>${state}</div>${btn('go:juegos',icon('naipes')+'Juegos'+(provider?'<span class="nro" aria-label="2 mesas esperan gente">2</span>':''),'aJuegos link')}${provider?btn('go:cuenta',icon('account'),'account link','aria-label="Mi cuenta"'):''}</header>`;
 function loading(){
  return brand('')+`<div class="mode cloth">${segment()}</div><main class="pad" aria-busy="true"><div class="parade" role="status"><span>Trayendo la carta…</span>${['mila','ravioli','nape'].map((d,i)=>`<span class="parade-dish" style="animation-delay:${i*1.6}s">${dish(d)}</span>`).join('')}</div>
  ${Array.from({length:4},()=>`<div class="loading" aria-hidden="true">${dish('blank')}<div class="gap grow"><i></i><i></i><i></i></div></div>`).join('')}</main>`;
@@ -1002,7 +1002,7 @@ function openPage(id,external=false,effect=''){
  if(id==='cantina'&&queue===0&&!groupOrders(0).length)id='cantina-vacia';
  if(external)trackingBack='inicio';
  if(juegos.views[id]&&juegos.deCuenta(id))provider||='google';
- if(id==='juegos-ingreso'&&external)provider='';
+ if(['juegos-ingreso','mesas-sin-sesion'].includes(id)&&external)provider='';
  if(id==='truco-pedido'&&external){clientOrder();nextStage(active)}
  juegos.preparar(id,external);
  history.replaceState({screen:id},'',route()===id?location.href:'#'+id);

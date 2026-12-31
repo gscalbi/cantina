@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -17,7 +18,8 @@ import ar.com.cfbc.cantina.feature.menu.presentation.tracking.TrackingRoot
 /**
  * NAV-2: el grafo de la feature. [sharedTransitionScope] es `null` con movimiento reducido: el plato no viaja.
  * NAV-3: ingresar, Mi cuenta, Pedidos de la cantina y la Sala de juegos son de otra feature y se abren por
- * [onSignInRequired], [onAccountClick], [onKitchenClick] y [onGamesClick].
+ * [onSignInRequired], [onAccountClick], [onKitchenClick] y [onGamesClick]. [gamesBadge] dice cuántas mesas esperan
+ * gente.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 fun NavGraphBuilder.menuGraph(
@@ -27,6 +29,7 @@ fun NavGraphBuilder.menuGraph(
     onAccountClick: () -> Unit,
     onKitchenClick: () -> Unit,
     onGamesClick: () -> Unit,
+    gamesBadge: @Composable () -> Unit,
     openCheckout: (String) -> Boolean,
     onAskNotifications: (orderId: Long) -> Unit,
 ) {
@@ -38,6 +41,7 @@ fun NavGraphBuilder.menuGraph(
             onAccountClick = onAccountClick,
             onKitchenClick = onKitchenClick,
             onGamesClick = onGamesClick,
+            gamesBadge = gamesBadge,
             sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) },
         )
     }

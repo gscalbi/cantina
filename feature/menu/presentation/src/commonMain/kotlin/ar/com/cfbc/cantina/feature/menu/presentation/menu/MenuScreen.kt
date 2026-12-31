@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -123,6 +124,7 @@ fun MenuRoot(
     onAccountClick: () -> Unit,
     onKitchenClick: () -> Unit,
     onGamesClick: () -> Unit,
+    gamesBadge: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
     viewModel: MenuViewModel = koinViewModel(),
@@ -138,6 +140,7 @@ fun MenuRoot(
         onAccountClick = onAccountClick,
         onKitchenClick = onKitchenClick,
         onGamesClick = onGamesClick,
+        gamesBadge = gamesBadge,
         modifier = modifier,
         sharedDish = sharedDish,
     )
@@ -153,6 +156,7 @@ fun MenuScreen(
     onAccountClick: () -> Unit,
     onKitchenClick: () -> Unit,
     onGamesClick: () -> Unit,
+    gamesBadge: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
 ) {
@@ -163,11 +167,11 @@ fun MenuScreen(
     Column(modifier = modifier.fillMaxSize()) {
         if (scrollAll) {
             MenuCategories(state, onAction, onProductClick, sharedDish) {
-                MenuTop(state, onAction, onAccountClick, onGamesClick, onTrackingClick)
+                MenuTop(state, onAction, onAccountClick, onGamesClick, gamesBadge, onTrackingClick)
                 if (state.isStaff) KitchenAccess(onClick = onKitchenClick)
             }
         } else {
-            MenuTop(state, onAction, onAccountClick, onGamesClick, onTrackingClick)
+            MenuTop(state, onAction, onAccountClick, onGamesClick, gamesBadge, onTrackingClick)
             if (menuUnavailable) {
                 MenuUnavailable(state, onRetryClick = { onAction(MenuAction.OnRetryClick) }, Modifier.weight(1f))
             } else {
@@ -192,12 +196,14 @@ private fun MenuTop(
     onAction: (MenuAction) -> Unit,
     onAccountClick: () -> Unit,
     onGamesClick: () -> Unit,
+    gamesBadge: @Composable () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
 ) {
     MenuHeader(
         isOpen = state.isOpen,
         showStatus = !state.isLoading && state.error == null,
         onGamesClick = onGamesClick,
+        gamesBadge = gamesBadge,
         onAccountClick = onAccountClick.takeIf { state.isSignedIn },
     )
     state.activeOrder?.let { order ->
@@ -299,6 +305,7 @@ private fun MenuHeader(
     isOpen: Boolean,
     showStatus: Boolean,
     onGamesClick: () -> Unit,
+    gamesBadge: @Composable () -> Unit,
     onAccountClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -317,7 +324,7 @@ private fun MenuHeader(
             ) {
                 CantinaCrest(modifier = Modifier.size(if (compact) 44.dp else 58.dp).offset(x = (-6).dp))
                 MenuName(isOpen, showStatus, isSmall = compact && !largeText, Modifier.weight(1f))
-                if (!largeText) GamesAccess(compact, onGamesClick)
+                if (!largeText) GamesAccess(compact, onGamesClick, gamesBadge)
                 if (onAccountClick != null) {
                     GlyphButton(
                         glyph = Glyph.Account,
@@ -327,7 +334,11 @@ private fun MenuHeader(
                 }
             }
             if (largeText) {
-                WideGamesAccess(onGamesClick, Modifier.padding(horizontal = ScreenPadding).padding(top = 10.dp))
+                WideGamesAccess(
+                    onClick = onGamesClick,
+                    badge = gamesBadge,
+                    modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 10.dp),
+                )
             }
         }
     }
@@ -367,6 +378,7 @@ private fun MenuName(
 private fun GamesAccess(
     isSmall: Boolean,
     onClick: () -> Unit,
+    badge: @Composable () -> Unit,
 ) {
     val style = MaterialTheme.typography.bodyMedium
     Column(
@@ -378,12 +390,20 @@ private fun GamesAccess(
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        GlyphIcon(
-            glyph = Glyph.Games,
-            contentDescription = null,
-            modifier = Modifier.size(26.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
+        Box {
+            GlyphIcon(
+                glyph = Glyph.Games,
+                contentDescription = null,
+                modifier = Modifier.size(26.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            // Encima de la esquina del ícono, sin agrandar la entrada.
+            Box(
+                modifier = Modifier.matchParentSize().wrapContentSize(unbounded = true).offset(x = 14.dp, y = (-8).dp),
+            ) {
+                badge()
+            }
+        }
         Text(
             text = stringResource(Res.string.menu_games),
             color = MaterialTheme.colorScheme.primary,
@@ -400,6 +420,7 @@ private fun GamesAccess(
 @Composable
 private fun WideGamesAccess(
     onClick: () -> Unit,
+    badge: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -419,6 +440,7 @@ private fun WideGamesAccess(
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
         )
+        badge()
     }
 }
 
@@ -675,6 +697,7 @@ private fun MenuPreview(state: MenuState) {
             onAccountClick = {},
             onKitchenClick = {},
             onGamesClick = {},
+            gamesBadge = {},
         )
     }
 }

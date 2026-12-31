@@ -3,10 +3,6 @@ package ar.com.cfbc.cantina.feature.games.presentation.setup
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 
 sealed interface TrucoSetupAction {
-    data class OnOpponentSelect(
-        val withPeople: Boolean,
-    ) : TrucoSetupAction
-
     data class OnAccessSelect(
         val withCode: Boolean,
     ) : TrucoSetupAction
@@ -21,6 +17,10 @@ sealed interface TrucoSetupAction {
 
     data class OnFlorToggle(
         val withFlor: Boolean,
+    ) : TrucoSetupAction
+
+    data class OnSitClick(
+        val tableId: Long,
     ) : TrucoSetupAction
 
     data object OnStartClick : TrucoSetupAction

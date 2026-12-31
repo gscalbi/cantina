@@ -5,7 +5,9 @@ package ar.com.cfbc.cantina.feature.games.presentation.room
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -22,17 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ar.com.cfbc.cantina.core.designsystem.BannerSize
+import ar.com.cfbc.cantina.core.designsystem.CantinaSheet
+import ar.com.cfbc.cantina.core.designsystem.CantinaSheetContent
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
-import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardFan
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
@@ -40,33 +38,26 @@ import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
-import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
-import ar.com.cfbc.cantina.core.designsystem.SoftButton
+import ar.com.cfbc.cantina.core.designsystem.SegmentOption
+import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.SudokuThumbnail
+import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.GameKind
+import ar.com.cfbc.cantina.feature.games.presentation.GamesFooter
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
-import ar.com.cfbc.cantina.feature.games.presentation.club.FooterLink
 import ar.com.cfbc.cantina.feature.games.presentation.club.MainAction
-import ar.com.cfbc.cantina.feature.games.presentation.club.TablesNotice
-import ar.com.cfbc.cantina.feature.games.presentation.club.title
+import ar.com.cfbc.cantina.feature.games.presentation.club.WaitingBadge
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_all_tables
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_go_to_table
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_none_room_text
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_none_title
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_offline_room_text
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_offline_title
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_play_with_people
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_retry
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_sit
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_target_no_flor
-import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waits_truco
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_open_table
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waiting_rival
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_chinchon_text
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_resume
@@ -76,17 +67,16 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco_score
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco_text
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.room_solo
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.room_with_people
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 
 private val ChinchonCards = (4..6).map { CardFace.Numbered(it, CardSuit.Coins) }
 private val TrucoCards = listOf(CardFace.Numbered(1, CardSuit.Swords), CardFace.Numbered(7, CardSuit.Coins))
 
-/** El caballo de oro, el 1 de espada, el rey de copa y el 4 de basto. */
-private val BannerCards =
-    listOf(11 to CardSuit.Coins, 1 to CardSuit.Swords, 12 to CardSuit.Cups, 4 to CardSuit.Clubs)
-        .map { (number, suit) -> CardFace.Numbered(number, suit) }
+/** Con menos alto, como al girar el teléfono, lo fijo taparía los juegos: se desplaza todo junto. */
+private val MinHeightForFixedParts = 440.dp
 
 @Composable
 internal fun GamesRoomRoot(
@@ -96,20 +86,18 @@ internal fun GamesRoomRoot(
     onSudokuClick: () -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onOpenMyTable: () -> Unit,
-    onOpenTables: (TablesNotice?) -> Unit,
-    onSignInRequired: () -> Unit,
+    onOpenTableClick: (CardGame) -> Unit,
+    onHaveCodeClick: () -> Unit,
+    onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
-    viewModel: GamesRoomViewModel = koinViewModel(),
+    viewModel: GamesRoomViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             GamesRoomEvent.Seated -> onOpenMyTable()
-            is GamesRoomEvent.OpenTables -> onOpenTables(event.notice)
-            GamesRoomEvent.SignInRequired -> onSignInRequired()
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(GamesRoomAction.OnResume) }
     GamesRoomScreen(
         state = state,
         onAction = viewModel::onAction,
@@ -119,11 +107,14 @@ internal fun GamesRoomRoot(
         onSudokuClick = onSudokuClick,
         onResumeClick = onResumeClick,
         onMyTableClick = onOpenMyTable,
+        onOpenTableClick = onOpenTableClick,
+        onHaveCodeClick = onHaveCodeClick,
+        onSignInClick = onSignInClick,
         orderStrip = orderStrip,
     )
 }
 
-/** La sala. Muestra solo los juegos que ya andan. */
+/** La sala: los juegos para jugar solo y, en la otra parte, las mesas que esperan gente. */
 @Composable
 internal fun GamesRoomScreen(
     state: GamesRoomState,
@@ -134,61 +125,141 @@ internal fun GamesRoomScreen(
     onSudokuClick: () -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onMyTableClick: () -> Unit,
+    onOpenTableClick: (CardGame) -> Unit,
+    onHaveCodeClick: () -> Unit,
+    onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
 ) {
     GamesScaffold(
         title = stringResource(Res.string.games_title),
         onBackClick = onBackClick,
         orderStrip = orderStrip,
-        footer = { RoomFooter(state, onAction, onResumeClick, onMyTableClick) },
     ) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            CardBanner(BannerCards, BannerSize.Room)
-            GameRow(
-                title = stringResource(Res.string.games_chinchon),
-                text = stringResource(Res.string.games_chinchon_text),
-                onClick = onChinchonClick,
-                modifier = Modifier.padding(horizontal = ScreenPadding),
-            ) {
-                CardFan(ChinchonCards, cardWidth = 54.dp, cardStep = 25.dp, Modifier.fillMaxWidth())
+        RoomLayout(
+            tabs = {
+                RoomTabs(state.isWithPeople, state.waitingCount) { onAction(GamesRoomAction.OnTabSelect(it)) }
+            },
+            footer = {
+                if (state.isWithPeople) {
+                    PeopleFooter(
+                        state = state,
+                        onAction = onAction,
+                        onMyTableClick = onMyTableClick,
+                        onHaveCodeClick = onHaveCodeClick,
+                        onSignInClick = onSignInClick,
+                    )
+                } else {
+                    SoloFooter(state.myTable, state.savedGame, onMyTableClick, onResumeClick)
+                }
+            },
+        ) {
+            if (state.isWithPeople) {
+                PeopleTab(state, onSitClick = { onAction(GamesRoomAction.OnSitClick(it)) })
+            } else {
+                SoloTab(onChinchonClick, onTrucoClick, onSudokuClick)
             }
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = ScreenPadding),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            GameRow(
-                title = stringResource(Res.string.games_truco),
-                text = stringResource(Res.string.games_truco_text),
-                onClick = onTrucoClick,
-                modifier = Modifier.padding(horizontal = ScreenPadding),
-            ) {
-                CardFan(TrucoCards, cardWidth = 58.dp, cardStep = 42.dp, Modifier.fillMaxWidth())
+        }
+    }
+    if (state.isChoosingGame) {
+        val onDismiss = { onAction(GamesRoomAction.OnGameSheetDismiss) }
+        CantinaSheet(title = stringResource(Res.string.club_open_table), onDismiss = onDismiss) {
+            GameChoices { game ->
+                onDismiss()
+                onOpenTableClick(game)
             }
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = ScreenPadding),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            GameRow(
-                title = stringResource(Res.string.games_sudoku),
-                text = stringResource(Res.string.games_sudoku_text),
-                onClick = onSudokuClick,
-                modifier = Modifier.padding(horizontal = ScreenPadding),
-            ) { SudokuThumbnail() }
         }
     }
 }
+
+@Composable
+private fun RoomLayout(
+    tabs: @Composable () -> Unit,
+    footer: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints {
+        val isFixed = maxHeight >= MinHeightForFixedParts
+        Column {
+            if (isFixed) tabs()
+            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                if (!isFixed) tabs()
+                content()
+                if (!isFixed) footer()
+            }
+            if (isFixed) footer()
+        }
+    }
+}
+
+@Composable
+private fun RoomTabs(
+    isWithPeople: Boolean,
+    waitingCount: Int,
+    onSelect: (isWithPeople: Boolean) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth().cloth().padding(horizontal = ScreenPadding, vertical = 16.dp)) {
+        SegmentedSelector(
+            first = SegmentOption(stringResource(Res.string.room_solo)),
+            second = SegmentOption(stringResource(Res.string.room_with_people)) { WaitingBadge(waitingCount) },
+            secondSelected = isWithPeople,
+            onSelect = onSelect,
+        )
+    }
+}
+
+@Composable
+private fun SoloTab(
+    onChinchonClick: () -> Unit,
+    onTrucoClick: () -> Unit,
+    onSudokuClick: () -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
+        ChinchonRow(onChinchonClick)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        TrucoRow(onTrucoClick)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        GameRow(
+            title = stringResource(Res.string.games_sudoku),
+            text = stringResource(Res.string.games_sudoku_text),
+            onClick = onSudokuClick,
+        ) { SudokuThumbnail() }
+    }
+}
+
+/** De qué juego es la mesa que se abre. */
+@Composable
+private fun GameChoices(onSelect: (CardGame) -> Unit) {
+    ChinchonRow(onClick = { onSelect(CardGame.CHINCHON) })
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    TrucoRow(onClick = { onSelect(CardGame.TRUCO) })
+}
+
+@Composable
+private fun ChinchonRow(onClick: () -> Unit) =
+    GameRow(
+        title = stringResource(Res.string.games_chinchon),
+        text = stringResource(Res.string.games_chinchon_text),
+        onClick = onClick,
+    ) { CardFan(ChinchonCards, cardWidth = 54.dp, cardStep = 25.dp, Modifier.fillMaxWidth()) }
+
+@Composable
+private fun TrucoRow(onClick: () -> Unit) =
+    GameRow(
+        title = stringResource(Res.string.games_truco),
+        text = stringResource(Res.string.games_truco_text),
+        onClick = onClick,
+    ) { CardFan(TrucoCards, cardWidth = 58.dp, cardStep = 42.dp, Modifier.fillMaxWidth()) }
 
 @Composable
 private fun GameRow(
     title: String,
     text: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     art: @Composable () -> Unit,
 ) {
     Row(
         modifier =
-            modifier
+            Modifier
                 .fillMaxWidth()
                 .touchMark { clickable(role = Role.Button, onClick = onClick) }
                 .heightIn(min = 128.dp)
@@ -210,64 +281,26 @@ private fun GameRow(
     }
 }
 
+/** Lo que se ofrece seguir: la mesa donde está sentado o la partida guardada en el teléfono. */
 @Composable
-private fun RoomFooter(
-    state: GamesRoomState,
-    onAction: (GamesRoomAction) -> Unit,
-    onResumeClick: (GameKind) -> Unit,
+private fun SoloFooter(
+    myTable: MyTableUi?,
+    savedGame: SavedGameUi?,
     onMyTableClick: () -> Unit,
+    onResumeClick: (GameKind) -> Unit,
 ) {
-    val allTables = stringResource(Res.string.club_all_tables)
-    val onTablesClick = { onAction(GamesRoomAction.OnTablesClick) }
-    when (val offer = state.offer) {
-        is RoomOffer.MyClubTable -> {
-            OfferTexts(offer.title.asString(), offer.detail.asString())
+    if (myTable != null) {
+        GamesFooter {
+            OfferTexts(myTable.title.asString(), myTable.detail.asString())
             MainAction(stringResource(Res.string.club_go_to_table), onMyTableClick)
         }
-
-        is RoomOffer.SavedGame -> {
-            OfferTexts(offer.game.title.asString(), offer.game.detail.asString())
-            MainAction(stringResource(Res.string.games_resume), onClick = { onResumeClick(offer.game.kind) })
-            FooterLink(allTables, onTablesClick)
-        }
-
-        is RoomOffer.WaitingTable -> {
-            OfferTexts(offer.title.asString(), (state.error ?: offer.detail).asString())
-            MainAction(
-                text = stringResource(Res.string.club_sit),
-                onClick = { onAction(GamesRoomAction.OnSitClick(offer.id)) },
-                isEnabled = !state.isSitting,
-            )
-            FooterLink(allTables, onTablesClick)
-        }
-
-        RoomOffer.NoTables -> {
-            OfferTexts(stringResource(Res.string.club_none_title), stringResource(Res.string.club_none_room_text))
-            PlayWithPeople(onTablesClick)
-        }
-
-        RoomOffer.Offline -> {
-            OfferTexts(stringResource(Res.string.club_offline_title), stringResource(Res.string.club_offline_room_text))
-            SoftButton(
-                text = stringResource(Res.string.club_retry),
-                onClick = { onAction(GamesRoomAction.OnRetryClick) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        RoomOffer.PlayWithPeople -> {
-            PlayWithPeople(onTablesClick)
+    } else if (savedGame != null) {
+        GamesFooter {
+            OfferTexts(savedGame.title.asString(), savedGame.detail.asString())
+            MainAction(stringResource(Res.string.games_resume), onClick = { onResumeClick(savedGame.kind) })
         }
     }
 }
-
-@Composable
-private fun PlayWithPeople(onClick: () -> Unit) =
-    SoftButton(
-        text = stringResource(Res.string.club_play_with_people),
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-    )
 
 @Composable
 internal fun OfferTexts(
@@ -284,14 +317,24 @@ internal fun OfferTexts(
 }
 
 @Composable
-private fun RoomPreview(
-    offer: RoomOffer,
+internal fun RoomPreview(
+    state: GamesRoomState,
     orderStrip: @Composable () -> Unit = {},
 ) {
     CantinaTheme {
-        GamesRoomScreen(GamesRoomState(offer), {}, {}, {}, {}, {}, {}, {}, orderStrip)
+        GamesRoomScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, orderStrip)
     }
 }
+
+internal val PreviewMyTable =
+    MyTableUi(
+        title = UiText.Resource(Res.string.club_waiting_rival),
+        detail = UiText.Resource(Res.string.truco_title, listOf(TrucoRules.LONG)),
+    )
+
+@Preview
+@Composable
+private fun RoomSoloPreview() = RoomPreview(GamesRoomState(isSignedIn = true, tables = PreviewTables))
 
 @Preview
 @Composable
@@ -302,30 +345,19 @@ private fun RoomResumePreview() {
             title = UiText.Resource(Res.string.truco_title, listOf(TrucoRules.LONG)),
             detail = UiText.Resource(Res.string.games_truco_score, listOf(12, 9)),
         )
-    RoomPreview(RoomOffer.SavedGame(saved)) {
+    RoomPreview(GamesRoomState(savedGame = saved)) {
         OrderStrip(status = "Ya está en cocina", detail = "Pedido 22", onClick = {})
     }
 }
 
 @Preview
 @Composable
-private fun RoomWaitingTablePreview() =
-    RoomPreview(
-        RoomOffer.WaitingTable(
-            id = 1,
-            title = UiText.Resource(Res.string.club_waits_truco, listOf("Rubén")),
-            detail = UiText.Resource(Res.string.club_target_no_flor, listOf(TrucoRules.LONG)),
-        ),
-    )
+private fun RoomSoloSeatedPreview() = RoomPreview(GamesRoomState(isSignedIn = true, myTable = PreviewMyTable))
 
 @Preview
 @Composable
-private fun RoomNoTablesPreview() = RoomPreview(RoomOffer.NoTables)
-
-@Preview
-@Composable
-private fun RoomOfflinePreview() = RoomPreview(RoomOffer.Offline)
-
-@Preview
-@Composable
-private fun RoomSignedOutPreview() = RoomPreview(RoomOffer.PlayWithPeople)
+private fun RoomGameChoicesPreview() {
+    CantinaTheme {
+        CantinaSheetContent(stringResource(Res.string.club_open_table)) { GameChoices(onSelect = {}) }
+    }
+}

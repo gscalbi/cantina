@@ -2,17 +2,22 @@ package ar.com.cfbc.cantina.feature.games.presentation.setup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.Deck
+import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
+import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.domain.TrucoGame
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoPlayer
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
+import ar.com.cfbc.cantina.feature.games.presentation.club.firstFor
 import ar.com.cfbc.cantina.feature.games.presentation.club.takeSeat
 import ar.com.cfbc.cantina.feature.games.presentation.club.toUiText
+import ar.com.cfbc.cantina.feature.games.presentation.club.watchOpenTables
 import ar.com.cfbc.cantina.feature.games.presentation.isWatched
 import ar.com.cfbc.cantina.feature.games.presentation.toSavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.truco.SavedTruco
@@ -22,6 +27,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +39,7 @@ class TrucoSetupViewModel(
     private val savedTruco: SavedTruco,
     private val currentTable: CurrentTable,
     private val sessionStorage: SessionStorage,
+    remote: GameTablesRemoteDataSource,
 ) : ViewModel() {
     private val _state = MutableStateFlow(lastSetup(withPeople))
     val state: StateFlow<TrucoSetupState> = _state.asStateFlow()
@@ -43,12 +51,17 @@ class TrucoSetupViewModel(
     private var isSigningIn = false
     private var starting: Job? = null
 
+    init {
+        if (withPeople) {
+            remote
+                .watchOpenTables(sessionStorage, _state.isWatched)
+                .onEach { tables -> _state.update { it.copy(waitingTable = tables.firstFor(CardGame.TRUCO)) } }
+                .launchIn(viewModelScope)
+        }
+    }
+
     fun onAction(action: TrucoSetupAction) {
         when (action) {
-            is TrucoSetupAction.OnOpponentSelect -> {
-                _state.update { it.copy(withPeople = action.withPeople, error = null) }
-            }
-
             is TrucoSetupAction.OnAccessSelect -> {
                 _state.update { it.copy(withCode = action.withCode) }
             }
@@ -63,6 +76,10 @@ class TrucoSetupViewModel(
 
             is TrucoSetupAction.OnFlorToggle -> {
                 _state.update { it.copy(withFlor = action.withFlor) }
+            }
+
+            is TrucoSetupAction.OnSitClick -> {
+                sit(action.tableId)
             }
 
             TrucoSetupAction.OnStartClick -> {
@@ -88,7 +105,7 @@ class TrucoSetupViewModel(
             level = match?.level ?: TrucoLevel.NORMAL,
             target = table?.target ?: rules?.target ?: TrucoRules.LONG,
             withFlor = table?.withFlor ?: rules?.withFlor ?: false,
-            savedGame = match?.toSavedGameUi(),
+            savedGame = match?.takeUnless { withPeople }?.toSavedGameUi(),
         )
     }
 
@@ -137,10 +154,21 @@ class TrucoSetupViewModel(
     }
 
     private suspend fun openTable(setup: TrucoSetupState) {
-        _state.update { it.copy(isStarting = true, error = null) }
         val settings = TableSettings(CardGame.TRUCO, setup.target, withFlor = setup.withFlor)
+        takeSeat { open(settings, setup.withCode) }
+    }
+
+    /** Se sienta con quien ya espera, en vez de abrir otra. */
+    private fun sit(tableId: Long) {
+        if (_state.value.isStarting) return
+        starting?.cancel()
+        starting = viewModelScope.launch { takeSeat { sit(tableId) } }
+    }
+
+    private suspend fun takeSeat(request: suspend CurrentTable.() -> EmptyResult<TableError>) {
+        _state.update { it.copy(isStarting = true, error = null) }
         val isSeated =
-            currentTable.takeSeat(_state.isWatched, { open(settings, setup.withCode) }) { error ->
+            currentTable.takeSeat(_state.isWatched, request) { error ->
                 _state.update { it.copy(isStarting = false, error = error.toUiText()) }
             }
         if (isSeated) eventChannel.send(SetupEvent.TableOpened)

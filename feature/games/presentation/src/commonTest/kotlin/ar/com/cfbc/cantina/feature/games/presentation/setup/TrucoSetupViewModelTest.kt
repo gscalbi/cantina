@@ -1,11 +1,13 @@
 package ar.com.cfbc.cantina.feature.games.presentation.setup
 
+import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
+import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableAction
 import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableSeat
@@ -17,8 +19,12 @@ import ar.com.cfbc.cantina.feature.games.presentation.club.SignedIn
 import ar.com.cfbc.cantina.feature.games.presentation.truco.SavedTruco
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -47,13 +53,7 @@ class TrucoSetupViewModelTest {
     @Test
     fun `the table asked for is opened once after signing in and not after going back`() =
         runTest {
-            val viewModel =
-                TrucoSetupViewModel(
-                    withPeople = true,
-                    savedTruco = SavedTruco(FakeGameStore()),
-                    currentTable = CurrentTable(server, storage),
-                    sessionStorage = storage,
-                )
+            val viewModel = viewModel()
             viewModel.onAction(TrucoSetupAction.OnTargetSelect(15))
             val events = mutableListOf<SetupEvent>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -74,17 +74,56 @@ class TrucoSetupViewModelTest {
                 .containsExactly(SetupEvent.SignInRequired, SetupEvent.SignInRequired, SetupEvent.TableOpened)
             assertThat(server.opened).containsExactly(TableSettings(CardGame.TRUCO, target = 15))
         }
+
+    @Test
+    fun `whoever already waits for a truco is offered before opening another table`() =
+        runTest {
+            session.value = SignedIn.session.value
+            server.waiting = listOf(waiting(id = 3, CardGame.CHINCHON), waiting(id = 4, CardGame.TRUCO))
+            val viewModel = viewModel()
+            val events = mutableListOf<SetupEvent>()
+            CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)).launch {
+                launch { viewModel.state.collect {} }
+                viewModel.events.collect { events += it }
+            }
+            assertThat(
+                viewModel.state.value.waitingTable
+                    ?.id,
+            ).isEqualTo(4)
+
+            viewModel.onAction(TrucoSetupAction.OnSitClick(4))
+            assertThat(server.satAt).containsExactly(4L)
+            assertThat(server.opened).isEmpty()
+            assertThat(events).containsExactly(SetupEvent.TableOpened)
+            viewModel.viewModelScope.cancel()
+        }
+
+    private fun viewModel() =
+        TrucoSetupViewModel(
+            withPeople = true,
+            savedTruco = SavedTruco(FakeGameStore()),
+            currentTable = CurrentTable(server, storage),
+            sessionStorage = storage,
+            remote = server,
+        )
+
+    private fun waiting(
+        id: Long,
+        game: CardGame,
+    ) = OpenTable(id, TableSettings(game, target = 50), openerName = "Rubén", seatedCount = 1)
 }
 
 private class OpeningServer : FakeClubTable() {
     val opened = mutableListOf<TableSettings>()
+    val satAt = mutableListOf<Long>()
+    var waiting = emptyList<OpenTable>()
 
     override val table: ClubTable
         get() =
             ClubTable(
                 id = 7,
                 version = version,
-                settings = opened.last(),
+                settings = opened.lastOrNull() ?: TableSettings(CardGame.TRUCO, target = 30),
                 code = null,
                 status = TableStatus.WAITING,
                 seats = listOf(TableSeat("Ana")),
@@ -92,6 +131,16 @@ private class OpeningServer : FakeClubTable() {
             )
 
     override fun play(action: TableAction) = error("no se usa")
+
+    override suspend fun openTables(sessionId: String) = Result.Success(waiting)
+
+    override suspend fun sit(
+        sessionId: String,
+        tableId: Long,
+    ): Result<ClubTable, TableError> {
+        satAt += tableId
+        return Result.Success(table)
+    }
 
     override suspend fun open(
         sessionId: String,

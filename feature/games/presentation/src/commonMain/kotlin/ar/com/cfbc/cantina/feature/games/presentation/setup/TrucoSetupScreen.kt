@@ -19,6 +19,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_waits_truco
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_truco_score
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.setup_flor
@@ -86,15 +87,15 @@ internal fun TrucoSetupScreen(
         onBackClick = onBackClick,
         onHelpClick = onHelpClick,
         onStartClick = { onAction(TrucoSetupAction.OnStartClick) },
-        savedGame = state.savedGame.takeUnless { state.withPeople },
-        onResumeClick = onResumeClick,
+        offer =
+            state.waitingTable?.toOffer(Res.string.club_waits_truco) { onAction(TrucoSetupAction.OnSitClick(it)) }
+                ?: state.savedGame?.toOffer(onResumeClick),
         isStarting = state.isStarting,
         orderStrip = orderStrip,
         startText = stringResource(if (state.withPeople) Res.string.setup_open_table else Res.string.setup_start),
         error = state.error?.asString(),
         banner = { CardBanner(BannerCards, BannerSize.Low) },
     ) {
-        OpponentChoice(state.withPeople) { onAction(TrucoSetupAction.OnOpponentSelect(it)) }
         if (state.withPeople) {
             AccessChoice(state.withCode) { onAction(TrucoSetupAction.OnAccessSelect(it)) }
         } else {

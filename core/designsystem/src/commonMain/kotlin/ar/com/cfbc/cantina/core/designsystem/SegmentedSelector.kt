@@ -156,6 +156,7 @@ private fun Segment(
     ) {
         option.glyph?.let { GlyphIcon(it, contentDescription = null, tint = content) }
         Text(text = option.label, color = content, style = MaterialTheme.typography.labelMedium)
+        option.badge()
     }
 }
 

@@ -1,63 +1,52 @@
 package ar.com.cfbc.cantina.feature.games.presentation.room
 
+import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
-import ar.com.cfbc.cantina.feature.games.presentation.club.TablesNotice
+import ar.com.cfbc.cantina.feature.games.presentation.club.OpenTableUi
 
+/** La sala tiene dos partes: jugar solo y, con [isWithPeople], jugar con gente del club. */
+@Stable
 data class GamesRoomState(
-    val offer: RoomOffer = RoomOffer.PlayWithPeople,
+    val isWithPeople: Boolean = false,
+    /** La partida guardada en el teléfono. */
+    val savedGame: SavedGameUi? = null,
+    /** Donde está sentado, esperando o jugando. Hasta dejarla no puede sentarse en otra. */
+    val myTable: MyTableUi? = null,
+    val isSignedIn: Boolean = false,
+    /** Las que esperan gente; `null` hasta la primera respuesta. */
+    val tables: List<OpenTableUi>? = null,
+    val isOffline: Boolean = false,
+    /** Por qué hay que elegir otra mesa. */
+    val notice: UiText? = null,
     val isSitting: Boolean = false,
-    /** Por qué no se pudo sentar, si no fue porque la mesa ya no está. */
-    val error: UiText? = null,
-)
-
-/** Lo único que se ofrece abajo: lo que ya se empezó o, si no hay nada, una mesa que espera. */
-sealed interface RoomOffer {
-    /** Seguir en la mesa del club donde está sentado. */
-    data class MyClubTable(
-        val title: UiText,
-        val detail: UiText,
-    ) : RoomOffer
-
-    /** Seguir la partida guardada en el teléfono. */
-    data class SavedGame(
-        val game: SavedGameUi,
-    ) : RoomOffer
-
-    data class WaitingTable(
-        val id: Long,
-        val title: UiText,
-        val detail: UiText,
-    ) : RoomOffer
-
-    data object NoTables : RoomOffer
-
-    data object Offline : RoomOffer
-
-    /** Todavía no ingresó o no se sabe si hay mesas. */
-    data object PlayWithPeople : RoomOffer
+    /** Se está por abrir una mesa y falta decir de qué juego. */
+    val isChoosingGame: Boolean = false,
+) {
+    val waitingCount: Int get() = if (myTable == null) tables.orEmpty().size else 0
 }
 
+data class MyTableUi(
+    val title: UiText,
+    val detail: UiText,
+)
+
 sealed interface GamesRoomAction {
+    data class OnTabSelect(
+        val isWithPeople: Boolean,
+    ) : GamesRoomAction
+
     data class OnSitClick(
         val tableId: Long,
     ) : GamesRoomAction
 
     data object OnRetryClick : GamesRoomAction
 
-    data object OnTablesClick : GamesRoomAction
+    data object OnOpenTableClick : GamesRoomAction
 
-    data object OnResume : GamesRoomAction
+    data object OnGameSheetDismiss : GamesRoomAction
 }
 
 sealed interface GamesRoomEvent {
     data object Seated : GamesRoomEvent
-
-    /** Ver las mesas. [notice]: por qué hay que elegir otra. */
-    data class OpenTables(
-        val notice: TablesNotice? = null,
-    ) : GamesRoomEvent
-
-    data object SignInRequired : GamesRoomEvent
 }
