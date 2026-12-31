@@ -124,6 +124,7 @@ internal fun BochasState.hintText(): UiText =
     when {
         isMyTurn -> UiText.Resource(Res.string.bochas_drag)
         rolling == null -> rival.inside(Res.string.truco_waiting)
+        isByMachine -> BochasMachine.inside(Res.string.bochas_rolling_rival)
         game.turn == Me -> UiText.Resource(Res.string.bochas_rolling)
         else -> rival.inside(Res.string.bochas_rolling_rival)
     }

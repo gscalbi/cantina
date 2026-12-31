@@ -128,7 +128,7 @@ class ClubBochasViewModel(
         if (move == null || (lastMove.seat == 0 && !lastMove.byMachine)) return
         // El propio no llegó a valer: primero se ve la bocha de vuelta en la mano.
         if (rolling != null) delay(BochasPace.MACHINE)
-        match.update { it.throwing(move) }
+        match.update { it.throwing(move, lastMove.byMachine) }
     }
 
     private fun forgetNote(game: BochasGame) {

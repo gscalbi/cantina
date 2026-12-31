@@ -251,6 +251,7 @@ class ClubBochasViewModelTest {
             server.play(Me, bochin, byMachine = true)
             advanceTimeBy(ROLLING / 2)
             assertThat(viewModel.state.value.rolling).isEqualTo(bochin)
+            assertThat(viewModel.state.value.isByMachine).isTrue()
             assertThat(viewModel.state.value.notice).isNull()
 
             advanceTimeBy(LONG_WAIT)

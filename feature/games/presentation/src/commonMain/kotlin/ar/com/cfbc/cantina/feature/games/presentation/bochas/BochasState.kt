@@ -20,6 +20,8 @@ data class BochasState(
     val game: BochasGame = BochasGame.start(BochasRules(), Me),
     /** El tiro que se está viendo; `null` con todo quieto. */
     val rolling: BochasMove? = null,
+    /** Si [rolling] lo tiró la máquina porque a alguien se le venció el tiempo. */
+    val isByMachine: Boolean = false,
     /** Si [rolling] ya se vio hasta que quedó todo quieto. */
     val isThrowSeen: Boolean = false,
     /** Cómo va a tirar la próxima bocha: arrimar o bochar. */
@@ -54,6 +56,9 @@ data class BochasState(
     fun moveOf(action: BochasAction.OnThrow): BochasMove = BochasMove(nextThrow, action.aim, action.power)
 
     /** Empieza a rodar [move]. La próxima vuelve a arrancar en arrimar. */
-    fun throwing(move: BochasMove): BochasState =
-        copy(rolling = move, isThrowSeen = false, kind = BochasThrow.ARRIME, note = null)
+    fun throwing(
+        move: BochasMove,
+        byMachine: Boolean = false,
+    ): BochasState =
+        copy(rolling = move, isByMachine = byMachine, isThrowSeen = false, kind = BochasThrow.ARRIME, note = null)
 }
