@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class GameKind { SUDOKU, TRUCO, CHINCHON }
+enum class GameKind { SUDOKU, TRUCO, CHINCHON, BOCHAS }
 
 /** El último juego que se abrió. Si hay más de una partida empezada, la sala ofrece seguir esa. */
 class LastGame(

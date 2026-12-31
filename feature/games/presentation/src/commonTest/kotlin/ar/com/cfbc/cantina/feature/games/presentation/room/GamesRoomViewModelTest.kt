@@ -6,6 +6,10 @@ import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
+import ar.com.cfbc.cantina.feature.games.domain.BochasGame
+import ar.com.cfbc.cantina.feature.games.domain.BochasLevel
+import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
+import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
@@ -20,7 +24,10 @@ import ar.com.cfbc.cantina.feature.games.domain.TrucoGame
 import ar.com.cfbc.cantina.feature.games.domain.TrucoLevel
 import ar.com.cfbc.cantina.feature.games.domain.TrucoRules
 import ar.com.cfbc.cantina.feature.games.presentation.FakeGameStore
+import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasMatch
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.SavedBochas
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
 import ar.com.cfbc.cantina.feature.games.presentation.club.FakeClubTable
 import ar.com.cfbc.cantina.feature.games.presentation.club.SignedIn
@@ -72,6 +79,23 @@ class GamesRoomViewModelTest {
             assertThat(it.state.value.savedGame).isNotNull()
             assertThat(it.state.value.waitingCount).isEqualTo(1)
             assertThat(it.state.value.isWithPeople).isFalse()
+        }
+
+    @Test
+    fun `an unfinished bochas match is offered unless another game was opened later`() {
+        val lastGame = LastGame(FakeGameStore()).apply { set(GameKind.BOCHAS) }
+        runWith(savedTruco = startedTruco(), savedBochas = startedBochas(), lastGame = lastGame) { viewModel ->
+            assertThat(viewModel.offeredGame).isEqualTo(GameKind.BOCHAS)
+
+            lastGame.set(GameKind.TRUCO)
+            assertThat(viewModel.offeredGame).isEqualTo(GameKind.TRUCO)
+        }
+    }
+
+    @Test
+    fun `a finished bochas match is not offered`() =
+        runWith(savedBochas = startedBochas(points = BochasRules.LONG)) { viewModel ->
+            assertThat(viewModel.offeredGame).isNull()
         }
 
     @Test
@@ -135,6 +159,8 @@ class GamesRoomViewModelTest {
     private fun runWith(
         savedState: SavedStateHandle = SavedStateHandle(),
         savedTruco: SavedTruco = SavedTruco(FakeGameStore()),
+        savedBochas: SavedBochas = SavedBochas(FakeGameStore()),
+        lastGame: LastGame = LastGame(FakeGameStore()),
         sessionStorage: SessionStorage = SignedIn,
         block: suspend TestScope.(GamesRoomViewModel) -> Unit,
     ) = runTest {
@@ -144,7 +170,8 @@ class GamesRoomViewModelTest {
                 savedSudoku = SavedSudoku(FakeGameStore()),
                 savedTruco = savedTruco,
                 savedChinchon = SavedChinchon(FakeGameStore()),
-                lastGame = LastGame(FakeGameStore()),
+                savedBochas = savedBochas,
+                lastGame = lastGame,
                 sessionStorage = sessionStorage,
                 remote = server,
                 currentTable = CurrentTable(server, sessionStorage),
@@ -167,6 +194,14 @@ private fun startedTruco() =
     SavedTruco(FakeGameStore()).apply {
         set(TrucoMatch(TrucoLevel.EASY, TrucoGame.start(TrucoRules(), Me, Deck.FORTY.shuffled(Random(7)))))
     }
+
+private fun startedBochas(points: Int = 0) =
+    SavedBochas(FakeGameStore()).apply {
+        val game = BochasGame.start(BochasRules(), BochasPlayer.ONE)
+        set(BochasMatch(BochasLevel.EASY, game.copy(scores = game.scores + (BochasPlayer.ONE to points))))
+    }
+
+private val GamesRoomViewModel.offeredGame: GameKind? get() = state.value.savedGame?.kind
 
 private object SignedOut : SessionStorage by SignedIn {
     override val session = MutableStateFlow<AuthSession?>(null)

@@ -14,6 +14,7 @@ import ar.com.cfbc.cantina.feature.games.domain.TableError
 import ar.com.cfbc.cantina.feature.games.domain.TableStatus
 import ar.com.cfbc.cantina.feature.games.presentation.GamesRoute
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.SavedBochas
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.pointsText
 import ar.com.cfbc.cantina.feature.games.presentation.club.rules
@@ -54,6 +55,7 @@ class GamesRoomViewModel(
     savedSudoku: SavedSudoku,
     savedTruco: SavedTruco,
     savedChinchon: SavedChinchon,
+    savedBochas: SavedBochas,
     lastGame: LastGame,
     sessionStorage: SessionStorage,
     private val remote: GameTablesRemoteDataSource,
@@ -77,9 +79,16 @@ class GamesRoomViewModel(
             savedChinchon.match,
             savedTruco.match,
             savedSudoku.game,
+            savedBochas.match,
             lastGame.kind,
-        ) { chinchon, truco, sudoku, last ->
-            val started = listOfNotNull(chinchon?.toSavedGameUi(), truco?.toSavedGameUi(), sudoku?.toSavedGameUi())
+        ) { chinchon, truco, sudoku, bochas, last ->
+            val started =
+                listOfNotNull(
+                    chinchon?.toSavedGameUi(),
+                    truco?.toSavedGameUi(),
+                    sudoku?.toSavedGameUi(),
+                    bochas?.toSavedGameUi(),
+                )
             started.find { it.kind == last } ?: started.firstOrNull()
         }.onEach { game -> _state.update { it.copy(savedGame = game) } }.launchIn(viewModelScope)
         currentTable.state

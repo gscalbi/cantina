@@ -16,9 +16,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import ar.com.cfbc.cantina.core.designsystem.BannerSize
-import ar.com.cfbc.cantina.core.designsystem.CardBanner
-import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
@@ -27,18 +24,19 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Cómo terminó un partido: [cards] de adorno, el resultado y, si hay, los puntos de todos en [scores]. Sin
+ * Cómo terminó un partido: [banner] de adorno, el resultado y, si hay, los puntos de todos en [scores]. Sin
  * [onPlayAgainClick] solo se vuelve a la sala.
  */
 @Composable
 internal fun MatchEnd(
     game: String,
-    cards: List<CardFace>,
+    banner: @Composable () -> Unit,
     title: String,
     text: String,
     onBackToRoomClick: () -> Unit,
     onPlayAgainClick: (() -> Unit)?,
     orderStrip: @Composable () -> Unit,
+    playAgainText: String = stringResource(Res.string.games_play_again),
     scores: @Composable ColumnScope.() -> Unit = {},
 ) {
     GamesScaffold(
@@ -51,7 +49,7 @@ internal fun MatchEnd(
                 PrimaryButton(text = backText, onClick = onBackToRoomClick, modifier = Modifier.fillMaxWidth())
             } else {
                 PrimaryButton(
-                    text = stringResource(Res.string.games_play_again),
+                    text = playAgainText,
                     onClick = onPlayAgainClick,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -64,7 +62,7 @@ internal fun MatchEnd(
         },
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            CardBanner(cards, BannerSize.Tall)
+            banner()
             Column(
                 modifier =
                     Modifier

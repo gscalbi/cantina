@@ -3,6 +3,8 @@ package ar.com.cfbc.cantina.feature.games.presentation.di
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.LastGame
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.BochasViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.bochas.SavedBochas
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.ChinchonViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.chinchon.SavedChinchon
 import ar.com.cfbc.cantina.feature.games.presentation.club.ClubChinchonViewModel
@@ -12,6 +14,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.club.SeenTable
 import ar.com.cfbc.cantina.feature.games.presentation.club.TableCodeViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.club.WaitingBadgeViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.room.GamesRoomViewModel
+import ar.com.cfbc.cantina.feature.games.presentation.setup.BochasSetupViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.setup.ChinchonSetupViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.setup.SudokuSetupViewModel
 import ar.com.cfbc.cantina.feature.games.presentation.setup.TrucoSetupViewModel
@@ -34,6 +37,7 @@ val gamesPresentationModule =
         singleOf(::SudokuResults)
         singleOf(::SavedTruco)
         singleOf(::SavedChinchon)
+        singleOf(::SavedBochas)
         singleOf(::SeenTable)
         viewModelOf(::GamesRoomViewModel)
         viewModelOf(::SudokuSetupViewModel)
@@ -43,6 +47,8 @@ val gamesPresentationModule =
         viewModel { TrucoViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModel { params -> ChinchonSetupViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { ChinchonViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
+        viewModelOf(::BochasSetupViewModel)
+        viewModel { BochasViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModelOf(::WaitingBadgeViewModel)
         viewModelOf(::TableCodeViewModel)
         viewModelOf(::ClubTableViewModel)

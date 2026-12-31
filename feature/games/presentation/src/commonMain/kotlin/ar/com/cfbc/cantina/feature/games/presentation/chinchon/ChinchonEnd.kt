@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ar.com.cfbc.cantina.core.designsystem.BannerSize
+import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.feature.games.presentation.MatchEnd
@@ -36,7 +38,7 @@ internal fun ChinchonEnd(
 ) {
     MatchEnd(
         game = stringResource(Res.string.games_chinchon),
-        cards = if (end.hasWon) WonCards else LostCards,
+        banner = { CardBanner(if (end.hasWon) WonCards else LostCards, BannerSize.Tall) },
         title = end.title.asString(),
         text = end.text.asString(),
         onBackToRoomClick = onBackToRoomClick,

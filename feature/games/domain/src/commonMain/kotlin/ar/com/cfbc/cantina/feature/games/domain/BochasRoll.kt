@@ -148,7 +148,10 @@ class BochasRoll internal constructor(
         const val STEP_SECONDS = 1.0 / 120
 
         internal const val GRAVITY = 9.8
-        private const val MAX_SLOPE = 0.3
+
+        /** Cuánto se abre hacia el costado, por metro hacia el fondo, un tiro con [BochasMove.MAX_AIM]. */
+        const val MAX_SLOPE = 0.3
+
         private const val SLOWEST_ARRIME = 3.3
         private const val FASTEST_ARRIME = 6.1
         private const val BOCHAZO_SPEED = 8.2

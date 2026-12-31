@@ -2,8 +2,12 @@ package ar.com.cfbc.cantina.feature.games.presentation.room
 
 import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
 import ar.com.cfbc.cantina.feature.games.presentation.club.OpenTableUi
+
+/** Los juegos de «Solo», en orden. */
+internal val SoloGames = listOf(GameKind.CHINCHON, GameKind.TRUCO, GameKind.SUDOKU, GameKind.BOCHAS)
 
 /** La sala tiene dos partes: jugar solo y, con [isWithPeople], jugar con gente del club. */
 @Stable
