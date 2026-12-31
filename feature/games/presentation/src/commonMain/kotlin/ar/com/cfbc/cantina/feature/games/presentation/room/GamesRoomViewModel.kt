@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.presentation.UiText
+import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
@@ -150,7 +151,9 @@ class GamesRoomViewModel(
 }
 
 private fun ClubTable.toMyTableUi(): MyTableUi {
-    val scores = truco?.scores
+    val scores =
+        truco?.scores?.let { listOf(it.getValue(Me), it.getValue(Rival)) }
+            ?: bochas?.scores?.let { listOf(it.getValue(BochasPlayer.ONE), it.getValue(BochasPlayer.TWO)) }
     val points = chinchon?.scores?.getValue(MyChinchonSeat)
     return when {
         status == TableStatus.WAITING -> {
@@ -158,8 +161,7 @@ private fun ClubTable.toMyTableUi(): MyTableUi {
         }
 
         scores != null -> {
-            val detail = listOf(Me, Rival).map(scores::getValue)
-            MyTableUi(settings.title(), UiText.Resource(Res.string.games_truco_score, detail))
+            MyTableUi(settings.title(), UiText.Resource(Res.string.games_truco_score, scores))
         }
 
         points != null -> {

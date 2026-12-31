@@ -64,7 +64,7 @@ fun NavGraphBuilder.gamesGraph(
     sudokuScreens(navController, onSignInClick = { onSignInRequired(true) }, orderStrip)
     chinchonScreens(navController, onSignInToPlay, orderStrip)
     trucoScreens(navController, onSignInToPlay, orderStrip)
-    bochasScreens(navController, orderStrip)
+    bochasScreens(navController, onSignInToPlay, orderStrip)
     clubScreens(navController, orderStrip)
 }
 
@@ -74,7 +74,7 @@ private fun GameKind.setup(): Any =
         GameKind.SUDOKU -> SudokuSetupRoute
         GameKind.TRUCO -> TrucoSetupRoute()
         GameKind.CHINCHON -> ChinchonSetupRoute()
-        GameKind.BOCHAS -> BochasSetupRoute
+        GameKind.BOCHAS -> BochasSetupRoute()
     }
 
 private fun NavGraphBuilder.sudokuScreens(
@@ -143,11 +143,8 @@ private fun NavGraphBuilder.clubScreens(
                 val help =
                     when (game) {
                         ClubGame.TRUCO -> TrucoHelpRoute
-
                         ClubGame.CHINCHON -> ChinchonHelpRoute
-
-                        // Todavía no tiene ayuda ni forma de armar la mesa: queda en la sala.
-                        ClubGame.BOCHAS -> GamesRoute()
+                        ClubGame.BOCHAS -> BochasHelpRoute
                     }
                 navController.navigate(help) { launchSingleTop = true }
             },
@@ -161,7 +158,7 @@ private fun ClubGame.setupWithPeople(): Any =
     when (this) {
         ClubGame.TRUCO -> TrucoSetupRoute(withPeople = true)
         ClubGame.CHINCHON -> ChinchonSetupRoute(withPeople = true)
-        ClubGame.BOCHAS -> GamesRoute()
+        ClubGame.BOCHAS -> BochasSetupRoute(withPeople = true)
     }
 
 private fun NavGraphBuilder.chinchonScreens(
@@ -234,26 +231,30 @@ private fun NavGraphBuilder.trucoScreens(
 
 private fun NavGraphBuilder.bochasScreens(
     navController: NavController,
+    onSignInRequired: () -> Unit,
     orderStrip: @Composable (isPlaying: Boolean) -> Unit,
 ) {
     val onBackClick: () -> Unit = { navController.popBackStack() }
     val onHelpClick: () -> Unit = { navController.navigate(BochasHelpRoute) { launchSingleTop = true } }
     // Volver desde el partido lleva a la sala, no a armar otro.
     val openGame: () -> Unit = { navController.navigate(BochasRoute) { popUpTo<GamesRoute>() } }
-    composable<BochasSetupRoute> {
+    composable<BochasSetupRoute> { entry ->
         BochasSetupRoot(
             onBackClick = onBackClick,
             onHelpClick = onHelpClick,
             onStarted = openGame,
             onResumeClick = openGame,
+            onTableOpened = { navController.navigate(ClubTableRoute) { popUpTo<GamesRoute>() } },
+            onSignInRequired = onSignInRequired,
             orderStrip = { orderStrip(false) },
+            viewModel = koinViewModel { parametersOf(entry.toRoute<BochasSetupRoute>().withPeople) },
         )
     }
     composable<BochasRoute> {
         BochasRoot(
             onBackToRoomClick = { navController.popBackStack<GamesRoute>(inclusive = false) },
             onHelpClick = onHelpClick,
-            onPlayAgainClick = { navController.navigate(BochasSetupRoute) { popUpTo<GamesRoute>() } },
+            onPlayAgainClick = { navController.navigate(BochasSetupRoute()) { popUpTo<GamesRoute>() } },
             orderStrip = { orderStrip(true) },
         )
     }

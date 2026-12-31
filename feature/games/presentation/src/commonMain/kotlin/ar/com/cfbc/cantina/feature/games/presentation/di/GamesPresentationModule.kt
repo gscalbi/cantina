@@ -48,7 +48,7 @@ val gamesPresentationModule =
         viewModel { TrucoViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModel { params -> ChinchonSetupViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { ChinchonViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
-        viewModelOf(::BochasSetupViewModel)
+        viewModel { params -> BochasSetupViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { BochasViewModel(get(), get(), thinkingDispatcher = Dispatchers.Default) }
         viewModelOf(::WaitingBadgeViewModel)
         viewModelOf(::TableCodeViewModel)

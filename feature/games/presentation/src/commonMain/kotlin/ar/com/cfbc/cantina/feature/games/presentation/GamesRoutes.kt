@@ -51,9 +51,11 @@ internal data object TrucoRoute
 @Serializable
 internal data object TrucoHelpRoute
 
-/** Armar el partido de bochas contra la máquina. */
+/** Armar el partido de bochas, contra la máquina o entre gente del club. */
 @Serializable
-internal data object BochasSetupRoute
+internal data class BochasSetupRoute(
+    val withPeople: Boolean = false,
+)
 
 /** El partido de bochas guardado. */
 @Serializable

@@ -135,7 +135,7 @@ private fun ChinchonSetupPreview() {
 @Preview
 @Composable
 private fun ChinchonSetupWaitingTablePreview() {
-    val state = ChinchonSetupState(withPeople = true, waitingTable = PreviewTables.last())
+    val state = ChinchonSetupState(withPeople = true, waitingTable = PreviewTables[1])
     CantinaTheme { ChinchonSetupScreen(state, {}, {}, {}, {}, {}) }
 }
 
