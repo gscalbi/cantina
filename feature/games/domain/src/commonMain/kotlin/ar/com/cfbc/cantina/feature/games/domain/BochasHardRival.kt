@@ -16,8 +16,18 @@ internal class BochasHardRival(
     /** Los mismos para todos los tiros: así no gana uno por suerte. */
     private val slips = List(IMAGINED) { random.nextSlip() }
 
+    /** El tiro sin errarle también cuenta: decide cuando con los desvíos salen todos igual de mal. */
     fun choose(): BochasMove =
-        (arrimes() + bochazos()).maxBy { move -> slips.sumOf { valueAfter(move.slipping(it, BochasLevel.HARD)) } }
+        (arrimes().finalists() + bochazos().finalists())
+            .maxBy { (move, value) -> value + slips.sumOf { valueAfter(move.slipping(it, BochasLevel.HARD)) } }
+            .first
+
+    /**
+     * Los que mejor salen sin errarles, con lo que valen: solo a esos les imagina los desvíos. Van aparte arrimes y
+     * bochazos, porque hay bochazos que solo sirven si no salen derecho.
+     */
+    private fun List<BochasMove>.finalists(): List<Pair<BochasMove, Double>> =
+        map { it to valueAfter(it) }.sortedByDescending { (_, value) -> value }.take(FINALISTS)
 
     /** Al bochín y a los costados, más corto y más largo: para rodear lo que hay en el medio o empujarlo. */
     private fun arrimes(): List<BochasMove> =
@@ -27,14 +37,16 @@ internal class BochasHardRival(
 
     /** A cada una de las que le ganan: de lleno, o picando antes para entrarle rodando. */
     private fun bochazos(): List<BochasMove> =
-        game.hand.scoring.filter { it.player != player }.flatMap { target ->
-            listOf(BochazoHabits.SHORT, BOUNCING_SHORT).map { BochasThrow.BOCHAZO.towards(target.spot, it) }
-        }
+        game.hand.scoring
+            .filter { it.player != player }
+            .sortedBy { it.spot.distanceTo(bochin) }
+            .flatMap { target ->
+                listOf(BochazoHabits.SHORT, BOUNCING_SHORT).map { BochasThrow.BOCHAZO.towards(target.spot, it) }
+            }
 
     private fun valueAfter(move: BochasMove): Double {
         val hand = (game.play(player, move) as Result.Success).data.hand
-        // Si nadie va ganando, o si el bochín volvió hasta la mitad y se anuló la mano, no vale nada.
-        val leader = hand.leader?.takeUnless { hand.result?.points == 0 } ?: return 0.0
+        val leader = hand.leader ?: return 0.0
         return Race(
             leader = leader,
             points = hand.scoring.size,
@@ -91,6 +103,7 @@ internal class BochasHardRival(
     }
 
     private companion object {
+        const val FINALISTS = 2
         const val IMAGINED = 6
 
         val SIDES = listOf(-0.45, -0.2, 0.0, 0.2, 0.45)
