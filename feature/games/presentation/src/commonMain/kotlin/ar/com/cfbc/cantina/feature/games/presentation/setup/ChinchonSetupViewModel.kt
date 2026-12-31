@@ -4,11 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonGame
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.TableError
@@ -59,7 +59,7 @@ class ChinchonSetupViewModel(
             remote
                 .watchOpenTables(sessionStorage, _state.isWatched)
                 .onEach { tables ->
-                    _state.update { it.copy(waitingTable = tables.firstFor(CardGame.CHINCHON, goneTableId)) }
+                    _state.update { it.copy(waitingTable = tables.firstFor(ClubGame.CHINCHON, goneTableId)) }
                 }.launchIn(viewModelScope)
         }
     }
@@ -106,7 +106,7 @@ class ChinchonSetupViewModel(
         val table =
             currentTable.value.table
                 ?.settings
-                ?.takeIf { withPeople && it.game == CardGame.CHINCHON }
+                ?.takeIf { withPeople && it.game == ClubGame.CHINCHON }
         val rules = table?.let { ChinchonRules(it.seatCount, it.target, it.withJokers) } ?: match?.game?.rules
         val setup =
             ChinchonSetupState(
@@ -166,7 +166,7 @@ class ChinchonSetupViewModel(
 
     private suspend fun openTable(setup: ChinchonSetupState) {
         val settings =
-            TableSettings(CardGame.CHINCHON, setup.target, setup.playerCount, withJokers = setup.withJokers)
+            TableSettings(ClubGame.CHINCHON, setup.target, setup.playerCount, withJokers = setup.withJokers)
         takeSeat { open(settings, setup.withCode) }
     }
 

@@ -7,6 +7,7 @@ import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.map
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
@@ -38,13 +39,17 @@ class KtorGameTablesRemoteDataSource(
 
     override suspend fun openTables(sessionId: String): Result<List<OpenTable>, TableError> =
         call(
-            request = { httpClient.get("/games/tables") { requireSession(sessionId) } },
-            read = { response -> response.read<List<OpenTableDto>, _> { tables -> tables.map { it.toOpenTable() } } },
+            request = {
+                httpClient.get("/games/tables") { asPlayer(sessionId) }
+            },
+            read = { response ->
+                response.read<List<OpenTableDto>, _> { tables -> tables.mapNotNull { it.toOpenTableOrNull() } }
+            },
         )
 
     override suspend fun current(sessionId: String): Result<ClubTable?, TableError> =
         call(
-            request = { httpClient.get("/games/table") { requireSession(sessionId) } },
+            request = { httpClient.get("/games/table") { asPlayer(sessionId) } },
             read = { response ->
                 if (response.status == HttpStatusCode.NotFound) Result.Success(null) else response.readTable()
             },
@@ -57,7 +62,7 @@ class KtorGameTablesRemoteDataSource(
         call(
             request = {
                 httpClient.get("/games/tables/${table.id}/updates") {
-                    requireSession(sessionId)
+                    asPlayer(sessionId)
                     parameter("version", table.version)
                 }
             },
@@ -95,6 +100,7 @@ class KtorGameTablesRemoteDataSource(
             TableAction.NextHand -> post(sessionId, "$path/next-hand") { setBody(NextHandRequest(table.version)) }
             is TableAction.PlayTruco -> move(sessionId, path, action.move.toMoveRequest(table.version))
             is TableAction.PlayChinchon -> move(sessionId, path, action.move.toMoveRequest(table.version))
+            is TableAction.PlayBochas -> move(sessionId, path, action.move.toMoveRequest(table.version))
         }
     }
 
@@ -103,9 +109,18 @@ class KtorGameTablesRemoteDataSource(
         tableId: Long,
     ): EmptyResult<TableError> =
         call(
-            request = { httpClient.delete("/games/tables/$tableId/seat") { requireSession(sessionId) } },
+            request = { httpClient.delete("/games/tables/$tableId/seat") { asPlayer(sessionId) } },
             read = { response -> responseToResult<Unit>(response) },
         )
+
+    /**
+     * Va en todos los pedidos. Dice los juegos que esta versión sabe mostrar: sin eso, el servidor supone que son solo
+     * los de cartas y no manda la mesa de otro.
+     */
+    private fun HttpRequestBuilder.asPlayer(sessionId: String) {
+        requireSession(sessionId)
+        parameter("games", ClubGame.entries.joinToString(",") { it.code })
+    }
 
     private suspend fun move(
         sessionId: String,
@@ -121,7 +136,7 @@ class KtorGameTablesRemoteDataSource(
         call(
             request = {
                 httpClient.post(path) {
-                    requireSession(sessionId)
+                    asPlayer(sessionId)
                     body()
                 }
             },
@@ -136,7 +151,7 @@ class KtorGameTablesRemoteDataSource(
         request: suspend () -> HttpResponse,
         read: suspend (HttpResponse) -> Result<T, DataError.Network>,
     ): Result<T, TableError> {
-        var refusal: TableError.Refused? = null
+        var refusal: TableError? = null
         val result =
             withTimeoutOrNull(Patience) {
                 platformSafeCall(request) { response ->
@@ -158,19 +173,27 @@ class KtorGameTablesRemoteDataSource(
     ): Result<T, DataError.Network> =
         try {
             responseToResult<Dto>(this).map(transform)
-        } catch (_: SerializationException) {
-            // Llegó un valor que esta versión no conoce.
+        } catch (_: IllegalArgumentException) {
+            // Llegó un valor que esta versión no conoce o una mesa que no se puede armar.
             Result.Failure(DataError.Network.SERIALIZATION)
         }
 
     /** `null` si el cuerpo no es un motivo conocido: queda como un error de red común. */
-    private suspend fun HttpResponse.readRefusal(): TableError.Refused? =
-        try {
-            val dto = ProblemJson.decodeFromString<TableProblemDto>(bodyAsText())
-            dto.toTableProblem()?.let { TableError.Refused(it, dto.table?.toClubTable(timeSource)) }
-        } catch (_: SerializationException) {
-            null
+    private suspend fun HttpResponse.readRefusal(): TableError? {
+        val dto =
+            try {
+                ProblemJson.decodeFromString<TableProblemDto>(bodyAsText())
+            } catch (_: SerializationException) {
+                return null
+            }
+        return dto.toTableProblem()?.let { problem ->
+            try {
+                TableError.Refused(problem, dto.table?.toClubTable(timeSource))
+            } catch (_: IllegalArgumentException) {
+                TableError.Network(DataError.Network.SERIALIZATION)
+            }
         }
+    }
 
     private companion object {
         val ProblemJson = Json { ignoreUnknownKeys = true }

@@ -15,8 +15,9 @@ internal fun Connection.lockTable(id: Long): GameTable? {
 }
 
 /**
- * Vuelve a jugar la partida desde el principio: una larga, de 900 jugadas, son unos 15 ms. Sin bloquear la mesa, puede
- * haber un cambio a mitad de la lectura: las jugadas se leen hasta la versión que dice la mesa.
+ * Vuelve a jugar la partida desde el principio: una larga, de 900 jugadas, son unos 15 ms. Las bochas, solo desde que
+ * empezó la mano. Sin bloquear la mesa, puede haber un cambio a mitad de la lectura: las jugadas se leen hasta la
+ * versión que dice la mesa.
  */
 internal fun Connection.loadTable(id: Long): GameTable? {
     val table =
@@ -31,13 +32,7 @@ internal fun Connection.loadTable(id: Long): GameTable? {
                 "FROM game_seat s LEFT JOIN app_user u ON u.id = s.user_id WHERE s.table_id = ? ORDER BY s.id",
             id,
         ) { toSeat() }
-    val events =
-        query(
-            "SELECT kind, seat, card, by_machine, deck, reshuffle_order FROM game_event " +
-                "WHERE table_id = ? AND version <= ? ORDER BY version",
-            id,
-            table.version,
-        ) { toGameEvent() }
+    val events = loadEvents(table)
     val match = events.fold(null as Match?) { match, event -> match.after(event, table.settings, seats.size) }
     return table.copy(seats = seats, match = match, lastEvent = events.lastOrNull())
 }
@@ -75,27 +70,6 @@ private fun ResultSet.toSeat() =
         isReady = getBoolean("is_ready"),
     )
 
-private const val DEAL = "deal"
-
-private fun ResultSet.toGameEvent(): GameEvent {
-    val kind = getString("kind")
-    val seat = getInt("seat")
-    return when (kind) {
-        DEAL -> {
-            GameEvent.Deal(getString("deck").toCards(), getString("reshuffle_order").toCards())
-        }
-
-        SeatStatus.WITHDRAWN.code, SeatStatus.TIMED_OUT.code -> {
-            GameEvent.Withdrawal(seat, enumOf(kind))
-        }
-
-        else -> {
-            val move = GameMove(enumOf(kind), getString("card")?.let(::numberedCardOrNull))
-            GameEvent.Move(seat, move, getBoolean("by_machine"))
-        }
-    }
-}
-
 /**
  * Guarda la mesa y cómo le va a cada uno, con la mesa bloqueada. [Seat.isCurrent] se cambia aparte: quien ya quedó
  * afuera puede estar sentándose en otra.
@@ -131,26 +105,6 @@ internal fun Connection.record(
     now: Instant,
 ): GameTable {
     val next = table.after(event, table.match.after(event, table.settings, table.seats.size), now)
-    val insert =
-        "INSERT INTO game_event (table_id, version, kind, seat, card, by_machine, deck, reshuffle_order) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-    when (event) {
-        is GameEvent.Deal -> {
-            val (deck, order) =
-                listOf(event.deck, event.reshuffleOrder).map { cards ->
-                    cards.joinToString(",") { it.code }
-                }
-            update(insert, table.id, next.version, DEAL, null, null, false, deck, order)
-        }
-
-        is GameEvent.Move -> {
-            val (kind, card) = event.move
-            update(insert, table.id, next.version, kind.code, event.seat, card?.code, event.byMachine, null, null)
-        }
-
-        is GameEvent.Withdrawal -> {
-            update(insert, table.id, next.version, event.reason.code, event.seat, null, false, null, null)
-        }
-    }
+    insertEvent(table.id, next.version, event)
     return next
 }

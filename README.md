@@ -99,6 +99,17 @@ El usuario `65532` de la imagen debe poder leer el archivo montado. Si usás el 
 `CANTINA_DATABASE_PASSWORD_FILE=/run/secrets/db-password` en el archivo de entorno. La imagen activa producción por
 defecto. El servidor comprueba la base al arrancar y `GET /health` responde `200 ok` o `503 unavailable`.
 
+Para volver a una versión anterior a las bochas (sin la migración `V14`), con el servidor detenido hacé un respaldo de la
+base (`$DATABASE` es su URL) y sacá esas mesas: la anterior no sabe leerlas y no podría mostrar ninguna. Las partidas de
+bochas en curso se pierden. Lo que agregó la migración queda y no molesta.
+
+```sh
+pg_dump --format=custom --file=cantina.dump "$DATABASE"
+psql "$DATABASE" --command="DELETE FROM game_table WHERE game = 'bochas'"
+```
+
+Después arrancá la imagen con la etiqueta del commit anterior.
+
 | Variable | Qué hace |
 |---|---|
 | `CANTINA_PORT` | Puerto HTTP. Por defecto, `8080`. |
@@ -191,7 +202,7 @@ pasó cerca de un día sin confirmarla: devolvela desde el panel de Mercado Pago
 
 ### Sala de juegos
 
-Truco y chinchón [entre personas](docs/juegos.md#entre-personas). El servidor mezcla, reparte y valida cada jugada, y a
+Truco, chinchón y bochas [entre personas](docs/juegos.md#entre-personas). El servidor mezcla, reparte y valida cada jugada, y a
 cada uno le manda solo lo que puede ver. Todas las rutas piden sesión y empiezan con `/games`: si el proxy tiene una lista de rutas, hay que sumar ese
 prefijo. `GET /games/tables/{id}/updates` tarda hasta 5 segundos en contestar. La app corta a los 10: si se cambia esa
 espera, primero se actualiza el servidor.
@@ -199,19 +210,21 @@ espera, primero se actualiza el servidor.
 | Ruta | Qué hace |
 |---|---|
 | `GET /games/tables` | Mesas abiertas que esperan gente, sin la propia. |
-| `POST /games/tables` | Abre una con `game` (`truco` o `chinchon`), `target` (15 o 30; 50 o 100), `seats` (de 2 a 4 en el chinchón), `withFlor`, `withJokers` y `withCode`. |
+| `POST /games/tables` | Abre una con `game` (`truco`, `chinchon` o `bochas`), `target` (15 o 30; 50 o 100; 6 o 12), `seats` (de 2 a 4 en el chinchón), `withFlor`, `withJokers` y `withCode`. |
 | `POST /games/tables/{id}/seat` | Se sienta en una mesa abierta. Con la última silla empieza la partida. |
 | `POST /games/seat` | Lo mismo con `{"code":"000000"}`. Admite 20 intentos por hora y por cuenta; después, `429`. |
 | `POST /games/tables/{id}/start` | Quien la abrió empieza con los que estén, si son dos o más. |
 | `DELETE /games/tables/{id}/seat` | Se levanta antes de empezar o al terminar, y contesta `204`. Si es quien la abrió y nadie empezó, la mesa se cierra. |
 | `GET /games/table` | Mi mesa, o `404` si no estoy en ninguna. |
 | `GET /games/tables/{id}/updates?version=N` | Mi mesa apenas deja de estar en la versión `N`; `204` si en 5 segundos no cambió. |
-| `POST /games/tables/{id}/moves` | Juega: `version` y, tal como viene en `legalMoves`, `type` y `card`. |
+| `POST /games/tables/{id}/moves` | Juega: `version` y, tal como viene en `legalMoves`, `type` y `card`. En las bochas, `type` (`bochin`, `arrime` o `bochazo`), `aim` (de -1000 a 1000) y `power` (de 0 a 1000). |
 | `POST /games/tables/{id}/next-hand` | Terminada una mano, con su `version`: ya la miré. |
 | `POST /games/tables/{id}/withdraw` | Se retira de la partida. |
 
-Las que cambian algo devuelven la mesa como queda. Trae en `truco` o `chinchon` lo que ve esa persona, y las sillas se
-cuentan desde 0 en el orden en que se sentaron. `version` cambia con cada novedad. Una jugada pensada
+Las que cambian algo devuelven la mesa como queda. Trae en `truco`, `chinchon` o `bochas` lo que ve esa persona, y las sillas se
+cuentan desde 0 en el orden en que se sentaron. Todos los pedidos llevan `?games=truco,chinchon,bochas`, los juegos que
+la app sabe mostrar; sin eso son solo los de cartas. Una mesa de otro juego no está en la lista, no se puede ocupar
+(`not_found`) y, si es la propia, es como no tener ninguna. `version` cambia con cada novedad. Una jugada pensada
 para una mesa que ya cambió, también la misma repetida, no cambia nada y contesta `409` con `stale_version`. Los errores
 traen `problem` y, si la persona está en una mesa, `table`:
 

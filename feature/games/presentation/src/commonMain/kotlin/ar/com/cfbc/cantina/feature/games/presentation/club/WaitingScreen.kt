@@ -29,7 +29,7 @@ import ar.com.cfbc.cantina.core.designsystem.TableCode
 import ar.com.cfbc.cantina.core.designsystem.TableLabel
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
@@ -195,7 +195,7 @@ private fun SeatedPeople(table: WaitingTableUi) {
 
 private val PreviewTable =
     WaitingTableUi(
-        game = CardGame.TRUCO,
+        game = ClubGame.TRUCO,
         title = UiText.Resource(Res.string.truco_title, listOf(30)),
         code = null,
         others = emptyList(),

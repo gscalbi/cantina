@@ -10,7 +10,7 @@ import ar.com.cfbc.cantina.feature.games.domain.BochasGame
 import ar.com.cfbc.cantina.feature.games.domain.BochasLevel
 import ar.com.cfbc.cantina.feature.games.domain.BochasPlayer
 import ar.com.cfbc.cantina.feature.games.domain.BochasRules
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.Deck
@@ -217,7 +217,7 @@ private class LosingServer : FakeClubTable() {
         ClubTable(
             id = 7,
             version = 1,
-            settings = TableSettings(CardGame.TRUCO, target = 15),
+            settings = TableSettings(ClubGame.TRUCO, target = 15),
             code = null,
             status = TableStatus.PLAYING,
             seats = listOf(TableSeat("Ana"), TableSeat("Rubén")),
@@ -247,7 +247,7 @@ private class LosingServer : FakeClubTable() {
 
     private companion object {
         val Waiting =
-            OpenTable(id = 7, TableSettings(CardGame.TRUCO, target = 15), openerName = "Rubén", seatedCount = 1)
+            OpenTable(id = 7, TableSettings(ClubGame.TRUCO, target = 15), openerName = "Rubén", seatedCount = 1)
         val NoAnswer = Result.Failure(TableError.Network(DataError.Network.NO_INTERNET))
     }
 }

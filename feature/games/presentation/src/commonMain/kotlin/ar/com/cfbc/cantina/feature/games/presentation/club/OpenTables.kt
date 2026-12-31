@@ -2,7 +2,7 @@ package ar.com.cfbc.cantina.feature.games.presentation.club
 
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.GameTablesRemoteDataSource
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableError
@@ -55,7 +55,7 @@ internal fun GameTablesRemoteDataSource.watchOpenTables(
 
 /** La primera que espera gente para [game], si se sabe de alguna. [goneId]: una que ya no está, aunque figure. */
 internal fun Result<List<OpenTable>, TableError>?.firstFor(
-    game: CardGame,
+    game: ClubGame,
     goneId: Long?,
 ): OpenTableUi? = (this as? Result.Success)?.data?.find { it.settings.game == game && it.id != goneId }?.toOpenTableUi()
 

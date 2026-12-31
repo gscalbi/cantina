@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.presentation.UiText
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.MoveKind
@@ -111,7 +111,8 @@ private fun ClubTableState.showing(table: ClubTable): ClubTableState {
     val stage =
         when {
             end != null -> ClubStage.OVER
-            table.settings.game == CardGame.TRUCO -> ClubStage.TRUCO
+            table.settings.game == ClubGame.TRUCO -> ClubStage.TRUCO
+            table.settings.game == ClubGame.BOCHAS -> ClubStage.BOCHAS
             else -> ClubStage.CHINCHON
         }
     return copy(stage = stage, end = end)

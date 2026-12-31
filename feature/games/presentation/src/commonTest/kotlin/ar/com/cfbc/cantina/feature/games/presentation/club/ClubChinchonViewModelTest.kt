@@ -2,12 +2,12 @@ package ar.com.cfbc.cantina.feature.games.presentation.club
 
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.feature.games.domain.Card
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonGame
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonLevel
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonMove
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonPlayer
 import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.LastMove
@@ -243,7 +243,7 @@ private class FakeChinchonTable : FakeClubTable() {
             ClubTable(
                 id = 7,
                 version = version,
-                settings = TableSettings(CardGame.CHINCHON, game.rules.target, game.rules.playerCount),
+                settings = TableSettings(ClubGame.CHINCHON, game.rules.target, game.rules.playerCount),
                 code = null,
                 status = if (game.winner == null) TableStatus.PLAYING else TableStatus.FINISHED,
                 seats = game.scores.keys.map { TableSeat("Persona ${it.ordinal}", statusOf(it)) },

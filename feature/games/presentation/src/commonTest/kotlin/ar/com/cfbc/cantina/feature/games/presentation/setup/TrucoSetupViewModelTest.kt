@@ -4,7 +4,7 @@ import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.AuthSession
 import ar.com.cfbc.cantina.core.domain.Result
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.feature.games.domain.CardGame
+import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.ClubTable
 import ar.com.cfbc.cantina.feature.games.domain.CurrentTable
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
@@ -76,14 +76,14 @@ class TrucoSetupViewModelTest {
             repeat(2) { viewModel.onAction(TrucoSetupAction.OnResume) }
             assertThat(events)
                 .containsExactly(SetupEvent.SignInRequired, SetupEvent.SignInRequired, SetupEvent.TableOpened)
-            assertThat(server.opened).containsExactly(TableSettings(CardGame.TRUCO, target = 15))
+            assertThat(server.opened).containsExactly(TableSettings(ClubGame.TRUCO, target = 15))
         }
 
     @Test
     fun `whoever already waits for a truco is offered before opening another table`() =
         runTest {
             session.value = SignedIn.session.value
-            server.waiting = listOf(waiting(id = 3, CardGame.CHINCHON), waiting(id = 4, CardGame.TRUCO))
+            server.waiting = listOf(waiting(id = 3, ClubGame.CHINCHON), waiting(id = 4, ClubGame.TRUCO))
             val viewModel = viewModel()
             val events = mutableListOf<SetupEvent>()
             CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)).launch {
@@ -106,7 +106,7 @@ class TrucoSetupViewModelTest {
     fun `a table that filled up is not offered again`() =
         runTest {
             session.value = SignedIn.session.value
-            server.waiting = listOf(waiting(id = 4, CardGame.TRUCO))
+            server.waiting = listOf(waiting(id = 4, ClubGame.TRUCO))
             server.refusal = TableProblem.TABLE_FULL
             val viewModel = viewModel()
             CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)).launch {
@@ -121,7 +121,7 @@ class TrucoSetupViewModelTest {
             advanceTimeBy(5_001)
             assertThat(viewModel.state.value.waitingTable).isNull()
 
-            server.waiting += waiting(id = 5, CardGame.TRUCO)
+            server.waiting += waiting(id = 5, ClubGame.TRUCO)
             advanceTimeBy(5_000)
             assertThat(
                 viewModel.state.value.waitingTable
@@ -149,7 +149,7 @@ class TrucoSetupViewModelTest {
 
     private fun waiting(
         id: Long,
-        game: CardGame,
+        game: ClubGame,
     ) = OpenTable(id, TableSettings(game, target = 50), openerName = "Rubén", seatedCount = 1)
 }
 
@@ -164,7 +164,7 @@ private class OpeningServer : FakeClubTable() {
             ClubTable(
                 id = 7,
                 version = version,
-                settings = opened.lastOrNull() ?: TableSettings(CardGame.TRUCO, target = 30),
+                settings = opened.lastOrNull() ?: TableSettings(ClubGame.TRUCO, target = 30),
                 code = null,
                 status = TableStatus.WAITING,
                 seats = listOf(TableSeat("Ana")),
