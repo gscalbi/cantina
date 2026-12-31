@@ -39,13 +39,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTextField
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
-import ar.com.cfbc.cantina.core.designsystem.DishIllustration
+import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
+import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.core.domain.SavedContact
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
@@ -472,7 +473,7 @@ private fun ChangedLine(line: ChangedLineUi) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            DishIllustration(dish = line.dish, garnish = null, modifier = Modifier.width(56.dp))
+            DishThumbnail(line.dish, Modifier.width(56.dp), photo = dishPhoto(line.productId))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = line.name, style = MaterialTheme.typography.titleMedium)
                 if (line.options.isNotEmpty()) {
@@ -628,13 +629,14 @@ private fun ConfirmChangesPreview() =
                     changed =
                         listOf(
                             ChangedLineUi(
+                                "milanesa-napolitana",
                                 "Milanesa napolitana",
                                 DishArt.Milanesa,
                                 "Individual",
                                 "$ 10.300",
                                 "$ 11.000",
                             ),
-                            ChangedLineUi("Agua mineral", DishArt.Agua, "", "$ 1.900", null),
+                            ChangedLineUi("agua-mineral", "Agua mineral", DishArt.Agua, "", "$ 1.900", null),
                         ),
                     remaining = listOf(PreviewLine.copy(formattedPrice = "$ 22.000")),
                     formattedFee = "$ 1.200",

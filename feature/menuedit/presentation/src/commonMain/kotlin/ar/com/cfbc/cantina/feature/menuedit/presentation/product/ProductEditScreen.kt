@@ -17,8 +17,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.com.cfbc.cantina.core.designsystem.CantinaTextField
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
-import ar.com.cfbc.cantina.core.designsystem.DishIllustration
+import ar.com.cfbc.cantina.core.designsystem.DishPhoto
+import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
+import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menuedit.presentation.EditScaffold
@@ -46,11 +48,18 @@ fun ProductEditRoot(
             ProductEditEvent.Saved -> onBackClick()
         }
     }
-    ProductEditScreen(state = state, onAction = viewModel::onAction, onBackClick = onBackClick, modifier = modifier)
+    ProductEditScreen(
+        productId = productId,
+        state = state,
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+        modifier = modifier,
+    )
 }
 
 @Composable
 fun ProductEditScreen(
+    productId: String,
     state: ProductEditState,
     onAction: (ProductEditAction) -> Unit,
     onBackClick: () -> Unit,
@@ -68,7 +77,7 @@ fun ProductEditScreen(
         onSaveClick = { onAction(ProductEditAction.OnSaveClick) },
         modifier = modifier,
     ) {
-        ProductHeading(state.heading, state.dish)
+        ProductHeading(state.heading, state.dish, dishPhoto(productId))
         CantinaTextField(
             value = state.name,
             onValueChange = { onAction(ProductEditAction.OnNameChange(it)) },
@@ -105,16 +114,17 @@ fun ProductEditScreen(
 private fun ProductHeading(
     name: String,
     dish: DishArt?,
+    photo: DishPhoto?,
 ) {
     if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
         // Al lado del plato, una palabra larga del nombre no entra entera.
         Column {
-            DishIllustration(dish = dish, modifier = Modifier.width(96.dp))
+            DishThumbnail(dish = dish, modifier = Modifier.width(96.dp), photo = photo)
             Text(text = name, style = MaterialTheme.typography.headlineSmall)
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DishIllustration(dish = dish, modifier = Modifier.width(96.dp))
+            DishThumbnail(dish = dish, modifier = Modifier.width(96.dp), photo = photo)
             Text(text = name, style = MaterialTheme.typography.headlineSmall)
         }
     }
@@ -123,7 +133,7 @@ private fun ProductHeading(
 @Composable
 private fun ProductEditPreview(state: ProductEditState) {
     CantinaTheme {
-        ProductEditScreen(state = state, onAction = {}, onBackClick = {})
+        ProductEditScreen(productId = "milanesa-napolitana", state = state, onAction = {}, onBackClick = {})
     }
 }
 

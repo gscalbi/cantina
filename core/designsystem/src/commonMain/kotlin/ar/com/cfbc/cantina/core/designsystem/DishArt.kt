@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
@@ -34,7 +37,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.escudo_cfbc
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** Los diez platos de la carta de ejemplo, dibujados como vectores propios. */
+/** Platos dibujados como vectores propios: van en las escenas del pedido y en los productos sin foto. */
 enum class DishArt(
     internal val resource: DrawableResource,
     internal val onPlate: Boolean = true,
@@ -62,7 +65,8 @@ enum class Garnish(
 
 /**
  * Plato visto desde arriba en un lienzo de 200 × 160: plato (o sombra para las botellas), [garnish] y comida.
- * Sin [dish] queda el plato vacío, que acompaña esperas, errores y pedidos rechazados.
+ * Sin [dish] queda el plato vacío, que acompaña esperas, errores y pedidos rechazados. Con [photo] se ve solo la foto,
+ * que ya trae su plato.
  */
 @Composable
 fun DishIllustration(
@@ -70,8 +74,13 @@ fun DishIllustration(
     modifier: Modifier = Modifier,
     garnish: Garnish? = null,
     animateGarnish: Boolean = false,
+    photo: DishPhoto? = null,
 ) {
     Box(modifier = modifier.aspectRatio(AspectSpec.DISH)) {
+        if (photo != null) {
+            Layer(photo.resource)
+            return@Box
+        }
         val base = if (dish?.onPlate == false) Res.drawable.dish_shadow else Res.drawable.dish_plate
         Layer(base)
         if (garnish != null) {
@@ -95,10 +104,31 @@ private fun BoxScope.Layer(
     )
 }
 
+/** El plato sobre un recuadro de mantel, para las listas. [dishModifier] va solo sobre el plato. */
+@Composable
+fun DishThumbnail(
+    dish: DishArt?,
+    modifier: Modifier = Modifier,
+    garnish: Garnish? = null,
+    photo: DishPhoto? = null,
+    dishModifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .aspectRatio(AspectSpec.DISH)
+                .clip(RoundedCornerShape(12.dp))
+                .cloth(tile = 24.dp)
+                .padding(4.dp),
+    ) {
+        DishIllustration(dish = dish, modifier = dishModifier, garnish = garnish, photo = photo)
+    }
+}
+
 /**
- * La mesa del detalle: mantel, cubiertos a los lados y el plato servido al centro. Con [showCrest] suma el escudo del
- * club, que se usa en las pantallas de bienvenida. [dishModifier] va sobre el plato, por ejemplo para compartirlo
- * con la carta.
+ * La mesa del detalle: mantel, cubiertos a los lados y el plato servido al centro. Con [photo] va la foto, más grande y
+ * sin cubiertos. Con [showCrest] suma el escudo del club, que se usa en las pantallas de bienvenida. [dishModifier] va
+ * sobre el plato, por ejemplo para compartirlo con la carta.
  */
 @Composable
 fun DishTable(
@@ -108,22 +138,26 @@ fun DishTable(
     showCrest: Boolean = false,
     dishModifier: Modifier = Modifier,
     animateGarnish: Boolean = false,
+    photo: DishPhoto? = null,
 ) {
     Box(
-        modifier = modifier.fillMaxWidth().height(TableHeight).cloth(),
+        modifier = modifier.fillMaxWidth().height(if (photo == null) TableHeight else PhotoTableHeight).cloth(),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(Res.drawable.cutlery),
-            contentDescription = null,
-            modifier = Modifier.widthIn(max = 316.dp).fillMaxWidth().aspectRatio(AspectSpec.CUTLERY),
-            contentScale = ContentScale.FillBounds,
-        )
+        if (photo == null) {
+            Image(
+                painter = painterResource(Res.drawable.cutlery),
+                contentDescription = null,
+                modifier = Modifier.widthIn(max = 316.dp).fillMaxWidth().aspectRatio(AspectSpec.CUTLERY),
+                contentScale = ContentScale.FillBounds,
+            )
+        }
         DishIllustration(
             dish = dish,
             garnish = garnish,
-            modifier = dishModifier.size(width = 188.dp, height = 150.dp),
+            modifier = dishModifier.height(if (photo == null) 150.dp else 196.dp),
             animateGarnish = animateGarnish,
+            photo = photo,
         )
         if (showCrest) CantinaCrest(modifier = Modifier.size(68.dp))
     }
@@ -145,3 +179,4 @@ private object AspectSpec {
 }
 
 private val TableHeight = 156.dp
+private val PhotoTableHeight = 208.dp

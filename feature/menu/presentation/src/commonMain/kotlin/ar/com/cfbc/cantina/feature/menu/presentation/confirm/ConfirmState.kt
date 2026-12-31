@@ -57,6 +57,7 @@ data class OrderChangesUi(
 /** [formattedNewUnitPrice] es `null` cuando se agotó: se quita del pedido. */
 @Immutable
 data class ChangedLineUi(
+    val productId: String,
     val name: String,
     val dish: DishArt?,
     val options: String,

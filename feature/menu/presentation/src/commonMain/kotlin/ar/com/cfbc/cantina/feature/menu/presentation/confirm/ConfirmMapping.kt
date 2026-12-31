@@ -139,6 +139,7 @@ internal fun OrderDraftState.changesFrom(quote: OrderQuote): OrderChangesUi {
             } else {
                 val ui = line.toOrderLineUi()
                 ChangedLineUi(
+                    productId = ui.productId,
                     name = ui.name,
                     dish = ui.dish,
                     options = ui.options,

@@ -45,6 +45,7 @@ import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
+import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.DataError
@@ -65,6 +66,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_note_label
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_note_placeholder
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_out_of_stock
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_photo_credit
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_save
 import ar.com.cfbc.cantina.feature.menu.presentation.sharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
@@ -116,6 +118,7 @@ fun ProductScreen(
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
 ) {
+    val photo = dishPhoto(productId)
     Column(modifier = modifier.fillMaxSize()) {
         ProductHeader(isEditing = state.isEditing, onBackClick = onBackClick)
         if (state.error != null) {
@@ -133,8 +136,9 @@ fun ProductScreen(
                     garnish = state.garnish,
                     dishModifier = Modifier.sharedDish(productId, sharedDish),
                     animateGarnish = true,
+                    photo = photo,
                 )
-                if (!state.isLoading) ProductContent(state, onAction)
+                if (!state.isLoading) ProductContent(state, onAction, photo?.credit)
             }
             if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
             ProductBar(state, onAction)
@@ -172,6 +176,7 @@ private fun ProductHeader(
 private fun ProductContent(
     state: ProductState,
     onAction: (ProductAction) -> Unit,
+    photoCredit: String?,
 ) {
     Column(
         modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 16.dp, bottom = 20.dp),
@@ -208,6 +213,13 @@ private fun ProductContent(
                 placeholder = stringResource(Res.string.product_note_placeholder),
                 singleLine = false,
             )
+            if (photoCredit != null) {
+                Text(
+                    text = stringResource(Res.string.product_photo_credit, photoCredit),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }
@@ -368,7 +380,7 @@ private val PreviewState =
 private fun ProductPreview(state: ProductState) {
     CantinaTheme {
         Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
-            ProductScreen(productId = "mila", state = state, onAction = {}, onBackClick = {})
+            ProductScreen(productId = "milanesa-napolitana", state = state, onAction = {}, onBackClick = {})
         }
     }
 }
