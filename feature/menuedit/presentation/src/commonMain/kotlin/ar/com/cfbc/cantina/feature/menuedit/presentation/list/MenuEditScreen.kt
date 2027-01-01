@@ -4,19 +4,18 @@ package ar.com.cfbc.cantina.feature.menuedit.presentation.list
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,11 +39,12 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaSwitch
 import ar.com.cfbc.cantina.core.designsystem.CantinaTabs
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
-import ar.com.cfbc.cantina.core.designsystem.DishIllustration
+import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.cloth
+import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menuedit.presentation.LoadFailed
@@ -155,7 +155,8 @@ private fun MenuEditCategories(
             .getOrNull(state.selectedCategoryIndex)
             ?.products
             .orEmpty()
-    LazyColumn(modifier = modifier) {
+    val list = rememberLazyListState()
+    LazyColumn(modifier = modifier, state = list) {
         item(key = "delivery-fee") {
             DeliveryFeeRow(
                 formattedFee = state.formattedDeliveryFee,
@@ -167,7 +168,11 @@ private fun MenuEditCategories(
             CantinaTabs(
                 titles = state.categories.map { it.name },
                 selectedIndex = state.selectedCategoryIndex,
-                onSelect = { onAction(MenuEditAction.OnCategorySelect(it)) },
+                onSelect = {
+                    // Otra categoría empieza por su primer plato, no por donde había quedado la anterior.
+                    if (list.firstVisibleItemIndex > 0) list.requestScrollToItem(1)
+                    onAction(MenuEditAction.OnCategorySelect(it))
+                },
                 modifier =
                     Modifier
                         .background(MaterialTheme.colorScheme.background)
@@ -292,16 +297,14 @@ private fun MenuEditRow(
             modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(modifier = Modifier.width(if (largeText) 60.dp else 88.dp)) {
-                DishIllustration(
-                    dish = product.dish,
-                    modifier =
-                        Modifier
-                            .width(if (largeText) 64.dp else 92.dp)
-                            .offset(x = (-4).dp)
-                            .alpha(if (product.inStock) 1f else MenuEditScreenSpec.CHANGING_ALPHA),
-                )
-            }
+            DishThumbnail(
+                dish = product.dish,
+                modifier =
+                    Modifier
+                        .width(if (largeText) 60.dp else 88.dp)
+                        .alpha(if (product.inStock) 1f else MenuEditScreenSpec.CHANGING_ALPHA),
+                photo = dishPhoto(product.id),
+            )
             Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(text = product.name, style = MaterialTheme.typography.titleMedium)
                 Text(

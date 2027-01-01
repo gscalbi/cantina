@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,6 +71,18 @@ private fun DishTablePreview() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DishTable(dish = DishArt.Milanesa, garnish = Garnish.Salad)
             DishTable(dish = null, showCrest = true)
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun DishThumbnailPreview() {
+    CantinaTheme {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DishThumbnail(dish = null, modifier = Modifier.width(108.dp), photo = dishPhoto("milanesa-napolitana"))
+            DishThumbnail(dish = DishArt.Milanesa, modifier = Modifier.width(108.dp), garnish = Garnish.Salad)
+            DishThumbnail(dish = null, modifier = Modifier.width(108.dp))
         }
     }
 }

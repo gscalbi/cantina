@@ -4,19 +4,19 @@ import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.feature.menu.domain.OptionGroup
 
-/** Los dibujos del design system son de los platos de ejemplo. Un plato sin dibujo se muestra con el plato vacío. */
+/** El dibujo que representa al producto en las escenas del pedido. Sin dibujo se usa el plato vacío. */
 internal fun String.toDishArt(): DishArt? =
     when (this) {
-        "mila" -> DishArt.Milanesa
-        "ravioli" -> DishArt.Ravioles
-        "pollo" -> DishArt.Pollo
-        "bife" -> DishArt.BifeACaballo
-        "pizza" -> DishArt.Muzzarella
-        "nape" -> DishArt.Napolitana
-        "emp" -> DishArt.Empanadas
-        "fritas" -> DishArt.PapasFritas
-        "cola" -> DishArt.GaseosaCola
-        "agua" -> DishArt.Agua
+        "mila", "milanesa", "milanesa-caballo", "milanesa-napolitana", "milanesa-suiza" -> DishArt.Milanesa
+        "ravioli", "ravioles" -> DishArt.Ravioles
+        "pollo", "pollo-plancha" -> DishArt.Pollo
+        "bife", "bife-chorizo" -> DishArt.BifeACaballo
+        "pizza", "pizza-muzzarella" -> DishArt.Muzzarella
+        "nape", "pizza-napolitana" -> DishArt.Napolitana
+        "emp", "empanada" -> DishArt.Empanadas
+        "fritas", "papas-fritas" -> DishArt.PapasFritas
+        "cola", "gaseosa" -> DishArt.GaseosaCola
+        "agua", "agua-mineral" -> DishArt.Agua
         else -> null
     }
 

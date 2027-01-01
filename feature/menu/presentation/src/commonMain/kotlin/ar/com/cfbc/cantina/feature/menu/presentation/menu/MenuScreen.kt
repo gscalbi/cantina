@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,8 +53,8 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTabs
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
-import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.DishParade
+import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
@@ -64,6 +65,7 @@ import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.designsystem.cloth
+import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.DataError
@@ -247,11 +249,17 @@ private fun ColumnScope.MenuCategories(
     sharedDish: SharedDish?,
     top: (@Composable () -> Unit)? = null,
 ) {
+    val list = rememberLazyListState()
+    val firstRow = if (top == null) 0 else 1
     val tabs: @Composable () -> Unit = {
         CantinaTabs(
             titles = state.categories.map { it.name },
             selectedIndex = state.selectedCategoryIndex,
-            onSelect = { onAction(MenuAction.OnCategorySelect(it)) },
+            onSelect = {
+                // Otra categoría empieza por su primer plato, no por donde había quedado la anterior.
+                if (list.firstVisibleItemIndex >= firstRow) list.requestScrollToItem(firstRow)
+                onAction(MenuAction.OnCategorySelect(it))
+            },
             modifier = Modifier.padding(horizontal = ScreenPadding),
         )
     }
@@ -264,7 +272,7 @@ private fun ColumnScope.MenuCategories(
                 fromAlpha = 0.25f,
                 millis = MenuScreenSpec.CATEGORY_MILLIS,
             ).padding(horizontal = ScreenPadding)
-    LazyColumn(modifier = Modifier.weight(1f)) {
+    LazyColumn(modifier = Modifier.weight(1f), state = list) {
         if (top != null) {
             item(key = "top") { Column { top() } }
             stickyHeader(key = "tabs") {
@@ -518,24 +526,21 @@ private fun MenuItemRow(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = RowMinHeight)
-                    // El dibujo sobresale 2 dp de la fila: con 10 también le quedan 8 de marca.
-                    .touchMark(overhang = 10.dp) {
+                    .touchMark {
                         clickable(enabled = product.inStock, role = Role.Button, onClick = onClick)
                     }.padding(vertical = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.width(if (largeText) 72.dp else 108.dp)) {
-                    DishIllustration(
-                        dish = product.dish,
-                        garnish = product.garnish,
-                        modifier =
-                            Modifier
-                                .sharedDish(product.id, sharedDish)
-                                .width(if (largeText) 76.dp else 114.dp)
-                                .offset(x = (-5).dp)
-                                .alpha(if (product.inStock) 1f else MenuScreenSpec.DISABLED_ALPHA),
-                    )
-                }
+                DishThumbnail(
+                    dish = product.dish,
+                    modifier =
+                        Modifier
+                            .width(if (largeText) 72.dp else 108.dp)
+                            .alpha(if (product.inStock) 1f else MenuScreenSpec.DISABLED_ALPHA),
+                    garnish = product.garnish,
+                    photo = dishPhoto(product.id),
+                    dishModifier = Modifier.sharedDish(product.id, sharedDish),
+                )
                 Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(text = product.name, style = MaterialTheme.typography.titleLarge)
                     Text(
@@ -640,7 +645,7 @@ private fun MenuLoading(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DishIllustration(dish = null, modifier = Modifier.width(108.dp).alpha(MenuScreenSpec.SKELETON_ALPHA))
+                DishThumbnail(dish = null, modifier = Modifier.width(108.dp).alpha(MenuScreenSpec.SKELETON_ALPHA))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SkeletonBar(SkeletonWidths[0])
                     SkeletonBar(SkeletonWidths[1])
@@ -671,7 +676,7 @@ private val PreviewCategories =
             products =
                 listOf(
                     ProductUi(
-                        "mila",
+                        "milanesa-napolitana",
                         "Milanesa napolitana",
                         "De carne, con jamón, muzza y guarnición.",
                         "$ 9.800",
@@ -739,7 +744,7 @@ private fun MenuWithCounterPreview() =
             categories = PreviewCategories,
             orderItemCount = 2,
             formattedOrderSubtotal = "$ 19.600",
-            orderQuantities = mapOf("mila" to 2),
+            orderQuantities = mapOf("milanesa-napolitana" to 2),
         ),
     )
 

@@ -21,6 +21,7 @@
     <string name="product_header_title">La carta</string>
     <string name="product_note_label">Aclaración para la cocina (opcional)</string>
     <string name="product_note_placeholder">Ej. Sin sal</string>
+    <string name="product_photo_credit">Imagen ilustrativa. Foto modificada de</string>
     <string name="product_decrease">Restar uno</string>
     <string name="product_increase">Sumar uno</string>
     <string name="product_add">Agregar</string>

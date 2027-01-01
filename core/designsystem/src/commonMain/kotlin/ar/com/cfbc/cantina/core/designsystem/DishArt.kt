@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.Res
@@ -34,7 +36,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.escudo_cfbc
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** Los diez platos de la carta de ejemplo, dibujados como vectores propios. */
+/** Platos dibujados como vectores propios: van en las escenas del pedido y en los productos sin foto. */
 enum class DishArt(
     internal val resource: DrawableResource,
     internal val onPlate: Boolean = true,
@@ -95,6 +97,24 @@ private fun BoxScope.Layer(
     )
 }
 
+/** La [photo] del producto o, si no tiene, su dibujo. Ocupan lo mismo en las listas. [dishModifier] va en la imagen. */
+@Composable
+fun DishThumbnail(
+    dish: DishArt?,
+    modifier: Modifier = Modifier,
+    garnish: Garnish? = null,
+    photo: DishPhoto? = null,
+    dishModifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.aspectRatio(AspectSpec.DISH), contentAlignment = Alignment.Center) {
+        if (photo == null) {
+            DishIllustration(dish = dish, modifier = dishModifier, garnish = garnish)
+        } else {
+            DishPhotoImage(photo = photo, modifier = dishModifier.clip(RoundedCornerShape(12.dp)))
+        }
+    }
+}
+
 /**
  * La mesa del detalle: mantel, cubiertos a los lados y el plato servido al centro. Con [showCrest] suma el escudo del
  * club, que se usa en las pantallas de bienvenida. [dishModifier] va sobre el plato, por ejemplo para compartirlo
@@ -139,9 +159,10 @@ fun CantinaCrest(modifier: Modifier = Modifier) {
     )
 }
 
-private object AspectSpec {
+internal object AspectSpec {
     const val DISH = 200f / 160f
     const val CUTLERY = 320f / 160f
+    const val PHOTO = 4f / 3f
 }
 
 private val TableHeight = 156.dp

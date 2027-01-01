@@ -29,7 +29,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +44,8 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTextField
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
+import ar.com.cfbc.cantina.core.designsystem.DishPhoto
+import ar.com.cfbc.cantina.core.designsystem.DishPhotoImage
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
@@ -45,6 +53,7 @@ import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
+import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.DataError
@@ -65,6 +74,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_note_label
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_note_placeholder
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_out_of_stock
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_photo_credit
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_save
 import ar.com.cfbc.cantina.feature.menu.presentation.sharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
@@ -116,6 +126,7 @@ fun ProductScreen(
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
 ) {
+    val photo = dishPhoto(productId)
     Column(modifier = modifier.fillMaxSize()) {
         ProductHeader(isEditing = state.isEditing, onBackClick = onBackClick)
         if (state.error != null) {
@@ -128,13 +139,18 @@ fun ProductScreen(
             )
         } else {
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                DishTable(
-                    dish = state.dish,
-                    garnish = state.garnish,
-                    dishModifier = Modifier.sharedDish(productId, sharedDish),
-                    animateGarnish = true,
-                )
-                if (!state.isLoading) ProductContent(state, onAction)
+                val dishModifier = Modifier.sharedDish(productId, sharedDish)
+                if (photo == null) {
+                    DishTable(
+                        dish = state.dish,
+                        garnish = state.garnish,
+                        dishModifier = dishModifier,
+                        animateGarnish = true,
+                    )
+                } else {
+                    DishPhotoImage(photo = photo, modifier = dishModifier.fillMaxWidth())
+                }
+                if (!state.isLoading) ProductContent(state, onAction, photo)
             }
             if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
             ProductBar(state, onAction)
@@ -168,10 +184,27 @@ private fun ProductHeader(
     }
 }
 
+/** El autor lleva a la página de su foto, donde está también la licencia. */
+@Composable
+private fun PhotoCreditText(photo: DishPhoto) {
+    val intro = stringResource(Res.string.product_photo_credit)
+    val linkStyles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+    Text(
+        text =
+            buildAnnotatedString {
+                append("$intro ")
+                withLink(LinkAnnotation.Url(photo.credit.url, linkStyles)) { append(photo.credit.text) }
+            },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
 @Composable
 private fun ProductContent(
     state: ProductState,
     onAction: (ProductAction) -> Unit,
+    photo: DishPhoto?,
 ) {
     Column(
         modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 16.dp, bottom = 20.dp),
@@ -208,6 +241,7 @@ private fun ProductContent(
                 placeholder = stringResource(Res.string.product_note_placeholder),
                 singleLine = false,
             )
+            if (photo != null) PhotoCreditText(photo)
         }
     }
 }
@@ -365,10 +399,13 @@ private val PreviewState =
     )
 
 @Composable
-private fun ProductPreview(state: ProductState) {
+private fun ProductPreview(
+    state: ProductState,
+    productId: String = "milanesa-napolitana",
+) {
     CantinaTheme {
         Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
-            ProductScreen(productId = "mila", state = state, onAction = {}, onBackClick = {})
+            ProductScreen(productId = productId, state = state, onAction = {}, onBackClick = {})
         }
     }
 }
@@ -376,6 +413,10 @@ private fun ProductPreview(state: ProductState) {
 @Preview
 @Composable
 private fun ProductPreviewAvailable() = ProductPreview(PreviewState)
+
+@Preview
+@Composable
+private fun ProductPreviewWithoutPhoto() = ProductPreview(PreviewState, productId = "nuevo")
 
 @Preview
 @Composable

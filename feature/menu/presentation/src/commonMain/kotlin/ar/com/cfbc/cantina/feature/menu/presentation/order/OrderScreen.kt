@@ -33,8 +33,8 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.ClothRibbon
 import ar.com.cfbc.cantina.core.designsystem.DishArt
-import ar.com.cfbc.cantina.core.designsystem.DishIllustration
 import ar.com.cfbc.cantina.core.designsystem.DishTable
+import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
@@ -45,6 +45,7 @@ import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
+import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
@@ -239,7 +240,7 @@ private fun OrderLineRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DishIllustration(dish = line.dish, garnish = line.garnish, modifier = Modifier.width(72.dp))
+            DishThumbnail(line.dish, Modifier.width(72.dp), line.garnish, dishPhoto(line.productId))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = line.name, style = MaterialTheme.typography.titleMedium)
                 if (line.options.isNotEmpty()) {
