@@ -71,7 +71,6 @@ private fun DishTablePreview() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DishTable(dish = DishArt.Milanesa, garnish = Garnish.Salad)
             DishTable(dish = null, showCrest = true)
-            DishTable(dish = null, photo = dishPhoto("milanesa-napolitana"))
         }
     }
 }

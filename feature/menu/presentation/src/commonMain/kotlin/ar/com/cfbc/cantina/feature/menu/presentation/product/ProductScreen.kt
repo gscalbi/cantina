@@ -45,6 +45,7 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaTextField
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishPhoto
+import ar.com.cfbc.cantina.core.designsystem.DishPhotoImage
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
@@ -138,13 +139,17 @@ fun ProductScreen(
             )
         } else {
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                DishTable(
-                    dish = state.dish,
-                    garnish = state.garnish,
-                    dishModifier = Modifier.sharedDish(productId, sharedDish),
-                    animateGarnish = true,
-                    photo = photo,
-                )
+                val dishModifier = Modifier.sharedDish(productId, sharedDish)
+                if (photo == null) {
+                    DishTable(
+                        dish = state.dish,
+                        garnish = state.garnish,
+                        dishModifier = dishModifier,
+                        animateGarnish = true,
+                    )
+                } else {
+                    DishPhotoImage(photo = photo, modifier = dishModifier.fillMaxWidth())
+                }
                 if (!state.isLoading) ProductContent(state, onAction, photo)
             }
             if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
@@ -179,7 +184,7 @@ private fun ProductHeader(
     }
 }
 
-/** Cada autor lleva a la página de su foto, donde está también la licencia. */
+/** El autor lleva a la página de su foto, donde está también la licencia. */
 @Composable
 private fun PhotoCreditText(photo: DishPhoto) {
     val intro = stringResource(Res.string.product_photo_credit)
@@ -187,11 +192,8 @@ private fun PhotoCreditText(photo: DishPhoto) {
     Text(
         text =
             buildAnnotatedString {
-                append(intro)
-                photo.credits.forEachIndexed { index, credit ->
-                    append(if (index == 0) " " else ", ")
-                    withLink(LinkAnnotation.Url(credit.url, linkStyles)) { append(credit.text) }
-                }
+                append("$intro ")
+                withLink(LinkAnnotation.Url(photo.credit.url, linkStyles)) { append(photo.credit.text) }
             },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
@@ -397,10 +399,13 @@ private val PreviewState =
     )
 
 @Composable
-private fun ProductPreview(state: ProductState) {
+private fun ProductPreview(
+    state: ProductState,
+    productId: String = "milanesa-napolitana",
+) {
     CantinaTheme {
         Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
-            ProductScreen(productId = "milanesa-napolitana", state = state, onAction = {}, onBackClick = {})
+            ProductScreen(productId = productId, state = state, onAction = {}, onBackClick = {})
         }
     }
 }
@@ -408,6 +413,10 @@ private fun ProductPreview(state: ProductState) {
 @Preview
 @Composable
 private fun ProductPreviewAvailable() = ProductPreview(PreviewState)
+
+@Preview
+@Composable
+private fun ProductPreviewWithoutPhoto() = ProductPreview(PreviewState, productId = "nuevo")
 
 @Preview
 @Composable

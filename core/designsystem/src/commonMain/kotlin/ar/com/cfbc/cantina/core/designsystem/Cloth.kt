@@ -10,29 +10,29 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private val Tile = 36.dp
+private val Band = 18.dp
 
 /**
- * Mantel a cuadros celeste y blanco: baldosas de [tile] con dos franjas de la mitad, alineadas al centro del elemento.
+ * Mantel a cuadros celeste y blanco: baldosas de 36 dp con dos franjas de 18 dp, alineadas al centro del elemento.
  */
-fun Modifier.cloth(tile: Dp = Tile): Modifier =
+fun Modifier.cloth(): Modifier =
     clipToBounds().drawBehind {
         drawRect(ClothBase)
-        val tilePx = tile.toPx()
-        val band = tilePx / 2
+        val tile = Tile.toPx()
+        val band = Band.toPx()
         // Cada franja de una sola vez, de borde a borde: baldosa por baldosa son cientos de rectángulos por cuadro.
-        var x = (size.width / 2 - band).mod(tilePx) - tilePx
+        var x = (size.width / 2 - band).mod(tile) - tile
         while (x < size.width) {
             drawRect(ClothStripe, Offset(x, 0f), Size(band, size.height))
-            x += tilePx
+            x += tile
         }
-        var y = (size.height / 2 - band).mod(tilePx) - tilePx
+        var y = (size.height / 2 - band).mod(tile) - tile
         while (y < size.height) {
             drawRect(ClothStripe, Offset(0f, y), Size(size.width, band))
-            y += tilePx
+            y += tile
         }
     }
 

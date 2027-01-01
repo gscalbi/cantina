@@ -51,8 +51,10 @@ El recorrido completo tiene que funcionar de verdad: elegir, sumar, cambiar cant
   Respetá `prefers-reduced-motion`.
 - **Accesible.** Contraste AA (texto blanco sobre `#00C8FF` no alcanza), toques de 48 px o más, cuerpo de 16 px, foco visible,
   botones reales con nombre accesible.
-- **Comida con foto ilustrativa:** una por producto, con licencia libre, recortada y puesta sobre el mismo mantel celeste. El
-  detalle avisa que es ilustrativa y nombra a su autor. Un producto sin foto usa el dibujo propio o el plato vacío.
+- **Comida con foto ilustrativa:** una por producto, distinta de las demás y con licencia libre. Es una foto real del plato entero en
+  su mesa, sin mantel dibujado, montajes ni IA. En las listas va en un rectángulo redondeado; en el detalle, a todo el
+  ancho. El detalle avisa que es ilustrativa y nombra a su autor. Un producto sin foto usa el dibujo propio o el plato
+  vacío.
 - Español rioplatense, voseo, frases cortas. Precios como `$ 9.800`.
 
 ## Entrega

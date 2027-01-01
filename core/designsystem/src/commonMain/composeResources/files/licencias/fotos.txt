@@ -1,14 +1,11 @@
 Fotos de los platos. Son ilustrativas: no son platos del local.
-Vienen de Wikimedia Commons. Están recortadas, con el color corregido y, en algunos casos, combinadas o sin la marca
-que se veía. Las que derivan de una foto CC BY-SA se comparten con esa misma licencia.
+Vienen de Wikimedia Commons, una distinta por producto. Están recortadas en rectángulo, con la luz y el color corregidos.
+Las que derivan de una foto CC BY-SA se comparten con esa misma licencia.
 
 milanesa
-  Milanesa plated with lemon slices and french fries (in Buenos Aires, Argentina).jpg
-  Ben Tavener · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
-  https://commons.wikimedia.org/wiki/File:Milanesa_plated_with_lemon_slices_and_french_fries_(in_Buenos_Aires,_Argentina).jpg
-  White plate - tomato.jpg
-  Tarasna0922 · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:White_plate_-_tomato.jpg
+  Wiener Schnitzel at restaurant La Sirena.jpg
+  JIP · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Wiener_Schnitzel_at_restaurant_La_Sirena.jpg
 
 milanesa-caballo
   Vista superior de una milanesa a caballo con papas fritas.jpg
@@ -31,19 +28,19 @@ bife-chorizo
   https://commons.wikimedia.org/wiki/File:Bife_de_chorizo.jpg
 
 pollo-plancha
-  Grilled chicken breast, Santo Domingo, La Palma.jpg
-  Gerda Arendt · CC0 · https://creativecommons.org/publicdomain/zero/1.0/deed.en
-  https://commons.wikimedia.org/wiki/File:Grilled_chicken_breast,_Santo_Domingo,_La_Palma.jpg
+  Grilled chicken and chips.jpg
+  TrainSimFan · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Grilled_chicken_and_chips.jpg
 
 milanesa-merluza
-  Filetdemerluza-ju2016.jpg
-  Ezarate · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:Filetdemerluza-ju2016.jpg
+  Fish and chips at restaurant Jyvänen.jpg
+  JIP · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Fish_and_chips_at_restaurant_Jyv%C3%A4nen.jpg
 
 pizza-muzzarella
-  Pizza de mozzarella al estilo argentino con aceitunas verdes.png
+  Pizza argentina con mozzarella, aceitunas mendocinas y orégano.jpg
   Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Pizza_de_mozzarella_al_estilo_argentino_con_aceitunas_verdes.png
+  https://commons.wikimedia.org/wiki/File:Pizza_argentina_con_mozzarella,_aceitunas_mendocinas_y_or%C3%A9gano.jpg
 
 pizza-especial
   Pizza argentina de jamón y queso muzzarella con huevos.jpg
@@ -51,9 +48,9 @@ pizza-especial
   https://commons.wikimedia.org/wiki/File:Pizza_argentina_de_jam%C3%B3n_y_queso_muzzarella_con_huevos.jpg
 
 pizza-napolitana
-  Pizza argentina.jpg
+  Pizza argentina cortada en porciones con aceitunas de Mendoza.jpg
   Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Pizza_argentina.jpg
+  https://commons.wikimedia.org/wiki/File:Pizza_argentina_cortada_en_porciones_con_aceitunas_de_Mendoza.jpg
 
 pizza-calabresa
   Pizza calabresa argentina (presentación).jpg
@@ -61,37 +58,34 @@ pizza-calabresa
   https://commons.wikimedia.org/wiki/File:Pizza_calabresa_argentina_(presentaci%C3%B3n).jpg
 
 pizza-anchoas
-  Pizza con anchoas del Mar Argentino y aceitunas verdes.png
-  Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Pizza_con_anchoas_del_Mar_Argentino_y_aceitunas_verdes.png
+  Pizzeta argentina artesanal servida en plato, elaborada con masa casera, salsa de tomate y cebolla, queso fundido y anchoas.jpg
+  Horacio Cambeiro · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Pizzeta_argentina_artesanal_servida_en_plato,_elaborada_con_masa_casera,_salsa_de_tomate_y_cebolla,_queso_fundido_y_anchoas.jpg
 
 pizza-fugazzeta
-  Fugazzetta de Argentina (variedad de pizza).jpg
-  Horacio Cambeiro · CC BY 3.0 · https://creativecommons.org/licenses/by/3.0
-  https://commons.wikimedia.org/wiki/File:Fugazzetta_de_Argentina_(variedad_de_pizza).jpg
+  Fugazzetta en pizzeria Guerrin, Buenos Aires (detalle).jpg
+  Aleposta · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
+  https://commons.wikimedia.org/wiki/File:Fugazzetta_en_pizzeria_Guerrin,_Buenos_Aires_(detalle).jpg
 
 pizza-palmitos
-  Pizza de mozzarella al estilo argentino con aceitunas verdes.png
+  Pizza de muzzarella al estilo argentino servida sobre tabla de madera.jpg
   Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Pizza_de_mozzarella_al_estilo_argentino_con_aceitunas_verdes.png
-  Heart of palm.jpg
-  mhoenig · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Heart_of_palm.jpg
+  https://commons.wikimedia.org/wiki/File:Pizza_de_muzzarella_al_estilo_argentino_servida_sobre_tabla_de_madera.jpg
 
 pizza-anana
-  Hawaiian pizza image.jpg
-  Elsie Hui · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
-  https://commons.wikimedia.org/wiki/File:Hawaiian_pizza_image.jpg
+  Pizza Hawaï.jpg
+  Weetjesman · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Pizza_Hawa%C3%AF.jpg
 
 pizza-roquefort
-  Pizza de queso roquefort.jpg
-  Horacio Cambeiro · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:Pizza_de_queso_roquefort.jpg
+  Пица со плаво сирење 1.jpg
+  Sentimentalna · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B8%D1%86%D0%B0_%D1%81%D0%BE_%D0%BF%D0%BB%D0%B0%D0%B2%D0%BE_%D1%81%D0%B8%D1%80%D0%B5%D1%9A%D0%B5_1.jpg
 
 pizza-tres-quesos
-  Pizza argentina de cuatro quesos con aceitunas variadas y orégano.png
+  Pizza cuatro quesos al estilo argentino con aceitunas verdes y negras recién horneada.jpg
   Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Pizza_argentina_de_cuatro_quesos_con_aceitunas_variadas_y_or%C3%A9gano.png
+  https://commons.wikimedia.org/wiki/File:Pizza_cuatro_quesos_al_estilo_argentino_con_aceitunas_verdes_y_negras_reci%C3%A9n_horneada.jpg
 
 ravioles
   Ravioles con salsa de carne y queso rallado (Argentina).jpg
@@ -114,9 +108,9 @@ noquis
   https://commons.wikimedia.org/wiki/File:%C3%91oqui_argentino_(plato).jpg
 
 sandwich-milanesa
-  Argentine Milanesa Sandwich with Tomato, Lettuce and Cheese.png
+  Sánguche de milanesa completo estilo argentino con papas fritas (21973).jpg
   Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Argentine_Milanesa_Sandwich_with_Tomato,_Lettuce_and_Cheese.png
+  https://commons.wikimedia.org/wiki/File:S%C3%A1nguche_de_milanesa_completo_estilo_argentino_con_papas_fritas_(21973).jpg
 
 hamburguesa
   Hamburguesa completa argentina con queso derretido.jpg
@@ -127,9 +121,6 @@ carlitos
   Carlito (argentine sandwich).jpg
   Horacio Cambeiro · CC BY 3.0 · https://creativecommons.org/licenses/by/3.0
   https://commons.wikimedia.org/wiki/File:Carlito_(argentine_sandwich).jpg
-  White plate - tomato.jpg
-  Tarasna0922 · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:White_plate_-_tomato.jpg
 
 juanacho
   Grilled ham and cheese sandwich.jpg
@@ -137,30 +128,24 @@ juanacho
   https://commons.wikimedia.org/wiki/File:Grilled_ham_and_cheese_sandwich.jpg
 
 empanada
-  Empanadas de carne al horno servidas en un plato, listas para consumir.jpg
+  Empanadas argentinas fritas rellenas de carne.jpg
   Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Empanadas_de_carne_al_horno_servidas_en_un_plato,_listas_para_consumir.jpg
+  https://commons.wikimedia.org/wiki/File:Empanadas_argentinas_fritas_rellenas_de_carne.jpg
 
 picada-caliente
-  Shake shack cheese fries.jpg
-  Krista · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
-  https://commons.wikimedia.org/wiki/File:Shake_shack_cheese_fries.jpg
-  Calamares a la Romana-2009.jpg
-  Tamorlan · CC BY 3.0 · https://creativecommons.org/licenses/by/3.0
-  https://commons.wikimedia.org/wiki/File:Calamares_a_la_Romana-2009.jpg
-  Nuggets de pollo caseros.jpg
-  Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Nuggets_de_pollo_caseros.jpg
+  Kalamar tava.jpg
+  E4024 · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Kalamar_tava.jpg
 
 picada-fria
-  Kivelstadt Cellars & Winegarten - March 2023 - Sarah Stierch.jpg
-  Missvain · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0
-  https://commons.wikimedia.org/wiki/File:Kivelstadt_Cellars_%26_Winegarten_-_March_2023_-_Sarah_Stierch.jpg
+  Picadacordobesa.JPG
+  Gdiaz · dominio público
+  https://commons.wikimedia.org/wiki/File:Picadacordobesa.JPG
 
 rabas
-  Calamares a la Romana-2009.jpg
-  Tamorlan · CC BY 3.0 · https://creativecommons.org/licenses/by/3.0
-  https://commons.wikimedia.org/wiki/File:Calamares_a_la_Romana-2009.jpg
+  Calamares fritos.jpg
+  Luis Lafuente Agudín · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Calamares_fritos.jpg
 
 bastones-muzzarella
   2018-03-25 22 59 51 A serving of mozzarella sticks at the Amphora Diner in Herndon, Fairfax County, Virginia.jpg
@@ -183,9 +168,9 @@ papas-cheddar
   https://commons.wikimedia.org/wiki/File:Shake_shack_cheese_fries.jpg
 
 ensalada-tres
-  Ensalada argentina de lechuga y tomate.png
-  Horacio Cambeiro · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Ensalada_argentina_de_lechuga_y_tomate.png
+  Clásica ensalada argentina de tomate y lechuga.jpg
+  Horacio Cambeiro · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Cl%C3%A1sica_ensalada_argentina_de_tomate_y_lechuga.jpg
 
 ensalada-completa
   Ensalada en Valencia.jpg
@@ -203,9 +188,9 @@ omelette
   https://commons.wikimedia.org/wiki/File:Omelette_argentino_con_queso_mozzarella_y_panceta.jpg
 
 flan
-  Flan (postre) acompañado de dulce de leche argentino y crema.jpg
-  Horacio Cambeiro · CC BY 3.0 · https://creativecommons.org/licenses/by/3.0
-  https://commons.wikimedia.org/wiki/File:Flan_(postre)_acompa%C3%B1ado_de_dulce_de_leche_argentino_y_crema.jpg
+  Italian Creme Caramel.JPG
+  BokuAlec · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
+  https://commons.wikimedia.org/wiki/File:Italian_Creme_Caramel.JPG
 
 budin-pan
   Budín de pan argentino con dulce de leche y salsa de caramelo.jpg
@@ -213,12 +198,9 @@ budin-pan
   https://commons.wikimedia.org/wiki/File:Bud%C3%ADn_de_pan_argentino_con_dulce_de_leche_y_salsa_de_caramelo.jpg
 
 postre-helado
-  Bombón Escocés helado Grido (1).jpg
-  Just a Man · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0
-  https://commons.wikimedia.org/wiki/File:Bomb%C3%B3n_Escoc%C3%A9s_helado_Grido_(1).jpg
-  White plate - tomato.jpg
-  Tarasna0922 · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:White_plate_-_tomato.jpg
+  Tartofu das Original.jpg
+  Karstenschilder · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Tartofu_das_Original.jpg
 
 bocha-helado
   Strawberry sorbet (4525439412).jpg
@@ -231,14 +213,14 @@ queso-dulce
   https://commons.wikimedia.org/wiki/File:Queso_y_dulce_de_batata,_postre_tradicional_argentino.jpg
 
 frutillas-crema
-  Maduixots amb Nata.jpeg
-  Friviere · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Maduixots_amb_Nata.jpeg
+  Liat Portal for Foodie Disorder - Strawberries with Whipped Cream.jpg
+  HaJunkiyada · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Strawberries_with_Whipped_Cream.jpg
 
 panqueques
-  Налисники - 20260329 141028.jpg
-  Микола Василечко · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:%D0%9D%D0%B0%D0%BB%D0%B8%D1%81%D0%BD%D0%B8%D0%BA%D0%B8_-_20260329_141028.jpg
+  The Blin (Pancake) on the Dinner Plate.jpg
+  pauk · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
+  https://commons.wikimedia.org/wiki/File:The_Blin_(Pancake)_on_the_Dinner_Plate.jpg
 
 don-pedro
   Copa de helado de vainilla y sirope de caramelo.jpg
@@ -246,96 +228,96 @@ don-pedro
   https://commons.wikimedia.org/wiki/File:Copa_de_helado_de_vainilla_y_sirope_de_caramelo.jpg
 
 gaseosa
-  Glass of Coca-Cola.png
-  Loupeznik · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Glass_of_Coca-Cola.png
+  Glass cola.jpg
+  pic_p_ter · dominio público
+  https://commons.wikimedia.org/wiki/File:Glass_cola.jpg
 
 agua-saborizada
-  Grapefruit Juice (2953129458).jpg
-  Tony Webster · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
-  https://commons.wikimedia.org/wiki/File:Grapefruit_Juice_(2953129458).jpg
+  Morning-breakfast-orange-juice (23699976063).jpg
+  Pixel.la · CC0 · https://creativecommons.org/publicdomain/zero/1.0
+  https://commons.wikimedia.org/wiki/File:Morning-breakfast-orange-juice_(23699976063).jpg
 
 agua-mineral
-  A bottle of cold water with droplets.jpg
-  Philsacor · CC0 · https://creativecommons.org/publicdomain/zero/1.0/deed.en
-  https://commons.wikimedia.org/wiki/File:A_bottle_of_cold_water_with_droplets.jpg
+  Is the Glass Half Full or Half Empty? The Light of the Glass of Water Next To Black Wallett.jpg
+  Gabecollett · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Is_the_Glass_Half_Full_or_Half_Empty%3F_The_Light_of_the_Glass_of_Water_Next_To_Black_Wallett.jpg
 
 brahma-litro
-  Pils Pinte.jpg
-  Rjh1962 · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Pils_Pinte.jpg
+  Coors Lager, TGI Fridays Carousel, 2026 (01).jpg
+  Bahnfrend · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Coors_Lager,_TGI_Fridays_Carousel,_2026_(01).jpg
 
 stella-litro
-  Pils Pinte.jpg
-  Rjh1962 · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Pils_Pinte.jpg
+  Sorrento Lager, Sorrento Beach Club, 2026 (01).jpg
+  Bahnfrend · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Sorrento_Lager,_Sorrento_Beach_Club,_2026_(01).jpg
 
 brahma-lata
-  Pils Pinte.jpg
-  Rjh1962 · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:Pils_Pinte.jpg
+  Pint of Taddy Lager in Ye Olde Murenger House, High Street, Newport, August 2026 02.jpg
+  No Swan So Fine · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Pint_of_Taddy_Lager_in_Ye_Olde_Murenger_House,_High_Street,_Newport,_August_2026_02.jpg
 
 quilmes-negra-lata
-  GuinnessPint.jpg
-  Matthew Trevithick · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:GuinnessPint.jpg
+  Beer on a barrel top (Unsplash).jpg
+  Alice Donovan Rouse · CC0 · https://creativecommons.org/publicdomain/zero/1.0
+  https://commons.wikimedia.org/wiki/File:Beer_on_a_barrel_top_(Unsplash).jpg
 
 imperial-lata
-  IPA in a pint glass.jpeg
-  misterkong · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:IPA_in_a_pint_glass.jpeg
+  Beer on the outdoor table - New Orleans May 2021.jpg
+  Bart Everson · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
+  https://commons.wikimedia.org/wiki/File:Beer_on_the_outdoor_table_-_New_Orleans_May_2021.jpg
 
 vino-casa
+  Jarra y copa de vino rosado.jpg
+  Abi Skipp · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
+  https://commons.wikimedia.org/wiki/File:Jarra_y_copa_de_vino_rosado.jpg
+
+vino-moras
+  Jacob's Restaurant - Sarah Stierch 01.jpg
+  Missvain · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0
+  https://commons.wikimedia.org/wiki/File:Jacob%27s_Restaurant_-_Sarah_Stierch_01.jpg
+
+vino-alma-mora
+  PubTable.jpg
+  Edal Anton Lefterov · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
+  https://commons.wikimedia.org/wiki/File:PubTable.jpg
+
+vino-alma-mora-reserva
+  Château Dio Winery — 1.jpg
+  Levan Davlianidze · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0
+  https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_Dio_Winery_%E2%80%94_1.jpg
+
+vino-dada
+  Outdoor wine dinner (Unsplash).jpg
+  Serge Esteve · CC0 · https://creativecommons.org/publicdomain/zero/1.0
+  https://commons.wikimedia.org/wiki/File:Outdoor_wine_dinner_(Unsplash).jpg
+
+vino-arboles
+  Wine on a meadow (Unsplash).jpg
+  Jamie Street · CC0 · https://creativecommons.org/publicdomain/zero/1.0
+  https://commons.wikimedia.org/wiki/File:Wine_on_a_meadow_(Unsplash).jpg
+
+vino-rutini
   A glass of red wine.jpg
   Davide Restivo · CC BY-SA 2.0 · https://creativecommons.org/licenses/by-sa/2.0
   https://commons.wikimedia.org/wiki/File:A_glass_of_red_wine.jpg
 
-vino-moras
-  ANGELUS'89.png
-  Angelus · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:ANGELUS%2789.png
-
-vino-alma-mora
-  ANGELUS'89.png
-  Angelus · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:ANGELUS%2789.png
-
-vino-alma-mora-reserva
-  ANGELUS'89.png
-  Angelus · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:ANGELUS%2789.png
-
-vino-dada
-  ANGELUS'89.png
-  Angelus · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:ANGELUS%2789.png
-
-vino-arboles
-  ANGELUS'89.png
-  Angelus · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:ANGELUS%2789.png
-
-vino-rutini
-  ANGELUS'89.png
-  Angelus · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:ANGELUS%2789.png
-
 vino-dv-catena
-  ANGELUS'89.png
-  Angelus · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:ANGELUS%2789.png
+  Zinfandel paired with Angus Ribeye.jpg
+  Don LaVange · CC BY-SA 2.0 · https://creativecommons.org/licenses/by-sa/2.0
+  https://commons.wikimedia.org/wiki/File:Zinfandel_paired_with_Angus_Ribeye.jpg
 
 vino-trumpeter
-  ANGELUS'89.png
-  Angelus · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
-  https://commons.wikimedia.org/wiki/File:ANGELUS%2789.png
+  Port wine.jpg
+  Jon Sullivan · dominio público
+  https://commons.wikimedia.org/wiki/File:Port_wine.jpg
 
 vino-santa-julia
-  A glass of wine.jpg
-  Lirons1234 · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:A_glass_of_wine.jpg
+  Sektglas-mit-Inhalt.jpg
+  Photokid261 · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Sektglas-mit-Inhalt.jpg
 
 vino-dilema
-  A glass of wine.jpg
-  Lirons1234 · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:A_glass_of_wine.jpg
+  Granada Spain Alhambra-seen-from-Albaicín-02.jpg
+  Uwe Aranas · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
+  https://commons.wikimedia.org/wiki/File:Granada_Spain_Alhambra-seen-from-Albaic%C3%ADn-02.jpg

@@ -7,7 +7,6 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
-import assertk.assertions.startsWith
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import kotlin.test.Test
 
@@ -21,11 +20,16 @@ class DishPhotoTest {
     }
 
     @Test
+    fun `no two products share the same original`() {
+        assertThat(PhotoCredits.values.distinctBy { it.url }.size).isEqualTo(PhotoCredits.size)
+    }
+
+    @Test
     fun `a product has its photo with the author and a link to the original`() {
-        val credit = dishPhoto("milanesa-napolitana")?.credits?.single()
+        val credit = dishPhoto("milanesa-napolitana")?.credit
 
         assertThat(credit?.text).isEqualTo("Horacio Cambeiro (CC BY-SA 3.0)")
-        assertThat(credit?.url.orEmpty()).startsWith("https://commons.wikimedia.org/?curid=")
+        assertThat(credit?.url.orEmpty()).isEqualTo("https://commons.wikimedia.org/?curid=192302172")
     }
 
     @Test
