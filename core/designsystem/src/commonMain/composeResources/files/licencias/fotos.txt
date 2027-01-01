@@ -243,14 +243,14 @@ agua-mineral
   https://commons.wikimedia.org/wiki/File:Is_the_Glass_Half_Full_or_Half_Empty%3F_The_Light_of_the_Glass_of_Water_Next_To_Black_Wallett.jpg
 
 brahma-litro
-  Coors Lager, TGI Fridays Carousel, 2026 (01).jpg
-  Bahnfrend · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:Coors_Lager,_TGI_Fridays_Carousel,_2026_(01).jpg
+  Australian style lager (cropped).jpg
+  Finbar.concaig · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Australian_style_lager_(cropped).jpg
 
 stella-litro
-  Sorrento Lager, Sorrento Beach Club, 2026 (01).jpg
-  Bahnfrend · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
-  https://commons.wikimedia.org/wiki/File:Sorrento_Lager,_Sorrento_Beach_Club,_2026_(01).jpg
+  Sardina y Caña 097.jpg
+  Tamorlan · CC BY 3.0 · https://creativecommons.org/licenses/by/3.0
+  https://commons.wikimedia.org/wiki/File:Sardina_y_Ca%C3%B1a_097.jpg
 
 brahma-lata
   Pint of Taddy Lager in Ye Olde Murenger House, High Street, Newport, August 2026 02.jpg
@@ -298,14 +298,14 @@ vino-arboles
   https://commons.wikimedia.org/wiki/File:Wine_on_a_meadow_(Unsplash).jpg
 
 vino-rutini
-  A glass of red wine.jpg
-  Davide Restivo · CC BY-SA 2.0 · https://creativecommons.org/licenses/by-sa/2.0
-  https://commons.wikimedia.org/wiki/File:A_glass_of_red_wine.jpg
+  Lisboa L1190851 (25137526721).jpg
+  tak.wing · CC BY-SA 2.0 · https://creativecommons.org/licenses/by-sa/2.0
+  https://commons.wikimedia.org/wiki/File:Lisboa_L1190851_(25137526721).jpg
 
 vino-dv-catena
-  Zinfandel paired with Angus Ribeye.jpg
-  Don LaVange · CC BY-SA 2.0 · https://creativecommons.org/licenses/by-sa/2.0
-  https://commons.wikimedia.org/wiki/File:Zinfandel_paired_with_Angus_Ribeye.jpg
+  Truchard Vineyards - Nov 2018 - Stierch 13.jpg
+  Missvain · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0
+  https://commons.wikimedia.org/wiki/File:Truchard_Vineyards_-_Nov_2018_-_Stierch_13.jpg
 
 vino-trumpeter
   Port wine.jpg
