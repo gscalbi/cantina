@@ -127,7 +127,7 @@ internal fun Application.module(
 ) {
     installRequestProtection(limits)
     install(ContentNegotiation) { json() }
-    val menuDataSource = PostgresMenuDataSource(dataSource)
+    val menuDataSource = PostgresMenuDataSource(dataSource, clock)
     val sessions = PostgresSessionDataSource(dataSource, clock, allowDevSessions = authConfig.devLogin)
     val googleVerifier = authConfig.googleClientId?.let { GoogleIdTokenVerifier(it, googleKeys, clock) }
     val orders = PostgresOrderDataSource(dataSource, clock)

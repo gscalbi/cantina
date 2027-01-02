@@ -185,7 +185,7 @@ fun Menu.price(request: OrderRequest): Pricing {
             Pricing.Refused(OrderProblem.INVALID_ITEMS)
         }
 
-        !isOpen -> {
+        !shop.isOpen -> {
             Pricing.Refused(OrderProblem.SHOP_CLOSED)
         }
 
@@ -256,7 +256,7 @@ private fun Menu.quote(request: OrderRequest): Quote? {
     val products = categories.flatMap { it.products }.associateBy { it.id }
     val lines = request.lines.map { requested -> products[requested.productId]?.quoteLine(requested) ?: return null }
     val subtotal = lines.fold(Money.Zero) { sum, quoted -> sum + quoted.line.unitPrice * quoted.line.quantity }
-    val fee = if (request.pickup) Money.Zero else deliveryFee
+    val fee = if (request.pickup) Money.Zero else shop.deliveryFee
     return Quote(lines, subtotal, fee, subtotal + fee)
 }
 
@@ -277,7 +277,8 @@ private fun Product.quoteLine(requested: OrderLineRequest): QuotedLine? {
             options = options,
             note = requested.note,
         )
-    return QuotedLine(line, inStock)
+    // Uno retirado se informa como agotado: la app ya sabe decir cuál es y sacarlo del pedido.
+    return QuotedLine(line, inStock && !isRetired)
 }
 
 /** El motivo va solo para rechazar, y ahí es obligatorio. */

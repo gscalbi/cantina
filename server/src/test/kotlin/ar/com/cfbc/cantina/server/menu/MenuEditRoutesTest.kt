@@ -56,7 +56,7 @@ class MenuEditRoutesTest {
 
             val closed = setOpen(false, menu.version)
             assertThat(closed.status).isEqualTo(HttpStatusCode.OK)
-            assertThat(closed.body<ShopDto>()).isEqualTo(ShopDto(isOpen = false, 120_000, version = menu.version + 1))
+            assertThat(closed.body<ShopDto>()).isEqualTo(menu.shop().copy(isOpen = false, version = menu.version + 1))
             assertThat(menu().isOpen).isFalse()
             val refused = order(price = 160_000)
             assertThat(refused.status).isEqualTo(HttpStatusCode.Conflict)
@@ -76,10 +76,14 @@ class MenuEditRoutesTest {
             val changed = rawShop(staff, """{"version":${before.version},"deliveryFeeCents":150000}""")
 
             assertThat(changed.status).isEqualTo(HttpStatusCode.OK)
-            assertThat(changed.body<ShopDto>()).isEqualTo(ShopDto(isOpen = true, 150_000, before.version + 1))
+            assertThat(
+                changed.body<ShopDto>(),
+            ).isEqualTo(before.shop().copy(deliveryFeeCents = 150_000, version = before.version + 1))
             assertThat(menu()).isEqualTo(before.copy(deliveryFeeCents = 150_000, version = before.version + 1))
             val free = rawShop(staff, """{"version":${before.version + 1},"isOpen":false,"deliveryFeeCents":0}""")
-            assertThat(free.body<ShopDto>()).isEqualTo(ShopDto(isOpen = false, 0, before.version + 2))
+            assertThat(
+                free.body<ShopDto>(),
+            ).isEqualTo(before.shop().copy(isOpen = false, deliveryFeeCents = 0, version = before.version + 2))
         }
 
     @Test
@@ -91,7 +95,7 @@ class MenuEditRoutesTest {
             val stale = rawShop(staff, """{"version":$version,"deliveryFeeCents":90000}""")
 
             assertThat(stale.status).isEqualTo(HttpStatusCode.Conflict)
-            assertThat(stale.body<ShopDto>()).isEqualTo(ShopDto(isOpen = true, 150_000, version + 1))
+            assertThat(stale.body<ShopDto>()).isEqualTo(menu().shop())
             assertThat(menu().deliveryFeeCents).isEqualTo(150_000)
         }
 
@@ -303,7 +307,8 @@ class MenuEditRoutesTest {
             setOpen(false, shop)
             val staleShop = setOpen(true, shop)
             assertThat(staleShop.status).isEqualTo(HttpStatusCode.Conflict)
-            assertThat(staleShop.body<ShopDto>()).isEqualTo(ShopDto(isOpen = false, 120_000, version = shop + 1))
+            assertThat(staleShop.body<ShopDto>()).isEqualTo(menu().shop())
+            assertThat(menu().isOpen).isFalse()
         }
 
     @Test
@@ -362,6 +367,8 @@ class MenuEditRoutesTest {
             assertThat(menu()).isEqualTo(before)
         }
 }
+
+private fun MenuDto.shop() = ShopDto(isOpen, deliveryFeeCents, version, phone, notice, dishOfTheDayId, shifts)
 
 private fun optionPrices(
     version: Long,
