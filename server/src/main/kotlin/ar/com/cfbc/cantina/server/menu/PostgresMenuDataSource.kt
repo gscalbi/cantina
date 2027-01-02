@@ -106,6 +106,8 @@ class PostgresMenuDataSource(
         edit: ProductEdit,
     ): ProductChange =
         dataSource.transaction {
+            // Espera a un alta en curso, que devuelve la carta completa. Primero la cantina, como los pedidos.
+            query("SELECT 1 FROM shop FOR SHARE") { }
             query("SELECT 1 FROM product WHERE id = ? FOR UPDATE", productId) { }
             val now = clock.now()
             val current = readProduct(productId, now)

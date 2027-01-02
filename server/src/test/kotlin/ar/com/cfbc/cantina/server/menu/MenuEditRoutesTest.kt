@@ -200,6 +200,25 @@ class MenuEditRoutesTest {
         }
 
     @Test
+    fun optionPricesWaitForAProductThatIsBeingAdded() =
+        withServer {
+            val before = product("pizza")
+
+            coroutineScope {
+                // Lo mismo que bloquea un alta mientras lee la carta que devuelve: no puede mezclar precios y extras.
+                val edit =
+                    dataSource.holding("SELECT 1 FROM shop FOR UPDATE") {
+                        val edit =
+                            async { editRaw("pizza", optionPrices(before.version, "chica" to 1, "grande" to 2)) }
+                        dataSource.awaitBlocked(1)
+                        assertThat(product("pizza")).isEqualTo(before)
+                        edit
+                    }
+                assertThat(edit.await().status).isEqualTo(HttpStatusCode.OK)
+            }
+        }
+
+    @Test
     fun aNewPriceShowsInTheMenuAndOrdersAreChargedWithIt() =
         withServer {
             val agua = product("agua")
