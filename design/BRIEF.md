@@ -36,7 +36,14 @@ Cada una se abre directo por hash en la URL y todas están conectadas entre sí.
 | `#confirmar` | Confirmación | Dirección o retiro, Mercado Pago o efectivo con vuelto, total, confirmar |
 | `#seguimiento` | Seguimiento | Recibido, en cocina, en camino o listo para retirar, entregado |
 | `#cantina` | Pedidos (rol cantina) | Nuevos, en cocina, listos; aceptar, avanzar, ver si está pago; abrir o cerrar la cantina |
-| `#cantina-menu` | Menú (rol cantina) | Marcar sin stock, cambiar precio, editar producto |
+| `#cantina-menu` | Menú (rol cantina) | Marcar sin stock, cambiar precio, agregar, editar o sacar un producto |
+| `#buscar` | Buscar | Encontrar un plato por nombre o ingrediente, sin importar tildes |
+| `#mis-pedidos` | Mis pedidos | Los anteriores, con su estado, y volver a pedir uno |
+| `#cuenta` | Cuenta | Mis pedidos, datos guardados, avisos y cerrar sesión |
+| `#cantina-datos` | Datos (rol cantina) | Aviso en la carta, horarios, teléfono y costo de envío |
+
+Abajo hay una barra con **Carta · Pedido · Juegos · Cuenta** y, para la cantina, **Cantina**. Se ve solo en las pantallas
+raíz. Pedir comida es lo primero: nada nuevo alarga ese camino.
 
 El recorrido completo tiene que funcionar de verdad: elegir, sumar, cambiar cantidades, ingresar, confirmar y seguir.
 
@@ -44,7 +51,11 @@ El recorrido completo tiene que funcionar de verdad: elegir, sumar, cambiar cant
 
 - **Moderno, con criterio propio.** Una idea visual clara y reconocible, que no sirva igual para cualquier app de delivery.
   Evitá los recursos genéricos: degradados violetas, tarjetas idénticas con sombra, vidrio esmerilado en todo, emojis
-  como íconos, textos de relleno.
+  como íconos, textos de relleno. El único vidrio que se admite es el que dibuja el sistema, en iPhone y solo en lo que
+  flota: la barra de abajo, los botones del encabezado, la acción principal, las alertas y los menús. Nunca en tarjetas,
+  filas ni fondos. En la app no se imita: el prototipo lo dibuja solo como referencia.
+- **Cada teléfono, a su manera.** Una sola organización y una sola marca, con las piezas y los gestos de cada sistema:
+  Material 3 en Android y las de iOS en iPhone.
 - **Animaciones limpias y delicadas.** Que expliquen qué cambió: de la tarjeta al detalle, sumar al pedido, cambio de
   estado, cambio de categoría. Entre 150 y 450 ms, sin rebotes exagerados ni nada en bucle que distraiga. Animá
   `transform` y `opacity`, porque se tienen que poder rehacer en Compose con `graphicsLayer` y transiciones compartidas.

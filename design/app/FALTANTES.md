@@ -17,7 +17,7 @@ El cliente eligió [La mesa de la sede](../propuesta-gpt/) tal cual está. Esto 
 | `#cantina-vacia` | Sin pedidos nuevos | Estado tranquilo, no un error |
 
 - La comanda muestra el teléfono, con acción para llamar.
-- El rol lo define el servidor según la cuenta: quien es de la cantina ve un acceso a "Pedidos" en `#cuenta` y en la carta; el resto no.
+- El rol lo define el servidor según la cuenta: quien es de la cantina ve «Cantina» en la barra de abajo; el resto no.
 - Teléfonos de ejemplo siempre ficticios: `000 000-0000`.
 
 ## Etapa 2: Mercado Pago y avisos
@@ -47,4 +47,37 @@ Aprobada por el usuario, con los ajustes de esta tabla. Mismo lenguaje visual y 
 - La cantina ve las devoluciones con problema arriba de Pedidos: un recuadro por pedido (`.note`) entre el encabezado y
   las pestañas, visible en las tres y también sin pedidos. «No se pudo devolver $ X del pedido N. Devolvelo desde Mercado
   Pago.» Sin botones: se va solo cuando Mercado Pago la informa devuelta.
-- La hora límite del prototipo sale del reloj de quien lo mira.
+- El prototipo usa siempre el sábado 5 de diciembre de 2026 a las 20:45, así las horas de los ejemplos no cambian.
+
+## MVP 4: pedir de nuevo, horarios y los dos aspectos
+
+Se suma a lo aprobado. Todas se abren por hash y en los dos aspectos: `?aspecto=iphone` antes del `#`, o el botón «Ver como
+iPhone» debajo del teléfono. «Letra al 200 %» ahora sirve en cualquier pantalla.
+
+| Hash | Estado | Qué resuelve |
+|---|---|---|
+| `#inicio-aviso`, `#inicio-plato`, `#inicio-siempre` | Arriba de la carta | Aviso de la cantina, plato del día y «Lo de siempre». Solo si hay algo que mostrar |
+| `#favoritos` | Primera solapa | Aparece con el primer corazón y se va con el último. Uno sin stock se ve, pero no se puede sumar |
+| `#buscar`, `#buscar-resultados`, `#buscar-nada` | Buscar | Sin escribir, con resultados y sin ninguno |
+| `#inicio-contextual` | Solo iPhone | Menú al mantener apretado un plato. Repite lo que ya está a la vista |
+| `#cerrada-hoy`, `#cerrada-manana`, `#horarios` | Horarios | Cuándo abre, hasta cuándo y la semana entera |
+| `#horarios-sin-cargar` | Límite | Sin horarios ni teléfono: «Abierta» o «Cerrada» a secas, sin «Para una hora» ni botones de contacto |
+| `#pedido-vacio`, `#pedido-repetido` | Pedido | Vacío, con acceso a los anteriores, y repetido con lo que no se pudo sumar y por qué |
+| `#repetir`, `#repetir-lista`, `#repetir-nada` | Volver a pedir | Sumar o reemplazar si había algo armado; nada para sumar |
+| `#mis-pedidos`, `-cargando`, `-vacio`, `-sin-conexion`, `-error`, `-mas`, `-mas-error`, `-sin-sesion` | Mis pedidos | De a 20. Si falla traer más, lo que ya se ve queda |
+| `#pedido-anterior` | Uno de antes | La pantalla de seguimiento, con «Volver a pedir» |
+| `#cuenta-sin-sesion` | Cuenta | La barra lleva ahí aunque nadie haya ingresado |
+| `#confirmar-mas-tarde`, `#confirmar-hora`, `#confirmar-dos-turnos`, `#hora-vencida` | Para más tarde | Elegida, la lista, los dos turnos del día y la hora que el servidor ya no acepta |
+| `#confirmar-teclado` | Solo iPhone | El teclado numérico con «Listo» para cerrarlo |
+| `#seguimiento-hora`, `#seguimiento-demorado`, `#seguimiento-programado` | Hora | Estimada, pasada y pedida para más tarde |
+| `#cancelar`, `#cancelar-pago`, `#cancelando`, `#cancelar-error`, `#cancelar-tarde` | Cancelar | En efectivo, pagado, enviando, sin conexión y cuando la cantina lo aceptó antes |
+| `#cancelado`, `#cancelado-devolucion`, `#cancelado-devuelto` | Cancelado | Sin cobro, devolución en curso y confirmada |
+| `#cantina-aceptar`, `-error`, `-cancelado` | Aceptar | Elegir la demora, sin conexión y lo cancelaron recién |
+| `#cantina-en-cocina`, `#cantina-programados`, `#cantina-cancelado` | Pedidos | Hora prometida con «Sumar 10 min», «PARA LAS 22:00» y el aviso de un cancelado |
+| `#cantina-datos`, `-cargando`, `-sin-conexion` | Datos | Aviso, horarios, teléfono y costo de envío |
+| `#cantina-aviso`, `-limite`, `-publicado`, `-error` | Aviso | Escribir, 140 letras, sacarlo y falla al guardar |
+| `#cantina-horarios`, `-vacio`, `#cantina-dia`, `-cerrado`, `-superpuesto` | Horarios | La semana y un día: hasta dos turnos, el que pasa de medianoche y los que se pisan |
+| `#cantina-telefono`, `-error`, `#cantina-envio` | Datos sueltos | Un campo por pantalla. El costo de envío ya estaba en la app y pasa a esta lista |
+| `#cantina-producto`, `-fuera`, `-nuevo`, `-nuevo-error`, `#cantina-menu-fuera` | Productos | Plato del día, sacar y volver a poner, agregar |
+
+Lo que se decidió para cerrar cada caso está en [NOTAS.md](NOTAS.md#mvp-4).
