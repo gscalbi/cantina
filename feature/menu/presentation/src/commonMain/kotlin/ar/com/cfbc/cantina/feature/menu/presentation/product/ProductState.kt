@@ -1,6 +1,5 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.product
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.Garnish
@@ -33,18 +32,3 @@ enum class ProductAvailability {
     Closed,
     OutOfStock,
 }
-
-@Immutable
-data class OptionGroupUi(
-    val id: String,
-    val name: String,
-    val options: List<OptionUi>,
-)
-
-@Immutable
-data class OptionUi(
-    val id: String,
-    val name: String,
-    val formattedExtra: String?,
-    val isSelected: Boolean,
-)
