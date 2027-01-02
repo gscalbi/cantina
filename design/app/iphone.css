@@ -1,0 +1,155 @@
+/* Aspecto iPhone. Es una referencia para mirar: en la app el vidrio, la barra, los interruptores, las alertas y los selectores los dibuja el sistema.
+   El vidrio va solo en lo que flota: barra, botones del encabezado, acción principal, alertas y menús. Nunca en tarjetas, filas ni fondos. */
+.ios{--sf:-apple-system,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;--vidrio:#ffffffc7;--filo:inset 0 0 0 .5px #ffffffd9,inset 0 1px 1px #fff,0 0 0 .5px #102d421f,0 6px 20px #102d4229;--grupo:#eef3f6;
+ font-family:var(--sf);letter-spacing:-.01em}
+.ios #app{display:block;position:relative;font-family:var(--sf)}
+.ios :is(button,input,textarea,select){font-family:inherit;letter-spacing:inherit}
+.ios #live{top:0}
+#estado{display:none}
+.ios #estado{display:flex;position:absolute;inset:0 0 auto;height:54px;z-index:40;pointer-events:none;align-items:center;justify-content:space-between;padding:6px 26px 0 38px;font-size:17px;color:var(--ink)}
+.ios #estado i{width:122px;height:36px;border-radius:20px;background:#000;position:absolute;left:50%;top:11px;transform:translateX(-50%)}.ios #estado svg{fill:currentColor}
+.ios:after{content:"";position:absolute;z-index:40;left:50%;bottom:8px;width:139px;height:5px;border-radius:3px;margin-left:-70px;background:var(--ink);pointer-events:none}
+#phone.agrupada{background:var(--grupo)}
+
+/* Tocar atenúa; no hay onda ni cambio de tamaño. */
+.ios button{transition:opacity 150ms}.ios button:active:not(:disabled){transform:none;opacity:.5}
+
+/* El contenido llega a los cuatro bordes. Los márgenes de la lista salen de una sola regla. */
+.ios:not(.partida) main{position:absolute;inset:0;padding-top:var(--arriba);padding-bottom:calc(var(--abajo) + 16px);scroll-padding:var(--arriba) 0 var(--abajo);scrollbar-width:none}
+.ios:not(.partida) main.pad{padding-inline:var(--pad)}
+.ios main.carta,.ios main#board{padding-top:var(--arriba)}
+.ios .tickets{min-height:0}
+
+/* Encabezado: botones de vidrio que flotan y, al desplazar, un borde suave y el título chico. */
+.ios:not(.partida) .header{position:absolute;inset:0 0 auto;z-index:4;padding:58px 16px 6px;min-height:108px;gap:8px;pointer-events:none}
+.ios:not(.partida) .header>*{pointer-events:auto}
+.ios:not(.partida) .header:before,.ios .abajo:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.ios:not(.partida) .header:before{background:linear-gradient(white 72%,#ffffffe6 84%,#fff0);bottom:-16px;opacity:0;transition:opacity 200ms}
+.ios.agrupada .header:before{background:linear-gradient(var(--grupo) 72%,#eef3f6e6 84%,#eef3f600)}
+.ios .header.corrida:before{opacity:1}
+.ios .header>img{display:none}
+.ios .header h1,.ios .header .chico,.ios .header>span{font:600 17px/1.2 var(--sf);letter-spacing:-.02em;text-align:center}
+.ios .header>.back~h1,.ios .header>.back~span{padding-right:52px}.ios .header>.back~span:has(~button){padding-right:0}
+.ios .header:has(.corazon)>.grow{visibility:hidden}.ios:not(.partida) .header:has(.corazon):not(.corrida):before{opacity:1;background:linear-gradient(#ffffffe0,#fff0)}
+.ios .header .order-time{font-size:13px;margin:0}
+.ios .chico{opacity:0;transition:opacity 200ms}.ios .corrida .chico{opacity:1}
+.ios .header .back,.ios .header .lupa,.ios .header .corazon,.ios .header .mas{width:44px;height:44px;min-width:44px;min-height:44px;margin:0;border-radius:50%;background:var(--vidrio);backdrop-filter:blur(14px) saturate(180%);box-shadow:var(--filo);color:var(--ink);flex:none}
+.ios .header .back .icon{width:24px;height:24px;stroke-width:2.2;margin-left:-2px}.ios .header .icon{width:22px;height:22px}
+.ios .header .lupa{margin-left:auto}
+.ios:not(.partida) .header:not(:has(button)){min-height:62px;padding-block:58px 0}.ios:not(.partida) .header.corrida:not(:has(button)){min-height:100px}
+.ios .grande{text-align:left;font:750 32px/1.15 var(--sf);letter-spacing:-.03em;padding:2px var(--pad) 12px}
+.ios .header:has(.back:only-child){justify-content:flex-start}
+.ios h2,.ios .empty h2{letter-spacing:-.025em}
+.ios .brand{padding-top:0;min-height:0;padding-bottom:12px}
+.ios .header:has(.lupa){min-height:0;padding-block:58px 0;height:108px}
+/* Sin volver, el escudo y la lupa comparten renglón. */
+.ios .carta{--sube:46px}.ios .carta .corre .brand{margin-top:calc(var(--sube)*-1);padding-right:72px}
+.ios .ribbon{display:none}
+
+/* Zona de abajo: la acción principal y la barra flotan; detrás, el contenido sigue. */
+.ios .abajo{position:absolute;inset:auto 0 0;z-index:4;padding:18px 0 26px;pointer-events:none}
+.ios .abajo>*{pointer-events:auto}
+.ios .abajo:before{background:linear-gradient(#fff0,#ffffffb8 46%,#ffffffeb)}
+.ios.agrupada .abajo:before{background:linear-gradient(#eef3f600,#eef3f6b8 46%,#eef3f6eb)}
+.ios footer{background:none;border:0;padding:0 20px 8px}
+.ios .acciones{max-height:none;overflow:visible;padding-top:16px}
+.ios :is(.primary,.outline,.soft){border-radius:28px;min-height:52px;font-weight:650}
+.ios .abajo .primary{box-shadow:inset 0 1px 1px #ffffff59,0 6px 18px #102d4240}
+.ios .abajo .primary:disabled{background:#dde6ea;box-shadow:none}
+.ios .abajo .outline{background:var(--vidrio);backdrop-filter:blur(14px) saturate(180%);border:0;box-shadow:var(--filo)}
+.ios .abajo .link{min-height:44px}
+.ios .abajo .counter{background:var(--vidrio);backdrop-filter:blur(14px) saturate(180%);box-shadow:var(--filo);border-radius:28px;min-height:52px}
+.ios .abajo #warning:not(:empty),.ios .abajo .notice{background:white;border-radius:16px;padding:10px 14px;margin-bottom:8px;box-shadow:0 2px 10px #102d421f}
+.ios .barra{margin:0 20px;padding:4px;border:0;border-radius:32px;background:var(--vidrio);backdrop-filter:blur(18px) saturate(190%);box-shadow:var(--filo)}
+.ios .barra button{gap:1px;font-size:11px;color:var(--ink);border-radius:28px;min-height:54px;padding:4px 0}
+.ios .barra [aria-current]{background:#102d4217;font-weight:800}.ios .barra [aria-current] .icon{color:var(--teal)}
+.ios .barra [aria-current] .pastilla{background:none}.ios .barra .pastilla{width:44px;height:28px}
+.ios .barra .nro{left:25px;top:-4px;border:0;min-width:20px;height:20px;padding-inline:5px;box-sizing:border-box}
+.ios.agrupada .barra,.ios .barra{flex:none}
+
+/* Controles del sistema */
+.ios .segment{background:#102d4214;border:0;border-radius:24px;padding:3px}
+.ios .segment:before{background:white;border-radius:21px;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2.16);box-shadow:0 2px 6px #102d4229}
+.ios .segment.parejo:before{width:calc((100% - 6px)/2)}.ios .segment.stacked:before{width:auto;right:3px;bottom:auto;height:calc((100% - 6px)/2)}
+.ios .segment button{min-height:44px;font-size:16px}.ios .segment button .icon{display:none}
+.ios .segment button[aria-pressed=true]{color:var(--ink);font-weight:700}
+.ios .mode{padding-block:12px}.ios .mode .segment{background:#ffffffd1}.ios .mode .segment:before{background:var(--ink)}.ios .mode .segment button[aria-pressed=true]{color:white}
+.ios :is(.switch i,.tog){width:62px;height:28px;border-radius:14px;padding:2px;background:#8a99a2}
+.ios .switch i:before,.ios .tog:after{width:38px;height:24px;border-radius:12px}
+.ios .switch[aria-checked=true] i:before,.ios [aria-pressed=true]>.tog:after{transform:translateX(20px)}
+.ios .switch[aria-checked=true] i,.ios [aria-pressed=true]>.tog{background:var(--good)}
+/* La opción elegida lleva tilde a la derecha, como en las listas del sistema. */
+.ios .choice{min-height:50px}
+.ios .choice input[type=radio]{appearance:none;order:2;width:22px;height:22px;border:0;padding:0;background:none;accent-color:auto}
+.ios .choice input[type=radio]:checked{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4 12 5 5L20 6' fill='none' stroke='%23006780' stroke-width='2.800' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* Listas agrupadas con margen: el separador arranca donde arranca el texto. */
+.ios.agrupada .bloq,.ios.agrupada .choices,.ios.agrupada .slim{background:white;border:0;border-radius:24px;padding:2px 16px}
+.ios.agrupada .slim{padding-block:14px}
+.ios.agrupada .note{background:white;border-radius:20px}.ios.agrupada .note.bad{color:var(--bad)}
+.ios .fil{border-top:0;position:relative;min-height:60px}
+.ios .fil+.fil:before{content:"";position:absolute;top:0;right:0;left:0;border-top:1px solid var(--line)}.ios .fil:has(>.ico)+.fil:before{left:52px}.ios .fil:has(>.est:first-child)+.fil:before{left:60px}
+.ios .fil>.icon:last-child{width:18px;height:18px;color:#6b818e}
+.ios .ico{border-radius:10px;width:36px;height:36px}
+.ios .cuerpo{gap:18px}.ios .cuerpo>div>h3,.ios.agrupada h3{font-size:16px;padding-left:16px;color:var(--muted);font-weight:600}
+.ios.agrupada :is(input:not([type=radio],[type=checkbox]),textarea){border-color:transparent;border-radius:16px;background:white;padding:14px 16px}
+.ios.agrupada .bloq :is(input:not([type=checkbox]),textarea){background:var(--grupo)}
+.ios.agrupada label.field{font-weight:600}
+.ios.agrupada .receipt{border-top:0;background:white;border-radius:24px;padding:16px}
+.ios .yo b,.ios .ini{font-family:var(--sf)}.ios .yo b{font-weight:700;font-size:22px}
+.ios .desde select{border:0;background:#102d4214;border-radius:18px;min-height:44px;appearance:none;text-align:center;min-width:88px}
+.ios.agrupada .outline{border:0;background:white}.ios.agrupada .hoja .outline,.ios .hoja .outline{background:#102d4214;border:0}
+.ios .cp button{background:white;border-color:transparent}.ios .cp [aria-pressed=true]{background:var(--ink)}
+
+/* Las solapas quedan a mano debajo del encabezado. */
+.ios .carta>.tabs,.ios .corre .tabs{position:sticky;top:0}
+.ios .carta>.tabs{margin-inline:0;padding-inline:var(--pad);border-bottom:0;gap:8px;background:none;padding-block:10px}
+.ios .rueda button{min-height:44px;padding-inline:16px;border-radius:22px;background:#edf3f6;color:var(--ink)}.ios .rueda button[aria-pressed=true]{background:var(--ink);color:white}.ios .rueda button[aria-pressed=true]:after{display:none}
+.ios .tabs{letter-spacing:-.02em}
+.ios main#board{background:var(--mantel)}.ios #board .seller,.ios #board .tabs{background:white;margin:0;padding-inline:var(--pad)}.ios #board .seller{margin-top:calc(var(--arriba)*-1);padding-top:60px;padding-bottom:4px}.ios .seller .volver{display:none}.ios .seller .between:has(.volver){justify-content:flex-end}
+.ios :is(.cuerpo,.content) .grande{padding-inline:0}.ios:not(.partida).agrupada main{padding-top:calc(var(--arriba) + 10px)}
+.ios .seller img{display:none}.ios .seller .title{font:750 32px/1.15 var(--sf);letter-spacing:-.03em}
+.ios :is(#dishes,.pad)>.panel,.ios .ticket{border:0}
+.ios .contacto a{min-height:50px}
+.ios .ticket,.ios .platoDia,.ios .siempre{border-radius:24px}
+.ios .campoBuscar{background:var(--vidrio);backdrop-filter:blur(14px) saturate(180%);box-shadow:var(--filo);min-height:44px;order:-1}.ios .campoBuscar button{min-height:44px}
+.ios .buscador .back .icon{display:none}.ios .buscador .back:before{content:"";width:16px;height:16px;background:linear-gradient(var(--ink),var(--ink)) center/100% 2.2px no-repeat,linear-gradient(var(--ink),var(--ink)) center/2.2px 100% no-repeat;transform:rotate(45deg)}
+.ios .enFoto{margin-top:calc(var(--arriba)*-1)}.ios .enFoto .foto{aspect-ratio:1/.86}
+
+/* Hojas, alertas y menús */
+.ios .hoja{z-index:20;background:#0c1f2d52}
+.ios .hoja>div{border-radius:34px;margin:0 8px 8px;width:auto;flex:1;padding:26px 20px 24px;max-height:82%;position:relative}
+.ios .hoja:not(.alerta,.contextual)>div:before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:#8fa3ad}
+.ios .hoja h2{font:700 20px/1.25 var(--sf)}
+.ios .alerta{align-items:center;justify-content:center}
+.ios .alerta>div{flex:none;width:min(300px,calc(100% - 32px));margin:0;padding:22px 16px 16px;background:#fffffff0;backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--filo)}
+.ios .alerta h2{font-size:17px;padding-inline:6px}.ios .alerta p{font-size:15px;margin:6px 6px 16px}
+.ios .alerta .gap{gap:8px}.ios .alerta button{min-height:48px;padding-block:8px;width:100%;border-radius:24px;font-size:17px}
+.ios .alerta .link{background:#102d4214;color:var(--ink)}
+.ios .alerta .danger{background:#102d4214;color:var(--bad)}.ios .alerta .danger:disabled{color:#485862}
+.ios .demoras button{border-radius:20px;border-color:transparent;background:#102d4214}.ios .demoras [aria-pressed=true]{background:var(--sky)}
+/* Rueda del sistema para elegir la hora. */
+.ios .horas{display:block;height:224px;overflow-y:auto;scroll-snap-type:y mandatory;padding-block:88px;position:relative;scrollbar-width:none;margin-bottom:14px;-webkit-mask:linear-gradient(#0003,#000 40%,#000 60%,#0003);mask:linear-gradient(#0003,#000 40%,#000 60%,#0003)}
+.ios .horas button{display:flex;width:100%;border:0;min-height:48px;border-radius:14px;scroll-snap-align:center;font-size:22px;font-weight:450;color:var(--muted)}
+.ios .horas [aria-pressed=true]{background:#102d4214;color:var(--ink);font-weight:650;font-size:24px}
+.ios .horas small{display:block;text-align:center;padding:8px}
+.ios .contextual{display:flex;align-items:center;justify-content:center;background:#eef3f6b3;backdrop-filter:blur(22px)}
+.ios .contextual>div{flex:none;width:min(300px,calc(100% - 40px));padding:0;background:none;display:grid;gap:12px;margin:0;overflow:visible}
+.contextual .previa{background:white;border-radius:26px;padding:14px;box-shadow:0 10px 30px #102d4233;display:grid;gap:8px}.contextual .previa .foto{width:100%;border-radius:16px}
+.contextual .lista{background:var(--vidrio);border-radius:26px;backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--filo);padding:8px;width:min(260px,100%)}
+.contextual .lista button{width:100%;justify-content:space-between;padding:0 14px;font-weight:450;border-radius:18px}
+.ios .tecladoSistema{display:block;position:absolute;inset:auto 0 0;z-index:30;background:#d5dde2;border-radius:26px 26px 0 0;padding:0 8px 34px}
+.tecladoSistema>div{display:flex;justify-content:flex-end;padding-right:8px}.tecladoSistema section{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tecladoSistema i{font:450 25px/46px var(--sf);text-align:center;background:white;border-radius:9px;color:var(--ink)}.tecladoSistema .lisa{background:none}
+.ios #app:has(.tecladoSistema) .abajo{display:none}
+
+/* Las partidas conservan su mesa y su encabezado fijo; cambian letra, botones y márgenes del sistema. */
+.ios.partida #app{display:flex}
+.ios.partida .header{padding:56px 16px 6px;flex:none}
+.ios.partida footer{padding-bottom:30px}.ios.partida main.mesa,.ios.partida main{position:relative}
+.ios .globo,.ios .juego h2,.ios .acciones h2,.ios .reglas h2{font-family:Fraunces,Georgia,serif}
+
+.ios.ios .bigText .header{min-height:108px}.ios .bigText .brand .grow{flex-basis:100%}.ios .bigText .brand>img{display:none}
+@media(max-width:365px){.ios .barra{margin-inline:10px}.ios .barra button{font-size:10.5px}.ios footer{padding-inline:14px}.ios #estado{padding-inline:26px 16px}.ios #estado i{width:96px;height:30px}}
+@media(prefers-reduced-transparency:reduce){.ios{--vidrio:#fff}.ios *{backdrop-filter:none!important}.ios .contextual{background:var(--grupo)}}
+@media(prefers-reduced-motion:reduce){.ios:not(.partida) .header:before,.ios .chico{transition:none}}
