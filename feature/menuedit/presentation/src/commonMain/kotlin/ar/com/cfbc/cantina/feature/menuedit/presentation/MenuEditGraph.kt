@@ -8,19 +8,11 @@ import ar.com.cfbc.cantina.feature.menuedit.presentation.fee.DeliveryFeeRoot
 import ar.com.cfbc.cantina.feature.menuedit.presentation.list.MenuEditRoot
 import ar.com.cfbc.cantina.feature.menuedit.presentation.product.ProductEditRoot
 
-/**
- * NAV-2: el grafo de la feature. Volver lleva a Mi cuenta, de donde se entró.
- * NAV-3: [onMenuClick] va a la carta y [onOrdersClick] a Pedidos.
- */
-fun NavGraphBuilder.menuEditGraph(
-    navController: NavController,
-    onMenuClick: () -> Unit,
-    onOrdersClick: () -> Unit,
-) {
+/** NAV-2: el grafo de la feature. Se entra desde Pedidos y volver lleva ahí. */
+fun NavGraphBuilder.menuEditGraph(navController: NavController) {
     composable<MenuEditRoute> {
         MenuEditRoot(
-            onMenuClick = onMenuClick,
-            onOrdersClick = onOrdersClick,
+            onBackClick = { navController.popBackStack() },
             onDeliveryFeeClick = { navController.navigate(DeliveryFeeRoute) },
             onEditClick = { navController.navigate(ProductEditRoute(it)) },
         )

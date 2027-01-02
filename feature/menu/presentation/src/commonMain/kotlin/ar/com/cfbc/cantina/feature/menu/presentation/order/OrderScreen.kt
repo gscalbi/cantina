@@ -2,6 +2,7 @@
 
 package ar.com.cfbc.cantina.feature.menu.presentation.order
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,11 +38,11 @@ import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
+import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
@@ -63,9 +64,9 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_s
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_subtotal
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_total
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_back_to_menu
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_decrease
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_increase
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -79,7 +80,8 @@ private val AddedOffset = (-16).dp
 
 @Composable
 fun OrderRoot(
-    onBackClick: () -> Unit,
+    reselections: Flow<Unit>,
+    onMenuClick: () -> Unit,
     onEditClick: (lineIndex: Int, productId: String) -> Unit,
     onSignInRequired: (itemCount: Int, formattedTotal: String) -> Unit,
     onConfirmClick: () -> Unit,
@@ -87,20 +89,23 @@ fun OrderRoot(
     viewModel: OrderViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(reselections) { scroll.animateScrollTo(0) }
     OrderScreen(
         state = state,
         onAction = viewModel::onAction,
-        onBackClick = onBackClick,
+        onMenuClick = onMenuClick,
         onEditClick = onEditClick,
         onContinueClick = {
             if (state.isSignedIn) onConfirmClick() else onSignInRequired(state.itemCount, state.formattedTotal)
         },
         modifier = modifier,
+        scroll = scroll,
     )
 }
 
 /**
- * Volver, «Ver la carta» y «Sumar algo más» llevan a la carta. «Editar» abre el plato con lo que se eligió.
+ * «Ver la carta» y «Sumar algo más» llevan a la carta. «Editar» abre el plato con lo que se eligió.
  * Continuar lleva a confirmar, pasando antes por el ingreso si hace falta. También aparece sin líneas cuando la sesión
  * venció con un pedido armado.
  */
@@ -108,25 +113,21 @@ fun OrderRoot(
 fun OrderScreen(
     state: OrderState,
     onAction: (OrderAction) -> Unit,
-    onBackClick: () -> Unit,
+    onMenuClick: () -> Unit,
     onEditClick: (lineIndex: Int, productId: String) -> Unit,
     onContinueClick: () -> Unit,
     modifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        OrderHeader(onBackClick)
+        OrderHeader()
         if (state.lines.isNotEmpty()) ClothRibbon()
         if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
         if (state.lines.isEmpty()) {
-            EmptyOrder(onBackClick, Modifier.weight(1f))
+            EmptyOrder(onMenuClick, Modifier.weight(1f))
         } else {
             Column(
-                modifier =
-                    Modifier
-                        .weight(
-                            1f,
-                        ).verticalScroll(rememberScrollState())
-                        .padding(horizontal = ScreenPadding),
+                modifier = Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = ScreenPadding),
             ) {
                 state.lines.forEachIndexed { index, line ->
                     OrderLineRow(
@@ -138,7 +139,7 @@ fun OrderScreen(
                         onRemoveClick = { onAction(OrderAction.OnRemoveClick(index)) },
                     )
                 }
-                OrderSummary(state, onAction, onBackClick)
+                OrderSummary(state, onAction, onMenuClick)
             }
         }
         if (state.lines.isNotEmpty() || state.isHidingOrder) ContinueBar(onContinueClick)
@@ -159,22 +160,17 @@ private fun ContinueBar(onContinueClick: () -> Unit) {
 }
 
 @Composable
-private fun OrderHeader(onBackClick: () -> Unit) {
+private fun OrderHeader() {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = ScreenPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphButton(
-            Glyph.Back,
-            contentDescription = stringResource(Res.string.product_back_to_menu),
-            onClick = onBackClick,
-        )
         Text(
             text = stringResource(Res.string.order_title),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleLarge,
         )
-        CantinaCrest(modifier = Modifier.padding(end = 12.dp).size(40.dp))
+        CantinaCrest(modifier = Modifier.size(40.dp))
     }
 }
 
@@ -382,7 +378,7 @@ private val PreviewState =
 @Composable
 private fun OrderPreview(state: OrderState) {
     CantinaTheme {
-        OrderScreen(state = state, onAction = {}, onBackClick = {}, onEditClick = { _, _ -> }, onContinueClick = {})
+        OrderScreen(state = state, onAction = {}, onMenuClick = {}, onEditClick = { _, _ -> }, onContinueClick = {})
     }
 }
 

@@ -19,10 +19,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -33,12 +32,16 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,13 +60,12 @@ import ar.com.cfbc.cantina.core.designsystem.DishParade
 import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.GlyphButton
-import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
+import ar.com.cfbc.cantina.core.designsystem.LowScreenHeight
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
-import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
@@ -73,19 +75,14 @@ import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_account
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_add_to_order
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed_note
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_club
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_games
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_kitchen
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_loading
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_open
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_access
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_access_count
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_empty
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_out_of_stock
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_price_from
@@ -94,6 +91,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_re
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_title
 import ar.com.cfbc.cantina.feature.menu.presentation.sharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -112,8 +110,7 @@ private val RowMinHeight = 129.dp
 private val AddSpace = 48.dp
 private val CounterSpace = 120.dp
 
-// Más angosto que esto, el nombre va más chico: a su lado van el escudo, «Juegos» y la cuenta.
-private val CompactHeaderWidth = 380.dp
+private val CompactHeaderWidth = 366.dp
 
 // Con los márgenes suma 92 dp, lo de siempre: la carta de comidas no se corre.
 private val HeaderMinHeight = 72.dp
@@ -124,28 +121,24 @@ fun MenuRoot(
     onProductClick: (productId: String) -> Unit,
     onOrderClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
-    onAccountClick: () -> Unit,
-    onKitchenClick: () -> Unit,
-    onGamesClick: () -> Unit,
-    gamesBadge: @Composable () -> Unit,
+    reselections: Flow<Unit>,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
     viewModel: MenuViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(MenuAction.OnResume) }
+    val list = rememberLazyListState()
+    ScrollToTopOnReselect(reselections) { list.animateScrollToItem(0) }
     MenuScreen(
         state = state,
         onAction = viewModel::onAction,
         onProductClick = onProductClick,
         onOrderClick = onOrderClick,
         onTrackingClick = onTrackingClick,
-        onAccountClick = onAccountClick,
-        onKitchenClick = onKitchenClick,
-        onGamesClick = onGamesClick,
-        gamesBadge = gamesBadge,
         modifier = modifier,
         sharedDish = sharedDish,
+        list = list,
     )
 }
 
@@ -156,34 +149,31 @@ fun MenuScreen(
     onProductClick: (productId: String) -> Unit,
     onOrderClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
-    onAccountClick: () -> Unit,
-    onKitchenClick: () -> Unit,
-    onGamesClick: () -> Unit,
-    gamesBadge: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
+    list: LazyListState = rememberLazyListState(),
 ) {
     val menuUnavailable = state.categories.isEmpty() && (state.isLoading || state.error != null)
-    // Con letra agrandada solo quedan fijos las solapas y «Ver mi pedido»: lo demás taparía los platos y el botón en
-    // una pantalla chica.
-    val scrollAll = LocalDensity.current.fontScale > 1f && !menuUnavailable
+    // Con letra agrandada o el teléfono acostado solo quedan fijos las solapas y «Ver mi pedido»: lo demás taparía los
+    // platos y el botón en una pantalla chica.
+    val isLow = LocalWindowInfo.current.containerDpSize.height < LowScreenHeight
+    val scrollAll = (LocalDensity.current.fontScale > 1f || isLow) && !menuUnavailable
+    StayAtTop(list, scrollAll)
     Column(modifier = modifier.fillMaxSize()) {
         if (scrollAll) {
-            MenuCategories(state, onAction, onProductClick, sharedDish) {
-                MenuTop(state, onAction, onAccountClick, onGamesClick, gamesBadge, onTrackingClick)
-                if (state.isStaff) KitchenAccess(onClick = onKitchenClick)
+            MenuCategories(state, onAction, onProductClick, sharedDish, list) {
+                MenuTop(state, onAction, onTrackingClick)
             }
         } else {
-            MenuTop(state, onAction, onAccountClick, onGamesClick, gamesBadge, onTrackingClick)
+            MenuTop(state, onAction, onTrackingClick)
             if (menuUnavailable) {
                 MenuUnavailable(state, onRetryClick = { onAction(MenuAction.OnRetryClick) }, Modifier.weight(1f))
             } else {
-                MenuCategories(state, onAction, onProductClick, sharedDish)
+                MenuCategories(state, onAction, onProductClick, sharedDish, list)
             }
-            if (state.isStaff) KitchenAccess(onClick = onKitchenClick)
         }
         // El pedido guardado en el teléfono se puede abrir aunque la carta no haya cargado.
-        if (!menuUnavailable || state.orderItemCount > 0) {
+        if (state.orderItemCount > 0) {
             OrderAccess(
                 itemCount = state.orderItemCount,
                 formattedSubtotal = state.formattedOrderSubtotal,
@@ -193,22 +183,31 @@ fun MenuScreen(
     }
 }
 
+/**
+ * Al girar, lo de arriba pasa a ser el primer renglón de la lista, que conserva a la vista el plato que mostraba: quien
+ * no había bajado dejaría de verlo.
+ */
+@Composable
+private fun StayAtTop(
+    list: LazyListState,
+    scrollAll: Boolean,
+) {
+    var wasScrollAll by remember { mutableStateOf(scrollAll) }
+    SideEffect {
+        if (wasScrollAll != scrollAll) {
+            wasScrollAll = scrollAll
+            if (!list.canScrollBackward) list.requestScrollToItem(0)
+        }
+    }
+}
+
 @Composable
 private fun MenuTop(
     state: MenuState,
     onAction: (MenuAction) -> Unit,
-    onAccountClick: () -> Unit,
-    onGamesClick: () -> Unit,
-    gamesBadge: @Composable () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
 ) {
-    MenuHeader(
-        isOpen = state.isOpen,
-        showStatus = !state.isLoading && state.error == null,
-        onGamesClick = onGamesClick,
-        gamesBadge = gamesBadge,
-        onAccountClick = onAccountClick.takeIf { state.isSignedIn },
-    )
+    MenuHeader(isOpen = state.isOpen, showStatus = !state.isLoading && state.error == null)
     state.activeOrder?.let { order ->
         OrderBanner(
             order = order,
@@ -247,9 +246,9 @@ private fun ColumnScope.MenuCategories(
     onAction: (MenuAction) -> Unit,
     onProductClick: (productId: String) -> Unit,
     sharedDish: SharedDish?,
+    list: LazyListState,
     top: (@Composable () -> Unit)? = null,
 ) {
-    val list = rememberLazyListState()
     val firstRow = if (top == null) 0 else 1
     val tabs: @Composable () -> Unit = {
         CantinaTabs(
@@ -308,47 +307,26 @@ private fun ColumnScope.MenuCategories(
     }
 }
 
-/** [onAccountClick] es `null` sin ingresar: Mi cuenta aparece recién después de ingresar. */
 @Composable
 private fun MenuHeader(
     isOpen: Boolean,
     showStatus: Boolean,
-    onGamesClick: () -> Unit,
-    gamesBadge: @Composable () -> Unit,
-    onAccountClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val largeText = LocalDensity.current.fontScale > 1f
     BoxWithConstraints(modifier = modifier) {
         val compact = maxWidth < CompactHeaderWidth
-        Column(modifier = Modifier.padding(vertical = 10.dp)) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = ScreenPadding, end = if (onAccountClick == null) ScreenPadding else 8.dp)
-                        .heightIn(min = HeaderMinHeight),
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CantinaCrest(modifier = Modifier.size(if (compact) 44.dp else 58.dp).offset(x = (-6).dp))
-                MenuName(isOpen, showStatus, isSmall = compact && !largeText, Modifier.weight(1f))
-                if (!largeText) GamesAccess(compact, onGamesClick, gamesBadge)
-                if (onAccountClick != null) {
-                    GlyphButton(
-                        glyph = Glyph.Account,
-                        contentDescription = stringResource(Res.string.menu_account),
-                        onClick = onAccountClick,
-                    )
-                }
-            }
-            if (largeText) {
-                WideGamesAccess(
-                    onClick = onGamesClick,
-                    badge = gamesBadge,
-                    modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 10.dp),
-                )
-            }
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ScreenPadding, vertical = 10.dp)
+                    .heightIn(min = HeaderMinHeight),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CantinaCrest(modifier = Modifier.size(if (compact) 44.dp else 58.dp).offset(x = (-6).dp))
+            MenuName(isOpen, showStatus, isSmall = compact && !largeText, Modifier.weight(1f))
         }
     }
 }
@@ -379,77 +357,6 @@ private fun MenuName(
             isOpen = isOpen,
             modifier = if (showStatus) Modifier else Modifier.alpha(0f).clearAndSetSemantics { },
         )
-    }
-}
-
-/** La entrada a la Sala de juegos: ícono y texto, sin competir con pedir. */
-@Composable
-private fun GamesAccess(
-    isSmall: Boolean,
-    onClick: () -> Unit,
-    badge: @Composable () -> Unit,
-) {
-    val style = MaterialTheme.typography.bodyMedium
-    Column(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onClick)
-                .sizeIn(minWidth = if (isSmall) 50.dp else 58.dp, minHeight = 56.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            GlyphIcon(
-                glyph = Glyph.Games,
-                contentDescription = null,
-                modifier = Modifier.size(26.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            // Encima de la esquina del ícono, sin agrandar la entrada.
-            Box(
-                modifier = Modifier.matchParentSize().wrapContentSize(unbounded = true).offset(x = 14.dp, y = (-8).dp),
-            ) {
-                badge()
-            }
-        }
-        Text(
-            text = stringResource(Res.string.menu_games),
-            color = MaterialTheme.colorScheme.primary,
-            style =
-                style.copy(
-                    fontSize = if (isSmall) 14.sp else style.fontSize,
-                    fontWeight = FontWeight.Bold,
-                ),
-        )
-    }
-}
-
-/** Con letra agrandada, la entrada va en un renglón propio. */
-@Composable
-private fun WideGamesAccess(
-    onClick: () -> Unit,
-    badge: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 56.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlyphIcon(Glyph.Games, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Text(
-            text = stringResource(Res.string.menu_games),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-        )
-        badge()
     }
 }
 
@@ -597,17 +504,6 @@ private fun PriceLine(
     }
 }
 
-/** Solo con una cuenta de cantina: lleva a los pedidos. El servidor vuelve a validar el rol en cada llamada. */
-@Composable
-private fun KitchenAccess(onClick: () -> Unit) {
-    SoftButton(
-        text = stringResource(Res.string.menu_kitchen),
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp),
-        leadingGlyph = Glyph.Note,
-    )
-}
-
 /** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. */
 @Composable
 private fun OrderAccess(
@@ -618,17 +514,12 @@ private fun OrderAccess(
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         PrimaryButton(
-            text =
-                if (itemCount > 0) {
-                    stringResource(Res.string.menu_order_access_count, itemCount)
-                } else {
-                    stringResource(Res.string.menu_order_access)
-                },
+            text = stringResource(Res.string.menu_order_access_count, itemCount),
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
             trailingGlyph = Glyph.Next,
             leadingGlyph = Glyph.Bag,
-            value = if (itemCount > 0) formattedSubtotal else stringResource(Res.string.menu_order_empty),
+            value = formattedSubtotal,
         )
     }
 }
@@ -711,10 +602,6 @@ private fun MenuPreview(state: MenuState) {
             onProductClick = {},
             onOrderClick = {},
             onTrackingClick = {},
-            onAccountClick = {},
-            onKitchenClick = {},
-            onGamesClick = {},
-            gamesBadge = {},
         )
     }
 }
@@ -752,11 +639,6 @@ private fun MenuWithCounterPreview() =
 @Composable
 private fun MenuClosedPreview() =
     MenuPreview(MenuState(isLoading = false, isOpen = false, categories = PreviewCategories, isPickup = true))
-
-@Preview
-@Composable
-private fun MenuStaffPreview() =
-    MenuPreview(MenuState(isLoading = false, categories = PreviewCategories, isSignedIn = true, isStaff = true))
 
 @Preview
 @Composable

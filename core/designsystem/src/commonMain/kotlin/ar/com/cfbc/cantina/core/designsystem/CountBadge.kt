@@ -23,11 +23,14 @@ import androidx.compose.ui.unit.sp
 
 private val BadgePadding = 6.dp
 
-/** Cuántos hay, en un círculo. El lector de pantalla dice [contentDescription] en vez del número suelto. */
+/**
+ * Cuántos hay, en un círculo. El lector de pantalla dice [contentDescription] en vez del número
+ * suelto; si es `null`, ya lo dice el texto que lo acompaña.
+ */
 @Composable
 fun CountBadge(
     count: Int,
-    contentDescription: String,
+    contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
     val size = badgeSize()
@@ -37,7 +40,7 @@ fun CountBadge(
                 .background(MaterialTheme.colorScheme.primary, CircleShape)
                 .defaultMinSize(minWidth = size, minHeight = size)
                 .padding(horizontal = BadgePadding)
-                .clearAndSetSemantics { this.contentDescription = contentDescription },
+                .clearAndSetSemantics { contentDescription?.let { this.contentDescription = it } },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -65,4 +68,4 @@ private fun badgeStyle(): TextStyle =
 
 @Preview
 @Composable
-private fun CountBadgePreview() = CantinaTheme { CountBadge(count = 12, contentDescription = "") }
+private fun CountBadgePreview() = CantinaTheme { CountBadge(count = 12, contentDescription = null) }

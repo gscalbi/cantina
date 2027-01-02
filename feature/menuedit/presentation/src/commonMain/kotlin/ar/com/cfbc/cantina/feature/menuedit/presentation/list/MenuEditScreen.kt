@@ -56,7 +56,6 @@ import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.men
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_in_stock
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_loading
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_open
-import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_orders
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_out_of_stock
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_price_from
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_title
@@ -72,8 +71,7 @@ private val ScreenPadding = 20.dp
 
 @Composable
 fun MenuEditRoot(
-    onMenuClick: () -> Unit,
-    onOrdersClick: () -> Unit,
+    onBackClick: () -> Unit,
     onDeliveryFeeClick: () -> Unit,
     onEditClick: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -85,8 +83,7 @@ fun MenuEditRoot(
     MenuEditScreen(
         state = state,
         onAction = viewModel::onAction,
-        onMenuClick = onMenuClick,
-        onOrdersClick = onOrdersClick,
+        onBackClick = onBackClick,
         onDeliveryFeeClick = onDeliveryFeeClick,
         onEditClick = onEditClick,
         modifier = modifier,
@@ -97,8 +94,7 @@ fun MenuEditRoot(
 fun MenuEditScreen(
     state: MenuEditState,
     onAction: (MenuEditAction) -> Unit,
-    onMenuClick: () -> Unit,
-    onOrdersClick: () -> Unit,
+    onBackClick: () -> Unit,
     onDeliveryFeeClick: () -> Unit,
     onEditClick: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -109,8 +105,7 @@ fun MenuEditScreen(
             showShop = state.categories.isNotEmpty(),
             isShopChanging = state.isShopChanging,
             onShopOpenChange = { onAction(MenuEditAction.OnShopOpenChange(it)) },
-            onMenuClick = onMenuClick,
-            onOrdersClick = onOrdersClick,
+            onBackClick = onBackClick,
         )
         if (state.changeError != null) ChangeError(state.changeError)
         when {
@@ -227,8 +222,7 @@ private fun MenuEditHeader(
     showShop: Boolean,
     isShopChanging: Boolean,
     onShopOpenChange: (Boolean) -> Unit,
-    onMenuClick: () -> Unit,
-    onOrdersClick: () -> Unit,
+    onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().cloth().padding(horizontal = ScreenPadding, vertical = 12.dp)) {
@@ -256,18 +250,7 @@ private fun MenuEditHeader(
                 isChanging = isShopChanging,
             )
         }
-        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            LinkButton(
-                text = stringResource(Res.string.menuedit_back),
-                onClick = onMenuClick,
-                leadingGlyph = Glyph.Back,
-            )
-            LinkButton(
-                text = stringResource(Res.string.menuedit_orders),
-                onClick = onOrdersClick,
-                trailingGlyph = Glyph.Note,
-            )
-        }
+        LinkButton(text = stringResource(Res.string.menuedit_back), onClick = onBackClick, leadingGlyph = Glyph.Back)
     }
 }
 
@@ -362,8 +345,7 @@ private fun MenuEditPreview(state: MenuEditState) {
         MenuEditScreen(
             state = state,
             onAction = {},
-            onMenuClick = {},
-            onOrdersClick = {},
+            onBackClick = {},
             onDeliveryFeeClick = {},
             onEditClick = {},
         )

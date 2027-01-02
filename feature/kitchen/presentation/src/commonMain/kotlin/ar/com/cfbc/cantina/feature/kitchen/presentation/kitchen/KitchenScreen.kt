@@ -59,6 +59,7 @@ import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.NoticeRow
 import ar.com.cfbc.cantina.core.designsystem.OrderTicket
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.domain.DataError
@@ -75,7 +76,6 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketHeading
 import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketLines
 import ar.com.cfbc.cantina.feature.kitchen.presentation.TicketUi
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.Res
-import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_back_to_menu
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_cash_due
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_closed
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_collapse
@@ -106,6 +106,7 @@ import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitc
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_total
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_waiting_hint
 import ar.com.cfbc.cantina.feature.kitchen.presentation.generated.resources.kitchen_waiting_payment
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -123,7 +124,7 @@ private val FailedRefundsMaxHeight = 180.dp
 
 @Composable
 fun KitchenRoot(
-    onMenuClick: () -> Unit,
+    reselections: Flow<Unit>,
     onEditMenuClick: () -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     onAccessLost: () -> Unit,
@@ -140,14 +141,16 @@ fun KitchenRoot(
             KitchenEvent.AskNotifications -> onAskNotifications()
         }
     }
+    val list = rememberLazyListState()
+    ScrollToTopOnReselect(reselections) { list.animateScrollToItem(0) }
     KitchenScreen(
         state = state,
         onAction = viewModel::onAction,
-        onMenuClick = onMenuClick,
         onEditMenuClick = onEditMenuClick,
         onRejectClick = onRejectClick,
         onActivateNotificationsClick = onActivateNotificationsClick,
         modifier = modifier,
+        list = list,
     )
 }
 
@@ -156,11 +159,11 @@ fun KitchenRoot(
 fun KitchenScreen(
     state: KitchenState,
     onAction: (KitchenAction) -> Unit,
-    onMenuClick: () -> Unit,
     onEditMenuClick: () -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
     onActivateNotificationsClick: () -> Unit = {},
+    list: LazyListState = rememberLazyListState(),
 ) {
     val uriHandler = LocalUriHandler.current
     Column(modifier = modifier.fillMaxSize()) {
@@ -170,7 +173,6 @@ fun KitchenScreen(
             isShopFailed = state.isShopFailed,
             onShopRetryClick = { onAction(KitchenAction.OnShopRetryClick) },
             onOpenChange = { onAction(KitchenAction.OnShopOpenChange(it)) },
-            onMenuClick = onMenuClick,
             onEditMenuClick = onEditMenuClick,
         )
         ClothRibbon()
@@ -204,6 +206,7 @@ fun KitchenScreen(
                     },
                     onRejectClick = onRejectClick,
                     onActivateNotificationsClick = onActivateNotificationsClick,
+                    listState = list,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -219,7 +222,6 @@ private fun KitchenHeader(
     isShopFailed: Boolean,
     onShopRetryClick: () -> Unit,
     onOpenChange: (Boolean) -> Unit,
-    onMenuClick: () -> Unit,
     onEditMenuClick: () -> Unit,
 ) {
     val switchDescription = stringResource(Res.string.kitchen_shop_switch)
@@ -249,12 +251,7 @@ private fun KitchenHeader(
                 modifier = Modifier.semantics { contentDescription = switchDescription },
             )
         }
-        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            LinkButton(
-                text = stringResource(Res.string.kitchen_back_to_menu),
-                onClick = onMenuClick,
-                leadingGlyph = Glyph.Back,
-            )
+        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             if (isShopFailed) {
                 LinkButton(text = stringResource(Res.string.kitchen_shop_retry), onClick = onShopRetryClick)
             }
@@ -310,6 +307,7 @@ private fun Board(
     onCallClick: (callUri: String) -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     onActivateNotificationsClick: () -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -328,7 +326,6 @@ private fun Board(
             modifier = Modifier.padding(horizontal = ScreenPadding),
         )
         val tickets = state.ordersIn(state.selectedTab)
-        val listState = rememberLazyListState()
         ScrollToFocusedTicket(
             listState = listState,
             focusOrderId = state.focusOrderId,
@@ -606,7 +603,7 @@ private fun KitchenLoadFailed(
 @Composable
 private fun KitchenPreview(state: KitchenState) {
     CantinaTheme {
-        KitchenScreen(state = state, onAction = {}, onMenuClick = {}, onEditMenuClick = {}, onRejectClick = {})
+        KitchenScreen(state = state, onAction = {}, onEditMenuClick = {}, onRejectClick = {})
     }
 }
 

@@ -4,34 +4,38 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import ar.com.cfbc.cantina.core.designsystem.DestinationFrame
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchen.KitchenRoot
 import ar.com.cfbc.cantina.feature.kitchen.presentation.reject.RejectRoot
 
-/** NAV-2 y NAV-3: la carta y Editar menú son de otras features; se va a ellas por [onMenuClick] y [onEditMenuClick]. */
+/** NAV-2 y NAV-3: Editar menú es de otra feature. Sin el rol no queda nada para ver: [onAccessLost] sale de acá. */
 fun NavGraphBuilder.kitchenGraph(
     navController: NavController,
-    onMenuClick: () -> Unit,
+    onAccessLost: () -> Unit,
     onEditMenuClick: () -> Unit,
     onAskNotifications: () -> Unit,
     onActivateNotificationsClick: () -> Unit,
+    kitchenFrame: DestinationFrame,
 ) {
     composable<KitchenRoute> { entry ->
-        KitchenRoot(
-            focusOrderId = entry.toRoute<KitchenRoute>().focusOrderId,
-            onAskNotifications = onAskNotifications,
-            onActivateNotificationsClick = onActivateNotificationsClick,
-            onMenuClick = onMenuClick,
-            onEditMenuClick = onEditMenuClick,
-            onAccessLost = onMenuClick,
-            onRejectClick = { navController.navigate(RejectRoute(it)) },
-        )
+        kitchenFrame { reselections ->
+            KitchenRoot(
+                reselections = reselections,
+                focusOrderId = entry.toRoute<KitchenRoute>().focusOrderId,
+                onAskNotifications = onAskNotifications,
+                onActivateNotificationsClick = onActivateNotificationsClick,
+                onEditMenuClick = onEditMenuClick,
+                onAccessLost = onAccessLost,
+                onRejectClick = { navController.navigate(RejectRoute(it)) },
+            )
+        }
     }
     composable<RejectRoute> { entry ->
         RejectRoot(
             orderId = entry.toRoute<RejectRoute>().orderId,
             onBackClick = { navController.popBackStack() },
             onRejected = { navController.popBackStack() },
-            onAccessLost = onMenuClick,
+            onAccessLost = onAccessLost,
         )
     }
 }

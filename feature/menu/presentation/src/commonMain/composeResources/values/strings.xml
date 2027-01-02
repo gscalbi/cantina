@@ -30,10 +30,7 @@
     <string name="product_closed">Cantina cerrada</string>
     <string name="product_out_of_stock">Sin stock</string>
     <string name="product_extra">+ %1$s</string>
-    <string name="menu_kitchen">Pedidos</string>
-    <string name="menu_order_access">Ver mi pedido</string>
     <string name="menu_order_access_count">Ver mi pedido (%1$d)</string>
-    <string name="menu_order_empty">Vacío</string>
     <string name="order_title">Mi pedido</string>
     <string name="order_empty_title">Tu pedido está vacío</string>
     <string name="order_empty_text">Elegí algo de la carta para empezar.</string>
@@ -47,8 +44,6 @@
     <string name="order_delivery_fee">Envío en Conesa</string>
     <string name="order_total">Total</string>
     <string name="order_continue">Continuar para confirmar</string>
-    <string name="menu_account">Mi cuenta</string>
-    <string name="menu_games">Juegos</string>
     <string name="confirm_title">Confirmar pedido</string>
     <string name="confirm_back">Volver a Mi pedido</string>
     <string name="confirm_your_order">Tu pedido</string>

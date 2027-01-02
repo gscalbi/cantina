@@ -17,27 +17,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
+import ar.com.cfbc.cantina.core.designsystem.DestinationFrame
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
+import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
-import ar.com.cfbc.cantina.feature.auth.presentation.AccountRoute
+import ar.com.cfbc.cantina.feature.auth.presentation.DeleteAccountRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.GamesSignInRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.SignInRoute
 import ar.com.cfbc.cantina.feature.auth.presentation.authGraph
 import ar.com.cfbc.cantina.feature.games.presentation.ClubGamesRoute
 import ar.com.cfbc.cantina.feature.games.presentation.GamesRoute
-import ar.com.cfbc.cantina.feature.games.presentation.club.WaitingBadgeRoot
 import ar.com.cfbc.cantina.feature.games.presentation.gamesGraph
-import ar.com.cfbc.cantina.feature.kitchen.presentation.KitchenRoute
 import ar.com.cfbc.cantina.feature.kitchen.presentation.kitchenGraph
 import ar.com.cfbc.cantina.feature.menu.presentation.ConfirmRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.MenuRoute
-import ar.com.cfbc.cantina.feature.menu.presentation.OrderRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.ProductRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.TrackingRoute
 import ar.com.cfbc.cantina.feature.menu.presentation.menuGraph
@@ -95,6 +98,12 @@ private fun CantinaNavHost(
     openCheckout: (String) -> Boolean,
 ) {
     val activateNotifications = rememberActivateNotifications(onDone = {})
+    val appOwner = checkNotNull(LocalViewModelStoreOwner.current)
+
+    fun frameOf(destination: AppDestination): DestinationFrame =
+        { content ->
+            BottomBarRoot(destination, onSelect = navController::open, owner = appOwner, content = content)
+        }
     SlidingNavHost(navController = navController, isAnimated = sharedTransitionScope != null) {
         menuGraph(
             navController = navController,
@@ -102,12 +111,12 @@ private fun CantinaNavHost(
             onSignInRequired = { itemCount, formattedTotal ->
                 navController.navigate(SignInRoute(itemCount, formattedTotal))
             },
-            onAccountClick = { navController.navigate(AccountRoute) },
-            onKitchenClick = { navController.navigate(KitchenRoute()) },
-            onGamesClick = { navController.navigate(GamesRoute()) { launchSingleTop = true } },
-            gamesBadge = { WaitingBadgeRoot() },
+            onMenuClick = { navController.open(AppDestination.MENU) },
+            onOrderClick = { navController.open(AppDestination.ORDER) },
             openCheckout = openCheckout,
             onAskNotifications = { navController.navigate(NotificationPromptRoute(it)) },
+            menuFrame = frameOf(AppDestination.MENU),
+            orderFrame = frameOf(AppDestination.ORDER),
         )
         authGraph(
             navController = navController,
@@ -117,26 +126,18 @@ private fun CantinaNavHost(
                     ConfirmRoute,
                 ) { popUpTo<SignInRoute> { inclusive = true } }
             },
-            onSignedOut = { navController.popBackStack<MenuRoute>(inclusive = false) },
-            onEditMenuClick = { navController.navigate(MenuEditRoute) },
-            onKitchenClick = { navController.navigate(KitchenRoute()) },
+            onAccountDeleted = { navController.forget(AppDestination.ACCOUNT) },
             onNotificationsClick = activateNotifications,
+            accountFrame = frameOf(AppDestination.ACCOUNT),
         )
-        menuEditGraph(
-            navController = navController,
-            onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
-            onOrdersClick = {
-                navController.navigate(KitchenRoute()) { popUpTo<MenuEditRoute> { inclusive = true } }
-            },
-        )
+        menuEditGraph(navController)
         kitchenGraph(
             navController = navController,
-            onMenuClick = { navController.popBackStack<MenuRoute>(inclusive = false) },
-            onEditMenuClick = {
-                navController.navigate(MenuEditRoute) { popUpTo<KitchenRoute> { inclusive = true } }
-            },
+            onAccessLost = { navController.forget(AppDestination.KITCHEN) },
+            onEditMenuClick = { navController.navigate(MenuEditRoute) },
             onAskNotifications = { navController.navigate(NotificationPromptRoute()) },
             onActivateNotificationsClick = activateNotifications,
+            kitchenFrame = frameOf(AppDestination.KITCHEN),
         )
         gamesGraph(
             navController = navController,
@@ -147,6 +148,7 @@ private fun CantinaNavHost(
             orderStrip = { isPlaying ->
                 OrderStripRoot(onClick = { navController.navigate(TrackingRoute(it, isOverGame = isPlaying)) })
             },
+            roomFrame = frameOf(AppDestination.GAMES),
         )
         notificationPrompt(navController)
     }
@@ -154,7 +156,8 @@ private fun CantinaNavHost(
 
 /**
  * Todas las pantallas, también las que se sumen, avanzan hacia la izquierda y vuelven hacia la derecha, una al lado de
- * la otra: nunca se ven encimadas. Con movimiento reducido no hay transiciones.
+ * la otra: nunca se ven encimadas. Entre las raíces de la barra, que queda quieta, y con movimiento reducido no hay
+ * transiciones.
  */
 @Composable
 private fun SlidingNavHost(
@@ -162,30 +165,35 @@ private fun SlidingNavHost(
     isAnimated: Boolean,
     builder: NavGraphBuilder.() -> Unit,
 ) {
+    val enter: NavTransition.(SlideDirection) -> EnterTransition = {
+        if (isAnimated) slideIntoContainer(it, cantinaTween(AppSpec.SCREEN_MILLIS)) else EnterTransition.None
+    }
+    val exit: NavTransition.(SlideDirection) -> ExitTransition = {
+        if (isAnimated) slideOutOfContainer(it, cantinaTween(AppSpec.SCREEN_MILLIS)) else ExitTransition.None
+    }
     NavHost(
         navController = navController,
         startDestination = MenuRoute,
-        enterTransition = { if (isAnimated) slideIn(SlideDirection.Start) else EnterTransition.None },
-        exitTransition = { if (isAnimated) slideOut(SlideDirection.Start) else ExitTransition.None },
-        popEnterTransition = { if (isAnimated) slideIn(SlideDirection.End) else EnterTransition.None },
-        popExitTransition = { if (isAnimated) slideOut(SlideDirection.End) else ExitTransition.None },
-        // El gesto de volver acompaña al dedo con el mismo movimiento que la flecha.
-        predictivePopEnterTransition = { if (isAnimated) slideIn(SlideDirection.End) else EnterTransition.None },
-        predictivePopExitTransition = { if (isAnimated) slideOut(SlideDirection.End) else ExitTransition.None },
+        enterTransition = { if (isBetweenRoots()) EnterTransition.None else enter(SlideDirection.Start) },
+        exitTransition = { if (isBetweenRoots()) ExitTransition.None else exit(SlideDirection.Start) },
+        popEnterTransition = { if (isBetweenRoots()) EnterTransition.None else enter(SlideDirection.End) },
+        popExitTransition = { if (isBetweenRoots()) ExitTransition.None else exit(SlideDirection.End) },
+        // El gesto de volver acompaña al dedo con el mismo movimiento que la flecha, también entre raíces.
+        predictivePopEnterTransition = { enter(SlideDirection.End) },
+        predictivePopExitTransition = { exit(SlideDirection.End) },
         builder = builder,
     )
 }
 
-private fun AnimatedContentTransitionScope<*>.slideIn(direction: SlideDirection) =
-    slideIntoContainer(direction, cantinaTween(AppSpec.SCREEN_MILLIS))
+private typealias NavTransition = AnimatedContentTransitionScope<NavBackStackEntry>
 
-private fun AnimatedContentTransitionScope<*>.slideOut(direction: SlideDirection) =
-    slideOutOfContainer(direction, cantinaTween(AppSpec.SCREEN_MILLIS))
+private fun NavTransition.isBetweenRoots() = initialState.destination.isRoot() && targetState.destination.isRoot()
 
 /**
- * Al terminar la sesión no quedan a la vista, ni para volver, Seguimiento, un plato a medio elegir ni Mi pedido con lo
- * que se abre encima, como Confirmar. Muestran la dirección, el teléfono y las aclaraciones. Quien arma un pedido sin
- * ingresar sigue donde estaba, y quien estaba en una mesa del club vuelve a la sala.
+ * Al terminar la sesión no quedan a la vista, ni para volver, ni guardados en otro destino, Seguimiento, un plato a
+ * medio elegir, Mi pedido con lo que se abre encima, la cuenta ni los pedidos de la cantina. Muestran la dirección, el
+ * teléfono y las aclaraciones. Quien arma un pedido sin ingresar sigue donde estaba, y quien estaba en una mesa del
+ * club vuelve a la sala. Con la sesión abierta pero sin el rol, solo se va Cantina.
  */
 @Composable
 private fun ObserveSessionEnd(navController: NavHostController) {
@@ -194,17 +202,21 @@ private fun ObserveSessionEnd(navController: NavHostController) {
     var wasSignedIn by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(navController) {
         sessionStorage.session.collect { session ->
-            if (wasSignedIn && session == null) {
-                val wasOpen =
-                    navController.popBackStack<OrderRoute>(inclusive = true) ||
-                        navController.popBackStack<ProductRoute>(inclusive = true) ||
-                        navController.popBackStack<TrackingRoute>(inclusive = true)
-                navController.popBackStack<ClubGamesRoute>(inclusive = true)
-                if (wasOpen) navController.popBackStack<MenuRoute>(inclusive = false)
-            }
+            if (session?.role != Role.STAFF) navController.forget(AppDestination.KITCHEN)
+            if (wasSignedIn && session == null) navController.forgetSession()
             wasSignedIn = session != null
         }
     }
+}
+
+private fun NavController.forgetSession() {
+    val wasTracking = popBackStack<TrackingRoute>(inclusive = true)
+    val wasOrdering = forget(AppDestination.ORDER) || popBackStack<ProductRoute>(inclusive = true)
+    popBackStack<ClubGamesRoute>(inclusive = true)
+    clearBackStack<GamesRoute>()
+    // Si la sesión venció al eliminar la cuenta, esa pantalla lo dice y no muestra datos.
+    if (currentDestination?.hasRoute<DeleteAccountRoute>() != true) forget(AppDestination.ACCOUNT)
+    if (wasTracking || wasOrdering) popBackStack<MenuRoute>(inclusive = false)
 }
 
 @Composable
@@ -212,9 +224,8 @@ private fun ObservePaymentReturn(navController: NavHostController) {
     LaunchedEffect(navController) {
         paymentReturns.collect { orderId ->
             if (orderId != null) {
-                navController.navigate(TrackingRoute(orderId, checkingPayment = true)) {
-                    popUpTo<MenuRoute>()
-                }
+                navController.keepOpenDestination()
+                navController.navigate(TrackingRoute(orderId, checkingPayment = true)) { popUpTo<MenuRoute>() }
                 paymentReturns.compareAndSet(orderId, null)
             }
         }

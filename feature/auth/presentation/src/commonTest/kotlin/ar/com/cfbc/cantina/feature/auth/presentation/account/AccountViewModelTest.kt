@@ -129,27 +129,23 @@ class AccountViewModelTest {
         }
 
     @Test
-    fun signedOutIsAnnouncedOnlyAfterTheSessionIsGone() =
+    fun theServerAndTheTableAreToldBeforeTheSessionIsGone() =
         runTest(UnconfinedTestDispatcher()) {
             val storage = BusyStorage(signedIn)
             val auth = OfflineAuth(storage)
             val viewModel = viewModel(storage, auth)
             var signedOutBeforeLeaving: Int? = null
             onLeaveSeat = { signedOutBeforeLeaving = auth.signedOutSessions.size }
-            val events = mutableListOf<AccountEvent>()
-            val collecting = launch { viewModel.events.collect { events += it } }
 
             viewModel.onAction(AccountAction.OnSignOutClick)
-            assertThat(events).isEmpty()
+            assertThat(storage.session.value).isEqualTo(signedIn)
 
             storage.released.complete(Unit)
-            assertThat(events).containsExactly(AccountEvent.SignedOut)
             assertThat(storage.session.value).isNull()
             // El servidor se entera mientras la sesión todavía sirve, y sin conexión se sale igual.
             assertThat(auth.signedOutSessions).isEqualTo(listOf<AuthSession?>(signedIn))
             // Con la sesión cerrada, el servidor no dejaría retirarse de la mesa.
             assertThat(signedOutBeforeLeaving).isEqualTo(0)
-            collecting.cancel()
         }
 
     @Test

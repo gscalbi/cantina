@@ -46,7 +46,6 @@ import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_error
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_google
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_order
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.signin_title
 import ar.com.cfbc.cantina.feature.auth.presentation.google.rememberGoogleIdTokenRequester
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -119,8 +118,8 @@ internal fun SignInScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         AuthHeader(
-            title = stringResource(Res.string.signin_title),
-            backDescription = stringResource(purpose.back),
+            title = stringResource(purpose.title),
+            backDescription = purpose.back?.let { stringResource(it) },
             onBackClick = onBackClick,
         )
         Column(
@@ -257,4 +256,10 @@ private fun SignInForScoresPreview() {
 @Composable
 private fun SignInToPlayPreview() {
     CantinaTheme { SignInScreen(SignInState(), {}, SignInPurpose.TABLES, onBackClick = {}) }
+}
+
+@Preview
+@Composable
+private fun SignInToAccountPreview() {
+    CantinaTheme { SignInScreen(SignInState(), {}, SignInPurpose.ACCOUNT, onBackClick = {}) }
 }

@@ -3,14 +3,14 @@ package ar.com.cfbc.cantina.feature.auth.presentation.account
 import ar.com.cfbc.cantina.core.presentation.UiText
 
 /**
- * [isStaff]: la cuenta es de la cantina; solo muestra los accesos, el servidor valida cada cambio.
+ * Sin [isSignedIn] no hay cuenta para mostrar: se ofrece ingresar.
  * [addresses] y [phones]: el predeterminado, o que no hay. `null` hasta que llegan los datos.
  * [hasNotifications]: `null` si este teléfono no tiene avisos de la app.
  */
 data class AccountState(
+    val isSignedIn: Boolean = false,
     val name: String = "",
     val email: String = "",
-    val isStaff: Boolean = false,
     val isLoaded: Boolean = false,
     val isLoadFailed: Boolean = false,
     val addresses: UiText? = null,

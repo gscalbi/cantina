@@ -10,6 +10,8 @@
     <string name="signin_games_back">Volver a los juegos</string>
     <string name="signin_games_heading">Para jugar con otros, ingresá</string>
     <string name="signin_games_text">En la mesa se ve solo tu nombre de pila. Contra la máquina podés jugar sin cuenta.</string>
+    <string name="signin_account_heading">Ingresá con tu cuenta</string>
+    <string name="signin_account_text">Sirve para confirmar pedidos, guardar tus direcciones y repetir lo que ya pediste.</string>
     <string name="signin_error">No pudimos completar el ingreso. Volvé a intentar con Google.</string>
     <string name="signin_google">Ingresar con Google</string>
     <plurals name="signin_order">
@@ -20,7 +22,6 @@
     <string name="signin_dev_customer">Ingresar como cliente de prueba</string>
     <string name="signin_dev_staff">Ingresar como cantina de prueba</string>
     <string name="account_title">Mi cuenta</string>
-    <string name="account_back_to_menu">Volver a La carta</string>
     <string name="account_back_to_account">Volver a Mi cuenta</string>
     <string name="account_back">Volver</string>
     <string name="account_addresses">Direcciones</string>
@@ -30,8 +31,6 @@
     <string name="account_notifications">Avisos</string>
     <string name="account_notifications_on">Activados</string>
     <string name="account_notifications_off">Desactivados</string>
-    <string name="account_edit_menu">Editar menú</string>
-    <string name="account_kitchen">Pedidos</string>
     <string name="account_sign_out">Cerrar sesión</string>
     <string name="account_sign_out_title">¿Cerrar sesión?</string>
     <string name="account_sign_out_match">Si cerrás sesión, perdés la partida.</string>
