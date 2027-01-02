@@ -53,6 +53,8 @@ import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.designsystem.touchMark
@@ -87,7 +89,6 @@ private object ProductScreenSpec {
     const val DETAIL_TITLE_SIZE = 27
 }
 
-private val ScreenPadding = 20.dp
 private val ProductActionRowMinWidth = 320.dp
 
 @Composable
@@ -164,7 +165,7 @@ private fun ProductHeader(
     onBackClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp + SideInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphButton(

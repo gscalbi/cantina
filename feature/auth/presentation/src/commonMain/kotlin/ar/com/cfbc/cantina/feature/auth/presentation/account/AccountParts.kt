@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.NoticeRow
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.auth.presentation.AuthHeader
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
@@ -38,8 +39,6 @@ import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.save_fa
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.save_failed_text
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.save_failed_title
 import org.jetbrains.compose.resources.stringResource
-
-internal val AccountPadding = 20.dp
 
 /** Volver y título, el contenido que se desplaza y, si hay, las acciones fijas al pie. */
 @Composable
@@ -58,7 +57,7 @@ internal fun AccountPage(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = AccountPadding)
+                    .padding(horizontal = ScreenPadding)
                     .padding(top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content,
@@ -66,7 +65,7 @@ internal fun AccountPage(
         if (footer != null) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = AccountPadding, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 content = footer,
             )

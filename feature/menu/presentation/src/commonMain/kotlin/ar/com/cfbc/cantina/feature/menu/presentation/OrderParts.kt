@@ -20,6 +20,7 @@ import ar.com.cfbc.cantina.core.designsystem.ClothRibbon
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.confirm_line_quantity
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_note
@@ -41,7 +42,7 @@ internal fun OrderScreenHeader(
 ) {
     Column(modifier = modifier) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp + SideInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlyphButton(Glyph.Back, contentDescription = backDescription, onClick = onBackClick)

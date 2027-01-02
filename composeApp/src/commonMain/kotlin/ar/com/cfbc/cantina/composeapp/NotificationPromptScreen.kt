@@ -35,6 +35,8 @@ import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -55,7 +57,7 @@ internal fun NotificationPromptScreen(
         ) {
             DishTable(dish = null, modifier = Modifier.height(210.dp), showCrest = true)
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp).padding(top = 30.dp),
+                modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -82,7 +84,7 @@ private fun PromptHeader(
     onBackClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp + SideInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphButton(

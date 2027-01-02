@@ -33,6 +33,7 @@ import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PlayerScore
 import ar.com.cfbc.cantina.core.designsystem.ScorePaper
 import ar.com.cfbc.cantina.core.designsystem.ScoreStrip
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.designsystem.SpeechBubble
 import ar.com.cfbc.cantina.core.designsystem.TableCard
 import ar.com.cfbc.cantina.core.designsystem.TableLabel
@@ -67,7 +68,7 @@ internal fun TrucoTable(
     modifier: Modifier = Modifier,
 ) {
     val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
-    BoxWithConstraints(modifier = modifier.fillMaxSize().cloth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().cloth().padding(start = SideInset)) {
         val layout = TrucoLayout(maxWidth, maxHeight, isLargeText, state.cards)
         val shownLayout = TrucoShownLayout(maxWidth, maxHeight, isLargeText)
         val isPlaying = state.stage == TrucoStage.PLAYING

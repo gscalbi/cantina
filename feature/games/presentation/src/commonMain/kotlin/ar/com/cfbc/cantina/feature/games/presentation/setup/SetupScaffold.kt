@@ -32,13 +32,13 @@ import ar.com.cfbc.cantina.core.designsystem.CallFlow
 import ar.com.cfbc.cantina.core.designsystem.ChoiceButton
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.SwitchTrack
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.feature.games.presentation.GamesFooter
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
-import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.club.FooterLink
 import ar.com.cfbc.cantina.feature.games.presentation.club.MainAction
 import ar.com.cfbc.cantina.feature.games.presentation.club.Notice

@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CourtColors
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.designsystem.cantinaTween
 import ar.com.cfbc.cantina.core.designsystem.rememberReducedMotion
 import ar.com.cfbc.cantina.feature.games.domain.BochasCourt
@@ -75,7 +76,7 @@ internal fun BochasCourtArea(
     // Con letra grande el marcador y el cartel taparían la cancha: uno va arriba y el otro, con los botones.
     val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
     Column(modifier = modifier) {
-        if (isLargeText) BochasScores(state, Modifier.padding(vertical = 4.dp))
+        if (isLargeText) BochasScores(state, Modifier.padding(start = SideInset).padding(vertical = 4.dp))
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             val closeUpSize =
                 minOf(
@@ -104,7 +105,7 @@ internal fun BochasCourtArea(
                 modifier = Modifier.fillMaxWidth().padding(top = CourtAreaSpec.Margin),
                 verticalArrangement = Arrangement.spacedBy(CourtAreaSpec.Margin),
             ) {
-                if (!isLargeText) BochasScores(state)
+                if (!isLargeText) BochasScores(state, Modifier.padding(start = SideInset))
                 Fading(
                     isVisible = state.rolling == null && state.hand.result == null && state.hand.bochin != null,
                     modifier = Modifier.align(Alignment.End).padding(end = CourtAreaSpec.Margin),
@@ -184,6 +185,7 @@ private fun BoxScope.CourtNote(text: String?) {
             Modifier
                 .align(BiasAlignment(horizontalBias = 0f, verticalBias = CourtAreaSpec.NOTE_PLACE))
                 .padding(horizontal = CourtAreaSpec.Margin)
+                .padding(start = SideInset)
                 .clearAndSetSemantics {
                     liveRegion = LiveRegionMode.Polite
                     contentDescription = text.orEmpty()

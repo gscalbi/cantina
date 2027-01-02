@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.core.presentation.toUiText
@@ -42,7 +43,7 @@ internal fun LoadFailed(
     ) {
         DishTable(dish = null, modifier = Modifier.height(210.dp))
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 30.dp),
+            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

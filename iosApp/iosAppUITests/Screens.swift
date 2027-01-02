@@ -1,12 +1,15 @@
-/// Una captura: qué se toca para llegar desde la anterior y qué texto prueba que la pantalla llegó con sus datos.
+/// Una captura: qué se toca para llegar desde la anterior, si después se desplaza y qué texto prueba que la pantalla
+/// llegó con sus datos.
 struct Screen {
     let name: String
     let taps: [String]
+    let scrolls: Bool
     let shows: String
 
-    init(_ name: String, tap taps: [String] = [], shows: String) {
+    init(_ name: String, tap taps: [String] = [], scrolls: Bool = false, shows: String) {
         self.name = name
         self.taps = taps
+        self.scrolls = scrolls
         self.shows = shows
     }
 }
@@ -15,6 +18,7 @@ struct Screen {
 /// por donde empiezan. Los datos del cliente los carga `scripts/ios_screenshots.sh`.
 let screens = [
     Screen("carta", shows: "Abierta"),
+    Screen("carta-desplazada", scrolls: true, shows: "Carta"),
     Screen("detalle", tap: ["Milanesa napolitana"], shows: "Guarnición"),
     Screen("pedido", tap: ["Ensalada mixta", "Agregar"], shows: "Continuar para confirmar"),
     Screen("ingresar", tap: ["Continuar para confirmar"], shows: "Ya falta poco"),

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Saca una captura de cada pantalla de la app de iPhone en un simulador: normal, con letra grande y acostado.
+# Saca una captura de cada pantalla de la app de iPhone en un simulador: normal, con letra grande y acostado. Después
+# prueba la barra de abajo con Reducir transparencia.
 # Antes hay que compilar el servidor y la app, como explica docs/capturas-ios.md. Uso: scripts/ios_screenshots.sh <carpeta>
 set -euo pipefail
 mkdir -p "$1"
@@ -62,7 +63,7 @@ if [ -z "$device" ]; then
   exit 1
 fi
 
-# Carpeta, tamaño de letra del sistema y si va acostado.
+# Carpeta, tamaño de letra del sistema, si va acostado y qué recorrido de ScreenshotTests.
 take_screenshots() {
   echo "Pasada: $1"
   mkdir -p "$out/$1"
@@ -73,15 +74,23 @@ take_screenshots() {
   xcrun simctl ui "$device" content_size "$2"
   TEST_RUNNER_SCREENSHOTS_DIR="$out/$1" TEST_RUNNER_SCREENSHOTS_LANDSCAPE=$3 \
     xcodebuild test-without-building -project iosApp/iosApp.xcodeproj -scheme iosApp -destination "id=$device" \
-    -derivedDataPath build/ios-screenshots -parallel-testing-enabled NO
+    -derivedDataPath build/ios-screenshots -parallel-testing-enabled NO \
+    -only-testing:"iosAppUITests/ScreenshotTests/$4"
   stop_server
 }
 
 xcrun simctl bootstatus "$device" -b > /dev/null
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
-take_screenshots normal large false
+take_screenshots normal large false testScreens
 # La más grande que deja elegir iOS.
-take_screenshots letra-grande accessibility-extra-extra-extra-large false
-take_screenshots acostado large true
+take_screenshots letra-grande accessibility-extra-extra-extra-large false testScreens
+take_screenshots acostado large true testScreens
 # El simulador guarda la pantalla siempre parada.
 sips --rotate 270 "$out/acostado"/*.png > /dev/null
+
+# Ajustes › Accesibilidad › Reducir transparencia. El sistema lo lee al prender.
+xcrun simctl spawn "$device" defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool true
+xcrun simctl shutdown "$device"
+xcrun simctl bootstatus "$device" -b > /dev/null
+take_screenshots transparencia-reducida large false testTabBar
+xcrun simctl spawn "$device" defaults delete com.apple.Accessibility EnhancedBackgroundContrastEnabled

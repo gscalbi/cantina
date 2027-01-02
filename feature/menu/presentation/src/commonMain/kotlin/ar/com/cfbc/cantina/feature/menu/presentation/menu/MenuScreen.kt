@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.ActionFooter
 import ar.com.cfbc.cantina.core.designsystem.AddButton
 import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTabs
@@ -58,11 +60,13 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishParade
 import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
+import ar.com.cfbc.cantina.core.designsystem.FooterFrame
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LowScreenHeight
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
@@ -103,7 +107,6 @@ private object MenuScreenSpec {
     const val HEADER_LINE = 1.2f
 }
 
-private val ScreenPadding = 20.dp
 private val RowMinHeight = 129.dp
 
 // Lo que ocupa el signo de suma, cerrado y hecho contador: el precio le deja ese lugar o el renglón de abajo.
@@ -122,6 +125,7 @@ fun MenuRoot(
     onOrderClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
     reselections: Flow<Unit>,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     sharedDish: SharedDish? = null,
     viewModel: MenuViewModel = koinViewModel(),
@@ -137,6 +141,7 @@ fun MenuRoot(
         onOrderClick = onOrderClick,
         onTrackingClick = onTrackingClick,
         modifier = modifier,
+        contentPadding = contentPadding,
         sharedDish = sharedDish,
         list = list,
     )
@@ -150,6 +155,7 @@ fun MenuScreen(
     onOrderClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     sharedDish: SharedDish? = null,
     list: LazyListState = rememberLazyListState(),
 ) {
@@ -159,26 +165,40 @@ fun MenuScreen(
     val isLow = LocalWindowInfo.current.containerDpSize.height < LowScreenHeight
     val scrollAll = (LocalDensity.current.fontScale > 1f || isLow) && !menuUnavailable
     StayAtTop(list, scrollAll)
-    Column(modifier = modifier.fillMaxSize()) {
-        if (scrollAll) {
-            MenuCategories(state, onAction, onProductClick, sharedDish, list) {
-                MenuTop(state, onAction, onTrackingClick)
+    FooterFrame(
+        contentPadding = contentPadding,
+        footer = { isFloating ->
+            // El pedido guardado en el teléfono se puede abrir aunque la carta no haya cargado.
+            if (state.orderItemCount > 0) {
+                ActionFooter(isFloating) {
+                    OrderAccess(
+                        itemCount = state.orderItemCount,
+                        formattedSubtotal = state.formattedOrderSubtotal,
+                        onClick = onOrderClick,
+                    )
+                }
             }
-        } else {
-            MenuTop(state, onAction, onTrackingClick)
-            if (menuUnavailable) {
-                MenuUnavailable(state, onRetryClick = { onAction(MenuAction.OnRetryClick) }, Modifier.weight(1f))
+        },
+        modifier = modifier.fillMaxSize(),
+    ) { innerPadding ->
+        Column {
+            if (scrollAll) {
+                MenuCategories(state, onAction, onProductClick, sharedDish, list, innerPadding) {
+                    MenuTop(state, onAction, onTrackingClick)
+                }
             } else {
-                MenuCategories(state, onAction, onProductClick, sharedDish, list)
+                MenuTop(state, onAction, onTrackingClick)
+                if (menuUnavailable) {
+                    MenuUnavailable(
+                        state = state,
+                        onRetryClick = { onAction(MenuAction.OnRetryClick) },
+                        contentPadding = innerPadding,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    MenuCategories(state, onAction, onProductClick, sharedDish, list, innerPadding)
+                }
             }
-        }
-        // El pedido guardado en el teléfono se puede abrir aunque la carta no haya cargado.
-        if (state.orderItemCount > 0) {
-            OrderAccess(
-                itemCount = state.orderItemCount,
-                formattedSubtotal = state.formattedOrderSubtotal,
-                onClick = onOrderClick,
-            )
         }
     }
 }
@@ -225,6 +245,7 @@ private fun MenuTop(
 private fun MenuUnavailable(
     state: MenuState,
     onRetryClick: () -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     if (state.error != null) {
@@ -233,9 +254,10 @@ private fun MenuUnavailable(
             message = state.error,
             onRetryClick = onRetryClick,
             modifier = modifier,
+            contentPadding = contentPadding,
         )
     } else {
-        MenuLoading(modifier = modifier)
+        MenuLoading(contentPadding, modifier)
     }
 }
 
@@ -247,6 +269,7 @@ private fun ColumnScope.MenuCategories(
     onProductClick: (productId: String) -> Unit,
     sharedDish: SharedDish?,
     list: LazyListState,
+    contentPadding: PaddingValues,
     top: (@Composable () -> Unit)? = null,
 ) {
     val firstRow = if (top == null) 0 else 1
@@ -271,7 +294,7 @@ private fun ColumnScope.MenuCategories(
                 fromAlpha = 0.25f,
                 millis = MenuScreenSpec.CATEGORY_MILLIS,
             ).padding(horizontal = ScreenPadding)
-    LazyColumn(modifier = Modifier.weight(1f), state = list) {
+    LazyColumn(modifier = Modifier.weight(1f), state = list, contentPadding = contentPadding) {
         if (top != null) {
             item(key = "top") { Column { top() } }
             stickyHeader(key = "tabs") {
@@ -511,24 +534,30 @@ private fun OrderAccess(
     formattedSubtotal: String,
     onClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        PrimaryButton(
-            text = stringResource(Res.string.menu_order_access_count, itemCount),
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
-            trailingGlyph = Glyph.Next,
-            leadingGlyph = Glyph.Bag,
-            value = formattedSubtotal,
-        )
-    }
+    PrimaryButton(
+        text = stringResource(Res.string.menu_order_access_count, itemCount),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        trailingGlyph = Glyph.Next,
+        leadingGlyph = Glyph.Bag,
+        value = formattedSubtotal,
+    )
 }
 
 /** Desfile de platos y las filas reservadas, para que la carta no salte al llegar. */
 @Composable
-private fun MenuLoading(modifier: Modifier = Modifier) {
+private fun MenuLoading(
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
     // En pantallas bajas las filas de abajo quedan fuera de la vista en vez de apretarse.
-    Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding)) {
+    Column(
+        modifier =
+            modifier
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding)
+                .padding(horizontal = ScreenPadding),
+    ) {
         DishParade(label = stringResource(Res.string.menu_loading), modifier = Modifier.padding(top = 16.dp))
         repeat(MenuScreenSpec.SKELETON_ROWS) {
             Row(

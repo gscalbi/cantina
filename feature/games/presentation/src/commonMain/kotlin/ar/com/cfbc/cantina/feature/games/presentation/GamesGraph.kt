@@ -43,9 +43,10 @@ fun NavGraphBuilder.gamesGraph(
 ) {
     val onSignInToPlay = { onSignInRequired(false) }
     composable<GamesRoute> {
-        roomFrame { reselections ->
+        roomFrame { reselections, contentPadding ->
             GamesRoomRoot(
                 reselections = reselections,
+                contentPadding = contentPadding,
                 onGameClick = { kind -> navController.navigate(kind.setup()) { launchSingleTop = true } },
                 onResumeClick = { kind ->
                     when (kind) {

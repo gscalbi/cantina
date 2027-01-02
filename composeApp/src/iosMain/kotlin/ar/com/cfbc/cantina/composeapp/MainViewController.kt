@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.composeapp
 
 import androidx.compose.ui.window.ComposeUIViewController
+import ar.com.cfbc.cantina.core.designsystem.TabBarController
 import ar.com.cfbc.cantina.feature.auth.presentation.google.GoogleIdTokenRequester
 import ar.com.cfbc.cantina.feature.auth.presentation.google.SwiftGoogleIdTokenRequester
 import org.koin.core.context.loadKoinModules
@@ -18,5 +19,5 @@ fun MainViewController(
     ) -> Unit,
 ): UIViewController {
     loadKoinModules(module { single<GoogleIdTokenRequester> { SwiftGoogleIdTokenRequester(requestGoogleIdToken) } })
-    return ComposeUIViewController { App(openCheckout) }
+    return TabBarController(ComposeUIViewController { App(openCheckout) })
 }

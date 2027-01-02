@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.GlyphTile
 import ar.com.cfbc.cantina.core.designsystem.LeaveMatchSheet
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.ContactKind
@@ -64,6 +66,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun AccountRoot(
     reselections: Flow<Unit>,
+    contentPadding: PaddingValues,
     onEditNameClick: () -> Unit,
     onContactsClick: (ContactKind) -> Unit,
     onNotificationsClick: () -> Unit,
@@ -74,7 +77,13 @@ internal fun AccountRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Al ingresar desde acá, la misma pantalla pasa a mostrar la cuenta.
     if (!state.isSignedIn) {
-        SignInRoot(purpose = SignInPurpose.ACCOUNT, onBackClick = {}, onSignedIn = {}, modifier = modifier)
+        SignInRoot(
+            purpose = SignInPurpose.ACCOUNT,
+            onBackClick = {},
+            onSignedIn = {},
+            modifier = modifier,
+            contentPadding = contentPadding,
+        )
         return
     }
     val scroll = rememberScrollState()
@@ -87,6 +96,7 @@ internal fun AccountRoot(
         onNotificationsClick = onNotificationsClick,
         onDeleteAccountClick = onDeleteAccountClick,
         modifier = modifier,
+        contentPadding = contentPadding,
         scroll = scroll,
     )
 }
@@ -101,6 +111,7 @@ internal fun AccountScreen(
     onNotificationsClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     scroll: ScrollState = rememberScrollState(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -111,7 +122,8 @@ internal fun AccountScreen(
                     Modifier
                         .verticalScroll(scroll)
                         .heightIn(min = maxHeight)
-                        .padding(horizontal = AccountPadding)
+                        .padding(contentPadding)
+                        .padding(horizontal = ScreenPadding)
                         .padding(top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {

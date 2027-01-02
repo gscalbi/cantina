@@ -1,28 +1,78 @@
+import UIKit
 import XCTest
 
-/// Recorre `screens` y guarda una captura de cada una en `SCREENSHOTS_DIR`, una carpeta de la Mac.
+/// Recorren la app y guardan capturas en `SCREENSHOTS_DIR`, una carpeta de la Mac.
 @MainActor
 final class ScreenshotTests: XCTestCase {
     private let app = XCUIApplication()
 
+    /// Recorre `screens`, con una captura de cada una.
     func testScreens() throws {
-        continueAfterFailure = false
-        let environment = ProcessInfo.processInfo.environment
-        let folder = URL(fileURLWithPath: try XCTUnwrap(environment["SCREENSHOTS_DIR"]))
-        app.launch()
-        XCUIDevice.shared.orientation = environment["SCREENSHOTS_LANDSCAPE"] == "true" ? .landscapeLeft : .portrait
-        do {
+        try launch {
             for screen in screens {
                 for text in screen.taps { try tap(text) }
+                if screen.scrolls { scroll(down: true) }
                 try waitUntilShown(screen.shows)
-                try stillScreenshot().write(to: folder.appendingPathComponent(screen.name + ".png"))
+                try saveScreenshot(screen.name)
             }
+        }
+    }
+
+    /// La barra sigue a la app, la app sigue a la barra, y en lo que se abre desde una raíz no hay barra. Va con
+    /// Reducir transparencia, que es cuando el sistema la dibuja opaca.
+    func testTabBar() throws {
+        try launch {
+            XCTAssertTrue(UIAccessibility.isReduceTransparencyEnabled)
+            try waitUntilSelected("Carta")
+            try saveScreenshot("barra-carta")
+            try tap("Ensalada mixta")
+            try waitUntil("la barra se oculta") { !self.app.tabBars.firstMatch.isHittable }
+            try saveScreenshot("barra-oculta")
+            try tap("Agregar")
+            try waitUntilSelected("Pedido, 1")
+            try saveScreenshot("barra-pedido")
+            for (tab, shown) in [
+                ("Juegos", "Sala de juegos"), ("Cuenta", "Ingresá con tu cuenta"), ("Carta", "Abierta"),
+                ("Pedido, 1", "Continuar para confirmar"), ("Carta", "Abierta"),
+            ] {
+                tabButton(tab).tap()
+                try waitUntilShown(shown)
+                try waitUntilSelected(tab)
+                try saveScreenshot("barra-vuelta-" + tab.prefix(6).lowercased())
+            }
+        }
+    }
+
+    private func launch(_ walk: () throws -> Void) throws {
+        continueAfterFailure = false
+        app.launch()
+        let isLandscape = ProcessInfo.processInfo.environment["SCREENSHOTS_LANDSCAPE"] == "true"
+        XCUIDevice.shared.orientation = isLandscape ? .landscapeLeft : .portrait
+        do {
+            try walk()
         } catch {
             // Lo que había en pantalla dice por qué no siguió.
-            try XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("error.png"))
-            try Data(app.debugDescription.utf8).write(to: folder.appendingPathComponent("error.txt"))
+            try save(XCUIScreen.main.screenshot().pngRepresentation, as: "error.png")
+            try save(Data(app.debugDescription.utf8), as: "error.txt")
             throw error
         }
+    }
+
+    private func saveScreenshot(_ name: String) throws {
+        try save(stillScreenshot(), as: name + ".png")
+    }
+
+    private func save(_ data: Data, as name: String) throws {
+        let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["SCREENSHOTS_DIR"])
+        try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
+    }
+
+    private func tabButton(_ text: String) -> XCUIElement {
+        app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+    }
+
+    private func waitUntilSelected(_ tab: String) throws {
+        try waitUntil("\(tab), elegido en la barra") { self.tabButton(tab).exists && self.tabButton(tab).isSelected }
     }
 
     private func tap(_ text: String) throws {
@@ -62,8 +112,12 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private func waitUntilShown(_ text: String) throws {
+        try waitUntil(text) { !self.matches(text).isEmpty }
+    }
+
+    private func waitUntil(_ text: String, _ isTrue: () -> Bool) throws {
         let deadline = Date().addingTimeInterval(60)
-        while matches(text).isEmpty {
+        while !isTrue() {
             guard Date() < deadline else { throw MissingText(text: text) }
             wait(seconds: 0.5)
         }

@@ -44,6 +44,7 @@ import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.dishPhoto
@@ -84,8 +85,6 @@ import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineUi
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderTotals
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-private val ScreenPadding = 20.dp
 
 @Composable
 fun ConfirmRoot(

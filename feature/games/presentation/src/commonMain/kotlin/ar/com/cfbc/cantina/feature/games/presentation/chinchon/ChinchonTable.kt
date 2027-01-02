@@ -38,6 +38,7 @@ import ar.com.cfbc.cantina.core.designsystem.CardTable
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PlayerScore
 import ar.com.cfbc.cantina.core.designsystem.PlayersStrip
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.designsystem.TableCard
 import ar.com.cfbc.cantina.core.designsystem.TableLabel
 import ar.com.cfbc.cantina.core.designsystem.TableSign
@@ -81,7 +82,7 @@ internal fun ChinchonTable(
 ) {
     if (state.seats.isEmpty()) return
     val isLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
-    BoxWithConstraints(modifier = modifier.fillMaxSize().cloth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().cloth().padding(start = SideInset)) {
         val layout = ChinchonTableLayout(maxWidth, maxHeight, isLargeText, state.seats.size - 1)
         val mine = state.seats.first().cards
         val isDrawing = state.step == ChinchonStep.DRAWING

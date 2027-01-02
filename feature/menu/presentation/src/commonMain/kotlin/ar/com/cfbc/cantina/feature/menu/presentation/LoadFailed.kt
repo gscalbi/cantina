@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.menu.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.core.presentation.toUiText
@@ -35,14 +37,20 @@ internal fun LoadFailed(
     message: UiText,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 38.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding)
+                .padding(top = 38.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         DishTable(dish = null, modifier = Modifier.height(210.dp))
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 30.dp),
+            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
