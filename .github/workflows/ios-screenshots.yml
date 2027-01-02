@@ -37,8 +37,8 @@ jobs:
           xcodebuild build-for-testing -quiet -project iosApp/iosApp.xcodeproj -scheme iosApp
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios-screenshots
           ARCHS=arm64 CODE_SIGN_IDENTITY=-
-      # Gradle queda prendido y el simulador necesita esa memoria.
-      - run: ./gradlew --stop
+      # Gradle y Kotlin quedan prendidos, y el simulador necesita esa memoria: sin ella pierde toques.
+      - run: pkill java
       - run: scripts/ios_screenshots.sh capturas
         timeout-minutes: 30
       - if: always()

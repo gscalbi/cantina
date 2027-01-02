@@ -34,7 +34,7 @@ final class ScreenshotTests: XCTestCase {
                 let frame = element.frame
                 wait(seconds: 0.3)
                 if element.exists, element.frame == frame {
-                    element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                    press(element)
                     return
                 }
             } else {
@@ -45,6 +45,20 @@ final class ScreenshotTests: XCTestCase {
             }
         }
         throw MissingText(text: text)
+    }
+
+    /// Con la Mac exigida, a veces la app no recibe el toque: si no cambia nada en pantalla, se repite.
+    private func press(_ element: XCUIElement) {
+        let center = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<3 {
+            let before = XCUIScreen.main.screenshot().pngRepresentation
+            center.tap()
+            for _ in 0..<5 {
+                if XCUIScreen.main.screenshot().pngRepresentation != before { return }
+                wait(seconds: 1)
+            }
+            guard element.exists else { return }
+        }
     }
 
     private func waitUntilShown(_ text: String) throws {
