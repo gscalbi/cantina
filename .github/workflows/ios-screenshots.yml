@@ -31,7 +31,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # Xcode llama a Gradle por su cuenta y no recibe -P.
       - run: mkdir -p ~/.gradle && echo 'cantina.apiBaseUrl=http://localhost:8080' >> ~/.gradle/gradle.properties
+      - run: ./gradlew :server:installDist
+      # Firmada para correr en esta Mac, sin cuenta de Apple: sin firma, el Keychain no guarda la sesión.
+      - run: >-
+          xcodebuild build-for-testing -quiet -project iosApp/iosApp.xcodeproj -scheme iosApp
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios-screenshots
+          ARCHS=arm64 CODE_SIGN_IDENTITY=-
+      # Gradle queda prendido y el simulador necesita esa memoria.
+      - run: ./gradlew --stop
       - run: scripts/ios_screenshots.sh capturas
+        timeout-minutes: 30
       - if: always()
         uses: actions/upload-artifact@v7
         with:

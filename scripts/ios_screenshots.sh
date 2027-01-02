@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Saca una captura de cada pantalla de la app de iPhone en un simulador: normal, con letra grande y acostado.
-# Necesita una Mac con Xcode 26 o más nuevo, JDK 21 y cantina.apiBaseUrl=http://localhost:8080 en
-# ~/.gradle/gradle.properties. Uso: scripts/ios_screenshots.sh <carpeta>
+# Antes hay que compilar el servidor y la app, como explica docs/capturas-ios.md. Uso: scripts/ios_screenshots.sh <carpeta>
 set -euo pipefail
 mkdir -p "$1"
 out=$(cd "$1" && pwd)
@@ -63,11 +62,6 @@ if [ -z "$device" ]; then
   exit 1
 fi
 
-test_app() {
-  xcodebuild "$@" -quiet -project iosApp/iosApp.xcodeproj -scheme iosApp -destination "id=$device" \
-    -derivedDataPath build/ios-screenshots -parallel-testing-enabled NO
-}
-
 # Carpeta, tamaño de letra del sistema y si va acostado.
 take_screenshots() {
   echo "Pasada: $1"
@@ -77,13 +71,11 @@ take_screenshots() {
   xcrun simctl uninstall "$device" ar.com.cfbc.cantina
   xcrun simctl keychain "$device" reset
   xcrun simctl ui "$device" content_size "$2"
-  TEST_RUNNER_SCREENSHOTS_DIR="$out/$1" TEST_RUNNER_SCREENSHOTS_LANDSCAPE=$3 test_app test-without-building
+  TEST_RUNNER_SCREENSHOTS_DIR="$out/$1" TEST_RUNNER_SCREENSHOTS_LANDSCAPE=$3 \
+    xcodebuild test-without-building -project iosApp/iosApp.xcodeproj -scheme iosApp -destination "id=$device" \
+    -derivedDataPath build/ios-screenshots -parallel-testing-enabled NO
   stop_server
 }
-
-./gradlew :server:installDist
-# Firmada para correr acá, sin cuenta de Apple: sin firma, el Keychain no guarda la sesión.
-test_app build-for-testing ARCHS=arm64 CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 
 xcrun simctl bootstatus "$device" -b
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100

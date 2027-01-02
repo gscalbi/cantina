@@ -41,6 +41,9 @@ Con la URL del servidor en `~/.gradle/gradle.properties`, como explica el [READM
 libre:
 
 ```sh
+./gradlew :server:installDist
+xcodebuild build-for-testing -project iosApp/iosApp.xcodeproj -scheme iosApp \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios-screenshots ARCHS=arm64 CODE_SIGN_IDENTITY=-
 scripts/ios_screenshots.sh capturas-iphone
 ```
 

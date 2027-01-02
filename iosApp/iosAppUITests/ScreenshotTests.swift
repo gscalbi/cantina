@@ -12,11 +12,10 @@ final class ScreenshotTests: XCTestCase {
         app.launch()
         XCUIDevice.shared.orientation = environment["SCREENSHOTS_LANDSCAPE"] == "true" ? .landscapeLeft : .portrait
         do {
-            for (index, screen) in screens.enumerated() {
+            for screen in screens {
                 for text in screen.taps { try tap(text) }
                 try waitUntilShown(screen.shows)
-                let name = String(format: "%02d-%@.png", index + 1, screen.name)
-                try stillScreenshot().write(to: folder.appendingPathComponent(name))
+                try stillScreenshot().write(to: folder.appendingPathComponent(screen.name + ".png"))
             }
         } catch {
             // Lo que había en pantalla dice por qué no siguió.
