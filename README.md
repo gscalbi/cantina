@@ -80,6 +80,8 @@ que sigue siendo la audiencia que valida el servidor.
 El framework, sus pruebas y la app en simulador se compilan en una Mac al integrar a `main`
 ([`ios.yml`](.github/workflows/ios.yml)).
 
+Sin una Mac, la app se mira en las [capturas que saca GitHub](docs/capturas-ios.md) en un simulador.
+
 ## Configurar el servidor
 
 El flujo [Imagen del servidor](.github/workflows/server-image.yml) construye y prueba la imagen con PostgreSQL aparte.

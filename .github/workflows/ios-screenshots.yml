@@ -1,0 +1,40 @@
+name: Capturas de iPhone
+
+# Cómo lanzarlo y bajar las capturas: docs/capturas-ios.md.
+on:
+  pull_request:
+    paths:
+      - 'iosApp/**'
+      - '**/iosMain/**'
+      - 'scripts/ios_screenshots.sh'
+      - '.github/workflows/ios-screenshots.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Capturas en simulador
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # Xcode llama a Gradle por su cuenta y no recibe -P.
+      - run: mkdir -p ~/.gradle && echo 'cantina.apiBaseUrl=http://localhost:8080' >> ~/.gradle/gradle.properties
+      - run: scripts/ios_screenshots.sh capturas
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: capturas-iphone
+          path: capturas
+          retention-days: 14
