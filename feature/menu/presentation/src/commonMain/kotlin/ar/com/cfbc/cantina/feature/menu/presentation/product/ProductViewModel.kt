@@ -181,22 +181,7 @@ class ProductViewModel(
                     .firstOrNull { it.isGarnish() }
                     ?.let { selectedOptions[it.id] }
                     ?.toGarnish(),
-            groups =
-                current.optionGroups.map { group ->
-                    OptionGroupUi(
-                        id = group.id,
-                        name = group.name,
-                        options =
-                            group.options.map { option ->
-                                OptionUi(
-                                    id = option.id,
-                                    name = option.name,
-                                    formattedExtra = option.extra.takeIf { it.cents > 0 }?.format(),
-                                    isSelected = selectedOptions[group.id] == option.id,
-                                )
-                            },
-                    )
-                },
+            groups = current.optionGroups.map { it.toOptionGroupUi(current.price, selectedOptions[it.id]) },
             formattedTotal = (current.unitPrice(selectedOptions) * quantity).format(),
             availability =
                 when {

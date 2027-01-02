@@ -169,6 +169,20 @@ dirección, indicaciones, teléfono ni notas, y sin el motivo de los rechazados.
 con `order_in_progress` y con una devolución sin confirmar, `refund_pending`. Volver a ingresar crea una cuenta nueva;
 el rol de cantina sigue saliendo del correo.
 
+### Datos de la cantina
+
+`GET /menu` trae además `phone`, `notice`, `dishOfTheDayId` y `shifts`; los tres primeros van en `null` si no hay. Cada
+turno tiene `weekday` (1 es lunes), `opensAt` y `closesAt` (`HH:mm`, hora de Argentina). Si cierra antes de la hora en que
+abre, termina al día siguiente. Los horarios informan: abrir y cerrar sigue siendo `isOpen`. Lo que sigue es solo para la
+cantina y lleva la `version` que vio. Si otro cambió antes, contesta `409` con lo que hay.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /staff/menu` | La carta con los productos retirados (`isRetired`). |
+| `PUT /staff/shop` | Cambia los campos que vengan: `isOpen`, `deliveryFeeCents`, `phone`, `notice` (hasta 140), `dishOfTheDayId` y `shifts` (la semana completa, hasta dos por día). Un texto vacío borra. El plato del día vence a la medianoche. |
+| `POST /staff/products` | Agrega un producto con `categoryId`, `name`, `description` y `priceCents`. Usa la `version` de la carta y devuelve la carta completa. |
+| `PATCH /staff/products/{id}` | Cambia los campos que vengan, también `isRetired`. Un pedido con un producto retirado contesta `out_of_stock`. |
+
 ### Pedidos sin respuesta
 
 `POST /orders` lleva una clave en `Idempotency-Key`: repetirla con el mismo pedido devuelve el ya creado. Si se perdió la

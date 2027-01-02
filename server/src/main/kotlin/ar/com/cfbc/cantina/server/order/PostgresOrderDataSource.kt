@@ -97,7 +97,7 @@ class PostgresOrderDataSource(
                 productIds,
             ) { }
             val quote =
-                when (val pricing = readMenu().price(request)) {
+                when (val pricing = readMenu(now).price(request)) {
                     is Pricing.Refused -> {
                         // La primera búsqueda fue antes de los bloqueos: el original pudo guardarse en el medio.
                         val stored = findStored(userId, idempotencyKey, now)

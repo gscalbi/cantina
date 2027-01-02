@@ -8,34 +8,61 @@ import ar.com.cfbc.cantina.server.Money
  * @property optionPrices id de la opción → precio final, para el grupo que fija el precio. Nunca va junto con [price].
  */
 data class ProductEdit(
-    val name: String?,
-    val description: String?,
-    val price: Money?,
-    val inStock: Boolean?,
-    val optionPrices: Map<String, Money>?,
+    val name: String? = null,
+    val description: String? = null,
+    val price: Money? = null,
+    val inStock: Boolean? = null,
+    val isRetired: Boolean? = null,
+    val optionPrices: Map<String, Money>? = null,
 )
 
-/** Lo que cambia de la cantina. Un campo en `null` no se toca. */
+data class NewProduct(
+    val categoryId: String,
+    val name: String,
+    val description: String,
+    val price: Money,
+)
+
+/**
+ * Lo que cambia de la cantina. Un campo en `null` no se toca, y un texto vacío borra lo que había.
+ *
+ * @property shifts la semana completa: reemplaza a la anterior.
+ */
 data class ShopEdit(
-    val isOpen: Boolean?,
-    val deliveryFee: Money?,
-)
-
-data class ShopState(
-    val isOpen: Boolean,
-    val deliveryFee: Money,
-    val version: Long,
+    val isOpen: Boolean? = null,
+    val deliveryFee: Money? = null,
+    val phone: String? = null,
+    val notice: String? = null,
+    val dishOfTheDayId: String? = null,
+    val shifts: List<Shift>? = null,
 )
 
 sealed interface ShopChange {
     data class Changed(
-        val shop: ShopState,
+        val shop: Shop,
     ) : ShopChange
 
     /** Otra edición llegó antes: se devuelve cómo quedó. */
     data class Conflict(
-        val current: ShopState,
+        val current: Shop,
     ) : ShopChange
+
+    /** El plato del día no está en la carta. */
+    data object InvalidDish : ShopChange
+}
+
+sealed interface ProductCreation {
+    /** @property menu la carta completa, con el producto al final de su categoría. */
+    data class Created(
+        val menu: Menu,
+    ) : ProductCreation
+
+    /** La cantina cambió desde la versión que vio quien lo agrega, quizás porque este mismo envío ya había llegado. */
+    data class Conflict(
+        val current: Menu,
+    ) : ProductCreation
+
+    data object UnknownCategory : ProductCreation
 }
 
 sealed interface ProductChange {

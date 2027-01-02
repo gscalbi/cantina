@@ -30,11 +30,15 @@ data class Product(
         }
 }
 
-/** Elección única: la primera opción es la que viene marcada. */
+/**
+ * Elección única: la primera opción es la que viene marcada. Con [setsPrice] cada opción tiene su precio final, como el
+ * tamaño; si no, suma un extra.
+ */
 data class OptionGroup(
     val id: String,
     val name: String,
     val options: List<ProductOption>,
+    val setsPrice: Boolean = false,
 )
 
 data class ProductOption(
