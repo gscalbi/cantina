@@ -197,8 +197,8 @@ Las horas de la API son instantes (`2026-12-26T22:00:00Z`). Todos los cambios de
 | Ruta | Qué hace |
 |---|---|
 | `GET /orders` | Los pedidos de la cuenta, del más nuevo al más viejo, de a 20. Los que siguen, con `?before=` y el `id` del último; una lista de menos de 20 es la última. |
-| `POST /orders` | `requestedFor`, opcional, es para qué hora se pide: cada 15 minutos, desde 30 minutos después de ahora (la app ofrece desde 45) y dentro de un turno de hoy, con la hora de cierre incluida. Si no, o sin horarios cargados, `409` con `time_unavailable`. |
-| `POST /orders/{id}/cancel` | El cliente cancela mientras esté en `received`, pagado o no. Repetirlo contesta lo mismo. `409` si la cantina ya lo aceptó o lo rechazó. |
+| `POST /orders` | `requestedFor`, opcional, es para qué hora se pide: cada 15 minutos, desde 45 minutos después de ahora y dentro de un turno de hoy, con la hora de cierre incluida. Si no, o sin horarios cargados, `409` con `time_unavailable`. |
+| `POST /orders/{id}/cancel` | El cliente cancela mientras esté en `received`, pagado o no. Repetirlo contesta lo mismo. `409` si la cantina ya lo aceptó o lo rechazó, o si `payment.status` es `verifying`: todavía no se sabe si pagó a tiempo. |
 | `POST /staff/orders/{id}/status` | Con `in_kitchen` admite `delayMinutes` (15, 20, 30, 45, 60 o 90), que fija `estimatedAt`. Uno pedido para una hora queda prometido para esa. Sin ninguna de las dos, `estimatedAt` va en `null`. |
 | `POST /staff/orders/{id}/postpone` | Suma 10 minutos a la hora prometida o, si ya pasó, a la de ahora. Lleva el `estimatedAt` que se está viendo: si ya es otro, `409` y no se suma dos veces. |
 

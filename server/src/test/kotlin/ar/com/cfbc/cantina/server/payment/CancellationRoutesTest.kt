@@ -21,6 +21,8 @@ import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class CancellationRoutesTest : PaymentServerTest() {
     @Test
@@ -123,6 +125,28 @@ class CancellationRoutesTest : PaymentServerTest() {
             }
             assertThat(refundKeys.size).isEqualTo(3)
             assertThat(staffOrders()).isEmpty()
+        }
+
+    @Test
+    fun anOrderWhosePaymentIsBeingVerifiedCannotBeCancelled() =
+        withServer(Polling) {
+            val unpaid = createOrder().body<OrderDto>()
+            val paid = createOrder().body<OrderDto>()
+            simulator.pay(paid.chargeId)
+            mercadoPagoIsDown = true
+            clock.advance(30.minutes)
+
+            for (order in listOf(unpaid, paid)) {
+                val answer = cancelOrder(order.id)
+                assertThat(answer.status).isEqualTo(HttpStatusCode.Conflict)
+                assertThat(answer.body<OrderDto>().payment?.status).isEqualTo(PaymentStatusDto.VERIFYING)
+            }
+
+            mercadoPagoIsDown = false
+            clock.advance(11.seconds)
+            awaitOrder(unpaid.id) { it.status == OrderStatusDto.CANCELLED }
+            awaitOrder(paid.id) { it.payment?.status == PaymentStatusDto.PAID }
+            assertThat(cancelOrder(paid.id).status).isEqualTo(HttpStatusCode.OK)
         }
 
     @Test

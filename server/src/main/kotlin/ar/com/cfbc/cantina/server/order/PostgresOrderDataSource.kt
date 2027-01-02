@@ -231,7 +231,8 @@ class PostgresOrderDataSource(
     /**
      * Lo cancela quien lo pidió, mientras la cantina no lo haya aceptado. Bloquea el pedido: si aceptar y cancelar
      * llegan a la vez, vale lo primero. Repetirlo devuelve el pedido ya cancelado. Lo pagado queda para devolver, y un
-     * pago en camino se devuelve cuando entra, igual que al rechazar.
+     * pago en camino se devuelve cuando entra, igual que al rechazar. Vencido el plazo para pagar no se cancela: falta
+     * saber si pagó a tiempo.
      */
     suspend fun cancel(
         orderId: Long,
@@ -240,16 +241,22 @@ class PostgresOrderDataSource(
         dataSource.transaction {
             val order = lockOrder(orderId)?.takeIf { it.userId == userId } ?: return@transaction StatusChange.NotFound
             val now = clock.now()
-            if (order.status == OrderStatus.RECEIVED) {
-                moveTo(order, OrderStatus.CANCELLED, now)
-                // De uno sin pagar la cantina nunca se enteró.
-                if (!order.awaitsPayment) addNotification(orderId, NotificationKind.CANCELLED, now)
-            }
             val current = loadOrders(now, "id = ?", orderId).single()
-            if (current.status == OrderStatus.CANCELLED) {
-                StatusChange.Changed(current)
-            } else {
-                StatusChange.Conflict(current)
+            val isVerifying = current.payment?.status == PaymentStatus.VERIFYING
+            when {
+                current.status == OrderStatus.CANCELLED -> {
+                    StatusChange.Changed(current)
+                }
+
+                current.status != OrderStatus.RECEIVED || isVerifying -> {
+                    StatusChange.Conflict(current)
+                }
+
+                else -> {
+                    moveTo(order, OrderStatus.CANCELLED, now)
+                    addNotification(orderId, NotificationKind.CANCELLED, now)
+                    StatusChange.Changed(loadOrders(now, "id = ?", orderId).single())
+                }
             }
         }
 

@@ -16,8 +16,7 @@ private object Limit {
 }
 
 private object LaterOrder {
-    /** La app ofrece desde 45 minutos después: la diferencia es el tiempo para confirmar. */
-    val MinNotice = 30.minutes
+    val MinNotice = 45.minutes
     const val SLOT_SECONDS = 15 * 60L
 }
 

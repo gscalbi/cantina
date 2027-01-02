@@ -409,16 +409,40 @@ class NotificationTest : PaymentServerTest() {
         withPhones {
             val cash = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
             eventually { fake.pushes.size == 1 }
-            val unpaid = createOrder().body<OrderDto>()
+            // La cantina también ve los que esperan el pago.
+            val pending = createOrder().body<OrderDto>()
+            val declined = createOrder().body<OrderDto>()
+            simulator.decline(declined.chargeId)
+            notify(declined.chargeId)
+            awaitOrder(declined.id) { it.payment?.status == PaymentStatusDto.DECLINED }
             fake.messages.clear()
 
-            repeat(2) { cancelOrder(cash.id) }
-            // De este la cantina nunca se enteró.
-            cancelOrder(unpaid.id)
+            val orders = listOf(cash, pending, declined)
+            for (order in orders) repeat(2) { cancelOrder(order.id) }
 
-            expectPushes(
-                Push(Phone.STAFF, "Pedido cancelado · ${cash.id}", "Lo canceló quien lo pidió. No lo prepares."),
+            expectPushes(*orders.map { cancelled(it.id) }.toTypedArray())
+        }
+
+    @Test
+    fun anOrderCancelledBeforeItsNoticesWentOutIsNotAnnouncedAfterwards() =
+        withPhones {
+            register(client.devLogin(DevAccount.CUSTOMER), "telefono-nuevo", appSession = "ingreso-1")
+            fake.isDown = true
+            // De uno ya se intentó avisar; los avisos del otro ni se repartieron entre los teléfonos.
+            val tried = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            eventually { fake.attempts.size == 2 }
+            val untouched = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            for (order in listOf(tried, untouched)) cancelOrder(order.id)
+            dataSource.execute(
+                "DELETE FROM notification_delivery d USING notification n " +
+                    "WHERE n.id = d.notification_id AND n.order_id = ${untouched.id}; " +
+                    "UPDATE notification SET fanned_out = false WHERE order_id = ${untouched.id}",
             )
+
+            fake.isDown = false
+            clock.advance(5.minutes)
+
+            expectPushes(cancelled(tried.id), cancelled(untouched.id))
         }
 
     @Test
@@ -619,6 +643,9 @@ class NotificationTest : PaymentServerTest() {
         id: Long,
         refund: String = "",
     ) = Push(Phone.CUSTOMER, "Pedido rechazado", "La cantina no pudo aceptar tu pedido $id.$refund")
+
+    private fun cancelled(id: Long) =
+        Push(Phone.STAFF, "Pedido cancelado · $id", "Lo canceló quien lo pidió. No lo prepares.")
 
     private fun late(id: Long) =
         Push(Phone.CUSTOMER, "Tu pago llegó tarde", "Te devolvemos $ 1.600 por Mercado Pago. Pedido $id.")

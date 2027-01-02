@@ -32,12 +32,11 @@ class OrderTimesTest : PaymentServerTest() {
             val accepted =
                 listOf(
                     // Sábado: el turno en curso y el que sigue, desde que abre hasta que cierra.
-                    "2026-12-26T12:00" to "2026-12-26T12:30",
+                    "2026-12-26T12:00" to "2026-12-26T12:45",
                     "2026-12-26T12:00" to "2026-12-26T15:00",
                     "2026-12-26T12:00" to "2026-12-26T19:00",
                     "2026-12-26T12:00" to "2026-12-27T01:00",
                     // Pasada la medianoche sigue el turno del sábado, y el domingo ya es hoy.
-                    "2026-12-27T00:10" to "2026-12-27T00:45",
                     "2026-12-27T00:10" to "2026-12-27T01:00",
                     "2026-12-27T00:10" to "2026-12-27T11:00",
                     // Domingo: cierra a las 00, que ya es lunes.
@@ -47,7 +46,7 @@ class OrderTimesTest : PaymentServerTest() {
                 listOf(
                     // Pasada, sin tiempo para hacerlo, entre turnos y después de cerrar.
                     "2026-12-26T12:00" to "2026-12-26T11:00",
-                    "2026-12-26T12:00" to "2026-12-26T12:15",
+                    "2026-12-26T12:00" to "2026-12-26T12:30",
                     "2026-12-26T12:00" to "2026-12-26T15:15",
                     "2026-12-26T12:00" to "2026-12-27T01:15",
                     "2026-12-27T21:00" to "2026-12-28T00:15",

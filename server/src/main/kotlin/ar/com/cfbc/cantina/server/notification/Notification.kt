@@ -34,7 +34,7 @@ internal enum class NotificationKind(
     LATE_PAYMENT,
     REFUND_CONFIRMED,
 
-    /** Lo canceló el cliente cuando la cantina ya lo tenía. */
+    /** Lo canceló el cliente. La cantina ya lo veía, también si esperaba el pago. */
     CANCELLED(isForStaff = true),
 }
 
