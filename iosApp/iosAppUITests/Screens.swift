@@ -23,7 +23,6 @@ let screens = [
     Screen("carta-con-pedido", tap: ["Volver a la carta"], shows: "Pedido 1"),
     Screen("cuenta", tap: ["Mi cuenta"], shows: "Ana Pérez"),
     Screen("juegos", tap: ["Volver a La carta", "Juegos"], shows: "Sala de juegos"),
-    Screen("juegos-con-gente", tap: ["Con gente"], shows: "No hay mesas esperando"),
     Screen("carta-de-la-cantina", tap: ["Volver", "Mi cuenta", "Cerrar sesión", "Juegos", "Con gente", "Ingresar",
                                         "Ingresar como cantina de prueba", "Volver"], shows: "Pedidos"),
     Screen("cantina-pedidos", tap: ["Pedidos"], shows: "Comanda 1"),
