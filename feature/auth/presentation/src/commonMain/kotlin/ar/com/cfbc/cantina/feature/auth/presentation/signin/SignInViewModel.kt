@@ -15,6 +15,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,8 +31,17 @@ class SignInViewModel(
     private val _state = MutableStateFlow(SignInState(isDevLoginAvailable = options.isDevLoginAvailable))
     val state: StateFlow<SignInState> = _state.asStateFlow()
 
-    private val eventChannel = Channel<SignInEvent>()
+    // Al ingresar desde Cuenta la pantalla se va antes de leer el aviso: no se lo espera.
+    private val eventChannel = Channel<SignInEvent>(Channel.BUFFERED)
     val events = eventChannel.receiveAsFlow()
+
+    init {
+        // En Cuenta, esta misma pantalla vuelve cuando la sesión termina.
+        sessionStorage.session
+            .filter { it == null }
+            .onEach { _state.update { it.copy(isSigningIn = false) } }
+            .launchIn(viewModelScope)
+    }
 
     fun onAction(action: SignInAction) {
         when (action) {

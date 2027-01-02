@@ -27,5 +27,5 @@ let screens = [
     Screen("cuenta-sin-sesion", tap: ["Cuenta"], shows: "Ingresá con tu cuenta"),
     Screen("cantina-pedidos", tap: ["Ingresar como cantina de prueba", "Cantina"], shows: "Comanda 1"),
     Screen("editar-menu", tap: ["Editar menú"], shows: "Costo de envío"),
-    Screen("carta-de-la-cantina", tap: ["Carta"], shows: "Abierta"),
+    Screen("carta-de-la-cantina", tap: ["Ver pedidos", "Carta"], shows: "Abierta"),
 ]

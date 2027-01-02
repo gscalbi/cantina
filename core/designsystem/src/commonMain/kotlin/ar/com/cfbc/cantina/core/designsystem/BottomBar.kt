@@ -151,7 +151,7 @@ private fun ItemIcon(
             ) {
                 CountBadge(
                     count = item.count,
-                    contentDescription = item.description,
+                    contentDescription = null,
                     modifier = Modifier.border(2.dp, MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp),
                 )
             }

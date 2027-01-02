@@ -6,7 +6,9 @@ import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.domain.EmptyResult
 import ar.com.cfbc.cantina.core.domain.LocalAccountData
 import ar.com.cfbc.cantina.core.domain.Result
+import ar.com.cfbc.cantina.core.domain.Role
 import ar.com.cfbc.cantina.core.domain.SessionStorage
+import ar.com.cfbc.cantina.core.domain.SignInProvider
 import ar.com.cfbc.cantina.feature.auth.domain.AuthRemoteDataSource
 import ar.com.cfbc.cantina.feature.auth.domain.DevAccount
 import ar.com.cfbc.cantina.feature.auth.presentation.SignInOptions
@@ -33,7 +35,20 @@ class SignInViewModelTest {
     private val nonces = mutableListOf<CompletableDeferred<Result<String, DataError.Network>>>()
     private val events = mutableListOf<SignInEvent>()
 
-    private val viewModel =
+    private val signedIn =
+        AuthSession(
+            "ingreso-1",
+            "access",
+            "refresh",
+            "vecino@example.com",
+            Role.CUSTOMER,
+            SignInProvider.DEVELOPMENT,
+            1,
+        )
+    private val session = MutableStateFlow<AuthSession?>(null)
+
+    // Al crearse ya usa `Dispatchers.Main`, que recién está en `setUp`.
+    private val viewModel by lazy {
         SignInViewModel(
             object : AuthRemoteDataSource {
                 override suspend fun createNonce(): Result<String, DataError.Network> =
@@ -43,14 +58,16 @@ class SignInViewModelTest {
                     Result.Failure(DataError.Network.UNAUTHORIZED)
 
                 override suspend fun signInForDevelopment(account: DevAccount): Result<AuthSession, DataError.Network> =
-                    error("no se usa")
+                    Result.Success(signedIn)
 
                 override suspend fun signOut(sessionId: String): EmptyResult<DataError.Network> = error("no se usa")
             },
             object : SessionStorage {
-                override val session = MutableStateFlow<AuthSession?>(null)
+                override val session = this@SignInViewModelTest.session
 
-                override suspend fun set(session: AuthSession?) = error("no se usa")
+                override suspend fun set(session: AuthSession?) {
+                    this.session.value = session
+                }
 
                 override suspend fun replace(
                     expected: AuthSession,
@@ -58,7 +75,7 @@ class SignInViewModelTest {
                 ): Boolean = error("no se usa")
             },
             object : LocalAccountData {
-                override fun signIn(userId: Long) = error("no se usa")
+                override fun signIn(userId: Long) = Unit
 
                 override fun signOut(userId: Long) = error("no se usa")
 
@@ -66,6 +83,7 @@ class SignInViewModelTest {
             },
             SignInOptions(isDevLoginAvailable = false),
         )
+    }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -89,6 +107,16 @@ class SignInViewModelTest {
     fun `a rejected token shows the notice and lets them try again`() {
         finishGoogle(Result.Success("token"))
         assertThat(viewModel.state.value).isEqualTo(SignInState(isFailed = true))
+    }
+
+    @Test
+    fun `the buttons work again when the session ends, even if nobody read that they had signed in`() {
+        repeat(2) {
+            viewModel.onAction(SignInAction.OnDevAccountClick(DevAccount.CUSTOMER))
+            assertThat(session.value).isEqualTo(signedIn)
+            session.value = null
+            assertThat(viewModel.state.value).isEqualTo(SignInState())
+        }
     }
 
     @Test
