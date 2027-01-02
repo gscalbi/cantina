@@ -4,12 +4,17 @@ import ar.com.cfbc.cantina.server.Money
 import ar.com.cfbc.cantina.server.database.query
 import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.update
+import ar.com.cfbc.cantina.server.menu.ArgentinaZone
 import java.sql.Connection
+import java.time.format.DateTimeFormatter
 import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 
 private object Format {
     const val NBSP = '\u00A0'
     const val CENTS_PER_PESO = 100
+    val Hour: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ArgentinaZone)
 }
 
 /** Lo que se le avisa a alguien. Los textos son los del prototipo: sin dirección, teléfono ni nombre. */
@@ -28,6 +33,9 @@ internal enum class NotificationKind(
     EXPIRED,
     LATE_PAYMENT,
     REFUND_CONFIRMED,
+
+    /** Lo canceló el cliente cuando la cantina ya lo tenía. */
+    CANCELLED(isForStaff = true),
 }
 
 private class NotifiedOrder(
@@ -36,6 +44,8 @@ private class NotifiedOrder(
     val products: Int,
     val total: Money,
     val isRefunding: Boolean,
+    val requestedFor: Instant?,
+    val estimatedAt: Instant?,
 )
 
 /** El pedido ya es de la cantina: suena en sus teléfonos y empieza el seguimiento en los del cliente. */
@@ -61,7 +71,7 @@ internal fun Connection.addNotification(
 ) {
     val order =
         query(
-            "SELECT pickup, total_cents, " +
+            "SELECT pickup, total_cents, requested_for, estimated_at, " +
                 "(SELECT coalesce(sum(quantity), 0) FROM order_line WHERE order_id = o.id) AS products, " +
                 "EXISTS (SELECT 1 FROM payment_charge WHERE order_id = o.id " +
                 "AND state IN ('refund_due', 'refund_failed', 'refunded')) AS is_refunding " +
@@ -74,6 +84,8 @@ internal fun Connection.addNotification(
                 products = getInt("products"),
                 total = Money(getLong("total_cents")),
                 isRefunding = getBoolean("is_refunding"),
+                requestedFor = getTimestamp("requested_for")?.toInstant()?.toKotlinInstant(),
+                estimatedAt = getTimestamp("estimated_at")?.toInstant()?.toKotlinInstant(),
             )
         }.single()
     val (title, body) = kind.text(order)
@@ -94,9 +106,7 @@ private fun NotificationKind.text(order: NotifiedOrder): Pair<String, String> {
     val total = order.total.format()
     return when (this) {
         NotificationKind.NEW_ORDER -> {
-            val delivery = if (order.pickup) "Retiro en sede" else "Delivery"
-            val products = if (order.products == 1) "1 producto" else "${order.products} productos"
-            "Pedido nuevo · $number" to "$delivery · $products · $total"
+            "Pedido nuevo · $number" to order.summary()
         }
 
         NotificationKind.RECEIVED -> {
@@ -104,7 +114,7 @@ private fun NotificationKind.text(order: NotifiedOrder): Pair<String, String> {
         }
 
         NotificationKind.IN_KITCHEN -> {
-            "Ya está en cocina" to "Estamos preparando tu pedido $number."
+            "Ya está en cocina" to order.promise()
         }
 
         NotificationKind.ON_THE_WAY -> {
@@ -135,7 +145,29 @@ private fun NotificationKind.text(order: NotifiedOrder): Pair<String, String> {
         NotificationKind.REFUND_CONFIRMED -> {
             "Devolución confirmada" to "Te devolvimos $total por Mercado Pago. Pedido $number."
         }
+
+        NotificationKind.CANCELLED -> {
+            "Pedido cancelado · $number" to "Lo canceló quien lo pidió. No lo prepares."
+        }
     }
+}
+
+private fun NotifiedOrder.summary(): String {
+    val time = requestedFor?.let { "Para ${it.atClock()}" }
+    val delivery = if (pickup) "Retiro en sede" else "Delivery"
+    val amount = if (products == 1) "1 producto" else "$products productos"
+    return listOfNotNull(time, delivery, amount, total.format()).joinToString(" · ")
+}
+
+private fun NotifiedOrder.promise(): String {
+    val time = estimatedAt?.atClock() ?: return "Estamos preparando tu pedido $number."
+    return "${if (pickup) "Listo" else "Te llega"} a eso de $time. Pedido $number."
+}
+
+/** La hora de Argentina con su artículo: `las 21:30`, `la 01:00`. */
+private fun Instant.atClock(): String {
+    val time = Format.Hour.format(toJavaInstant())
+    return if (time.startsWith("01")) "la $time" else "las $time"
 }
 
 /** Como lo muestra la app, `$ 9.800` o `$ 9.800,50`, con el signo en el mismo renglón que el número. */

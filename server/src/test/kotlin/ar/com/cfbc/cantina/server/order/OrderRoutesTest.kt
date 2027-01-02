@@ -23,6 +23,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -597,6 +598,30 @@ class OrderRoutesTest {
             assertThat(copy(customer = staff).getOrder(order.id).status).isEqualTo(HttpStatusCode.NotFound)
         }
 
+    @Test
+    fun ownOrdersComeInPagesThatNewOrdersDoNotMove() =
+        withServer {
+            val ids = List(21) { createOrder(pickup()).body<OrderDto>().id }
+            val neighbour =
+                PostgresSessionDataSource(dataSource, Clock.System, allowDevSessions = true)
+                    .startDevSession("vecina", "vecina@cantina.invalid")
+            val other = copy(customer = neighbour.accessToken)
+            val foreign = other.createOrder(pickup()).body<OrderDto>().id
+
+            val first = ownOrders().body<List<OrderDto>>()
+            assertThat(first.map { it.id }).isEqualTo(ids.reversed().take(20))
+            assertThat(first.first()).isEqualTo(getOrder(ids.last()).body<OrderDto>())
+
+            val newest = createOrder(pickup()).body<OrderDto>().id
+            assertThat(ownOrders(before = "${first.last().id}").body<List<OrderDto>>().map { it.id })
+                .containsExactly(ids.first())
+            assertThat(ownOrders(before = "${ids.first()}").body<List<OrderDto>>()).isEmpty()
+            assertThat(ownOrders().body<List<OrderDto>>().first().id).isEqualTo(newest)
+            assertThat(other.ownOrders().body<List<OrderDto>>().map { it.id }).containsExactly(foreign)
+            assertThat(ownOrders(before = "ayer").status).isEqualTo(HttpStatusCode.BadRequest)
+            assertThat(copy(customer = "").ownOrders().status).isEqualTo(HttpStatusCode.Unauthorized)
+        }
+
     private companion object {
         const val LEGACY_PICKUP =
             """{"pickup":true,"phone":"0000000000","lines":[""" +
@@ -664,6 +689,12 @@ private data class Api(
 
     suspend fun getOrder(id: Long): HttpResponse =
         client.get("/orders/$id") { if (customer.isNotEmpty()) bearerAuth(customer) }
+
+    suspend fun ownOrders(before: String? = null): HttpResponse =
+        client.get("/orders") {
+            if (customer.isNotEmpty()) bearerAuth(customer)
+            if (before != null) parameter("before", before)
+        }
 
     suspend fun staffOrdersResponse(): HttpResponse = client.get("/staff/orders") { bearerAuth(staff) }
 

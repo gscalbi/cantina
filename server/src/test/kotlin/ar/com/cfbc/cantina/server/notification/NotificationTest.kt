@@ -60,6 +60,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private object Phone {
     const val CUSTOMER = "telefono-cliente"
@@ -365,6 +366,59 @@ class NotificationTest : PaymentServerTest() {
             eventually { fake.messages.size == 4 }
             assertThat(fake.messages.filter { it.text("token") == live }.map { "notification" in it })
                 .containsExactlyInAnyOrder(false, true)
+        }
+
+    @Test
+    fun noticesSayTheHourThatWasAskedForAndTheOneThatWasPromised() =
+        withPhones {
+            // Son las 09:00 en Argentina.
+            val later =
+                createOrder(PaymentMethodDto.CASH, requestedFor = Instant.parse("2026-12-27T04:00:00Z"))
+                    .body<OrderDto>()
+            val now = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            expectPushes(
+                Push(
+                    Phone.STAFF,
+                    "Pedido nuevo · ${later.id}",
+                    "Para la 01:00 · Retiro en sede · 1 producto · $ 1.600",
+                ),
+                Push(Phone.STAFF, "Pedido nuevo · ${now.id}", "Retiro en sede · 1 producto · $ 1.600"),
+            )
+            dataSource.execute("UPDATE customer_order SET pickup = false, address = 'Calle 1' WHERE id = ${now.id}")
+            val live = "telefono-nuevo"
+            register(client.devLogin(DevAccount.CUSTOMER), live, appSession = "ingreso-1")
+            fake.messages.clear()
+
+            changeStatus(later.id, OrderStatusDto.IN_KITCHEN)
+            changeStatus(now.id, OrderStatusDto.IN_KITCHEN, delayMinutes = 30)
+
+            eventually { fake.messages.size == 4 }
+            val (toLive, toOlder) = fake.messages.partition { it.text("token") == live }
+            assertThat(toOlder.map { it.getValue("notification").jsonObject.text("body") }).containsExactlyInAnyOrder(
+                "Listo a eso de la 01:00. Pedido ${later.id}.",
+                "Te llega a eso de las 09:30. Pedido ${now.id}.",
+            )
+            assertThat(toLive.map { it.getValue("data").jsonObject.text("estimatedAt") }).containsExactlyInAnyOrder(
+                "${Instant.parse("2026-12-27T04:00:00Z").toEpochMilliseconds()}",
+                "${(clock.now() + 30.minutes).toEpochMilliseconds()}",
+            )
+        }
+
+    @Test
+    fun theShopHearsThatAnOrderItAlreadyHadWasCancelled() =
+        withPhones {
+            val cash = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            eventually { fake.pushes.size == 1 }
+            val unpaid = createOrder().body<OrderDto>()
+            fake.messages.clear()
+
+            repeat(2) { cancelOrder(cash.id) }
+            // De este la cantina nunca se enteró.
+            cancelOrder(unpaid.id)
+
+            expectPushes(
+                Push(Phone.STAFF, "Pedido cancelado · ${cash.id}", "Lo canceló quien lo pidió. No lo prepares."),
+            )
         }
 
     @Test

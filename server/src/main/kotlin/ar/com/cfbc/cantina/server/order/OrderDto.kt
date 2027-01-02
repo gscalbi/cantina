@@ -11,6 +11,8 @@ import kotlin.time.Instant
  * @property expectedDeliveryFeeCents el envío que vio la persona. Si cambió, o cambió el precio de una línea, no se
  *   crea el pedido.
  * @property tenderCents con cuánto paga en efectivo, para el vuelto. `null` si paga justo o con Mercado Pago.
+ * @property requestedFor para qué hora lo quiere. `null` si es lo antes posible: así no entra en el hash, que
+ *   queda igual al de los pedidos ya guardados.
  */
 @Serializable
 data class CreateOrderRequest(
@@ -22,6 +24,7 @@ data class CreateOrderRequest(
     val expectedDeliveryFeeCents: Long,
     val paymentMethod: PaymentMethodDto = PaymentMethodDto.CASH,
     val deliveryInstructions: String? = null,
+    val requestedFor: Instant? = null,
 )
 
 /**
@@ -37,10 +40,18 @@ data class OrderLineRequestDto(
     val note: String? = null,
 )
 
+/** @property delayMinutes al aceptar, cuánto va a demorar. `null` si no se dice. */
 @Serializable
 data class ChangeStatusRequest(
     val status: OrderStatusDto,
     val reason: String? = null,
+    val delayMinutes: Int? = null,
+)
+
+/** @property estimatedAt la hora prometida que se está viendo: si ya es otra, no se suma dos veces. */
+@Serializable
+data class PostponeRequest(
+    val estimatedAt: Instant,
 )
 
 @Serializable
@@ -120,6 +131,8 @@ data class OnlinePaymentDto(
 /**
  * @property payment el pago con Mercado Pago. `null` si se paga en efectivo.
  * @property refund cómo va la devolución del pago de Mercado Pago. `null` si no hay nada que devolver.
+ * @property requestedFor para qué hora se pidió. `null` si es lo antes posible.
+ * @property estimatedAt para cuándo lo prometió la cantina. `null` si no lo aceptó o no dijo la demora.
  * @property statusTimes solo incluye los pasos registrados a partir de la migración.
  */
 @Serializable
@@ -142,6 +155,8 @@ data class OrderDto(
     val customerLastName: String? = null,
     val deliveryInstructions: String? = null,
     val createdAt: Instant? = null,
+    val requestedFor: Instant? = null,
+    val estimatedAt: Instant? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val statusTimes: Map<OrderStatusDto, Instant> = emptyMap(),
 )
@@ -190,6 +205,9 @@ enum class OrderProblemCode {
 
     @SerialName("shop_closed")
     SHOP_CLOSED,
+
+    @SerialName("time_unavailable")
+    TIME_UNAVAILABLE,
 
     @SerialName("out_of_stock")
     OUT_OF_STOCK,
@@ -241,6 +259,7 @@ fun CreateOrderRequest.toOrderRequest() =
             },
         expectedDeliveryFee = Money(expectedDeliveryFeeCents.coerceAtLeast(0)),
         deliveryInstructions = deliveryInstructions?.trim()?.ifEmpty { null }.takeUnless { pickup },
+        requestedFor = requestedFor,
     )
 
 fun OrderStatusDto.toOrderStatus() = OrderStatus.valueOf(name)
@@ -277,6 +296,8 @@ fun Order.toOrderDto() =
         customerLastName = customerLastName,
         deliveryInstructions = deliveryInstructions,
         createdAt = createdAt,
+        requestedFor = requestedFor,
+        estimatedAt = estimatedAt,
         statusTimes = statusTimes.mapKeys { OrderStatusDto.valueOf(it.key.name) },
     )
 

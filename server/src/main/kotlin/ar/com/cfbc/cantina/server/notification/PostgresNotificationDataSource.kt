@@ -25,6 +25,8 @@ internal class Delivery(
     val body: String,
     val attempts: Int,
     val orderedAt: Instant,
+    /** Para cuándo lo prometió la cantina, si dijo la demora. */
+    val estimatedAt: Instant?,
     /** El ingreso abierto en la app, si es una que arma la notificación del pedido. */
     val appSession: String?,
 )
@@ -70,7 +72,7 @@ internal class PostgresNotificationDataSource(
         dataSource.transaction {
             query(
                 "SELECT d.notification_id, d.token, d.attempts, n.order_id, n.kind, n.title, n.body, " +
-                    "o.created_at AS ordered_at, p.app_session " +
+                    "o.created_at AS ordered_at, o.estimated_at, p.app_session " +
                     "FROM notification_delivery d JOIN notification n ON n.id = d.notification_id " +
                     "JOIN customer_order o ON o.id = n.order_id JOIN notification_device p ON p.token = d.token " +
                     "WHERE d.next_attempt_at <= ? ORDER BY d.next_attempt_at, d.notification_id LIMIT $BATCH",
@@ -85,6 +87,7 @@ internal class PostgresNotificationDataSource(
                     body = getString("body"),
                     attempts = getInt("attempts"),
                     orderedAt = getTimestamp("ordered_at").toInstant().toKotlinInstant(),
+                    estimatedAt = getTimestamp("estimated_at")?.toInstant()?.toKotlinInstant(),
                     appSession = getString("app_session"),
                 )
             }

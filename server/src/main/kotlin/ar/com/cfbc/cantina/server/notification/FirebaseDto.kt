@@ -103,12 +103,12 @@ private fun Delivery.liveData() =
         "title" to title,
         "body" to body,
         "orderedAt" to orderedAt.toEpochMilliseconds().toString(),
-    )
+    ) + estimatedAt?.let { mapOf("estimatedAt" to it.toEpochMilliseconds().toString()) }.orEmpty()
 
 private val NotificationKind.channel: String
     get() =
         when (this) {
-            NotificationKind.NEW_ORDER -> {
+            NotificationKind.NEW_ORDER, NotificationKind.CANCELLED -> {
                 Channel.STAFF
             }
 
