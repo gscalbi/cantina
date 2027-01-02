@@ -389,7 +389,7 @@ footer .gap .link{width:100%}
 .push p{margin-top:4px}
 .outcomes{flex-basis:100%;display:grid;color:var(--teal)}
 .outcomes:empty{display:none}
-#letra{color:var(--teal);padding:0 8px}#letra[hidden]{display:none}#letra[aria-pressed=true]{background:var(--ink);color:white;border-radius:10px}
+#letra,#aspecto{color:var(--teal);padding:0 8px}#letra[aria-pressed=true],#aspecto[aria-pressed=true]{background:var(--ink);color:white;border-radius:10px}
 .segment.stacked{grid-template-columns:1fr;grid-auto-rows:1fr}
 .segment.stacked:before{width:auto;right:4px;bottom:auto;height:calc((100% - 8px)/2);transform:none}
 .segment.stacked.right:before{transform:translateY(100%)}
@@ -448,10 +448,12 @@ footer>.primary+.link{width:100%;margin-top:4px}
 </style>
 <link rel="stylesheet" href="esc.css">
 <link rel="stylesheet" href="juegos.css">
+<link rel="stylesheet" href="pedidos.css">
+<link rel="stylesheet" href="iphone.css">
 </head>
 <body>
-<div id="phone"><div id="app"></div><span id="live" class="sr" role="status"></span></div>
-<div id="demo"><span>Prototipo · menú y precios de ejemplo</span><select id="jump" aria-label="Ver pantalla"></select><button id="simulate" hidden></button><button id="letra" aria-pressed="false" hidden>Letra al 200 %</button><div id="outcomes" class="outcomes"></div></div>
+<div id="phone"><div id="estado" aria-hidden="true"></div><div id="app"></div><span id="live" class="sr" role="status"></span></div>
+<div id="demo"><span>Prototipo · menú y precios de ejemplo</span><select id="jump" aria-label="Ver pantalla"></select><button id="simulate" hidden></button><button id="aspecto" aria-pressed="false">Ver como iPhone</button><button id="letra" aria-pressed="false">Letra al 200 %</button><div id="outcomes" class="outcomes"></div></div>
 <script src="esc.js"></script>
 <script src="naipes.js"></script>
 <script src="juegos.js"></script>
@@ -465,6 +467,17 @@ const pages={inicio:'Menú',producto:'Producto',pedido:'Pedido',ingreso:'Ingreso
  pagando:'Confirmando el pago','pago-pendiente':'Pago pendiente','pago-rechazado':'Pago rechazado','pago-vencido':'Pago vencido','pago-tarde':'Pago tarde · vencido','pago-tarde-devuelto':'Pago tarde devuelto','pago-efectivo':'Cambiar a efectivo',
  'seguimiento-pagado':'Seguimiento pagado','cantina-esperando':'Comanda esperando pago',devolucion:'Devolución en curso','devolucion-confirmada':'Devolución confirmada','devolucion-tarde':'Pago tarde · rechazado',
  avisos:'Pedir avisos · cliente','avisos-cantina':'Pedir avisos · cantina','cuenta-avisos':'Cuenta sin avisos','cantina-sin-avisos':'Pedidos sin avisos',notificaciones:'Avisos de Android','letra-grande':'Letra al 200 %'};
+const paginasPedir={'inicio-aviso':'Carta con aviso','inicio-plato':'Carta con plato del día','inicio-siempre':'Carta · lo de siempre','inicio-contextual':'Carta · menú al mantener apretado (iPhone)',favoritos:'Favoritos',buscar:'Buscar','buscar-resultados':'Buscar · resultados','buscar-nada':'Buscar · sin resultados',
+ 'cerrada-hoy':'Cerrada · abre hoy','cerrada-manana':'Cerrada · abre mañana',horarios:'Horarios de la semana','horarios-sin-cargar':'Carta sin horarios ni teléfono',
+ 'pedido-vacio':'Pedido vacío','pedido-repetido':'Pedido repetido · falta algo',repetir:'Repetir · reemplazar o sumar','repetir-lista':'Repetir desde Mis pedidos','repetir-nada':'Repetir · no queda nada',
+ 'mis-pedidos':'Mis pedidos','mis-pedidos-cargando':'Mis pedidos · cargando','mis-pedidos-vacio':'Mis pedidos · vacío','mis-pedidos-sin-conexion':'Mis pedidos · sin conexión','mis-pedidos-error':'Mis pedidos · error','mis-pedidos-mas':'Mis pedidos · trayendo más','mis-pedidos-mas-error':'Mis pedidos · error al traer más','mis-pedidos-sin-sesion':'Mis pedidos · sin ingresar','pedido-anterior':'Un pedido anterior','cuenta-sin-sesion':'Cuenta sin ingresar',
+ 'confirmar-mas-tarde':'Confirmar · para una hora','confirmar-hora':'Confirmar · elegir la hora','confirmar-dos-turnos':'Confirmar · horas de dos turnos','hora-vencida':'Confirmar · la hora ya no va','confirmar-teclado':'Confirmar · teclado numérico (iPhone)',
+ 'seguimiento-hora':'Seguimiento con hora','seguimiento-demorado':'Seguimiento demorado','seguimiento-programado':'Seguimiento · para más tarde',
+ cancelar:'Cancelar · en efectivo','cancelar-pago':'Cancelar · pagado',cancelando:'Cancelar · enviando','cancelar-error':'Cancelar · sin conexión','cancelar-tarde':'Cancelar · ya lo aceptaron',cancelado:'Cancelado','cancelado-devolucion':'Cancelado · devolución en curso','cancelado-devuelto':'Cancelado · devolución confirmada'};
+const paginasCantina={'cantina-aceptar':'Aceptar · elegir la demora','cantina-aceptar-error':'Aceptar · sin conexión','cantina-aceptar-cancelado':'Aceptar · lo cancelaron recién','cantina-en-cocina':'En cocina con hora','cantina-programados':'Pedidos para más tarde','cantina-cancelado':'El cliente canceló',
+ 'cantina-datos':'Datos de la cantina','cantina-datos-cargando':'Datos · cargando','cantina-datos-sin-conexion':'Datos · sin conexión','cantina-aviso':'Aviso · escribir','cantina-aviso-limite':'Aviso · 140 letras','cantina-aviso-publicado':'Aviso · publicado','cantina-aviso-error':'Aviso · error al guardar','cantina-horarios':'Horarios','cantina-horarios-vacio':'Horarios sin cargar','cantina-dia':'Horario de un día','cantina-dia-cerrado':'Un día cerrado','cantina-dia-superpuesto':'Turnos superpuestos','cantina-telefono':'Teléfono','cantina-telefono-error':'Teléfono equivocado','cantina-envio':'Costo de envío',
+ 'cantina-menu-fuera':'Editar menú · fuera de la carta','cantina-producto':'Editar producto','cantina-producto-fuera':'Producto fuera de la carta','cantina-producto-nuevo':'Agregar producto','cantina-producto-nuevo-error':'Agregar producto · error al guardar'};
+Object.assign(pages,paginasPedir,paginasCantina);
 // Un pedido sin acreditar guarda acá su pantalla. Sin `pay`, es efectivo o ya está pagado.
 const payLabels={pagando:'Confirmando el pago','pago-pendiente':'Esperando pago','pago-rechazado':'Pago no aprobado','pago-vencido':'Cancelado','pago-tarde':'Cancelado','pago-tarde-devuelto':'Cancelado'};
 const closedPays=['pago-vencido','pago-tarde','pago-tarde-devuelto'];
@@ -486,45 +499,67 @@ const sides=[['Papas fritas',0],['Ensalada mixta',0],['Puré de papas',500]];
 const sizes=[['Individual',0],['Para compartir',5500]];
 const pizzaSizes=[['Chica · 4 porciones',0],['Grande · 8 porciones',3200]];
 const product=id=>menu.find(d=>d.id===id);
+const seVende=id=>product(id).stock&&!product(id).fuera;
+// Reloj del prototipo: siempre es sábado a las 20:45, para que los horarios y las capturas no dependan de cuándo se mira.
+let base=0;
+const abierto=Date.now(),now=()=>base+Date.now()-abierto,ponerHora=(h,m)=>base=new Date(2026,11,5,h,m).getTime();
+ponerHora(20,45);
+// Horarios de ejemplo, de domingo a sábado.
+let horarios=[[['11:00','15:00']],[],[],[['19:00','23:30']],[['19:00','23:30']],[['19:00','01:00']],[['11:00','15:00'],['19:00','01:00']]];
+let ios=new URLSearchParams(location.search).get('aspecto')==='iphone';
+let favoritos=[],busqueda='',avisoTexto='',avisoBorrador=null,platoDelDia='',siempreCerrada=false,envio=1200;
+let vueltaPlato='inicio',vistos=20,viendo=null,vueltaPedidos='cuenta',repitiendo=null,noSumados=null,masTarde=false,horaPedida=null;
+let aceptar=0,demora=30,cancelados=[],diaEditado=6,diaBorrador=[],copiarDias=[],errorDia='',nuevoProducto={cat:0,name:'',desc:'',price:''};
 const unit=l=>(l.basePrice??product(l.id).price)+(l.side==null?0:sides[l.side][1])+(l.size==null?0:(product(l.id).cat===1?pizzaSizes:sizes)[l.size][1]);
 const subtotal=lines=>lines.reduce((sum,l)=>sum+(l.unit??unit(l))*l.qty,0);
-const fee=pickup=>pickup?0:1200;
+const fee=pickup=>pickup?0:envio;
 const total=(lines,pickup)=>subtotal(lines)+fee(pickup);
 const makeLine=id=>({id,basePrice:product(id).price,qty:1,note:'',side:['mila','pollo','bife'].includes(id)?0:null,size:['mila','ravioli','pizza','nape'].includes(id)?0:null});
 const sample=()=>[makeLine('mila'),makeLine('agua')];
 const freezeLines=lines=>lines.map(l=>({...l,name:product(l.id).name,unit:unit(l)}));
 let pickup=false,category=0,manageCategory=0,opened=true,provider='',staff=false,cart=[],draft=makeLine('mila'),editIndex=-1;
-let address='',cash=false,tender='',queue=0,editor=null,active=null,returnScroll=0;
+let address='',cash=false,tender='',queue=0,editor=null,active=null;
 const samplePhone='000 000-0000';
+let telefonoCantina=samplePhone;
 // 'ejemplo' es un «no» del selector: se descarta al saltar a otra pantalla.
 let notices='';
 const muted=()=>['no','ejemplo'].includes(notices);
 let customerFirstName='Martín', customerLastName='Pérez', addresses=[], phones=[], editKind='', editIndexAccount=-1, checkoutPicker='', saveNext=true, instructions='', expandedTicket=null, accountDraft=null, editingAddress=false, editingPhone=false, notificationStage=1, notificationPickup=false;
 let phone='',rejecting=null,reason=-1,other='',lastRejected=null;
 const orders=[
- {number:23,name:'Rodríguez Altamirano, María Inés',created:Date.now(),instructions:'Portón verde al fondo del pasillo. El timbre no anda, golpear fuerte.',stage:0,lines:freezeLines(sample()),cash:true,tender:15000,pickup:false,address:'Bartolomé Mitre 1240, entre San Martín y Belgrano'},
+ {number:23,name:'Rodríguez Altamirano, María Inés',created:now(),instructions:'Portón verde al fondo del pasillo. El timbre no anda, golpear fuerte.',stage:0,lines:freezeLines(sample()),cash:true,tender:15000,pickup:false,address:'Bartolomé Mitre 1240, entre San Martín y Belgrano'},
  {number:22,name:'Paz, Nicolás',stage:1,lines:freezeLines([{...makeLine('pizza'),size:1,note:'Sin aceitunas'}]),cash:false,pickup:true},
  {number:21,name:'Gómez, Julia',stage:2,lines:freezeLines([{...makeLine('emp'),qty:6}]),cash:false,pickup:true}
 ];
-const money=n=>'$ '+n.toLocaleString('es-AR');
+// Pedidos anteriores de ejemplo, del más nuevo al más viejo.
+const pasados=Array.from({length:22},(_,i)=>{
+ const lines=[[{...makeLine('mila'),side:1},{...makeLine('agua'),qty:2}],[{...makeLine('emp'),qty:6}],[{...makeLine('nape'),size:1},makeLine('cola')],[makeLine('bife'),makeLine('fritas')],[{...makeLine('ravioli'),size:1}]][i%5];
+ const created=now()-(7*i+6)*864e5+(i%3)*18e5;
+ return {number:(i<20?20:320)-i,name:'Pérez, Martín',created,times:[0,4,21,36].map(m=>created+m*6e4),lines:freezeLines(lines),pickup:i%2===1,cash:i%3>0,address:'San Martín 124',phone:samplePhone,stage:3,...(i===3?{stage:0,cash:true,reason:'La cantina ya cerró.'}:i===6?{stage:0,cash:true,cancelado:true}:{})};
+});
+const money=n=>'$\u00a0'+n.toLocaleString('es-AR');
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const $=s=>document.querySelector(s);
-const app=$('#app'),jump=$('#jump');
-jump.innerHTML=Object.entries(pages).map(([k,label])=>`<option value="${k}">${label}</option>`).join('');
+const app=$('#app'),jump=$('#jump'),marco=$('#phone');
+const opciones=p=>Object.entries(p).map(([k,label])=>`<option value="${k}">${label}</option>`).join('');
+jump.innerHTML=opciones(Object.fromEntries(Object.entries(pages).filter(([k])=>!paginasPedir[k]&&!paginasCantina[k])))+`<optgroup label="Pedir, repetir y seguir">${opciones(paginasPedir)}</optgroup><optgroup label="Lo que carga la cantina">${opciones(paginasCantina)}</optgroup>`;
 const paths={
  fire:'M12 3q1 5 4 7 3 3 3 6a7 7 0 0 1-14 0q0-3 2-5 1 3 3 3-1-6 2-11Z',moto:'M5 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 16h6l3-8h-3M17 8l2 5M3 11q1-2 4-2h5l2 7',plateIcon:'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3q-3 3-3 9h3v9M17 3v9',
  x:'M6 6l12 12M18 6L6 18',pin:'M12 22q-8-8-8-13a8 8 0 0 1 16 0q0 5-8 13Zm0-10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',work:'M3 8h18v12H3ZM9 8V4h6v4M3 13h18',star:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9Z',nota:'M4 5h16v11H9l-5 4ZM8 9h8M8 12h5',
  account:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 19a7 5 0 0 1 14 0',
  phone:'M4 3h4l2 5-2 2a15 15 0 0 0 6 6l2-2 5 2v4q0 2-3 1A19 19 0 0 1 3 6q-1-3 1-3Z',
- plus:'M5 12h14M12 5v14',minus:'M5 12h14',back:'M20 12H4m7-7-7 7 7 7',arrow:'M4 12h16m-7-7 7 7-7 7',next:'m9 5 7 7-7 7',check:'m4 12 5 5L20 6',
+ plus:'M5 12h14M12 5v14',minus:'M5 12h14',back:'M20 12H4m7-7-7 7 7 7',salir:'M20 12H4m7-7-7 7 7 7',arrow:'M4 12h16m-7-7 7 7-7 7',next:'m9 5 7 7-7 7',check:'m4 12 5 5L20 6',
  bag:'M5 7h14l1.5 14h-17L5 7Zm4 2V6a3 3 0 0 1 6 0v3',
  store:'M3 10v11h18V10M2 7l2-5h16l2 5v1a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-2zM8 21v-6h5v6',
  bike:'M8 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm15 0a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM4.5 17l4-9 4 9h-8m8 0 4-10M14 4h2l3.5 13M6 8h10M6 5h4',
  edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',trash:'M3 6h18M9 6V3h6v3m-10 0 1.5 15h11L19 6m-9 4v7m4-7v7',
  naipes:'M10 5l8-2 4 14-8 2ZM8 8L3 9.5l3.5 11.5 5-1.5',more:'M12 5.5v.01M12 12v.01M12 18.5v.01',undo:'M9 7h6a5 5 0 0 1 0 10H8M9 7l4-4M9 7l4 4',era:'M8 19h12M5 14l8-9 7 6-8 8H8z',
  note:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h5',
+ search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 5 5',heart:'M12 20.5C5 15.5 3 12 3 8.700a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.300-2 6.800-9 11.800Z',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5.500l3.500 2',
+ chat:'M3.500 20.500l1.300-4.300a8.500 8.500 0 1 1 3.200 3.100ZM9 8.500q-1 3.500 5.500 7l1.700-1.700-2-1.400-1.200.8q-1.800-.8-2.300-2.400l.9-1-1-1.900Z',
 };
-const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+const iconosIphone={back:'m15 4.500-7.500 7.500 7.500 7.500'};
+const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ios&&iconosIphone[k]||paths[k]}"/></svg>`;
 const shield=`<img src="${crest}" alt="Escudo del Conesa Foot Ball Club">`;
 
 
@@ -551,6 +586,10 @@ const emp=many([[97,54,21],[85,75,-18],[110,96,5]],(x,y,a)=>group(`translate(${x
 const bottle=cola=>path('M86 13h28v21q1 7 11 17 5 6 5 16v62q0 15-30 15t-30-15V67q0-10 5-16 10-10 11-17Z',cola?'#632c20':'#a8e6fb',3)+path('M70 66q30 9 60 0v39q-30 9-60 0Z',cola?'#db4229':'#068ab5')+path('M86 11h28v12H86Z',cola?red:'#008ec4')+path('M80 61q0-6 7-12M80 115v14m0-36q17-21 40-11','none',5,'white');
 const food={mila,ravioli,pollo,bife,pizza:pizza(false),nape:pizza(true),emp,fritas:fries+group('translate(12 47) scale(.9)',fries),cola:bottle(true),agua:bottle(false),blank:''};
 const dish=(id,side=0)=>`<svg class="dish" viewBox="0 0 200 160" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${['cola','agua'].includes(id)?oval(100,141,45,9,'#bfdce7',0):plate}${['mila','pollo','bife'].includes(id)?`<g class="garnish">${[fries,salad,mash][side??0]}</g>`:''}${food[id]}</svg>`;
+// Las fotos son las de la app. Un producto sin foto, o si la foto no carga, usa el dibujo.
+const fotos={mila:['milanesa_napolitana','Horacio Cambeiro'],ravioli:['ravioles','Horacio Cambeiro'],pollo:['pollo_plancha','TrainSimFan'],bife:['milanesa_caballo','Horacio Cambeiro'],pizza:['pizza_muzzarella','Horacio Cambeiro'],nape:['pizza_napolitana','Horacio Cambeiro'],emp:['empanada','Horacio Cambeiro'],fritas:['papas_fritas','Horacio Cambeiro'],cola:['gaseosa','pic_p_ter'],agua:['agua_mineral','Gabecollett']};
+const foto=id=>fotos[id]?`<img class="dish foto" alt="" width="108" height="81" data-foto="${id}" src="../../core/designsystem/src/commonMain/composeResources/drawable/photo_${fotos[id][0]}.webp">`:dish(Object.hasOwn(food,id)?id:'blank');
+app.addEventListener('error',({target:t})=>{if(t.dataset?.foto)t.outerHTML=dish(t.dataset.foto)},true);
 const {propia,papel}=createScenes({ink,path,oval,group,many,plate,fries,food,crest,mila,wheat});
 const table=(id,logo=false,side=0)=>`<div class="table cloth">
 <svg class="cutlery" viewBox="0 0 320 160" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -565,17 +604,18 @@ const goBtn=(id,label,cls='link')=>btn('go:'+id,label,cls);
 const top=(text,back='inicio',ribbon=true,title=true)=>`<header class="header row">${btn('go:'+back,icon('back'),'back',`aria-label="Volver a ${pages[back]}"`)}${title?`<h1 class="grow">${text}</h1>`:`<span class="grow"><b>${text}</b></span>`}${text==="Ingresar"?"":shield}</header>${ribbon?'<div class="cloth ribbon"></div>':''}`;
 const footer=body=>`<footer>${body}</footer>`;
 const tabs=(items,idx,act,label)=>`<nav class="tabs" aria-label="${label}">${items.map((t,i)=>btn(act+':'+i,t,'',pressed(i===idx))).join('')}</nav>`;
-const segment=()=>`<div role="group" aria-label="Forma de entrega" class="segment ${pickup?'right':''} ${route()==='letra-grande'||bigLetter&&route()==='inicio'?'stacked':''}">${btn('mode:0',icon('bike')+'Delivery','',pressed(!pickup))}${btn('mode:1',icon('store')+'Retiro en sede','',pressed(pickup))}</div>`;
+const segment=()=>`<div role="group" aria-label="Forma de entrega" class="segment ${pickup?'right':''} ${route()==='letra-grande'||bigLetter?'stacked':''}">${btn('mode:0',icon('bike')+'Delivery','',pressed(!pickup))}${btn('mode:1',icon('store')+'Retiro en sede','',pressed(pickup))}</div>`;
 const num=n=>`<span class="num">${money(n)}</span>`;
 const priceRow=(label,n,cls='')=>`<div class="between ${cls}"><span>${label}</span>${num(n)}</div>`;
-const available=()=>opened&&cart.every(l=>product(l.id).stock);
+const available=()=>opened&&cart.every(l=>seVende(l.id));
 const count=()=>cart.reduce((s,l)=>s+l.qty,0);
 const summary=()=>`<div class="receipt spread">${priceRow('Subtotal',subtotal(cart))}${priceRow(pickup?'Retiro en sede':'Envío en Conesa',fee(pickup))}${priceRow('Total',total(cart,pickup),'total')}</div>`;
-const status=()=>`<span class="status ${opened?'':'bad'}">${opened?'Abierta':'Cerrada'}</span>`;
-const brand=(state=status())=>`<header class="brand row">${shield}<div class="grow"><h1>La cantina</h1><p>Conesa Foot Ball Club</p>${state}</div>${btn('go:juegos',icon('naipes')+'Juegos'+(provider?'<span class="nro" aria-label="2 mesas esperan gente">2</span>':''),'aJuegos link')}${provider?btn('go:cuenta',icon('account'),'account link','aria-label="Mi cuenta"'):''}</header>`;
+// Con horarios cargados, el estado dice hasta cuándo o desde cuándo y abre la semana.
+const status=()=>{const texto=estadoHorario()||(opened?'Abierta':'Cerrada');return conHorarios()?btn('go:horarios',`<span>${texto}</span>${icon('next')}`,'status '+(opened?'':'bad'),`aria-label="${opened?'':'Cerrada. '}${texto}. Ver los horarios"`):`<span class="status ${opened?'':'bad'}">${texto}</span>`};
+const brand=(state=status())=>`<header class="brand row">${shield}<div class="grow"><h1>La cantina</h1><p>Conesa Foot Ball Club</p>${state}</div>${state?btn('go:buscar',icon('search'),'lupa','aria-label="Buscar en la carta"'):''}</header>`;
 function loading(){
- return brand('')+`<div class="mode cloth">${segment()}</div><main class="pad" aria-busy="true"><div class="parade" role="status"><span>Trayendo la carta…</span>${['mila','ravioli','nape'].map((d,i)=>`<span class="parade-dish" style="animation-delay:${i*1.6}s">${dish(d)}</span>`).join('')}</div>
- ${Array.from({length:4},()=>`<div class="loading" aria-hidden="true">${dish('blank')}<div class="gap grow"><i></i><i></i><i></i></div></div>`).join('')}</main>`;
+ return brand('')+`<div class="mode cloth">${segment()}</div><main aria-busy="true"><div class="pad"><div class="parade" role="status"><span>Trayendo la carta…</span>${['mila','ravioli','nape'].map((d,i)=>`<span class="parade-dish" style="animation-delay:${i*1.6}s">${dish(d)}</span>`).join('')}</div>
+ ${Array.from({length:4},()=>`<div class="loading" aria-hidden="true">${dish('blank')}<div class="gap grow"><i></i><i></i><i></i></div></div>`).join('')}</div></main>`;
 }
 function offline(){
  return brand('')+`<main class="empty">${table('blank')}<div class="pad"><h2>Sin conexión</h2><p>No pudimos cargar la carta. Revisá tu conexión a internet y volvé a intentar.</p>${btn('retryMenu','Reintentar','primary')}</div></main>`;
@@ -586,29 +626,31 @@ function quick(d){
  const n=inCart(d.id),add=btn('quickAdd:'+d.id,icon('plus'),'',`aria-label="Sumar ${esc(d.name)}"`);
  return n?`<div class="quick open" role="group" aria-label="Cantidad de ${esc(d.name)}">${btn('quickLess:'+d.id,icon('minus'),'',`aria-label="Restar ${esc(d.name)}"`)}<b>${n}</b>${add}</div>`:`<div class="quick">${add}</div>`;
 }
-const following=()=>active&&!active.reason&&!closedPays.includes(active.pay)&&active.stage<3;
+const following=()=>active&&!active.reason&&!active.cancelado&&!closedPays.includes(active.pay)&&active.stage<3;
 const followLabel=()=>payLabels[active.pay]||['La cantina lo recibió','Ya está en cocina',active.pickup?'¡Ya podés pasar!':'¡Ya salió!'][active.stage];
+// Todo se desplaza menos las categorías, que quedan a mano.
 function home(){
- const access=btn('go:pedido',`<span class="row">${icon('bag')}Ver mi pedido${count()?' ('+count()+')':''}</span><span class="row">${count()?num(subtotal(cart)):'<small>Vacío</small>'}${icon('next')}</span>`,'primary between');
- const follow=following()?btn('go:seguimiento',`${propia(active.stage,active.lines[0].id,active.pickup)}<span><b>${followLabel()}</b><small>Pedido ${active.number} · ${clockTime(active.created)}</small></span>${icon('next')}`,'franja'):'';
- const work=staff?goBtn('cantina',icon('note')+'Pedidos'):'';
- return `${brand()}${follow}
+ if(category<0&&!favoritos.length)category=0;
+ const access=btn('go:pedido',`<span class="row">${icon('bag')}Ver mi pedido (${count()})</span><span class="row">${num(subtotal(cart))}${icon('next')}</span>`,'primary between');
+ const follow=following()?btn('go:seguimiento',`${propia(active.stage,active.lines[0].id,active.pickup)}<span><b>${followLabel()}</b><small>${textoHora(active)||`Pedido ${active.number} · ${clockTime(active.created)}`}</small></span>${icon('next')}`,'franja'):'';
+ const solapas=[...(favoritos.length?[[-1,'Favoritos']]:[]),...categories.map((c,i)=>[i,c])];
+ return `${brand()}<main class="carta">${follow}${avisoTexto?`<div class="pad">${avisoCarta(avisoTexto)}</div>`:''}
  <div class="mode cloth">${segment()}</div>
- ${tabs(categories,category,'cat','Categorías')}
- <main class="pad" id="dishes">${!opened?'<p class="note">La cantina está cerrada. Podés mirar la carta y pedir cuando vuelva a abrir.</p>':''}
- ${menu.filter(d=>d.cat===category).map(d=>`<div class="menu-wrap">${btn('choose:'+d.id,`${dish(d.id)}<span class="dishName">${esc(d.name)}</span><span class="desc">${esc(d.desc)}</span><span class="amount">${d.stock?num(d.price):'Sin stock'}</span>`,'menuItem',d.stock?'':'disabled')}${d.stock?quick(d):''}</div>`).join('')}
- </main>${footer(work+access)}`;
+ ${opened?'':`<div class="pad"><p class="note">La cantina está cerrada${proximo()&&conHorarios()?'. '+proximo():''}. Podés mirar la carta y pedir cuando vuelva a abrir.</p></div>`}
+ ${tarjetaPlato()}${tarjetaSiempre()}
+ <nav class="tabs rueda" aria-label="Categorías">${solapas.map(([i,t])=>btn('cat:'+i,t,'',pressed(i===category))).join('')}</nav>
+ <div class="pad" id="dishes">${enCarta().filter(d=>category<0?favoritos.includes(d.id):d.cat===category).map(filaPlato).join('')}</div>${pieCarta()}</main>${cart.length?footer(access):''}`;
 }
 const counter=(qty,i='draft')=>`<div class="counter" role="group" aria-label="Cantidad">
  ${btn('less:'+i,icon('minus'),'',`aria-label="Restar uno" ${qty===1?'disabled':''}`)}<b>${qty}</b>${btn('more:'+i,icon('plus'),'',`aria-label="Sumar uno" ${qty>=99?'disabled':''}`)}</div>`;
-const choices=(name,title,list,value)=>`<div role="radiogroup" aria-label="${title}"><h3>${title}</h3><div class="choices">${list.map(([label,extra],i)=>`<label class="choice"><input type="radio" name="${name}" value="${i}" ${i===value?'checked':''}><span class="grow">${label}</span>${extra?'+ '+num(extra):''}</label>`).join('')}</div></div>`;
+const choices=(name,title,list,value)=>`<div role="radiogroup" aria-label="${title}"><h3>${title}</h3><div class="choices">${list.map(([label,extra,precio],i)=>`<label class="choice"><input type="radio" name="${name}" value="${i}" ${i===value?'checked':''}><span class="grow">${label}</span>${precio!=null?num(precio):extra?`<span class="num">+ ${money(extra)}</span>`:''}</label>`).join('')}</div></div>`;
 function detail(){
  const d=product(draft.id),editing=editIndex>=0;
- return top(editing?'Mi pedido':'La carta',editing?'pedido':'inicio',false,false)+`<main>${table(d.id,false,draft.side)}<div class="detail content stack">
- <div><h1>${esc(d.name)}</h1><p>${esc(d.desc)}</p></div>
+ return top(editing?'Mi pedido':'La carta',editing?'pedido':vueltaPlato,false,false).replace(shield,corazon(d))+`<main>${fotos[d.id]?`<div class="table enFoto">${foto(d.id)}</div>`:table(d.id,false,draft.side)}<div class="detail content stack">
+ <div><h1>${esc(d.name)}</h1><p>${esc(d.desc)}</p>${fotos[d.id]?`<small class="credito">Imagen ilustrativa. Foto de ${fotos[d.id][1]}.</small>`:''}</div>
  ${draft.side!=null?choices('side','Guarnición',sides,draft.side):''}
- ${draft.size!=null?choices('size','Tamaño',d.cat===1?pizzaSizes:sizes,draft.size):''}
- <label class="field">Aclaración para la cocina (opcional)<textarea id="note" rows="1" maxlength="180" placeholder="Ej. Sin sal">${esc(draft.note)}</textarea></label>
+ ${draft.size!=null?choices('size','Tamaño',tamanos(d).map(([t,extra])=>[t,0,d.price+extra]),draft.size):''}
+ <label class="field">Aclaración para la cocina (opcional)<textarea id="note" rows="1" maxlength="180" autocapitalize="sentences" placeholder="Ej. Sin sal">${esc(draft.note)}</textarea></label>
  </div></main>`+footer(`<div class="detailBar">${counter(draft.qty)}${btn('add',!opened?'Cantina cerrada':!d.stock?'Sin stock':`${editing?'Guardar':'Agregar'} <span id="value" aria-live="polite">${num(unit(draft)*draft.qty)}</span>`,'primary',opened&&d.stock?'':'disabled')}</div>`);
 }
 function options(l){
@@ -617,15 +659,16 @@ function options(l){
 }
 const mini=lines=>lines.map(l=>`<div class="mini"><b>${l.qty} ×</b><div class="grow"><b>${esc(l.name??product(l.id).name)}</b>${options(l)}</div>${num((l.unit??unit(l))*l.qty)}</div>`).join('');
 function basket(){
- if(!cart.length)return top('Mi pedido','inicio',false)+`<main class="empty">${table('blank')}<div class="pad"><h2>Tu pedido está vacío</h2><p>Elegí algo de la carta para empezar.</p>${goBtn('inicio','Ver la carta','primary')}</div></main>`;
- return top('Mi pedido')+`<main class="pad">
- ${cart.map((l,i)=>`<div class="line"><div class="row">${dish(l.id,l.side)}<div class="grow"><b class="dishName">${esc(product(l.id).name)}</b>${options(l)}${product(l.id).stock?'':'<strong class="bad">Sin stock</strong>'}</div><b>${num(unit(l)*l.qty)}</b></div>
+ if(!cart.length)return top('Mi pedido','inicio',false)+`<main class="empty">${table('blank')}<div class="pad"><h2>Tu pedido está vacío</h2><p>Elegí algo de la carta para empezar.</p><div class="gap">${goBtn('inicio','Ver la carta','primary')}${btn('misPedidos:pedido','Repetir un pedido anterior','outline')}</div></div></main>`;
+ return top('Mi pedido')+`<main><div class="pad">${noSumados?`<div class="note noSumados" role="alert"><div class="grow">${faltantes(noSumados)}</div>${btn('cerrarAviso',icon('x'),'cerrar','aria-label="Cerrar el aviso"')}</div>`:''}
+ ${cart.map((l,i)=>`<div class="line"><div class="row">${foto(l.id)}<div class="grow"><b class="dishName">${esc(product(l.id).name)}</b>${options(l)}${seVende(l.id)?'':`<strong class="bad">${product(l.id).fuera?'Ya no está en la carta':'Sin stock'}</strong>`}</div><b>${num(unit(l)*l.qty)}</b></div>
  <div class="between">${counter(l.qty,i)}${btn('edit:'+i,icon('edit')+'Editar','link')}${btn('remove:'+i,icon('trash')+'Quitar','link')}</div></div>`).join('')}
- <div class="stack">${goBtn('inicio',icon('plus')+'Sumar algo más','soft')}${segment()}${summary()}</div></main>`+
+ <div class="stack">${goBtn('inicio',icon('plus')+'Sumar algo más','soft')}${segment()}${summary()}</div></div></main>`+
   footer(btn('continue',!opened?'Cantina cerrada':hasChanges()?'Revisar cambios':'Continuar para confirmar '+icon('arrow'),'primary',opened?'':'disabled'));
 }
 const google=`<svg class="provider" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3q0-1.2-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.8q3.6-3.2 3.6-8.7"/><path fill="#34A853" d="M12 24q4.9 0 7.9-3l-3.8-3c-3.6 2.5-9 1-10.8-3.7H1.4v3A12 12 0 0 0 12 24"/><path fill="#FBBC05" d="M5.3 14.3a7 7 0 0 1 0-4.6v-3H1.4a12 12 0 0 0 0 10.6z"/><path fill="#EA4335" d="M5.3 9.7a7 7 0 0 1 11.5-3l3.4-3.4A12 12 0 0 0 1.4 6.7z"/></svg>`;
 const apple=`<svg class="provider" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.8.4q.3 5-5 5.6.1-4.2 5-5.6M12 7.4c2 0 5-3.7 9 .9-3.3 2.1-3.4 7 .6 8.6-3.8 9.2-5.6 5-9.2 5-3.2 0-4.3 3.5-8.3-3C.8 13.3 2 6.2 7.5 6.2c1.9 0 3.1 1.2 4.5 1.2"/></svg>`;
+const botonesIngreso=()=>`<div class="gap">${btn('login:google',google+'Ingresar con Google','outline')}${btn('login:apple',apple+'Ingresar con Apple','primary')}</div>`;
 function signIn(){
  if(!cart.length)return basket();
  return top('Ingresar','pedido',false)+`<main class="login">${table('blank',true)}<div class="pad"><h2>Ya falta poco</h2><p>Ingresá para confirmar. Guardamos tu pedido tal como lo armaste.</p>
@@ -640,10 +683,12 @@ const defaultValue=list=>list.find(x=>x.def)?.value||'';
 const plainTop=(text,back='inicio')=>top(text,back,false).replace(shield,'');
 const menuRow=(action,ic,title,sub='',cls='')=>btn(action,`<span class="ico">${icon(ic)}</span><span><b>${title}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${icon('next')}`,'fil '+cls);
 const summaryOf=(list,empty)=>{const x=list.find(x=>x.def)||list[0];return x?x.label+' · '+x.value:empty};
+const cuentaSinSesion=()=>plainTop('Mi cuenta')+`<main class="login">${table('blank',true)}<div class="pad"><h2>Ingresá con tu cuenta</h2><p>Sirve para confirmar pedidos, guardar tus direcciones y repetir lo que ya pediste.</p>${botonesIngreso()}</div></main>`;
 function account(){
  return plainTop('Mi cuenta')+`<main class="cuerpo men"><div class="yo"><span class="ini" aria-hidden="true">${esc([...customerFirstName][0].toUpperCase())}</span><div class="grow"><b>${esc(customerFirstName)} ${esc(customerLastName)}</b><small>martin@ejemplo.com</small></div>${btn('go:editar-nombre',icon('edit'),'link','aria-label="Editar nombre"')}</div>
- <div class="bloq">${menuRow('go:direcciones','pin','Direcciones',summaryOf(addresses,'Sin direcciones'))}${menuRow('go:telefonos','phone','Teléfonos',summaryOf(phones,'Sin teléfonos'))}${menuRow('notices:cuenta','note','Avisos',muted()?'Desactivados':'Activados')}${staff?menuRow('go:cantina','store','Pedidos'):''}</div>
- <div class="bloq">${menuRow('logout','back','Cerrar sesión')}${menuRow('go:eliminar-cuenta','trash','Eliminar mi cuenta','','rojo')}</div></main>`;
+ <div class="bloq">${menuRow('misPedidos:cuenta','bag','Mis pedidos','Mirá los anteriores o repetí uno')}</div>
+ <div class="bloq">${menuRow('go:direcciones','pin','Direcciones',summaryOf(addresses,'Sin direcciones'))}${menuRow('go:telefonos','phone','Teléfonos',summaryOf(phones,'Sin teléfonos'))}${menuRow('notices:cuenta','note','Avisos',muted()?'Desactivados':'Activados')}</div>
+ <div class="bloq">${menuRow('logout','salir','Cerrar sesión')}${menuRow('go:eliminar-cuenta','trash','Eliminar mi cuenta','','rojo')}</div></main>`;
 }
 function editName(){return plainTop('Editar nombre','cuenta')+`<main class="content stack"><label class="field">Nombre<input id="customerFirstName" value="${esc(customerFirstName)}"></label><label class="field">Apellido<input id="customerLastName" value="${esc(customerLastName)}"></label><p id="warning" class="bad" role="alert"></p></main>`+footer(btn('saveName','Guardar nombre','primary'))}
 function accountList(){
@@ -661,7 +706,7 @@ function editAccount(){
  <label class="choice"><input id="accountDefault" type="checkbox" ${x.def||!list.length?'checked':''}>Usar como predeterminad${isAddress?'a':'o'}</label><p id="warning" class="bad" role="alert"></p></main>`+footer(btn('saveAccount','Guardar '+(isAddress?'dirección':'teléfono'),'primary')+(isAddress&&editIndexAccount>=0?goBtn('borrar-direccion','Borrar dirección','link bad'):''));
 }
 function deleteAddress(){return plainTop('Borrar dirección','editar-direccion')+`<main class="cuerpo"><h2>¿Borrar esta dirección?</h2><p>${esc(addresses[editIndexAccount]?.value||'')}</p></main>`+footer(btn('deleteAddress','Borrar dirección','primary danger')+goBtn('editar-direccion','Volver','link'))}
-const accountBlocked=()=>!!(active&&active.stage<3&&!active.reason&&!['pago-vencido','pago-tarde-devuelto'].includes(active.pay))||orders.some(o=>o.refund&&!['devolucion-confirmada','pago-tarde-devuelto'].includes(o.refund));
+const accountBlocked=()=>!!(active&&active.stage<3&&!active.reason&&!active.cancelado&&!['pago-vencido','pago-tarde-devuelto'].includes(active.pay))||orders.some(o=>o.refund&&!['devolucion-confirmada','pago-tarde-devuelto'].includes(o.refund));
 function deleteAccount(){return plainTop('Eliminar mi cuenta','cuenta')+`<main class="cuerpo"><h2>¿Seguro que querés eliminarla?</h2><p>No se puede deshacer.</p><ul class="bor"><li class="x">${icon('x')}<span>Se borran tu nombre, tu correo, tus teléfonos y tus direcciones.</span></li><li class="x">${icon('x')}<span>Dejás de recibir avisos en todos tus teléfonos.</span></li><li>${icon('note')}<span>La cantina conserva los pedidos que hiciste, sin tus datos.</span></li></ul>${accountBlocked()?'<p class="note bad">Tenés un pedido en curso o una devolución pendiente. Esperá a que termine para eliminar tu cuenta.</p>':''}</main>`+footer(btn('deleteAccount','Eliminar mi cuenta','primary danger',accountBlocked()?'disabled':'')+goBtn('cuenta','Volver'))}
 function saveError(){return plainTop('No se pudo guardar',editKind==='direccion'?'editar-direccion':'editar-telefono')+`<main class="content stack"><h2>No pudimos guardar los cambios</h2><p>Revisá tu conexión y volvé a intentar. Tus datos siguen acá.</p>${goBtn(editKind==='direccion'?'editar-direccion':'editar-telefono','Volver','primary')}</main>`}
 const due=()=>route()==='pago-efectivo'?total(active.lines,active.pickup):total(cart,pickup);
@@ -698,31 +743,34 @@ function checkout(){
  ${pickup?'<p class="note">Retirá en la cantina del Conesa Foot Ball Club. Esperá a que figure listo para retirar.</p>':''}
  <div><div class="bloq">${pickup?'':addresses.length&&!editingAddress?contactRow('address','pin',address,savedAddress()?.label||'Nueva','Elegí una dirección'):addressField()}${phones.length&&!editingPhone?contactRow('phone','phone',phone,savedPhone()?.label||'Nuevo','Elegí un teléfono'):phoneField()}</div><p id="phoneError" class="bad" role="alert"></p></div>
  <div id="savePrompt">${savePrompt()}</div>
+ ${cuando()}
  <div>${choices('pay','¿Cómo pagás?',[['Mercado Pago'],['Efectivo']],Number(cash))}
  ${cash?tenderField():''}</div>
  <div><div class="between"><h3>Tu pedido</h3>${goBtn('pedido','Editar')}</div>${mini(cart)}</div>
- ${summary()}</main>`+footer(`${failed?'<div class="notice bad" role="alert">No pudimos enviar tu pedido. Guardamos todos los datos.</div>':''}<div id="warning" class="bad" role="alert"></div>`+btn('confirm',available()?`${failed?'Reintentar':'Confirmar'} ${num(total(cart,pickup))}`:'Revisá tu pedido','primary between',available()?'':'disabled'))+(checkoutPicker?sheet():'');
+ ${summary()}</main>`+footer(`${failed?'<div class="notice bad" role="alert">No pudimos enviar tu pedido. Guardamos todos los datos.</div>':''}<div id="warning" class="bad" role="alert"></div>`+btn('confirm',available()?`${failed?'Reintentar':'Confirmar'} ${num(total(cart,pickup))}`:'Revisá tu pedido','primary between',available()?'':'disabled'))+(checkoutPicker==='time'?hojaHoras():checkoutPicker?sheet():'');
 }
-const changed=l=>!product(l.id).stock||l.basePrice!==product(l.id).price;
+const changed=l=>!seVende(l.id)||l.basePrice!==product(l.id).price;
 const hasChanges=()=>cart.some(changed);
 const currentLine=l=>({...l,basePrice:product(l.id).price});
-const revised=()=>cart.filter(l=>product(l.id).stock).map(currentLine);
+const revised=()=>cart.filter(l=>seVende(l.id)).map(currentLine);
 function changes(){
  const next=revised(),sum=next.length?total(next,pickup):0;
  return top('Cambios en tu pedido','pedido')+`<main class="content stack">
  <div class="intro"><h2>Revisá los cambios</h2><p>Todavía no enviamos tu pedido.</p></div>
- ${cart.filter(changed).map(l=>`<div class="change gap"><div class="row">${dish(l.id,l.side)}<div class="grow"><b class="dishName">${esc(product(l.id).name)}</b>${options(l)}</div></div>
- ${product(l.id).stock?`<div class="between"><span>Precio por unidad</span><span class="row"><del aria-label="Antes ${money(unit(l))}">${num(unit(l))}</del>${icon('arrow')}${num(unit(currentLine(l)))}</span></div>`:'<p class="bad">Se agotó. Lo sacamos del pedido.</p>'}</div>`).join('')}
+ ${cart.filter(changed).map(l=>`<div class="change gap"><div class="row">${foto(l.id)}<div class="grow"><b class="dishName">${esc(product(l.id).name)}</b>${options(l)}</div></div>
+ ${seVende(l.id)?`<div class="between"><span>Precio por unidad</span><span class="row"><del aria-label="Antes ${money(unit(l))}">${num(unit(l))}</del>${icon('arrow')}${num(unit(currentLine(l)))}</span></div>`:`<p class="bad">${product(l.id).fuera?'Ya no está en la carta':'Se agotó'}. Lo sacamos del pedido.</p>`}</div>`).join('')}
  ${next.length?`<div class="slim">${mini(next)}</div>`:'<p>No quedan productos en tu pedido.</p>'}
  <div class="spread">${next.length?priceRow(pickup?'Retiro en sede':'Envío en Conesa',fee(pickup)):''}${priceRow('Total anterior',total(cart,pickup),'muted')}${priceRow('Nuevo total',sum,'total')}</div></main>`+
  footer(btn('review',next.length?'Aceptar cambios y seguir':'Volver a la carta','primary'));
 }
 // Minutos simulados desde que se recibe el pedido hasta cada paso.
 const stepMinutes=[0,4,21,36];
-orders.forEach(o=>{o.created??=Date.now()-stepMinutes[o.stage]*60000;o.times=stepMinutes.slice(0,o.stage+1).map(m=>o.created+m*60000)});
+orders.forEach(o=>{o.created??=now()-stepMinutes[o.stage]*60000;if(o.stage)o.eta=o.created+30*60000;o.times=stepMinutes.slice(0,o.stage+1).map(m=>o.created+m*60000)});
 function nextStage(o){
  const last=o.times[o.stage],gap=stepMinutes[o.stage+1]-stepMinutes[o.stage];
- o.stage++;o.times=[...o.times.slice(0,o.stage),Math.max(Date.now(),last+gap*60000)];
+ // Aceptado: la hora pedida o, si no se eligió demora, 30 minutos.
+ if(!o.stage)o.eta??=o.at||now()+30*60000;
+ o.stage++;o.times=[...o.times.slice(0,o.stage),Math.max(now(),last+gap*60000)];
 }
 const stages=o=>['Recibido','En cocina',o.pickup?'Listo para retirar':'En camino',o.pickup?'Retirado':'Entregado'];
 const paid=o=>o.cash?(o.stage===3?'Cobrado en efectivo':'A cobrar en efectivo'):'Pagado · Mercado Pago';
@@ -732,16 +780,18 @@ const dishWords={mila:'tu milanesa',ravioli:'tus ravioles',pollo:'tu pollo',bife
 let trackingBack='inicio';
 const delPedido=id=>['seguimiento','avisos','pago-efectivo'].includes(id)||Object.hasOwn(payLabels,id);
 const volverDelPedido=cls=>goBtn(trackingBack,trackingBack==='inicio'?'Volver a la carta':'Volver a la partida',cls);
-function tracking(){
- const o=active||orders.find(o=>o.number===22),labels=stages(o);
- return plainTop('Pedido '+o.number,trackingBack).replace('</h1>',`<small class="order-time">${clockTime(o.created)}</small></h1>`)+`<main class="progress"><div class="scene ${o.stage===2&&!o.pickup?'cam':''}">${propia(o.stage,o.lines[0].id,o.pickup)}</div><div class="stack content">
+function tracking(viejo){
+ const o=viejo||active||orders.find(o=>o.number===22),labels=stages(o),hora=textoHora(o);
+ return plainTop('Pedido '+o.number,viejo?'mis-pedidos':trackingBack).replace('</h1>',`<small class="order-time">${viejo?fecha(o.created):clockTime(o.created)}</small></h1>`)+`<main class="progress"><div class="scene ${o.stage===2&&!o.pickup?'cam':''}">${propia(o.stage,o.lines[0].id,o.pickup)}</div><div class="stack content">${route()==='cancelar-tarde'?'<p class="note" role="alert">La cantina ya lo está preparando. Si necesitás algo, llamala.</p>':''}
  <div class="intro"><h2>${['La cantina lo recibió','Ya está en cocina',o.pickup?'¡Está listo!':'¡Ya salió!','¡Que lo disfrutes!'][o.stage]}</h2>
- <p>${['Enseguida lo empiezan a preparar.','Están preparando '+(dishWords[o.lines[0].id]||'tu pedido')+'.',o.pickup?'Te esperamos en la sede.':'Va en camino a '+esc(o.address)+'.',o.pickup?'Ya retiraste tu pedido.':'Tu pedido llegó.'][o.stage]}</p></div>
+ ${hora?`<p class="hora">${icon('clock')}<b>${hora}</b></p>`:''}
+ <p>${[o.at?'Cuando se acerque la hora lo empiezan a preparar.':'Cuando lo acepten te decimos a qué hora está.','Están preparando '+(dishWords[o.lines[0].id]||'tu pedido')+'.',o.pickup?'Te esperamos en la sede.':'Va en camino a '+esc(o.address)+'.',o.pickup?'Ya retiraste tu pedido.':'Tu pedido llegó.'][o.stage]}</p></div>
  <ol class="tracker">${labels.map((s,i)=>`<li class="${i<o.stage||o.stage===3?'done':i===o.stage?'current':''}" ${i===o.stage?'aria-current="step"':''}><span>${i<o.stage||o.stage===3?icon('check'):icon(['note','fire',o.pickup?'bag':'moto','plateIcon'][i])}</span><span class="stage-label">${s}</span><time>${i<=o.stage&&o.times?.[i]?clockTime(o.times[i]):''}</time></li>`).join('')}</ol>
+ ${contacto(o)}
  <div class="slim spread"><b>${where(o)}</b><p>${paid(o)}</p>${priceRow('Total',total(o.lines,o.pickup),'total')}</div>
- <div>${mini(o.lines)}</div></div></main>`+footer(volverDelPedido('primary'));
+ <div>${mini(o.lines)}</div>${botonCancelar(o)}</div></main>`+footer(viejo||o.stage===3&&o===active?btn('repetir:'+o.number,icon('undo')+'Volver a pedir','primary')+(viejo?'':volverDelPedido()):volverDelPedido('primary'));
 }
-const clockTime=ms=>new Date(ms||Date.now()).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
+const clockTime=ms=>new Date(ms||now()).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
 const orderSummary=o=>`<div class="slim">${mini(o.lines)}</div><div class="spread">${o.pickup?'':priceRow('Envío en Conesa',fee(false))}${priceRow('Total',total(o.lines,o.pickup),'total')}</div>`;
 function payment(){
  const o=active,id=o.pay,late=['Se terminó el tiempo para pagar','Cancelamos el pedido.'],[title,text]={
@@ -756,7 +806,7 @@ function payment(){
  <div class="intro"><h2>${title}</h2><p>${text}</p></div>
  ${open?`<div class="note"><b>Tenés tiempo hasta las ${clockTime(o.until)}</b><div>${id==='pago-pendiente'?'Si ya pagaste, esperá: esta pantalla se actualiza sola.':'Después, el pedido se cancela.'}</div></div>`:''}
  ${id.startsWith('pago-tarde')?refund(o,id):''}
- ${orderSummary(o)}</div></main>`+footer(open?`<div class="gap">${btn('retryPay',id==='pago-pendiente'?'Seguir con Mercado Pago':'Probar de nuevo','primary')}${goBtn('pago-efectivo','Pagar en efectivo','outline')}${partida?volverDelPedido():''}</div>`
+ ${orderSummary(o)}${contacto(o)}${botonCancelar(o)}</div></main>`+footer(open?`<div class="gap">${btn('retryPay',id==='pago-pendiente'?'Seguir con Mercado Pago':'Probar de nuevo','primary')}${goBtn('pago-efectivo','Pagar en efectivo','outline')}${partida?volverDelPedido():''}</div>`
   :closedPays.includes(id)?`<div class="gap">${btn('again','Volver a pedir lo mismo','primary')}${partida?volverDelPedido():goBtn('inicio','Ver la carta')}</div>`:volverDelPedido('primary'));
 }
 function toCash(){
@@ -773,9 +823,11 @@ function askNotices(){
 function pushes(){
  const list=[
   ['A la cantina, con sonido','Pedido nuevo · 23','Delivery · 2 productos · $\u00a012.600'],
+  ['A la cantina, cuando cancelan','Pedido cancelado · 23','Lo canceló quien lo pidió. No lo prepares.'],
+  ['Al cliente, cuando lo aceptan','Ya está en cocina','Te llega a eso de las 21:30. Pedido 23.'],
   ['Al cliente, cuando cambia el estado','¡Ya salió tu pedido!','El pedido 23 está en camino.'],
   ['Al cliente, por una devolución','Devolución confirmada','Te devolvimos $\u00a010.700 por Mercado Pago. Pedido 24.']];
- return top('Avisos de Android')+`<main class="content stack"><section><h2>Pedido en curso · Android</h2><div class="notification"><small>Cantina CFBC · ahora</small><div class="notification-body"><span class="notification-art" style="--progress:${(notificationStage+1)*25}%">${propia(notificationStage,'mila',notificationPickup)}</span><span class="notification-text"><b>${['La cantina lo recibió','Ya está en cocina',notificationPickup?'¡Ya podés pasar!':'¡Ya salió!','¡Que lo disfrutes!'][notificationStage]}</b><small>Pedido 24 · 21:34</small><span class="notification-progress">${[0,1,2,3].map(i=>`<i class="${i<=notificationStage?'on':''}"></i>`).join('')}</span></span></div></div><p>Se actualiza con la app cerrada y desaparece al terminar.</p><div class="notice-controls">${btn('notification:advance','Cambiar estado','outline')}${btn('notification:pickup',notificationPickup?'Ver envío':'Ver retiro','link')}</div></section>${list.map(([who,title,text])=>`<section class="gap"><h3>${who}</h3>
+ return top('Avisos de Android')+`<main class="content stack"><section><h2>Pedido en curso · Android</h2><div class="notification"><small>Cantina CFBC · ahora</small><div class="notification-body"><span class="notification-art" style="--progress:${(notificationStage+1)*25}%">${propia(notificationStage,'mila',notificationPickup)}</span><span class="notification-text"><b>${['La cantina lo recibió','Ya está en cocina',notificationPickup?'¡Ya podés pasar!':'¡Ya salió!','¡Que lo disfrutes!'][notificationStage]}</b><small>${[1,2].includes(notificationStage)&&!(notificationPickup&&notificationStage===2)?(notificationPickup?'Listo':'Te llega')+' a eso de las 21:30':'Pedido 24 · 20:45'}</small><span class="notification-progress">${[0,1,2,3].map(i=>`<i class="${i<=notificationStage?'on':''}"></i>`).join('')}</span></span></div></div><p>Se actualiza con la app cerrada y desaparece al terminar.</p><div class="notice-controls">${btn('notification:advance','Cambiar estado','outline')}${btn('notification:pickup',notificationPickup?'Ver envío':'Ver retiro','link')}</div></section>${list.map(([who,title,text])=>`<section class="gap"><h3>${who}</h3>
  <div class="ticket push"><img src="${crest}" alt=""><div class="grow"><small class="muted">La cantina · ahora</small><div><b>${title}</b></div><p>${text}</p></div></div></section>`).join('')}</main>`;
 }
 const reasons=[
@@ -799,59 +851,341 @@ function refund(o,state=o.refund){
  return `<div><p class="refund">${late?'Tu pago llegó tarde. ':''}Te ${done?'devolvimos':'devolvemos'} ${num(total(o.lines,o.pickup))} por Mercado Pago.</p>
  ${done?'<span class="status">Devolución confirmada</span>':'<p><b>Devolución en curso.</b> Cuando se confirme, lo vas a ver acá.</p>'}</div>`;
 }
-function rejected(){
- const o=active?.reason?active:lastRejected;
- return top('Pedido '+o.number,'inicio',false)+`<main class="progress">${table('blank')}<div class="stack content">
+function rejected(viejo){
+ const o=viejo||(active?.reason?active:lastRejected);
+ return top('Pedido '+o.number,viejo?'mis-pedidos':'inicio',false)+`<main class="progress">${table('blank')}<div class="stack content">
  <div class="intro"><h2>Pedido rechazado</h2><p>La cantina no pudo aceptar tu pedido.</p></div>
  <div class="note"><b>Motivo</b><div>${esc(o.reason)}</div></div>
  ${o.cash?'':o.unpaid?'<p>No se acreditó ningún pago.</p>':o.refund?refund(o):`<p class="refund">Te devolvemos ${num(total(o.lines,o.pickup))} por Mercado Pago.</p>`}
- <div class="slim">${mini(o.lines)}</div>${priceRow('Total del pedido',total(o.lines,o.pickup),'total')}</div></main>`+footer(goBtn('inicio','Volver a la carta','primary'));
+ <div class="slim">${mini(o.lines)}</div>${priceRow('Total del pedido',total(o.lines,o.pickup),'total')}${contacto(o)}</div></main>`+footer(viejo?btn('repetir:'+o.number,icon('undo')+'Volver a pedir','primary'):goBtn('inicio','Volver a la carta','primary'));
 }
 const toggle=(act,on,text,aria)=>btn(act,`${text}<i aria-hidden="true"></i>`,'switch',`role="switch" aria-checked="${on}" aria-label="${esc(aria)}"`);
 function sellerHeader(isMenu){
  return `<header class="seller"><div class="between"><div class="row">${shield}<h1 class="title">${isMenu?'Editar menú':'Pedidos'}</h1></div>${toggle('open',opened,opened?'Abierta':'Cerrada','Cantina abierta')}</div>
- <div class="between">${goBtn('inicio',icon('back')+'Ver carta')}${goBtn(isMenu?'cantina':'cantina-menu',isMenu?'Ver pedidos '+icon('note'):'Editar menú '+icon('edit'))}</div></header><div class="ribbon cloth"></div>`;
+ <div class="between">${isMenu?goBtn('cantina',icon('back')+'Ver pedidos','link volver'):'<span></span>'}${isMenu?goBtn('cantina-datos',icon('store')+'Datos de la cantina'):goBtn('cantina-menu','Editar menú '+icon('edit'))}</div></header><div class="ribbon cloth"></div>`;
 }
-const dateTime=ms=>{const d=new Date(ms||Date.now());return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' - '+clockTime(d)};
+const dateTime=ms=>{const d=new Date(ms||now());return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' - '+clockTime(d)};
 function ticket(o){
  const sum=total(o.lines,o.pickup);
  const contact=o.phone??samplePhone;
- return `<article class="ticket stack ${o.pay?'waiting':''} ${expandedTicket===o.number?'expanded':''}" data-ticket="${o.number}" tabindex="0" aria-label="Comanda ${o.number}"><div class="intro"><div class="ticket-heading"><h2 class="title clipped">${o.number} · ${esc(o.name)}</h2><time>${dateTime(o.created)}</time></div>${o.pay?'<span class="status">Esperando pago</span>':''}<div class="ticketData">${o.pickup||o.address?icon(o.pickup?'store':'pin')+`<span class="clipped">${o.pickup?'Retiro en sede':esc(o.address)}</span>`:''}${o.instructions&&!o.pickup?icon('nota')+`<span class="clipped">${esc(o.instructions)}</span>`:''}${contact?icon('phone')+`<a class="call link" href="tel:${contact.replace(/[^+0-9]/g,'')}" aria-label="Llamar al ${esc(contact)}">${esc(contact)}</a>`:''}</div>${btn('expand:'+o.number,expandedTicket===o.number?'Ver menos':'Ver completo','link expand-ticket')}</div>
+ return `<article class="ticket stack ${o.pay?'waiting':''} ${expandedTicket===o.number?'expanded':''}" data-ticket="${o.number}" tabindex="0" aria-label="Comanda ${o.number}">${o.at&&o.stage<2&&!demorado(o)&&(!o.eta||o.eta===o.at)?`<div class="paraLas between"><b>PARA LAS ${clockTime(o.at)}</b>${o.stage?btn('masDiez:'+o.number,'Sumar 10 min','link'):''}</div>`:horaCocina(o)}<div class="intro"><div class="ticket-heading"><h2 class="title clipped">${o.number} · ${esc(o.name)}</h2><time>${dateTime(o.created)}</time></div>${o.pay?'<span class="status">Esperando pago</span>':''}<div class="ticketData">${o.pickup||o.address?icon(o.pickup?'store':'pin')+`<span class="clipped">${o.pickup?'Retiro en sede':esc(o.address)}</span>`:''}${o.instructions&&!o.pickup?icon('nota')+`<span class="clipped">${esc(o.instructions)}</span>`:''}${contact?icon('phone')+`<a class="call link" href="tel:${contact.replace(/[^+0-9]/g,'')}" aria-label="Llamar al ${esc(contact)}">${esc(contact)}</a>`:''}</div>${btn('expand:'+o.number,expandedTicket===o.number?'Ver menos':'Ver completo','link expand-ticket')}</div>
  <ul class="ticketItems">${o.lines.map(l=>`<li><span>${l.qty} × ${esc(l.name)}${options(l)}</span>${num(l.unit*l.qty)}</li>`).join('')}</ul>
  <div class="spread">${o.pickup?'':priceRow('Envío',fee(false))}${priceRow('Total',sum,'total')}
  ${o.pay?'<p>Lo vas a poder aceptar cuando se acredite el pago.</p>':`<b class="${o.cash?'':'status'}">${paid(o)}</b>`}
  ${o.cash?(o.tender?`<p>Paga con ${money(o.tender)} · Vuelto ${money(o.tender-sum)}</p>`:'<p>Paga justo</p>'):''}</div>
- <div class="decision">${o.pay?'':btn('advance:'+o.number,[`Aceptar pedido ${icon('arrow')}`,o.pickup?'Marcar listo para retirar':'Pasar a en camino',o.cash?'Cobré y entregué':'Marcar entregado'][o.stage],'primary')}
+ <div class="decision">${o.pay?'':btn('advance:'+o.number,[`${o.at?'Aceptar para las '+clockTime(o.at):'Aceptar pedido'} ${icon('arrow')}`,o.pickup?'Marcar listo para retirar':'Pasar a en camino',o.cash?'Cobré y entregué':'Marcar entregado'][o.stage],'primary')}
  ${o.stage===0?btn('reason:'+o.number,'Rechazar','link'):''}</div></article>`;
 }
 // Las que se pueden aceptar van primero y son las que cuenta «Nuevos»; una vencida deja de verse.
-const groupOrders=i=>orders.filter(o=>o.stage===i&&!o.reason&&!closedPays.includes(o.pay)).sort((a,b)=>!!a.pay-!!b.pay);
+const groupOrders=i=>orders.filter(o=>o.stage===i&&!o.reason&&!o.cancelado&&!closedPays.includes(o.pay)).sort((a,b)=>!!a.pay-!!b.pay||(a.at||0)-(b.at||0));
 function seller(){
  const labels=['Nuevos','En cocina','Listos'];
  const groups=labels.map((_,i)=>i===0&&route()==='cantina-vacia'?[]:groupOrders(i));
  const empty=queue===0?`<div class="ticket idle intro">${dish('blank')}<h2>No hay pedidos nuevos</h2><p>Cuando llegue uno, lo vas a ver acá.</p></div>`:`<p class="ticket">No hay pedidos ${labels[queue].toLowerCase()}.</p>`;
  return sellerHeader(false)+tabs(labels.map((s,i)=>s+' '+groups[i].filter(o=>!o.pay).length),queue,'queue','Estado del pedido')+
- `<main id="board" class="cloth"><div class="tickets">${muted()?`<div class="note between reminder"><span>Avisos desactivados</span>${btn('notices:cantina','Activar avisos','link')}</div>`:''}${groups[queue].map(ticket).join('')||empty}</div></main>`;
+ `<main id="board" class="cloth"><div class="tickets">${muted()?`<div class="note between reminder"><span>Avisos desactivados</span>${btn('notices:cantina','Activar avisos','link')}</div>`:''}${cancelados.map(o=>`<div class="note noSumados" role="alert"><div class="grow"><b>Se canceló el pedido ${o.number}</b><div>${esc(o.name)}. No lo prepares.</div></div>${btn('vistoCancelado:'+o.number,icon('x'),'cerrar',`aria-label="Cerrar el aviso del pedido ${o.number}"`)}</div>`).join('')}${groups[queue].map(ticket).join('')||empty}</div></main>`;
 }
 function manage(){
  if(editor)return top('Editar producto','cantina-menu')+`<main class="stack content">
- <div class="row">${dish(editor.id)}<h2>${esc(editor.name)}</h2></div>
+ <div class="row">${foto(editor.id)}<h2>${esc(editor.name)}</h2></div>${editor.fuera?'<p class="note">Está fuera de la carta: los clientes no lo ven.</p>':''}
  <label class="field">Nombre<input id="itemName" maxlength="48" value="${esc(editor.name)}" required></label>
  <label class="field">Descripción<textarea id="itemDesc" rows="3" maxlength="120" required>${esc(editor.desc)}</textarea></label>
- <label class="field">Precio en pesos<input id="itemPrice" inputmode="numeric" maxlength="8" value="${editor.price}" required></label><p class="bad" role="alert" id="warning"></p></main>`+footer(btn('save','Guardar cambios','primary'));
+ <label class="field">Precio en pesos<input id="itemPrice" inputmode="numeric" maxlength="8" value="${editor.price}" required></label>
+ ${editor.fuera?'':`<div class="bloq">${btn('platoDia',`<span><b>Plato del día</b><small>${platoDelDia===editor.id?'Destacado hasta que termine el día':platoDelDia?'Hoy es '+esc(product(platoDelDia).name)+'. Si lo activás, lo reemplaza':'Lo destaca arriba de la carta, solo por hoy'}</small></span><i class="tog"></i>`,'fil',pressed(platoDelDia===editor.id))}</div>`}
+ ${btn('fuera',editor.fuera?'Volver a poner en la carta':'Sacar de la carta',editor.fuera?'outline':'link bad')}<p class="bad" role="alert" id="warning"></p></main>`+footer(btn('save','Guardar cambios','primary'));
+ const fila=d=>`<div class="panel">${foto(d.id)}<div><b>${esc(d.name)}</b><p>${precioDe(d)}</p>${platoDelDia===d.id?'<span class="tag">Plato del día</span>':''}</div><div class="between">${d.fuera?btn('ponerDeNuevo:'+d.id,'Volver a poner','link'):toggle('stock:'+d.id,d.stock,d.stock?'Con stock':'Sin stock','Stock de '+d.name)}${btn('modify:'+d.id,icon('edit')+'Editar','link',`aria-label="Editar ${esc(d.name)}"`)}</div></div>`;
+ const lista=menu.filter(d=>d.cat===manageCategory),afuera=lista.filter(d=>d.fuera);
  return sellerHeader(true)+tabs(categories,manageCategory,'manageCat','Categorías')+
- `<main class="pad">${menu.filter(d=>d.cat===manageCategory).map(d=>`<div class="panel">${dish(d.id)}<div><b>${esc(d.name)}</b><p>${money(d.price)}</p></div><div class="between">${toggle('stock:'+d.id,d.stock,d.stock?'Con stock':'Sin stock','Stock de '+d.name)}${btn('modify:'+d.id,icon('edit')+'Editar','link')}</div></div>`).join('')}</main>`;
+ `<main><div class="pad">${goBtn('cantina-producto-nuevo',icon('plus')+'Agregar producto','soft agregar')}${lista.filter(d=>!d.fuera).map(fila).join('')}${afuera.length?`<h3 class="afuera">Fuera de la carta</h3>${afuera.map(fila).join('')}`:''}</div></main>`;
 }
 
 
-const views={inicio:home,producto:detail,pedido:basket,ingreso:signIn,confirmar:checkout,seguimiento:tracking,cantina:seller,'cantina-menu':manage,
- cuenta:account,'cuenta-cerrar-sesion':()=>account()+juegos.cerrarSesion(),'editar-nombre':editName,direcciones:accountList,telefonos:accountList,'editar-direccion':editAccount,'editar-telefono':editAccount,'borrar-direccion':deleteAddress,'eliminar-cuenta':deleteAccount,'error-guardar':saveError,rechazar:rejection,rechazado:rejected,cargando:loading,'sin-conexion':offline,'error-pedido':checkout,
+/* ---------- MVP 4: barra, repetir, buscar, horarios, cancelar y datos de la cantina ---------- */
+const hoja=(title,body,cls='')=>`<div class="hoja ${cls}"><div role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle">${title}</h2>${body}</div></div>`;
+// Cada destino y sus pantallas raíz: las únicas donde se ve la barra.
+const destinos=[
+ ['inicio','Carta','plateIcon',['inicio','inicio-aviso','inicio-plato','inicio-siempre','inicio-contextual','repetir','favoritos','cerrada-hoy','cerrada-manana','horarios','horarios-sin-cargar','cargando','sin-conexion']],
+ ['pedido','Pedido','bag',['pedido','pedido-vacio','pedido-repetido']],
+ ['juegos','Juegos','naipes',['juegos','juegos-retomar','mesas','mesas-vacias','mesa-completa','mesas-sin-conexion','mesas-sin-sesion','mesas-propia','mesas-abrir']],
+ ['cuenta','Cuenta','account',['cuenta','cuenta-avisos','cuenta-sin-sesion','cuenta-cerrar-sesion']],
+ ['cantina','Cantina','store',['cantina','cantina-vacia','cantina-esperando','cantina-sin-avisos','cantina-programados','cantina-en-cocina','cantina-cancelado','cantina-aceptar','cantina-aceptar-error','cantina-aceptar-cancelado']]
+];
+const destinoDe=id=>destinos.find(d=>d[3].includes(id))?.[0]||'';
+const ultima={},altura={};
+function barra(id){
+ const actual=destinoDe(id),visibles=destinos.filter(d=>d[0]!=='cantina'||staff);
+ return `<nav class="barra" aria-label="Secciones">${visibles.map(([d,label,ic])=>{
+  const n=d==='pedido'?count():d==='juegos'&&provider?2:0;
+  const aviso=!n?'':d==='pedido'?`, ${n} ${n===1?'producto':'productos'}`:`, ${n} mesas esperan gente`;
+  return btn('destino:'+d,`<span class="pastilla">${icon(ic)}${n?`<span class="nro" aria-hidden="true">${n}</span>`:''}</span><span class="rotulito">${label}</span>`,'',`aria-label="${label}${aviso}" ${d===actual?'aria-current="page"':''}`);
+ }).join('')}</nav>`;
+}
+
+/* Horarios. Minutos desde la medianoche de hoy; un turno que termina antes de empezar cierra al día siguiente. */
+const dias=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],semana=[1,2,3,4,5,6,0];
+const mayus=s=>s[0].toUpperCase()+s.slice(1);
+const minutos=s=>Number(s.slice(0,2))*60+Number(s.slice(3));
+const horaDe=m=>[Math.floor(m/60)%24,m%60].map(n=>String(n).padStart(2,'0')).join(':');
+const tramo=([a,b])=>[minutos(a),minutos(b)<=minutos(a)?minutos(b)+1440:minutos(b)];
+const conHorarios=()=>horarios.some(d=>d.length);
+const turnos=d=>horarios[(d+7)%7].map(tramo);
+const hoy=()=>new Date(now());
+const ahora=()=>hoy().getHours()*60+hoy().getMinutes();
+const medianoche=()=>hoy().setHours(0,0,0,0);
+const turnoActual=()=>{const d=hoy().getDay(),m=ahora();return [...turnos(d-1).map(t=>t.map(x=>x-1440)),...turnos(d)].find(([a,b])=>m>=a&&m<b)};
+function proximo(){
+ for(let i=0;i<8;i++){
+  const d=hoy().getDay()+i,t=turnos(d).find(([a])=>i||a>ahora());
+  if(t)return `Abre ${i===0?'hoy':i===1?'mañana':'el '+dias[d%7]} a las ${horaDe(t[0])}`;
+ }
+}
+const estadoHorario=()=>!conHorarios()?'':!opened?proximo():turnoActual()?'Abierta hasta las '+horaDe((turnoActual()[1]+1440)%1440):'';
+// Cada 15 minutos, desde 45 minutos después de ahora y hasta el cierre de los turnos de hoy que quedan.
+function horas(){
+ if(!opened||!conHorarios())return [];
+ const desde=Math.ceil((ahora()+45)/15)*15,actual=turnoActual(),deHoy=turnos(hoy().getDay());
+ return [...(actual&&!deHoy.some(t=>t[0]===actual[0])?[actual]:[]),...deHoy].map(([a,b])=>{
+  const lista=[];
+  for(let m=Math.max(desde,Math.ceil(a/15)*15);m<=b;m+=15)lista.push(m);
+  return lista;
+ }).filter(l=>l.length);
+}
+const turnoTexto=([a,b])=>`${a} a ${b}`;
+const verSemana=()=>semana.map(d=>`<div class="dia ${d===hoy().getDay()?'hoy':''}"><b>${mayus(dias[d])}${d===hoy().getDay()?' · hoy':''}</b><span>${horarios[d].length?horarios[d].map(turnoTexto).join('<br>'):'Cerrada'}</span></div>`).join('');
+
+/* Contacto: solo si la cantina cargó su teléfono. */
+const contacto=o=>{
+ const n=telefonoCantina.replace(/\D/g,'');
+ return !n?'':`<div class="contacto"><a class="outline" href="tel:${n}">${icon('phone')}Llamar</a><a class="outline" target="_blank" rel="noopener" href="https://wa.me/${n}${o?'?text='+encodeURIComponent('Hola, te escribo por el pedido '+o.number+'.'):''}">${icon('chat')}WhatsApp</a></div>`;
+};
+const pieCarta=()=>telefonoCantina?`<section class="pieCarta pad"><h3>Hablar con la cantina</h3>${contacto()}</section>`:'';
+
+/* Carta */
+const sinTildes=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const enCarta=()=>menu.filter(d=>!d.fuera);
+const tamanos=d=>d.cat===1?pizzaSizes:['mila','ravioli'].includes(d.id)?sizes:null;
+const precioDe=d=>(tamanos(d)?'Desde&nbsp;':'')+num(d.price);
+const corazon=d=>btn('favorito:'+d.id,icon('heart'),'corazon',`aria-label="${esc(d.name)} en favoritos" ${pressed(favoritos.includes(d.id))}`);
+const filaPlato=d=>`<div class="menu-wrap">${btn('choose:'+d.id,`${foto(d.id)}<span class="dishName">${esc(d.name)}</span><span class="desc">${esc(d.desc)}</span><span class="amount">${d.stock?precioDe(d):'Sin stock'}</span>`,'menuItem',d.stock?'':'disabled')}${corazon(d)}${d.stock?quick(d):''}</div>`;
+// Sin stock o fuera de la carta, el plato del día no se muestra: no se puede pedir.
+function tarjetaPlato(){
+ const d=product(platoDelDia);
+ return !d||!d.stock||d.fuera?'':`<div class="pad"><div class="platoDia">${btn('choose:'+d.id,`${foto(d.id)}<span class="texto"><span class="tag">Plato del día</span><b class="dishName">${esc(d.name)}</b><span class="amount">${precioDe(d)}</span></span>`,'abrir')}${quick(d)}</div></div>`;
+}
+const resumen=lines=>lines.map(l=>(l.qty>1?l.qty+' × ':'')+l.name).join(', ');
+function tarjetaSiempre(){
+ const o=provider&&!siempreCerrada&&pasados.find(o=>o.stage===3);
+ return !o?'':`<div class="pad"><section class="siempre" aria-label="Lo de siempre"><div class="row">${foto(o.lines[0].id)}<div class="grow"><b class="dishName">Lo de siempre</b><p>${esc(resumen(o.lines))}</p></div></div>${btn('cerrarSiempre',icon('x'),'cerrar','aria-label="Cerrar Lo de siempre"')}${btn('repetir:'+o.number,icon('undo')+'Volver a pedir','outline')}</section></div>`;
+}
+const avisoCarta=texto=>texto?`<p class="avisoCarta">${icon('nota')}<span>${esc(texto)}</span></p>`:'';
+function buscar(){
+ const q=sinTildes(busqueda.trim()),lista=q?enCarta().filter(d=>sinTildes(d.name+' '+d.desc).includes(q)):[];
+ return `<header class="header row buscador">${btn('go:inicio',icon('back'),'back','aria-label="Volver a la carta"')}<div class="grow campoBuscar">${icon('search')}<input id="busqueda" type="text" inputmode="search" enterkeyhint="search" maxlength="40" autocomplete="off" aria-label="Buscar en la carta" placeholder="Buscar en la carta" value="${esc(busqueda)}">${busqueda?btn('limpiar',icon('x'),'','aria-label="Borrar lo escrito"'):''}</div></header>
+ <main><div class="pad" id="dishes">${!q?'<p class="ayudaBuscar">Escribí un plato o un ingrediente. Por ejemplo, «jamón».</p>':lista.length?`<p class="ayudaBuscar" role="status">${lista.length} ${lista.length===1?'producto':'productos'}</p>${lista.map(filaPlato).join('')}`:`<div class="empty">${table('blank')}<h2>No encontramos «${esc(busqueda.trim())}»</h2><p>Probá con otra palabra o mirá todo lo que hay.</p>${goBtn('inicio','Ver toda la carta','primary')}</div>`}</div></main>`;
+}
+function menuContextual(){
+ const d=product('mila');
+ return `<div class="hoja contextual"><div role="dialog" aria-modal="true" aria-label="${esc(d.name)}"><div class="previa">${foto(d.id)}<b class="dishName">${esc(d.name)}</b><span class="amount">${precioDe(d)}</span></div><div class="lista">${btn('contextual:sumar','Sumar al pedido'+icon('plus'))}${btn('contextual:favorito','Guardar en favoritos'+icon('heart'))}${btn('contextual:ver','Ver el plato'+icon('plateIcon'))}</div></div></div>`;
+}
+
+/* Mis pedidos */
+const fecha=ms=>{const d=new Date(ms);return mayus(dias[d.getDay()].slice(0,3))+' '+d.getDate()+'/'+(d.getMonth()+1)+' · '+clockTime(ms)};
+const enCurso=o=>!o.cancelado&&!o.reason&&!closedPays.includes(o.pay)&&o.stage<3;
+const estadoPedido=o=>o.cancelado?'Cancelado':o.reason?'Rechazado':payLabels[o.pay]||stages(o)[o.stage];
+const misPedidos=()=>[...orders.filter(o=>o.mine||o===active),...pasados];
+const filaPedido=o=>`<article class="pedidoViejo">${btn('verPedido:'+o.number,`${foto(o.lines[0].id)}<span class="grow"><small>${fecha(o.created)}</small><b>${esc(resumen(o.lines))}</b><span class="between"><span class="estado ${enCurso(o)?'curso':o.cancelado||o.reason?'bad':''}">${estadoPedido(o)}</span>${num(total(o.lines,o.pickup))}</span></span>${icon('next')}`,'abrir')}${enCurso(o)?'':btn('repetir:'+o.number,icon('undo')+'Volver a pedir','link')}</article>`;
+const sinRed=(que,accion)=>`<main class="empty">${table('blank')}<div class="pad"><h2>Sin conexión</h2><p>${que} Revisá tu conexión a internet y volvé a intentar.</p>${btn(accion,'Reintentar','primary')}</div></main>`;
+const falla=(que,accion)=>`<main class="empty">${table('blank')}<div class="pad"><h2>${que}</h2><p>Es un problema nuestro. Probá de nuevo en un rato.</p>${btn(accion,'Reintentar','primary')}</div></main>`;
+const esperando=texto=>`<main aria-busy="true"><div class="pad"><p class="ayudaBuscar" role="status">${texto}</p>${Array.from({length:5},()=>`<div class="loading" aria-hidden="true">${dish('blank')}<div class="gap grow"><i></i><i></i><i></i></div></div>`).join('')}</div></main>`;
+function listaPedidos(id){
+ const head=plainTop('Mis pedidos',vueltaPedidos);
+ if(id==='mis-pedidos-cargando')return head+esperando('Trayendo tus pedidos…');
+ if(id==='mis-pedidos-sin-conexion')return head+sinRed('No pudimos traer tus pedidos.','go:mis-pedidos');
+ if(id==='mis-pedidos-error')return head+falla('No pudimos traer tus pedidos','go:mis-pedidos');
+ if(id==='mis-pedidos-sin-sesion')return head+`<main class="login">${table('blank',true)}<div class="pad"><h2>Ingresá para ver tus pedidos</h2><p>Se guardan en tu cuenta, así los encontrás en cualquier teléfono.</p>${botonesIngreso()}</div></main>`;
+ const todos=id==='mis-pedidos-vacio'?[]:misPedidos(),lista=todos.slice(0,vistos);
+ if(!todos.length)return head+`<main class="empty">${table('blank')}<div class="pad"><h2>Todavía no hiciste pedidos</h2><p>Cuando hagas uno, lo vas a encontrar acá para volver a pedirlo.</p>${goBtn('inicio','Ver la carta','primary')}</div></main>`;
+ const fin=id==='mis-pedidos-mas'?'<p role="status">Trayendo pedidos más viejos…</p>':id==='mis-pedidos-mas-error'?`<p class="bad" role="alert">No pudimos traer los más viejos.</p>${btn('verMas','Reintentar','outline')}`:todos.length>lista.length?btn('verMas','Ver pedidos más viejos','outline'):'<p>No hay pedidos más viejos.</p>';
+ return head+`<main><div class="pad">${lista.map(filaPedido).join('')}<div class="finLista">${fin}</div></div></main>`;
+}
+// A los precios de hoy. Lo que ya no se puede pedir igual se nombra con su motivo y no frena al resto.
+function revisar(lines){
+ const van=[],faltan=[];
+ lines.forEach(l=>{
+  const d=product(l.id);
+  if(!d||d.fuera)faltan.push([l.name,'ya no está en la carta']);
+  else if(!d.stock)faltan.push([d.name,'hoy no hay']);
+  else if(l.cambio)faltan.push([d.name,'cambió de opciones, elegilo de nuevo en la carta']);
+  else{const {name,unit,...resto}=l;van.push({...resto,basePrice:d.price})}
+ });
+ return {van,faltan};
+}
+const faltantes=lista=>lista.map(([n,m])=>`<b>${esc(n)}</b>: ${m}.`).join('<br>');
+function armar(modo){
+ const {van,faltan}=revisar(repitiendo.lines);
+ if(modo!=='sumar'){cart=[];pickup=repitiendo.pickup}
+ van.forEach(l=>{
+  const igual=cart.find(x=>x.id===l.id&&x.side===l.side&&x.size===l.size&&x.note===l.note);
+  if(igual)igual.qty=Math.min(99,igual.qty+l.qty);else cart.push(l);
+ });
+ repitiendo=null;navigate('pedido','list');
+ if(faltan.length){noSumados=faltan;draw(true)}
+ announce('Armamos tu pedido');
+}
+function repetir(o){
+ repitiendo=o;
+ if(!revisar(o.lines).van.length)return navigate('repetir-nada');
+ if(!cart.length)return armar('reemplazar');
+ navigate(destinoDe(route())==='inicio'?'repetir':'repetir-lista');
+}
+const preguntaRepetir=()=>hoja('Ya tenés un pedido armado',`<p>Tiene ${count()} ${count()===1?'producto':'productos'}. ¿Qué hacemos?</p><div class="gap">${btn('armar:sumar','Sumar a lo que tengo','primary')}${btn('armar:reemplazar','Reemplazar mi pedido','outline')}${btn('cerrarHoja','Cancelar','link')}</div>`,'alerta');
+const repetirNada=()=>listaPedidos('mis-pedidos')+hoja('No pudimos repetir ese pedido',`<p>${faltantes(revisar(repitiendo.lines).faltan)}</p><div class="gap">${goBtn('inicio','Ver la carta','primary')}${btn('cerrarHoja','Volver','link')}</div>`,'alerta');
+const pedidoViejo=()=>viendo.cancelado?cancelado(viendo,'mis-pedidos'):viendo.reason?rejected(viendo):tracking(viendo);
+
+/* Hora estimada */
+const demoras=[15,20,30,45,60,90];
+// El de retiro que ya está listo no necesita hora.
+const hayHora=o=>!!o.eta&&(o.stage===1||o.stage===2&&!o.pickup);
+const demorado=o=>hayHora(o)&&now()>o.eta;
+const textoHora=o=>o.stage===0&&o.at?'Lo pediste para las '+clockTime(o.at):!hayHora(o)?'':demorado(o)?'Está demorado unos minutos':(o.pickup?'Listo':'Te llega')+' a eso de las '+clockTime(o.eta);
+function hojaDemora(id){
+ const o=orders.find(o=>o.number===aceptar);
+ if(id==='cantina-aceptar-cancelado')return hoja('Este pedido se canceló recién',`<p>${esc(o.name)} canceló el pedido ${o.number} antes de que lo aceptaras. No lo prepares.</p><div class="gap">${btn('cerrarHoja','Entendido','primary')}</div>`,'alerta');
+ return hoja('¿Cuánto va a demorar?',`<p>Pedido ${o.number} · ${o.pickup?'Hasta que esté listo para retirar.':'Contá también el viaje hasta la casa.'}</p><div class="demoras" role="group" aria-label="Demora">${demoras.map(m=>btn('demora:'+m,m+' min','',pressed(m===demora))).join('')}</div>${id==='cantina-aceptar-error'?'<p class="bad" role="alert">No pudimos aceptarlo. Revisá la conexión y volvé a intentar.</p>':''}${btn('aceptarCon',`Aceptar · ${o.pickup?'listo':'llega'} a las ${clockTime(now()+demora*60000)}`,'primary')}${btn('cerrarHoja','Todavía no','link')}`);
+}
+const horaCocina=o=>!hayHora(o)?'':`<div class="promesa between"><b class="${demorado(o)?'bad':''}">${demorado(o)?'Se pasó de las':o.pickup?'Listo a las':'Llega a las'} ${clockTime(o.eta)}</b>${btn('masDiez:'+o.number,'Sumar 10 min','link')}</div>`;
+
+/* Para más tarde */
+const cuando=()=>!horas().length?'':`<div>${choices('when','¿Para cuándo?',[['Lo antes posible'],['Para una hora']],Number(masTarde))}${masTarde?`<div class="bloq">${btn('picker:time',`<span class="ico">${icon('clock')}</span><span><b>Para las ${horaDe(horaPedida)}</b><small>Hoy, ${dias[hoy().getDay()]}</small></span><i class="cambiar">Cambiar</i>`,'fil')}</div>`:''}<p id="whenError" class="bad" role="alert">${route()==='hora-vencida'?'Esa hora ya no se puede. Elegí otra.':''}</p></div>`;
+const hojaHoras=()=>hoja('¿Para qué hora?',`<div class="horas" role="group" aria-label="Hora">${horas().map((l,i,a)=>`${a.length>1?`<small>De ${horaDe(l[0])} a ${horaDe(l.at(-1))}</small>`:''}${l.map(m=>btn('hora:'+m,horaDe(m),'',pressed(m===horaPedida))).join('')}`).join('')}</div>${ios?btn('cerrarHoja','Listo','primary'):''}`,'deHoras');
+
+/* Cancelar */
+const sePuedeCancelar=o=>enCurso(o)&&o.stage===0&&o.pay!=='pagando';
+const botonCancelar=o=>o===active&&sePuedeCancelar(o)?goBtn('cancelar','Cancelar el pedido','link bad cancelar'):'';
+function hojaCancelar(id){
+ const o=active,yendo=id==='cancelando';
+ return hoja(`¿Cancelar el pedido ${o.number}?`,`<p>${o.cash||o.pay?'La cantina no lo va a preparar.':`La cantina no lo va a preparar y te devolvemos ${num(total(o.lines,o.pickup))} por Mercado Pago.`}</p>${id==='cancelar-error'?'<p class="bad" role="alert">No pudimos cancelarlo. Revisá tu conexión y volvé a intentar.</p>':''}<div class="gap">${btn('cancelarSi',yendo?'Cancelando…':'Sí, cancelar','primary danger',yendo?'disabled':'')}${btn('cerrarHoja','No, dejarlo','outline',yendo?'disabled':'')}</div>`,'alerta');
+}
+const conCancelar=id=>(active.pay?payment():tracking())+hojaCancelar(id);
+function cancelado(o=active,volver='inicio'){
+ return top('Pedido '+o.number,volver,false)+`<main class="progress">${table('blank')}<div class="stack content">
+ <div class="intro"><h2>Cancelaste el pedido</h2><p>${o===active?'Ya le avisamos a la cantina.':fecha(o.created)}</p></div>
+ ${o.refund?refund(o):'<p>No se cobró nada.</p>'}
+ ${orderSummary(o)}${contacto(o)}</div></main>`+footer(`<div class="gap">${btn('repetir:'+o.number,icon('undo')+'Volver a pedir','primary')}${volver==='inicio'?goBtn('inicio','Ver la carta'):''}</div>`);
+}
+
+/* Datos de la cantina */
+const LETRAS=140;
+const errorGuardar=()=>route().endsWith('-error')?'No pudimos guardar. Revisá la conexión y volvé a intentar.':'';
+function datosCantina(id){
+ const head=plainTop('Datos de la cantina','cantina-menu');
+ if(id==='cantina-datos-cargando')return head+esperando('Trayendo los datos…');
+ if(id==='cantina-datos-sin-conexion')return head+sinRed('No pudimos traer los datos.','go:cantina-datos');
+ const abre=horarios.filter(d=>d.length).length;
+ return head+`<main class="cuerpo"><div class="bloq">${menuRow('go:cantina-aviso','nota','Aviso en la carta',avisoTexto||'Sin aviso')}${menuRow('go:cantina-horarios','clock','Horarios',abre?`Abre ${abre} ${abre===1?'día':'días'} por semana`:'Sin cargar')}${menuRow('go:cantina-telefono','phone','Teléfono',telefonoCantina||'Sin cargar')}${menuRow('go:cantina-envio','bike','Costo de envío',money(fee(false)))}</div><p>El plato del día se elige al editar un producto.</p></main>`;
+}
+const letras=t=>t.length>=LETRAS?`Llegaste a ${LETRAS} letras, el máximo.`:`Quedan ${LETRAS-t.length} letras.`;
+const previaAviso=t=>avisoCarta(t.trim()||'Acá va tu aviso');
+function editarAviso(){
+ const texto=avisoBorrador??avisoTexto;
+ return plainTop('Aviso en la carta','cantina-datos')+`<main class="content stack"><label class="field">Qué querés avisar<textarea id="aviso" rows="4" maxlength="${LETRAS}" placeholder="Ej. Hoy no hay delivery por lluvia" aria-describedby="cuentaLetras">${esc(texto)}</textarea></label><p id="cuentaLetras" aria-live="polite">${letras(texto)}</p>
+ <div><h3>Así se ve en la carta</h3><div id="previaAviso">${previaAviso(texto)}</div></div><p>Queda arriba de la carta hasta que lo saques.</p></main>`+footer(`<div id="warning" class="bad" role="alert">${errorGuardar()}</div>`+btn('guardarAviso',avisoTexto?'Guardar cambios':'Publicar aviso','primary')+(avisoTexto?btn('sacarAviso','Sacar el aviso','link bad'):''));
+}
+function editarHorarios(){
+ return plainTop('Horarios','cantina-datos')+`<main class="cuerpo">${conHorarios()?'':'<p class="note">Mientras no los cargues, la carta dice solo Abierta o Cerrada y nadie puede pedir para más tarde.</p>'}<div class="bloq">${semana.map(d=>btn('dia:'+d,`<span><b>${mayus(dias[d])}</b><small>${horarios[d].length?horarios[d].map(turnoTexto).join(' · '):conHorarios()?'Cerrada':'Sin cargar'}</small></span>${icon('next')}`,'fil')).join('')}</div><p>Solo avisan cuándo abre. Abrir y cerrar se sigue haciendo con el interruptor.</p></main>`;
+}
+const opcionesHora=v=>Array.from({length:96},(_,i)=>horaDe(i*15)).map(h=>`<option ${h===v?'selected':''}>${h}</option>`).join('');
+function editarDia(){
+ const t=diaBorrador,d=diaEditado,plural=dias[d].replace(/o$/,'os');
+ return plainTop(mayus(dias[d]),'cantina-horarios')+`<main class="cuerpo"><div class="bloq">${btn('diaAbre',`<span><b>Abre los ${plural}</b></span><i class="tog"></i>`,'fil',pressed(t.length>0))}</div>
+ ${t.map(([a,b],i)=>`<section class="turnoDia"><div class="between"><h3>${t.length>1?(i?'Segundo turno':'Primer turno'):'Turno'}</h3>${t.length>1?btn('quitarTurno:'+i,'Quitar','link bad',`aria-label="Quitar el ${i?'segundo':'primer'} turno"`):''}</div><div class="bloq"><label class="desde">Abre<select data-turno="${i}-0">${opcionesHora(a)}</select></label><label class="desde">Cierra<select data-turno="${i}-1">${opcionesHora(b)}</select></label></div>${minutos(b)<minutos(a)?`<p>Cierra a las ${b} del ${dias[(d+1)%7]}.</p>`:''}</section>`).join('')}
+ ${t.length===1?btn('otroTurno',icon('plus')+'Agregar otro turno','outline'):''}
+ <div><h3>Usar también en</h3><div class="cp dias" role="group" aria-label="Usar también en">${semana.filter(x=>x!==d).map(x=>btn('copiarDia:'+x,mayus(dias[x].slice(0,3)),'',pressed(copiarDias.includes(x))+` aria-label="${mayus(dias[x])}"`)).join('')}</div></div></main>`+footer(`<div id="warning" class="bad" role="alert">${errorDia}</div>`+btn('guardarDia','Guardar horario','primary'));
+}
+function revisarDia(t){
+ if(t.some(([a,b])=>a===b))return 'La hora de cierre tiene que ser distinta de la de apertura.';
+ const [x,y]=t.map(tramo);
+ return y&&y[0]<x[1]?'El segundo turno empieza antes de que termine el primero.':'';
+}
+function editarTelefono(id){
+ const mal=id==='cantina-telefono-error';
+ return plainTop('Teléfono','cantina-datos')+`<main class="content stack"><label class="field">Teléfono de la cantina<input id="telefonoCantina" type="tel" maxlength="28" placeholder="${samplePhone}" value="${mal?'000 00':esc(telefonoCantina)}" ${mal?'aria-invalid="true"':''}></label><p>Con este número los clientes llaman o escriben por WhatsApp. Si lo dejás vacío, esos botones no aparecen.</p></main>`+footer(`<div id="warning" class="bad" role="alert">${mal?'Revisá el número de teléfono.':''}</div>`+btn('guardarTelefono','Guardar teléfono','primary'));
+}
+const editarEnvio=()=>plainTop('Costo de envío','cantina-datos')+`<main class="content stack"><label class="field">Costo de envío en pesos<input id="envio" inputmode="numeric" maxlength="7" value="${fee(false)}"></label><p>Lo pagan los pedidos con delivery. Con 0, el envío es gratis.</p></main>`+footer(`<div id="warning" class="bad" role="alert"></div>`+btn('guardarEnvio','Guardar','primary'));
+function productoNuevo(){
+ const p=nuevoProducto;
+ return plainTop('Agregar producto','cantina-menu')+`<main class="content stack"><div><h3>Categoría</h3><div class="cp" role="group" aria-label="Categoría">${categories.map((c,i)=>btn('catNueva:'+i,c,'',pressed(i===p.cat))).join('')}</div></div>
+ <label class="field">Nombre<input id="itemName" maxlength="48" value="${esc(p.name)}" placeholder="Ej. Tarta de verdura"></label>
+ <label class="field">Descripción<textarea id="itemDesc" rows="2" maxlength="120">${esc(p.desc)}</textarea></label>
+ <label class="field">Precio en pesos<input id="itemPrice" inputmode="numeric" maxlength="8" value="${esc(p.price)}"></label>
+ <div class="row note">${dish('blank')}<span class="grow">Se ve con este dibujo hasta que tenga foto.</span></div></main>`+footer(`<div id="warning" class="bad" role="alert">${errorGuardar()}</div>`+btn('agregarProducto','Agregar a la carta','primary'));
+}
+// El teclado numérico de iPhone no trae cómo cerrarse: lleva una barra con «Listo».
+const teclado=()=>`<div class="tecladoSistema"><div>${btn('cerrarTeclado','Listo','link')}</div><section aria-hidden="true">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>`<i class="${k===''||k==='⌫'?'lisa':''}">${k}</i>`).join('')}</section></div>`;
+
+/* ---------- Aspecto iPhone. Acá se imita lo que en la app dibuja el sistema: barra, vidrio, títulos y márgenes ---------- */
+const conTituloGrande=id=>!!destinoDe(id)||id.startsWith('mis-pedidos')||id.startsWith('cantina-datos')||['direcciones','telefonos','cantina-horarios','repetir-lista','repetir-nada'].includes(id);
+function aspectoIphone(id){
+ const main=$('main'),head=app.querySelector(':scope>header'),juego=!!juegos.views[id]&&!destinoDe(id);
+ $('#estado').innerHTML=`<b>${clockTime(now())}</b><i></i><svg viewBox="0 0 66 14" width="66" aria-hidden="true"><path d="M0 9h3v4H0zM5 7h3v6H5zM10 4h3v9h-3zM15 1h3v12h-3zM24 5q7-6 14 0l-2 2q-5-4-10 0zM28 9q3-3 6 0l-3 3z"/><rect x="43" y="2" width="20" height="10" rx="3" fill="none" stroke="currentColor"/><rect x="45" y="4" width="16" height="6" rx="1.5"/></svg>`;
+ marco.classList.toggle('partida',juego);
+ marco.classList.toggle('agrupada',!juego&&(main.matches('.cuerpo')||id!=='producto'&&!!main.querySelector('.field')));
+ if(juego)return;
+ // Lo que estaba fijo entre el encabezado y la lista se desplaza con ella y pasa por debajo del vidrio.
+ const propio=head.matches('.brand,.seller'),corre=document.createElement('div');
+ corre.className='corre';
+ for(let nodo=propio?head:head.nextElementSibling;nodo!==main;){const sigue=nodo.nextElementSibling;if(nodo.matches('.ribbon'))nodo.remove();else corre.append(nodo);nodo=sigue}
+ let nav=head;
+ if(propio){
+  nav=document.createElement('header');nav.className='header row';
+  nav.innerHTML=(id.startsWith('cantina-menu')?btn('go:cantina',icon('back'),'back','aria-label="Volver a Pedidos"'):'')+`<span class="grow chico" aria-hidden="true">${head.querySelector('h1').textContent}</span>`;
+  const lupa=head.querySelector('.lupa');if(lupa)nav.append(lupa);
+  app.prepend(nav);
+ }else if(conTituloGrande(id)){
+  const h=head.querySelector('h1'),chico=document.createElement('span');
+  chico.className='grow chico';chico.setAttribute('aria-hidden','true');chico.textContent=h.textContent;
+  h.replaceWith(chico);h.className='grande';corre.prepend(h);
+ }
+ if(corre.childElementCount)main.prepend(corre);
+ const acciones=app.querySelector(':scope>footer.acciones');if(acciones)main.append(acciones);
+ const abajo=document.createElement('div');abajo.className='abajo';
+ abajo.append(...app.querySelectorAll(':scope>footer,:scope>.barra'));
+ if(abajo.childElementCount)main.after(abajo);
+ // La única regla de márgenes: lo que tapa el vidrio se suma al principio y al final de la lista.
+ main.style.setProperty('--arriba',nav.offsetHeight+'px');
+ main.style.setProperty('--abajo',(app.querySelector('.tecladoSistema')||(abajo.isConnected?abajo:{offsetHeight:34})).offsetHeight+'px');
+ const achicar=()=>nav.classList.toggle('corrida',main.scrollTop>(nav.querySelector('.chico')?40:8));
+ main.addEventListener('scroll',achicar);
+}
+// La rueda de horas: la del medio es la elegida.
+function rueda(){
+ const r=app.querySelector('.deHoras .horas');
+ if(!r||!ios)return;
+ const medio=el=>el.offsetTop+el.offsetHeight/2-r.clientHeight/2,botones=[...r.querySelectorAll('button')];
+ const marcada=botones.find(b=>b.getAttribute('aria-pressed')==='true');
+ if(marcada)r.scrollTop=medio(marcada);
+ let espera;
+ r.addEventListener('scroll',()=>{clearTimeout(espera);espera=setTimeout(()=>{
+  const b=botones.reduce((a,b)=>Math.abs(medio(b)-r.scrollTop)<Math.abs(medio(a)-r.scrollTop)?b:a);
+  horaPedida=Number(b.dataset.act.split(':')[1]);botones.forEach(x=>x.setAttribute('aria-pressed',x===b));
+ },120)});
+}
+
+const views={inicio:home,producto:detail,pedido:basket,ingreso:signIn,confirmar:checkout,seguimiento:()=>tracking(),cantina:seller,'cantina-menu':manage,
+ ...Object.fromEntries(['inicio-aviso','inicio-plato','inicio-siempre','favoritos','cerrada-hoy','cerrada-manana','horarios-sin-cargar'].map(k=>[k,home])),'inicio-contextual':()=>home()+(ios?menuContextual():''),horarios:()=>home()+hoja('Horarios',verSemana()+contacto()+btn('cerrarHoja','Cerrar','link')),
+ buscar,'buscar-resultados':buscar,'buscar-nada':buscar,'pedido-vacio':basket,'pedido-repetido':basket,repetir:()=>home()+preguntaRepetir(),'repetir-lista':()=>listaPedidos('mis-pedidos')+preguntaRepetir(),'repetir-nada':repetirNada,
+ ...Object.fromEntries(['mis-pedidos','mis-pedidos-cargando','mis-pedidos-vacio','mis-pedidos-sin-conexion','mis-pedidos-error','mis-pedidos-mas','mis-pedidos-mas-error','mis-pedidos-sin-sesion'].map(k=>[k,listaPedidos])),'pedido-anterior':pedidoViejo,'cuenta-sin-sesion':cuentaSinSesion,
+ 'confirmar-mas-tarde':checkout,'hora-vencida':checkout,'confirmar-hora':()=>checkout()+hojaHoras(),'confirmar-dos-turnos':()=>checkout()+hojaHoras(),'confirmar-teclado':()=>checkout()+(ios?teclado():''),
+ 'seguimiento-hora':()=>tracking(),'seguimiento-demorado':()=>tracking(),'seguimiento-programado':()=>tracking(),'cancelar-tarde':()=>tracking(),cancelar:conCancelar,'cancelar-pago':conCancelar,cancelando:conCancelar,'cancelar-error':conCancelar,cancelado:()=>cancelado(),'cancelado-devolucion':()=>cancelado(),'cancelado-devuelto':()=>cancelado(),
+ 'cantina-en-cocina':seller,'cantina-programados':seller,'cantina-cancelado':seller,...Object.fromEntries(['cantina-aceptar','cantina-aceptar-error','cantina-aceptar-cancelado'].map(k=>[k,id=>seller()+hojaDemora(id)])),
+ 'cantina-datos':datosCantina,'cantina-datos-cargando':datosCantina,'cantina-datos-sin-conexion':datosCantina,'cantina-aviso':editarAviso,'cantina-aviso-limite':editarAviso,'cantina-aviso-publicado':editarAviso,'cantina-aviso-error':editarAviso,'cantina-horarios':editarHorarios,'cantina-horarios-vacio':editarHorarios,'cantina-dia':editarDia,'cantina-dia-cerrado':editarDia,'cantina-dia-superpuesto':editarDia,'cantina-telefono':editarTelefono,'cantina-telefono-error':editarTelefono,'cantina-envio':editarEnvio,'cantina-menu-fuera':manage,'cantina-producto':manage,'cantina-producto-fuera':manage,'cantina-producto-nuevo':productoNuevo,'cantina-producto-nuevo-error':productoNuevo,
+ cuenta:account,'cuenta-cerrar-sesion':()=>account()+juegos.cerrarSesion(),'editar-nombre':editName,direcciones:accountList,telefonos:accountList,'editar-direccion':editAccount,'editar-telefono':editAccount,'borrar-direccion':deleteAddress,'eliminar-cuenta':deleteAccount,'error-guardar':saveError,rechazar:rejection,rechazado:()=>rejected(),cargando:loading,'sin-conexion':offline,'error-pedido':checkout,
  'ingreso-error':signIn,'cambio-precio':changes,'cantina-vacia':seller,
- pagando:payment,'pago-pendiente':payment,'pago-rechazado':payment,'pago-vencido':payment,'pago-tarde':payment,'pago-tarde-devuelto':payment,'pago-efectivo':toCash,'seguimiento-pagado':tracking,'cantina-esperando':seller,
- devolucion:rejected,'devolucion-confirmada':rejected,'devolucion-tarde':rejected,avisos:askNotices,'avisos-cantina':askNotices,'cuenta-avisos':account,'cantina-sin-avisos':seller,notificaciones:pushes,'letra-grande':checkout};
+ pagando:payment,'pago-pendiente':payment,'pago-rechazado':payment,'pago-vencido':payment,'pago-tarde':payment,'pago-tarde-devuelto':payment,'pago-efectivo':toCash,'seguimiento-pagado':()=>tracking(),'cantina-esperando':seller,
+ devolucion:()=>rejected(),'devolucion-confirmada':()=>rejected(),'devolucion-tarde':()=>rejected(),avisos:askNotices,'avisos-cantina':askNotices,'cuenta-avisos':account,'cantina-sin-avisos':seller,notificaciones:pushes,'letra-grande':checkout};
 let bigLetter=new URLSearchParams(location.search).get('letra')==='200';
 const juegos=createJuegos({btn,goBtn,icon,plainTop,footer,google,apple,crest,app,big:()=>bigLetter,route:()=>route(),navigate:id=>navigate(id),draw:keep=>draw(keep),announce,warn,reduce:matchMedia('(prefers-reduced-motion: reduce)'),
- pedido:()=>following()?{number:active.number,estado:followLabel()}:null,sesion:()=>!!provider});
+ pedido:()=>following()?{number:active.number,estado:followLabel(),hora:hayHora(active)&&!demorado(active)?clockTime(active.eta):''}:null,sesion:()=>!!provider});
 Object.assign(views,juegos.views);Object.assign(pages,juegos.pages);
 jump.innerHTML+=`<optgroup label="Sala de juegos">${Object.entries(juegos.pages).map(([k,label])=>`<option value="${k}">${label}</option>`).join('')}</optgroup>`;
 const route=()=>Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'inicio';
@@ -865,7 +1199,7 @@ let updatedIndex=0;
 function enlarge(){
  const steps=[[8,16],[10,20],[12,24],[14,26],[18,30],[20,34],[24,36],[30,38],[100,100]];
  const scale=n=>{const i=Math.max(1,steps.findIndex(s=>n<=s[0])),[a,b]=steps[i-1],[c,d]=steps[i];return b+(n-a)*(d-b)/(c-a)};
- [...app.querySelectorAll('*:not(svg *,.celda,.celda *)')].map(el=>[el,parseFloat(getComputedStyle(el).fontSize)]).forEach(([el,n])=>el.style.fontSize=scale(n)+'px');
+ [...app.querySelectorAll('*:not(svg *,.celda,.celda *,.barra *,.tecladoSistema *)')].map(el=>[el,parseFloat(getComputedStyle(el).fontSize)]).forEach(([el,n])=>el.style.fontSize=scale(n)+'px');
 }
 const outcomes={
  pagando:[['','Pago acreditado'],['pago-pendiente','Todavía sin acreditar'],['pago-rechazado','Pago no aprobado']],
@@ -882,6 +1216,10 @@ function draw(keep=false,effect=''){
  const pos=keep?$('main')?.scrollTop||0:0,focus=keep?document.activeElement?.dataset?.act:null;
  const id=route();
  app.innerHTML=views[id](id);
+ marco.classList.toggle('ios',ios);
+ $('#aspecto').setAttribute('aria-pressed',ios);
+ const destino=destinoDe(id);
+ if(destino){app.querySelector('header .back')?.remove();app.insertAdjacentHTML('beforeend',barra(id))}
  jump.value=id;
  const preview=active||orders.find(o=>o.number===22);
  const sim=$('#simulate');
@@ -890,16 +1228,19 @@ function draw(keep=false,effect=''){
  // Rechazado sin pagar es el único rechazo que puede recibir un pago tarde.
  const results=id==='rechazado'&&!(active?.reason?active:lastRejected).unpaid?[]:outcomes[id]||juegos.outcomes[id]||[];
  $('#outcomes').innerHTML=results.map(([to,label])=>`<button type="button" data-to="${to}">Simular · ${label}</button>`).join('');
- const canEnlarge=id==='inicio'||!!juegos.views[id],large=id==='letra-grande'||canEnlarge&&bigLetter;
- $('#letra').hidden=!canEnlarge;$('#letra').setAttribute('aria-pressed',bigLetter);
+ const large=id==='letra-grande'||bigLetter;
+ $('#letra').setAttribute('aria-pressed',bigLetter);
  app.classList.toggle('bigText',large);
  if(large)enlarge();
+ if(ios)aspectoIphone(id);else marco.classList.remove('partida','agrupada');
+ if($('.hoja'))app.querySelectorAll(':scope>:not(.hoja)').forEach(el=>el.inert=true);
+ rueda();
  const main=$('main');
  requestAnimationFrame(()=>app.querySelectorAll('.ticket[data-ticket]').forEach(card=>{const button=card.querySelector('.expand-ticket');if(button&&!card.classList.contains('expanded'))button.hidden=![...card.querySelectorAll('.clipped')].some(el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)}));
  main.tabIndex=-1;
  main.scrollTop=pos;
  if(focus)app.querySelector(`[data-act="${focus}"]`)?.focus({preventScroll:true});
- if(effect==='list')animate(main,{opacity:.25,transform:'translateY(6px)'},200);
+ if(effect==='list')animate($('#dishes')||main,{opacity:.25,transform:'translateY(6px)'},200);
  if(effect==='add'){
    const line=[...document.querySelectorAll('.line')][updatedIndex];
    if(line)main.scrollTop=Math.max(0,line.getBoundingClientRect().top-main.getBoundingClientRect().top-14);
@@ -911,6 +1252,7 @@ function draw(keep=false,effect=''){
 function chooseOrder(o){
  rejecting=o;reason=-1;other='';
 }
+const deCantina=id=>id.startsWith('cantina')||['avisos-cantina','rechazar'].includes(id);
 // Los ejemplos del selector se descartan al saltar a otra pantalla, salvo que se los haya usado.
 function dropSamples(){
  for(let i=orders.length;i--;)if(orders[i].sample)orders.splice(i,1);
@@ -921,15 +1263,47 @@ function dropSamples(){
 }
 function clientOrder(pay=''){
  if(!active||active.reason||active.cash||active.stage){
-   active={number:orders[0].number+1,name:'Pérez, Martín',created:Date.now(),times:[Date.now()],lines:freezeLines(sample()),pickup:false,cash:false,address:'San Martín 124',phone:samplePhone,stage:0,sample:true};
+   active={number:orders[0].number+1,name:'Pérez, Martín',created:now(),times:[now()],lines:freezeLines(sample()),pickup:false,cash:false,address:'San Martín 124',phone:samplePhone,stage:0,sample:true};
    orders.unshift(active);
  }
- active.until??=Date.now()+payMinutes*60000;
+ active.until??=now()+payMinutes*60000;
  active.pay=pay;
 }
+// Lo que un ejemplo cambió en la cantina vuelve a como estaba al saltar a otra pantalla.
+let volverAtras=null;
+function guardarCantina(){
+ const s=[opened,avisoTexto,platoDelDia,horarios,telefonoCantina,favoritos,base,menu.length],productos=menu.map(d=>[d,{...d}]);
+ return()=>{[opened,avisoTexto,platoDelDia,horarios,telefonoCantina,favoritos,base,menu.length]=s;productos.forEach(([d,antes])=>{d.fuera=false;Object.assign(d,antes)})};
+}
+function pedidoEjemplo(datos={}){
+ active={number:orders[0].number+1,name:'Pérez, Martín',created:now(),times:[now()],lines:freezeLines(sample()),pickup:false,cash:true,tender:0,address:'San Martín 124',phone:samplePhone,stage:0,sample:true,...datos};
+ orders.unshift(active);staff=false;provider||='google';
+}
+const enCocina=eta=>({stage:1,created:eta-30*60000,times:[eta-30*60000,eta-26*60000],eta});
+const abrirDia=(d,t)=>{diaEditado=d;diaBorrador=t;copiarDias=[];errorDia=''};
+const ejemplos={
+ 'inicio-aviso':()=>avisoTexto='Hoy no hay delivery por lluvia. Podés pasar a retirar.','inicio-plato':()=>platoDelDia='ravioli','inicio-siempre':()=>{provider||='google';siempreCerrada=false},
+ favoritos:()=>{favoritos=['mila','bife','emp'];product('bife').stock=false;category=-1},buscar:()=>busqueda='','buscar-resultados':()=>busqueda='muzza','buscar-nada':()=>busqueda='sushi',
+ 'cerrada-hoy':()=>{ponerHora(17,30);opened=false},'cerrada-manana':()=>{ponerHora(23,50);opened=false},'horarios-sin-cargar':()=>{horarios=dias.map(()=>[]);telefonoCantina=''},
+ 'pedido-vacio':()=>cart=[],'pedido-repetido':()=>{cart=[makeLine('mila')];noSumados=[['Papas fritas','hoy no hay'],['Tarta de verdura','ya no está en la carta']]},
+ repetir:()=>{provider||='google';repitiendo=pasados[0]},'repetir-lista':()=>repitiendo=pasados[0],'repetir-nada':()=>{product('emp').stock=false;repitiendo=pasados[1]},'pedido-anterior':()=>viendo=pasados[0],
+ 'confirmar-mas-tarde':()=>{masTarde=true;horaPedida=22*60},'confirmar-hora':()=>{masTarde=true;horaPedida=22*60},'confirmar-dos-turnos':()=>{ponerHora(13,10);masTarde=true;horaPedida=14*60},'hora-vencida':()=>{masTarde=true;horaPedida=20*60+45},'confirmar-teclado':()=>{cash=true;tender='15000'},
+ 'seguimiento-hora':()=>pedidoEjemplo(enCocina(now()+28*60000)),'seguimiento-demorado':()=>pedidoEjemplo(enCocina(now()-6*60000)),'seguimiento-programado':()=>pedidoEjemplo({at:medianoche()+22*36e5,pickup:true}),
+ cancelar:()=>pedidoEjemplo(),'cancelar-pago':()=>pedidoEjemplo({cash:false}),cancelando:()=>pedidoEjemplo(),'cancelar-error':()=>pedidoEjemplo(),'cancelar-tarde':()=>pedidoEjemplo(enCocina(now()+28*60000)),
+ cancelado:()=>pedidoEjemplo({cancelado:true}),'cancelado-devolucion':()=>pedidoEjemplo({cash:false,cancelado:true,refund:'devolucion'}),'cancelado-devuelto':()=>pedidoEjemplo({cash:false,cancelado:true,refund:'devolucion-confirmada'}),
+ 'cantina-en-cocina':()=>{queue=1;orders.push({number:20,name:'Sosa, Marta',...enCocina(now()-7*60000),lines:freezeLines([makeLine('bife')]),cash:true,pickup:false,address:'Belgrano 310',sample:true})},
+ 'cantina-programados':()=>{[[25,'Ferreyra, Luis',23.25,true],[24,'Acosta, Elena',22,false]].forEach(([number,name,h,pickup])=>orders.unshift({number,name,created:now()-9*60000,times:[now()-9*60000],at:medianoche()+h*36e5,stage:0,lines:freezeLines([{...makeLine('nape'),size:1}]),cash:true,pickup,address:pickup?'':'Rivadavia 88',sample:true}))},
+ 'cantina-cancelado':()=>cancelados=[{number:24,name:'Acosta, Elena'}],'cantina-aceptar':()=>aceptar=23,'cantina-aceptar-error':()=>aceptar=23,'cantina-aceptar-cancelado':()=>aceptar=23,
+ 'cantina-aviso':()=>avisoBorrador='Hoy no hay delivery por lluvia','cantina-aviso-error':()=>avisoBorrador='Hoy no hay delivery por lluvia','cantina-aviso-limite':()=>avisoBorrador='Hoy cerramos la cocina a las 22 porque hay cena de la comisión en el salón. El que quiera retirar puede pasar hasta esa hora. Mañana, normal.'.padEnd(LETRAS,' ¡Gracias!').slice(0,LETRAS),'cantina-aviso-publicado':()=>avisoTexto='Hoy no hay delivery por lluvia',
+ 'cantina-horarios-vacio':()=>horarios=dias.map(()=>[]),'cantina-dia':()=>abrirDia(6,[['11:00','15:00'],['19:00','01:00']]),'cantina-dia-cerrado':()=>abrirDia(1,[]),'cantina-dia-superpuesto':()=>{abrirDia(5,[['11:00','20:00'],['19:00','01:00']]);errorDia=revisarDia(diaBorrador)},
+ 'cantina-menu-fuera':()=>{product('bife').fuera=true;platoDelDia='ravioli'},'cantina-producto':()=>{platoDelDia='ravioli';editor=product('ravioli')},'cantina-producto-fuera':()=>{product('bife').fuera=true;editor=product('bife')},
+ 'cantina-producto-nuevo':()=>nuevoProducto={cat:0,name:'',desc:'',price:''},'cantina-producto-nuevo-error':()=>nuevoProducto={cat:0,name:'Tarta de verdura',desc:'Con ensalada mixta.',price:'7200'}
+};
 function previewPage(id){
  editor=null;editIndex=-1;
+ volverAtras?.();volverAtras=null;
  dropSamples();
+ vistos=20;avisoBorrador=noSumados=null;masTarde=false;cancelados=[];if(category<0)category=0;
  if(Object.hasOwn(payLabels,id))clientOrder(id);
  if(id==='pago-efectivo'){tender='';clientOrder('pago-pendiente')}
  if(id==='cantina-esperando')clientOrder('pago-pendiente');
@@ -944,7 +1318,7 @@ function previewPage(id){
  }
  if(['cantina-sin-avisos','cuenta-avisos'].includes(id)&&notices!=='no')notices='ejemplo';
  if(id==='producto')draft=makeLine('mila');
- if(['cantina','cantina-menu','cantina-vacia','cantina-esperando','cantina-sin-avisos','avisos-cantina','rechazar'].includes(id)){
+ if(deCantina(id)){
    queue=0;staff=true;provider||='google';
  }
  if(['seguimiento','seguimiento-pagado','rechazado','devolucion','devolucion-confirmada','devolucion-tarde','avisos','ingreso','ingreso-error'].includes(id)||Object.hasOwn(payLabels,id))staff=false;
@@ -961,14 +1335,15 @@ function previewPage(id){
    orders.unshift(lastRejected);
    active??=lastRejected;
  }
- if(['cuenta','cuenta-cerrar-sesion','cuenta-avisos','editar-nombre','direcciones','telefonos','editar-direccion','editar-telefono','borrar-direccion','eliminar-cuenta','error-guardar'].includes(id))provider||='google';
+ if(['cuenta','cuenta-cerrar-sesion','cuenta-avisos','editar-nombre','direcciones','telefonos','editar-direccion','editar-telefono','borrar-direccion','eliminar-cuenta','error-guardar','repetir-lista','repetir-nada','pedido-anterior'].includes(id)||id.startsWith('mis-pedidos'))provider||='google';
+ if(['cuenta-sin-sesion','mis-pedidos-sin-sesion'].includes(id)){provider='';staff=false}
  // Editar, borrar y el error necesitan un tipo y un dato de ejemplo cuando se abren directo.
  if(['editar-direccion','editar-telefono','borrar-direccion','error-guardar'].includes(id)){
    editKind=id==='editar-telefono'?'telefono':'direccion';editIndexAccount=0;accountDraft=null;
    const list=editKind==='direccion'?addresses:phones;
    if(!list.length)list.push({label:editKind==='direccion'?'Casa':'Mi celular',value:editKind==='direccion'?'San Martín 124':samplePhone,def:true,sample:true});
  }
- if(['confirmar','letra-grande','error-pedido','cambio-precio','ingreso','ingreso-error'].includes(id)){
+ if(['confirmar','confirmar-mas-tarde','confirmar-hora','confirmar-dos-turnos','hora-vencida','confirmar-teclado','letra-grande','error-pedido','cambio-precio','ingreso','ingreso-error','repetir','repetir-lista'].includes(id)){
    if(!cart.length){
      cart=sample();
      if(id==='error-pedido'){address='San Martín 124';phone=samplePhone}
@@ -981,7 +1356,11 @@ function previewPage(id){
      line.basePrice=menu.find(d=>d.price!==line.basePrice)?.price??line.basePrice;
    }
  }
+ if(ejemplos[id]){volverAtras=guardarCantina();ejemplos[id]()}
 }
+// La pantalla que queda debajo de cada hoja.
+const debajo={horarios:'inicio','inicio-contextual':'inicio',repetir:'inicio','repetir-lista':'mis-pedidos','repetir-nada':'mis-pedidos','confirmar-hora':'confirmar-mas-tarde','confirmar-dos-turnos':'confirmar-mas-tarde',cancelar:'seguimiento','cancelar-pago':'seguimiento','cancelar-error':'seguimiento','cantina-aceptar':'cantina','cantina-aceptar-error':'cantina','cantina-aceptar-cancelado':'cantina'};
+let dibujada='';
 // Un resultado simulado que vuelve a la misma mesa la reparte de nuevo.
 function openGame(id){if(id===route())openPage(id,true);else navigate(id)}
 function openPage(id,external=false,effect=''){
@@ -997,6 +1376,10 @@ function openPage(id,external=false,effect=''){
  if(id==='cantina-esperando'&&!groupOrders(0).some(o=>o.pay))id='cantina';
  if(id==='cantina-sin-avisos'&&!muted())id='cantina';
  if(id==='seguimiento'&&active?.reason)id='rechazado';
+ if(id==='seguimiento'&&active?.cancelado)id='cancelado';
+ if(['cancelar','cancelado'].includes(id)&&!active)id='inicio';
+ if(id==='cuenta'&&!provider)id='cuenta-sin-sesion';
+ if(id==='mis-pedidos'&&!provider)id='mis-pedidos-sin-sesion';
  if(id==='rechazado')id=(active?.reason?active:lastRejected)?.refund||id;
  if(id==='confirmar'&&hasChanges())id='cambio-precio';
  if(id==='cantina'&&queue===0&&!groupOrders(0).length)id='cantina-vacia';
@@ -1006,19 +1389,26 @@ function openPage(id,external=false,effect=''){
  if(id==='truco-pedido'&&external){clientOrder();nextStage(active)}
  juegos.preparar(id,external);
  history.replaceState({screen:id},'',route()===id?location.href:'#'+id);
- draw(false,effect);
- if(id==='inicio')$('main').scrollTop=returnScroll;
+ // Abrir o cerrar una hoja no mueve lo que hay debajo.
+ draw(debajo[id]===dibujada||debajo[dibujada]===id,effect);
+ dibujada=id;
+ if(destinoDe(id)){ultima[destinoDe(id)]=id;if(id in altura&&!debajo[id])$('main').scrollTop=altura[id]}
+ if($('.hoja')&&!external){animate($('.hoja'),{opacity:0},220);animate($('.hoja>div'),ios?{opacity:0,transform:'scale(1.06)'}:{transform:'translateY(100%)'},300);$('.hoja button')?.focus({preventScroll:true})}
  if(id==='seguimiento')animate($('.current span'),{opacity:0,transform:'scale(.7)'},220);
  if(!external||document.activeElement===jump)$('main').focus({preventScroll:true});
+ // El ejemplo se abre a la vista de lo que muestra.
+ if(external)$({'confirmar-mas-tarde':'#whenError','hora-vencida':'#whenError','confirmar-teclado':'#tender'}[id])?.parentNode.scrollIntoView({block:'center'});
  juegos.entrar(id,external);
  document.title=pages[id]+' · La cantina del Conesa Foot Ball Club';
 }
 function navigate(id,effect=''){
- if(route()==='inicio')returnScroll=$('main').scrollTop;
+ if(destinoDe(route()))altura[route()]=$('main').scrollTop;
+ if(id!=='pedido')noSumados=null;
+ if(id==='mis-pedidos')vistos=20;
  if(delPedido(id)&&!delPedido(route()))trackingBack=juegos.mesa(route())?route():'inicio';
  if(id==='cantina-menu')editor=null;
  if(id==='cantina'){
-   if(!notices&&['inicio','cuenta','cuenta-avisos'].includes(route()))id='avisos-cantina';
+   if(!notices&&!deCantina(route()))id='avisos-cantina';
    queue=0;
  }
  if(location.hash!=='#'+id)history.pushState(null,'','#'+id);
@@ -1033,7 +1423,14 @@ $('#simulate').onclick=()=>{
 };
 // El permiso se pide una sola vez, con el primer pedido ya confirmado.
 const afterConfirm=()=>notices?'seguimiento':'avisos';
-$('#letra').onclick=()=>{bigLetter=!bigLetter;draw()};
+$('#letra').onclick=()=>{bigLetter=!bigLetter;guardarEnlace();draw()};
+$('#aspecto').onclick=()=>{ios=!ios;guardarEnlace();openPage(route())};
+function guardarEnlace(){
+ const p=new URLSearchParams(location.search);
+ if(ios)p.set('aspecto','iphone');else p.delete('aspecto');
+ if(bigLetter)p.set('letra','200');else p.delete('letra');
+ history.replaceState(history.state,'',location.pathname+(p.size?'?'+p:'')+location.hash);
+}
 $('#outcomes').onclick=event=>{
  const to=event.target.closest('button')?.dataset.to;
  if(to==null)return;
@@ -1065,8 +1462,12 @@ window.addEventListener('hashchange',()=>{
  if(!history.state?.screen)return openPage(route(),true);
  let id=route();
  if(id==='rechazar'&&(!rejecting||rejecting.reason||rejecting.stage!==0))id='cantina';
- if(['cantina','cantina-menu','cantina-vacia','cantina-esperando','cantina-sin-avisos','avisos-cantina','rechazar'].includes(id)&&!staff)id='inicio';
- if((id.startsWith('cuenta')&&!provider)||(['rechazado','devolucion','devolucion-confirmada','devolucion-tarde'].includes(id)&&!lastRejected))id='inicio';
+ if(deCantina(id)&&!staff)id='inicio';
+ if(id.startsWith('cantina-producto')&&!editor)id='cantina-menu';
+ if(debajo[id])id=debajo[id];
+ if(id==='pedido-anterior'&&!viendo)id='mis-pedidos';
+ if(id.startsWith('cuenta')&&!provider)id='cuenta-sin-sesion';
+ if(['rechazado','devolucion','devolucion-confirmada','devolucion-tarde'].includes(id)&&!lastRejected)id='inicio';
  if(id==='cambio-precio'&&!hasChanges())id='confirmar';
  if(['ingreso','ingreso-error','confirmar','letra-grande','error-pedido'].includes(id)&&!cart.length)id=active?'seguimiento':'inicio';
  openPage(id);
@@ -1108,6 +1509,11 @@ function rejectOrder(){
  navigate('cantina','ticket');
  announce('Pedido '+rejecting.number+' rechazado');
 }
+function cerrarHoja(){
+ if(checkoutPicker){closeSheet();return true}
+ if(!debajo[route()])return false;
+ openPage(debajo[route()]);return true;
+}
 function closeSheet(){
  const kind=checkoutPicker;
  checkoutPicker='';draw(true);$(`[data-act="picker:${kind}"]`)?.focus({preventScroll:true});
@@ -1123,10 +1529,12 @@ function confirmOrder(){
    $('#contact').setAttribute('aria-invalid','true');
    $('#contact').focus();return;
  }
+ if(masTarde&&horas().length&&!horas().flat().includes(horaPedida)){$('#whenError').textContent='Esa hora ya no se puede. Elegí otra.';$('[data-act="picker:time"]').focus();return}
  if(cash&&tender&&Number(tender)<total(cart,pickup))return warn('tender','El monto es menor que el total.');
  if(!navigator.onLine)return navigate('error-pedido');
  if(saveNext){if(!pickup&&!savedAddress())addresses.push({label:addresses.length?'Otra':'Casa',value:address.trim(),instructions,def:!addresses.length});if(!savedPhone())phones.push({label:phones.length?'Otro':'Mi celular',value:phone.trim(),def:!phones.length})}
- active={number:orders[0].number+1,name:customerLastName+', '+customerFirstName,mine:true,created:Date.now(),times:[Date.now()],instructions,lines:freezeLines(cart),pickup,cash,address:address.trim(),phone:phone.trim(),tender:cash?Number(tender):0,stage:0,pay:cash?'':'pagando',until:Date.now()+payMinutes*60000};
+ active={number:orders[0].number+1,name:customerLastName+', '+customerFirstName,mine:true,created:now(),times:[now()],at:masTarde&&horas().length?medianoche()+horaPedida*60000:0,instructions,lines:freezeLines(cart),pickup,cash,address:address.trim(),phone:phone.trim(),tender:cash?Number(tender):0,stage:0,pay:cash?'':'pagando',until:now()+payMinutes*60000};
+ masTarde=false;
  orders.unshift(active);cart=[];tender='';editIndex=-1;
  navigate(cash?afterConfirm():'pagando');
  const celebration=document.createElement('div');celebration.className='celebration';celebration.setAttribute('aria-hidden','true');celebration.innerHTML=`<svg viewBox="0 0 320 200">${papel()}<g class="bell"><path d="M115 130q0-65 45-65t45 65Z" fill="#35c8f0" stroke="#102d42" stroke-width="4"/><path d="M105 130h110v12H105Z" fill="#2c5570"/></g></svg><b>¡Marchando!</b>`;app.append(celebration);setTimeout(()=>celebration.remove(),1600);
@@ -1137,11 +1545,11 @@ function save(){
  if(!desc)return warn('itemDesc','Escribí una descripción.');
  if(!Number.isInteger(price)||price<1||price>999999)return warn('itemPrice','Ingresá un precio de 1 a 999.999 pesos.');
  Object.assign(editor,{name,desc,price});
- editor=null;draw(false,'list');announce('Cambios guardados');
+ navigate('cantina-menu','list');announce('Cambios guardados');
 }
 app.addEventListener('input',({target:t})=>{
  if($('#warning'))$('#warning').textContent='';
- if(['itemPrice','tender'].includes(t.id))t.value=t.value.replace(/[^0-9]/g,'');
+ if(['itemPrice','tender','envio'].includes(t.id))t.value=t.value.replace(/[^0-9]/g,'');
  if(t.id==='tender'){tender=t.value;$('#cashHint').textContent=changeHint()}
  if(t.id==='address')address=t.value;
  if(t.id==='deliveryInstructions')instructions=t.value;
@@ -1149,13 +1557,18 @@ app.addEventListener('input',({target:t})=>{
  if(['address','deliveryInstructions','contact'].includes(t.id))refreshPrompt();
  if(t.id==='other')other=t.value;
  if(t.id==='note')draft.note=t.value;
+ if(t.id==='busqueda'){busqueda=t.value;draw(true);const b=$('#busqueda');b.focus();b.setSelectionRange(busqueda.length,busqueda.length)}
+ if(t.id==='aviso'){avisoBorrador=t.value;$('#cuentaLetras').textContent=letras(t.value);$('#previaAviso').innerHTML=previaAviso(t.value)}
+ if(route().startsWith('cantina-producto-nuevo')){const campo={itemName:'name',itemDesc:'desc',itemPrice:'price'}[t.id];if(campo)nuevoProducto[campo]=t.value}
 });
 app.addEventListener('change',({target:t})=>{
  if(t.name==='side'||t.name==='size'){draft[t.name]=Number(t.value);recalc();
-   if(t.name==='side'){
+   if(t.name==='side'&&$('.garnish')){
      $('.garnish').innerHTML=[fries,salad,mash][draft.side];
      animate($('.garnish'),{opacity:.2,transform:'translateY(-6px)'},210);
    }}
+ if(t.name==='when'){masTarde=t.value==='1';if(masTarde&&!horas().flat().includes(horaPedida))horaPedida=horas()[0][0];draw(true);$('input[name="when"]:checked').focus({preventScroll:true})}
+ if(t.dataset.turno){const [i,j]=t.dataset.turno.split('-');diaBorrador[i][j]=t.value;errorDia='';draw(true);$(`[data-turno="${i}-${j}"]`).focus({preventScroll:true})}
  if(t.name==='pay'){cash=t.value==='1';draw(true);$(`input[name="pay"]:checked`).focus({preventScroll:true})}
  if(t.name==='reason'){
    reason=Number(t.value);draw(true);
@@ -1163,9 +1576,9 @@ app.addEventListener('change',({target:t})=>{
    if(reason===3)animate($('#other').parentNode,{opacity:.25,transform:'translateY(6px)'},200);
  }
 });
-app.addEventListener('keydown',event=>{if(event.key==='Escape'&&juegos.cerrar())return;if(event.key==='Escape'&&checkoutPicker)return closeSheet();const card=event.target.closest('.ticket[data-ticket]');if(card&&event.target===card&&['Enter',' '].includes(event.key)&&!card.querySelector('.expand-ticket')?.hidden){event.preventDefault();expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true)}});
+app.addEventListener('keydown',event=>{if(event.key==='Escape'&&(juegos.cerrar()||cerrarHoja()))return;const card=event.target.closest('.ticket[data-ticket]');if(card&&event.target===card&&['Enter',' '].includes(event.key)&&!card.querySelector('.expand-ticket')?.hidden){event.preventDefault();expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true)}});
 app.addEventListener('click',event=>{
- if(event.target.matches('.hoja'))return juegos.cerrar()||closeSheet();
+ if(event.target.matches('.hoja'))return juegos.cerrar()||cerrarHoja();
  const card=event.target.closest('.ticket[data-ticket]');if(card&&!event.target.closest('button,a')&&!card.querySelector('.expand-ticket')?.hidden){expandedTicket=expandedTicket===Number(card.dataset.ticket)?null:Number(card.dataset.ticket);draw(true);return}
  const b=event.target.closest('button[data-act]');
  if(!b||b.disabled)return;
@@ -1173,6 +1586,87 @@ app.addEventListener('click',event=>{
  if(juegos.actuar(act,arg))return;
  switch(act){
  case 'go':return navigate(arg);
+ // Tocar el destino actual vuelve a su raíz y arriba de todo; otro, a donde había quedado.
+ case 'destino':{
+   const aca=destinoDe(route())===arg;
+   if(aca){ultima[arg]=arg;altura[arg]=0}
+   const id=ultima[arg]&&!debajo[ultima[arg]]?ultima[arg]:arg;
+   navigate(id);if(aca)$('main').scrollTop=0;
+   app.querySelector(`[data-act="destino:${destinoDe(route())}"]`)?.focus({preventScroll:true});return;
+ }
+ case 'cerrarHoja':return cerrarHoja();
+ case 'cerrarTeclado':return navigate('confirmar');
+ case 'limpiar':busqueda='';draw();$('#busqueda').focus();return;
+ case 'favorito':{
+   const esta=favoritos.includes(arg);
+   favoritos=esta?favoritos.filter(x=>x!==arg):[...favoritos,arg];
+   if(esta&&!favoritos.length&&category<0)category=0;
+   draw(true);announce(product(arg).name+(esta?' ya no está en favoritos':' guardado en favoritos'));return;
+ }
+ case 'contextual':if(arg==='favorito')favoritos=[...new Set([...favoritos,'mila'])];if(arg==='sumar')cart.push(makeLine('mila'));if(arg==='ver'){draft=makeLine('mila');return navigate('producto')}return openPage('inicio');
+ case 'cerrarSiempre':siempreCerrada=true;draw(true);return;
+ case 'cerrarAviso':noSumados=null;draw(true);return;
+ case 'misPedidos':vueltaPedidos=arg;return navigate('mis-pedidos');
+ case 'verMas':vistos+=20;if(route()==='mis-pedidos')draw(true);else navigate('mis-pedidos');return;
+ case 'verPedido':{const o=misPedidos().find(o=>o.number===i);if(o===active&&enCurso(o))return navigate('seguimiento');viendo=o;return navigate('pedido-anterior')}
+ case 'repetir':return repetir(misPedidos().find(o=>o.number===i)||active);
+ case 'armar':return armar(arg);
+ case 'hora':horaPedida=i;if(ios){b.scrollIntoView({block:'center',behavior:'smooth'});return}return cerrarHoja();
+ case 'cancelarSi':{
+   const o=active;
+   if(!navigator.onLine)return openPage('cancelar-error');
+   if(o.stage>0)return openPage('cancelar-tarde');
+   if(o.pay){o.unpaid=true;o.pay=''}else if(!o.cash)o.refund='devolucion';
+   o.cancelado=true;o.sample=false;cancelados.push(o);
+   openPage('cancelado');return announce('Cancelaste el pedido');
+ }
+ case 'vistoCancelado':cancelados=cancelados.filter(o=>o.number!==i);draw(true);return;
+ case 'demora':demora=i;draw(true);return;
+ case 'aceptarCon':{
+   const o=orders.find(o=>o.number===aceptar);
+   if(o.cancelado)return openPage('cantina-aceptar-cancelado');
+   if(!navigator.onLine)return openPage('cantina-aceptar-error');
+   o.eta=now()+demora*60000;nextStage(o);queue=1;
+   openPage('cantina',false,'ticket');return announce('Aceptaste el pedido '+o.number);
+ }
+ case 'masDiez':{const o=orders.find(o=>o.number===i);o.eta=Math.max(now(),o.eta)+10*60000;draw(true);return announce('Pedido '+i+': '+clockTime(o.eta))}
+ case 'guardarAviso':{
+   const texto=$('#aviso').value.trim();
+   if(!texto)return warn('aviso','Escribí el aviso.');
+   if(!navigator.onLine)return navigate('cantina-aviso-error');
+   avisoTexto=texto;avisoBorrador=null;navigate('cantina-datos');return announce('Aviso publicado');
+ }
+ case 'sacarAviso':avisoTexto='';avisoBorrador=null;navigate('cantina-datos');return announce('Sacaste el aviso');
+ case 'dia':abrirDia(i,horarios[i].map(t=>[...t]));return navigate('cantina-dia');
+ case 'diaAbre':diaBorrador=diaBorrador.length?[]:[['19:00','23:30']];errorDia='';draw(true);return;
+ case 'otroTurno':diaBorrador=minutos(diaBorrador[0][0])>=15*60?[['11:00','15:00'],diaBorrador[0]]:[diaBorrador[0],['19:00','23:30']];draw(true);return;
+ case 'quitarTurno':diaBorrador.splice(i,1);errorDia='';draw(true);return;
+ case 'copiarDia':copiarDias=copiarDias.includes(i)?copiarDias.filter(x=>x!==i):[...copiarDias,i];draw(true);return;
+ case 'guardarDia':
+   errorDia=revisarDia(diaBorrador);
+   if(errorDia){draw(true);return}
+   horarios=horarios.map((h,d)=>d===diaEditado||copiarDias.includes(d)?diaBorrador.map(t=>[...t]):h);
+   navigate('cantina-horarios');return announce('Horario guardado');
+ case 'guardarTelefono':{
+   const v=$('#telefonoCantina').value.trim();
+   if(v&&!/^\d{7,15}$/.test(v.replace(/[ ()+-]/g,'')))return warn('telefonoCantina','Revisá el número de teléfono.');
+   telefonoCantina=v;navigate('cantina-datos');return announce('Teléfono guardado');
+ }
+ case 'guardarEnvio':if(!$('#envio').value)return warn('envio','Poné un importe en pesos.');envio=Number($('#envio').value);navigate('cantina-datos');return announce('Costo de envío guardado');
+ case 'catNueva':nuevoProducto.cat=i;draw(true);return;
+ case 'agregarProducto':{
+   const {cat,name,desc,price}=nuevoProducto,precio=Number(price);
+   if(!name.trim())return warn('itemName','Escribí el nombre.');
+   if(!desc.trim())return warn('itemDesc','Escribí una descripción.');
+   if(!Number.isInteger(precio)||precio<1||precio>999999)return warn('itemPrice','Ingresá un precio de 1 a 999.999 pesos.');
+   if(!navigator.onLine)return navigate('cantina-producto-nuevo-error');
+   menu.push({id:'nuevo-'+menu.length,cat,name:name.trim(),desc:desc.trim(),price:precio,stock:true});
+   nuevoProducto={cat:0,name:'',desc:'',price:''};manageCategory=cat;
+   navigate('cantina-menu','list');return announce('Agregaste '+name.trim());
+ }
+ case 'platoDia':platoDelDia=platoDelDia===editor.id?'':editor.id;draw(true);return;
+ case 'fuera':editor.fuera=!editor.fuera;if(editor.fuera&&platoDelDia===editor.id)platoDelDia='';announce(editor.name+(editor.fuera?' ya no está en la carta':' vuelve a estar en la carta'));draw(true);return;
+ case 'ponerDeNuevo':product(arg).fuera=false;draw(true);announce(product(arg).name+' vuelve a estar en la carta');return;
  case 'notification':if(arg==='advance')notificationStage=(notificationStage+1)%4;else notificationPickup=!notificationPickup;draw(true);return;
  case 'saveNext':saveNext=!saveNext;b.setAttribute('aria-pressed',saveNext);return;
  case 'picker':
@@ -1193,7 +1687,7 @@ app.addEventListener('click',event=>{
  case 'saveName':{const first=$('#customerFirstName').value.trim(),last=$('#customerLastName').value.trim();if(!first)return warn('customerFirstName','Escribí tu nombre.');if(!last)return warn('customerLastName','Escribí tu apellido.');customerFirstName=first;customerLastName=last;return navigate('cuenta')}
  case 'saveAccount':{editKind=route()==='editar-direccion'?'direccion':'telefono';const list=editKind==='direccion'?addresses:phones,value=$('#accountValue').value.trim(),label=($('#accountLabel')?.value??$('.cp [aria-pressed=true]').textContent).trim();if(!value)return warn('accountValue','Completá este dato.');accountDraft={label,value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked};if(!navigator.onLine)return navigate('error-guardar');const item={label:label||(editKind==='direccion'?'Otra':'Otro'),value,instructions:$('#accountInstructions')?.value.trim()||'',def:$('#accountDefault').checked||!list.length};if(item.def)list.forEach(x=>x.def=false);if(editIndexAccount<0)list.push(item);else list[editIndexAccount]=item;if(!list.some(x=>x.def))list[0].def=true;accountDraft=null;return navigate(editKind==='direccion'?'direcciones':'telefonos')}
  case 'deleteAddress':{if(editIndexAccount<0)return navigate('direcciones');const removed=addresses.splice(editIndexAccount,1)[0];editIndexAccount=-1;if(removed?.def&&addresses.length)addresses[0].def=true;return navigate('direcciones')}
- case 'deleteAccount':if(accountBlocked())return;addresses=[];phones=[];address=phone=instructions='';orders.forEach(o=>{if(o.mine){o.name='Cliente';o.address='';o.phone='';o.instructions=''}});customerFirstName='Martín';customerLastName='Pérez';provider='';staff=false;active=null;return navigate('inicio');
+ case 'deleteAccount':if(accountBlocked())return;addresses=[];phones=[];address=phone=instructions='';orders.forEach(o=>{if(o.mine){o.name='Cliente';o.address='';o.phone='';o.instructions=''}});customerFirstName='Martín';customerLastName='Pérez';provider='';staff=false;active=viendo=null;pasados.length=0;Object.keys(ultima).forEach(k=>delete ultima[k]);return navigate('inicio');
  case 'mode':
    pickup=!!i;
    if(route()==='inicio'){
@@ -1202,14 +1696,16 @@ app.addEventListener('click',event=>{
    }else draw(true);
    return;
  case 'cat':case 'queue':case 'manageCat':
-   if(act==='cat'){category=i;returnScroll=0}
+   const pos=act==='cat'?Math.min($('main').scrollTop,$('.tabs').offsetTop-(ios?parseFloat($('main').style.getPropertyValue('--arriba')):0)):0;
+   if(act==='cat')category=i;
    if(act==='queue'){
      queue=i;
      if(i===0&&!groupOrders(0).length&&route()==='cantina')return navigate('cantina-vacia','ticket');
    }
    if(act==='manageCat')manageCategory=i;
    draw(false,act==='queue'?'ticket':'list');
-   app.querySelector(`[data-act="${act}:${arg}"]`).focus({preventScroll:true});return;
+   $('main').scrollTop=pos;
+   {const el=app.querySelector(`[data-act="${act}:${arg}"]`);el.focus({preventScroll:true});if(act==='cat')el.parentNode.scrollLeft=el.offsetLeft-20}return;
  case 'quickAdd':{const first=!inCart(arg),existing=cart.find(l=>l.id===arg&&l.note===''&&l.side===makeLine(arg).side&&l.size===makeLine(arg).size);if(existing)existing.qty=Math.min(99,existing.qty+1);else cart.push(makeLine(arg));draw(true);
    if(first&&!reduce.matches)app.querySelector(`[data-act="quickAdd:${arg}"]`).parentNode.animate([{width:'48px',background:'#E1F6FD'},{width:'120px',background:'#00C8FF'}],{duration:400,easing:'cubic-bezier(.3,1.3,.5,1)'});
    announce('Sumaste '+product(arg).name);return}
@@ -1222,7 +1718,7 @@ app.addEventListener('click',event=>{
  }
  case 'choose':{
    const before=b.querySelector('.dish').getBoundingClientRect();
-   editIndex=-1;draft=makeLine(arg);navigate('producto');
+   editIndex=-1;draft=makeLine(arg);vueltaPlato=route().startsWith('buscar')?'buscar':'inicio';navigate('producto');
    const el=$('.table .dish'),after=el.getBoundingClientRect();
    animate(el,{transform:`translate(${before.x+before.width/2-after.x-after.width/2}px,${before.y+before.height/2-after.y-after.height/2}px) scale(${before.width/after.width})`},350);
    animate($('.detail'),{opacity:0,transform:'translateY(10px)'},260);return;
@@ -1251,11 +1747,13 @@ app.addEventListener('click',event=>{
  case 'login':
    if(!navigator.onLine)return navigate('ingreso-error');
    provider=arg;staff=false;if(route()==='juegos-ingreso')return navigate(juegos.pendiente());
+   if(['mis-pedidos-sin-sesion','cuenta-sin-sesion'].includes(route()))return navigate(route().replace('-sin-sesion',''));
    useDefaults();return navigate('confirmar');
  case 'logout':
    if(arg!=='si'&&juegos.enPartida())return navigate('cuenta-cerrar-sesion');
    if(arg==='si')juegos.olvidar();
-   provider='';staff=false;address=phone=tender='';cash=false;active=lastRejected=null;
+   provider='';staff=false;address=phone=tender='';cash=false;active=lastRejected=viendo=null;
+   Object.keys(ultima).forEach(k=>delete ultima[k]);
    return navigate('inicio');
  case 'review':
    cart=revised();
@@ -1299,15 +1797,22 @@ app.addEventListener('click',event=>{
    b.setAttribute('aria-checked',d.stock);
    announce(d.name+(d.stock?' con stock':' sin stock'));return;
  }
- case 'modify':editor=product(arg);draw(false,'list');return;
+ case 'modify':editor=product(arg);return navigate('cantina-producto','list');
  case 'save':return save();
- case 'advance':return advance(orders.find(o=>o.number===i));
+ case 'advance':{
+   const o=orders.find(o=>o.number===i);
+   // Uno programado ya tiene hora: se acepta sin preguntar la demora.
+   if(o.stage===0&&!o.at){aceptar=i;return navigate('cantina-aceptar')}
+   return advance(o);
+ }
  }
 });
 if(!location.hash&&!navigator.onLine)history.replaceState(null,'','#sin-conexion');
 if(route()==='pedido')cart=sample();
 
 openPage(route(),true);
+// Las alturas del aspecto iPhone se miden con la letra ya cargada.
+document.fonts.ready.then(()=>ios&&draw(true));
 })();
 </script>
 </body>

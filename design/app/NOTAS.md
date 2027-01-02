@@ -37,7 +37,7 @@ Todas las transiciones usan `tween` con `CubicBezierEasing(.2f, 0f, 0f, 1f)`. Co
 
 El plato vacío acompaña la espera, la falta de conexión y los pedidos rechazados. La carta en carga reserva las filas sin parpadeos. El teléfono se valida junto al campo y se vuelve enlace de llamada en la comanda. Para rechazar se elige un motivo o se escribe uno. En Seguimiento aparece el motivo y, si corresponde, la devolución.
 
-Desde el selector, **Pedidos de cantina** simula el rol que habilita Pedidos en la carta y en Mi cuenta. **Seguimiento** vuelve a la vista del cliente. Para probar cambios, armá un pedido, editá precio o stock en **Editar menú** y volvé a **Confirmar**. El total anterior y el nuevo se comparan antes de enviar. Los errores se pueden abrir desde el selector y reintentar sin perder el pedido.
+Desde el selector, **Pedidos de cantina** simula el rol que suma «Cantina» a la barra. **Seguimiento** vuelve a la vista del cliente. Para probar cambios, armá un pedido, editá precio o stock en **Editar menú** y volvé a **Confirmar**. El total anterior y el nuevo se comparan antes de enviar. Los errores se pueden abrir desde el selector y reintentar sin perder el pedido.
 
 Los dos roles comparten el pedido en esta pestaña. Debajo del teléfono se simula el avance. Recargar reinicia la demostración. Ingreso, roles, pagos y devoluciones son simulados. Productos, importes, envío, nombres, domicilios, teléfonos y comandas son ejemplos.
 
@@ -102,7 +102,7 @@ En la carta, restar saca una unidad de la última línea de ese plato; en cero v
 
 Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cualquier ejemplo de acá. El mazo propio está en `naipes.js` y las pantallas en `juegos.js` y `juegos.css`. Nombres, puntos, manos y códigos son de ejemplo. En el selector, los estados están en el grupo «Sala de juegos»; «Letra al 200 %» (o `?letra=200` antes del `#`) agranda cualquiera, y debajo del teléfono se simula lo que hace el rival o la red.
 
-**Entrada.** «Juegos» va a la derecha del encabezado del inicio, con el ícono de naipes, y «Abierta» o «Cerrada» pasa debajo del nombre. El encabezado mide lo mismo que antes, así que la carta de comidas no se corre. Con letra al 200 %, «Juegos» baja a un renglón propio. Si hay mesas esperando gente, un número en la esquina del ícono dice cuántas; sin haber ingresado no se ve.
+**Entrada.** «Juegos» está en la barra de abajo, con el ícono de naipes. Si hay mesas esperando gente, un número en la esquina del ícono dice cuántas; sin haber ingresado no se ve.
 
 **La sala.** Dos pestañas sobre el mantel. «Solo» tiene los cuatro juegos contra la máquina y, abajo, la partida para seguir si quedó una. «Con gente» lleva el número de mesas que esperan y las muestra, con «Abrir una mesa» y «Tengo un código» abajo. Una partida guardada no tapa a quien espera. En una pantalla baja, como al girar el teléfono, o con letra grande, las pestañas y el pie se desplazan con el resto.
 
@@ -139,7 +139,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 - **Truco.** Carta de la mano: el menor entre 112 dp, 30 % del ancho y 20 % del alto de la mesa. Las jugadas miden 0,6 de esa. La zona de botones mide 202 dp como mínimo, para que las cartas no cambien de lugar entre un canto y otro.
 - **Chinchón, desde 380 dp.** Las siete en una fila, con carta de hasta 82 dp y 48 dp visibles de cada una. La octava, recién robada, queda aparte arriba a la derecha hasta tirar. Una raya verde une cada juego.
 - **Chinchón, menos de 380 dp o letra grande.** Dos filas de hasta cuatro. La de atrás muestra 0,64 del ancho de la carta, lo justo para el número y el palo, y la elegida no se levanta para no taparla. La raya del juego va arriba de la carta.
-- **Letra grande.** Los nombres y puntos pasan a una franja arriba de la mesa. Se van los fósforos y los dorsos, que son adorno. Los botones que no entran bajan de renglón.
+- **Letra grande.** Los nombres y puntos pasan a una franja arriba de la mesa. Se van los fósforos y los dorsos, que son adorno. Los botones que no entran bajan de renglón. En una pantalla baja la mesa conserva 260 dp y se desplaza con los botones, para que la mano se vea entera.
 - **Sudoku.** El tablero deja 2 dp a cada lado: la casilla mide 43 dp en 390 y 35 dp en 320, porque nueve columnas de 48 dp no entran en un teléfono. Todo lo demás mide 48 dp o más. Mientras se juega, el tablero no se achica nunca. Resuelto se ve entero desde la primera fila, con el cartel debajo: solo si en una pantalla baja no entran los dos se achica lo justo. Si ni así entran con los botones, como con letra grande, los botones van debajo del cartel y se desplazan con él. En una pantalla baja se ajusta lo de alrededor: teclas y herramientas de 48 dp, estas sin ícono, y menos aire. La explicación de una pista ocupa un renglón desde 320 dp de ancho con letra normal y empuja las teclas; si no entran, la pantalla sube y esconde el renglón del nivel, nunca el tablero. Los números van en DM Sans fina de 31 dp, los dados en tinta y los puestos en verde azulado. Con letra grande, las notas de la casilla elegida se leen debajo del tablero.
 - **Podio.** Copas de 56, 44 y 40 dp de ancho, separadas 8 dp. Los nombres ocupan hasta tres renglones y los tres escalones reservan el alto del más largo, así el primero siempre queda arriba. Las filas miden 46 dp o más. Con letra grande el podio deja lugar a una copa y todos van en la lista.
 - **Lector de pantalla.** Cada carta dice número y palo, y si está en un juego o recién robada. La casilla dice fila, columna, número y si está repetido. Cada puesto se lee entero, con el tiempo en minutos y segundos. Los dorsos y adornos no se leen.
@@ -159,3 +159,69 @@ Misma curva que el resto, `CubicBezierEasing(.2f, 0f, 0f, 1f)`, con `translation
 | Abrir el menú | 300 ms | La misma hoja de los datos guardados, con el fondo en 220 ms |
 
 El rival contesta 600 ms después de tu carta. Entre una baza y la siguiente hay 700 ms, y 900 ms antes de mostrar el fin de la mano.
+
+## MVP 4
+
+Se suma a lo aprobado. Las piezas compartidas están en `pedidos.css`; lo propio de iPhone, en `iphone.css`. Debajo del teléfono, «Ver como iPhone» y «Letra al 200 %» cambian el aspecto sin salir de la pantalla. También sirven `?aspecto=iphone` y `?letra=200` antes del `#`. La lista de pantallas está en [FALTANTES.md](FALTANTES.md#mvp-4-pedir-de-nuevo-horarios-y-los-dos-aspectos).
+
+Horarios, teléfono, aviso, plato del día y pedidos anteriores son ejemplos. Las fotos se leen de `core/designsystem`; si no están, se ve el dibujo.
+
+### Navegación
+
+Carta · Pedido · Juegos · Cuenta y, con rol cantina, Cantina. La barra está solo en las pantallas raíz. Cada destino recuerda dónde estaba; tocar el actual vuelve a su raíz y arriba de todo. Al cerrar sesión se borra lo que recordaban. «Pedido» cuenta productos, no renglones.
+
+El encabezado de la carta queda con el nombre, el estado y la lupa. «Ver mi pedido» va arriba de la barra y solo si hay productos.
+
+### Decisiones
+
+| Tema | Qué se decidió |
+| --- | --- |
+| Carta | Orden: aviso, plato del día, «Lo de siempre» y categorías. Abre en la primera categoría aunque haya favoritos |
+| Plato del día | Se marca al editar el producto. Sin stock o fuera de la carta no se muestra, porque no se puede pedir |
+| Estado | Cerrada muestra solo la próxima apertura. El lector de pantalla dice también «Cerrada». Sin horarios, «Abierta» o «Cerrada» a secas |
+| Volver a pedir | Lo que falta se nombra con su motivo y el resto se suma. Si no queda nada, no se toca el pedido armado |
+| Para una hora | Lo que queda del turno en curso y del que sigue hoy, con la hora de cierre incluida. El segundo turno se ofrece desde que abre |
+| Demora | Queda marcada la última usada: se acepta con un toque más. En delivery incluye el viaje. En un pedido para una hora no se pregunta |
+| Sumar 10 min | Se suma a la hora prometida; si ya pasó, desde ahora. El cliente ve la hora nueva sin aviso sonoro |
+| Hora pasada | El cliente lee «Está demorado unos minutos». La cantina lee «Se pasó de las 21:15» |
+| Cancelar | En «Recibido» o esperando el pago. Mientras se confirma el pago no se ofrece: todavía no se sabe si hay que devolver |
+| Pedidos para una hora | Después de los inmediatos, ordenados por hora |
+| Horarios | Hasta dos turnos, cada 15 minutos. «Usar también en» copia el día a otros. Dos turnos que se pisan no se guardan |
+| Productos | Sacar de la carta no borra: queda abajo, en «Fuera de la carta», para volver a ponerlo |
+| Precio por tamaño | El grupo que fija el precio muestra el precio completo de cada opción. Los extras siguen con «+» |
+
+### Android
+
+`NavigationBar` de Material 3 con fondo blanco y la pastilla del destino actual en `#E1F6FD`. Con letra grande los nombres de la barra llegan a 14 sp y crece el ícono: cinco nombres no entran al 200 %. Las hojas suben desde abajo, como las que ya había. Las horas y las demoras son una grilla de botones de 48 dp o más.
+
+### iPhone
+
+El prototipo imita el vidrio solo para ver dónde va. En la app no se copia ese CSS: se usa la pieza del sistema.
+
+| En el prototipo | En la app |
+| --- | --- |
+| `.barra` | `UITabBar`. Abajo queda flotando y la lista pasa por debajo |
+| Volver, lupa, corazón y «⋮» en círculos | Botones de la barra de navegación, 44 pt |
+| Título grande que se achica al desplazar | Título grande del sistema, en San Francisco. «La cantina» conserva la tipografía de la marca |
+| `.alerta` | `UIAlertController`. Cancelar el pedido, repetir y los avisos cortos |
+| Rueda de horas | `UIPickerView`, con las horas que manda el servidor |
+| Delivery o retiro, e interruptores | `UISegmentedControl` y `UISwitch` |
+| `#inicio-contextual` | Menú contextual al mantener apretado un plato. Repite lo que ya está a la vista |
+| `.tecladoSistema` | Teclado numérico con una barra y «Listo» |
+
+- **Dónde va el vidrio.** Barra, botones del encabezado, acción principal, alertas y menús. Tarjetas, filas y fondos son blancos o `#EEF3F6`, sin transparencia.
+- **Márgenes.** Una sola regla: el alto del encabezado y el de lo que flota abajo se suman al principio y al final de la lista (`--arriba` y `--abajo`). Lo que en Android queda fijo arriba de la lista, acá se desplaza con ella.
+- **Listas agrupadas.** En Cuenta, Confirmar, Datos y formularios. El separador arranca donde arranca el texto.
+- **Letra.** San Francisco para textos, botones y números; también para los títulos grandes de las pantallas. Fraunces queda para los títulos propios: La cantina, los platos y los mensajes como «Ya está en cocina». En Windows el prototipo muestra otra letra parecida.
+- **Tocar.** La fila o el botón se atenúa a 0,5 en 150 ms, sin onda. Vibración suave al sumar, confirmar y cambiar un interruptor.
+- **Volver.** Deslizando desde el borde, con la pantalla acompañando al dedo. En el prototipo no se puede probar; rebote y vibración tampoco.
+- **Accesibilidad.** Sobre el vidrio, los textos van en tinta: 8,4:1 aunque debajo haya negro. Con Reducir transparencia el vidrio pasa a blanco. Con Reducir movimiento, el estado final directo.
+- **Juegos.** Las partidas y la mesa no cambian: solo la barra de estado y los márgenes del teléfono.
+
+### Textos de los avisos nuevos
+
+| Aviso | Título | Cuerpo |
+| --- | --- | --- |
+| En cocina, con hora | Ya está en cocina | Te llega a eso de las 21:30. Pedido N. En retiro: Listo a eso de las 21:30. Pedido N. |
+| Cantina, pedido para una hora | Pedido nuevo · N | Para las 22:00 · Delivery o Retiro en sede · X productos · $ total |
+| Cantina, cancelado | Pedido cancelado · N | Lo canceló quien lo pidió. No lo prepares. |

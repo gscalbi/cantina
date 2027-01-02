@@ -22,7 +22,7 @@ const abanico=(cartas,w,paso,apertura=11)=>`<div class="abanico" style="--w:${w}
 const banner=(cartas,cls='')=>`<div class="mesa banner ${cls}" aria-hidden="true">${abanico(cartas,cls==='alto'?108:84,cls==='alto'?(cartas.length>3?54:70):60,9)}</div>`;
 
 const cabecera=(titulo,vuelta='juegos',menu='')=>plainTop(titulo,vuelta).replace('</header>',(menu?btn('go:'+menu,icon('more'),'mas','aria-label="Más opciones"'):'')+'</header>');
-const franja=()=>{const p=pedido();return p?btn('go:seguimiento',`<i></i>${p.estado}<span>Pedido ${p.number}</span>${icon('next')}`,'enCurso'):''};
+const franja=()=>{const p=pedido();return p?btn('go:seguimiento',`<i></i>${p.estado}<span>Pedido ${p.number}${p.hora?' · '+p.hora:''}</span>${icon('next')}`,'enCurso'):''};
 const acciones=body=>footer(body).replace('<footer>','<footer class="acciones">');
 const fila=(botones,cls='')=>`<div class="fila ${cls}">${botones.map(([texto,a,clase='soft',attrs=''])=>btn(a.includes(':')?a:'go:'+a,texto,clase,attrs)).join('')}</div>`;
 const reloj=s=>`<div class="reloj ${s<=10?'poco':''}" style="--queda:${s/60*100}%">${s<=10?`<span>Te quedan ${s} segundos para jugar</span>`:'<span class="sr">Tenés 60 segundos por jugada</span>'}<i></i></div>`;
