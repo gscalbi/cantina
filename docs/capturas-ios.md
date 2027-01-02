@@ -28,7 +28,7 @@ Es una línea en [`Screens.swift`](../iosApp/iosAppUITests/Screens.swift): el no
 anterior y un texto que esté en la pantalla cuando terminó de cargar.
 
 ```swift
-Screen("cuenta", tap: ["Mi cuenta"], shows: "Ana Pérez"),
+Screen("cuenta", tap: ["Cuenta"], shows: "Ana Pérez"),
 ```
 
 Los textos son los que lee VoiceOver, enteros o por donde empiezan. Si lo que se toca no está a la vista, el recorrido

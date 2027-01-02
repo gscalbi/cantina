@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.composeapp.di
 
+import ar.com.cfbc.cantina.composeapp.BottomBarViewModel
 import ar.com.cfbc.cantina.core.data.di.coreDataModule
 import ar.com.cfbc.cantina.core.data.notification.DeviceRegistration
 import ar.com.cfbc.cantina.feature.auth.data.di.authDataModule
@@ -14,7 +15,11 @@ import ar.com.cfbc.cantina.feature.menu.presentation.di.menuPresentationModule
 import ar.com.cfbc.cantina.feature.menuedit.data.di.menuEditDataModule
 import ar.com.cfbc.cantina.feature.menuedit.presentation.di.menuEditPresentationModule
 import org.koin.core.context.startKoin
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
+
+private val appModule = module { viewModelOf(::BottomBarViewModel) }
 
 /** DI-4: se llama una sola vez por plataforma, desde la Application de Android y desde iOSApp.swift. */
 fun initKoin(config: KoinAppDeclaration? = null) {
@@ -22,6 +27,7 @@ fun initKoin(config: KoinAppDeclaration? = null) {
         startKoin {
             config?.invoke(this)
             modules(
+                appModule,
                 coreDataModule,
                 authDataModule,
                 authPresentationModule,

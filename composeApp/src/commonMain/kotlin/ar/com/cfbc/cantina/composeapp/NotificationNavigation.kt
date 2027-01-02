@@ -59,10 +59,14 @@ internal fun ObserveTappedNotifications(navController: NavController) {
                 session == null -> {}
 
                 !tapped.isForStaff -> {
+                    navController.keepOpenDestination()
                     navController.navigate(TrackingRoute(tapped.orderId)) { popUpTo<MenuRoute>() }
                 }
 
                 session.role == Role.STAFF -> {
+                    navController.keepOpenDestination()
+                    // Se abre en ese pedido, no donde había quedado.
+                    navController.forget(AppDestination.KITCHEN)
                     navController.navigate(KitchenRoute(tapped.orderId)) { popUpTo<MenuRoute>() }
                 }
             }

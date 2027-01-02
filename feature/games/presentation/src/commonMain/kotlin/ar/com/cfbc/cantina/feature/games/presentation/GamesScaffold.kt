@@ -38,13 +38,14 @@ private object GamesScaffoldSpec {
 }
 
 /**
- * Lo común a todas las pantallas de juegos: el encabezado, la franja del pedido y, si hay, el pie. Con [isLow] el
- * título se achica hasta entrar en un renglón, para dejarle el alto a la mesa.
+ * Lo común a todas las pantallas de juegos: el encabezado, la franja del pedido y, si hay, el pie. Sin [onBackClick] es
+ * la sala, que está en la barra. Con [isLow] el título se achica hasta entrar en un renglón, para dejarle el alto a la
+ * mesa.
  */
 @Composable
 internal fun GamesScaffold(
     title: String,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     orderStrip: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     isLow: Boolean = false,
@@ -59,10 +60,16 @@ internal fun GamesScaffold(
             modifier = Modifier.fillMaxWidth().heightIn(min = headerHeight).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlyphButton(Glyph.Back, contentDescription = stringResource(Res.string.games_back), onClick = onBackClick)
+            if (onBackClick != null) {
+                GlyphButton(Glyph.Back, stringResource(Res.string.games_back), onBackClick)
+            }
             Text(
                 text = title,
-                modifier = Modifier.weight(1f).semantics { heading() },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(start = if (onBackClick == null) 12.dp else 0.dp)
+                        .semantics { heading() },
                 autoSize =
                     if (isLow) {
                         TextAutoSize.StepBased(

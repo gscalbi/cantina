@@ -3,8 +3,6 @@ package ar.com.cfbc.cantina.feature.menu.presentation.menu
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ar.com.cfbc.cantina.core.domain.DataError
-import ar.com.cfbc.cantina.core.domain.Role
-import ar.com.cfbc.cantina.core.domain.SessionStorage
 import ar.com.cfbc.cantina.core.domain.onFailure
 import ar.com.cfbc.cantina.core.domain.onSuccess
 import ar.com.cfbc.cantina.core.presentation.format
@@ -32,7 +30,6 @@ class MenuViewModel(
     private val orderDraft: OrderDraft,
     private val orders: OrderRemoteDataSource,
     private val activeOrder: ActiveOrder,
-    sessionStorage: SessionStorage,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MenuState())
     val state: StateFlow<MenuState> = _state.asStateFlow()
@@ -51,10 +48,6 @@ class MenuViewModel(
                         formattedOrderSubtotal = draft.subtotal.format(),
                     )
                 }
-            }.launchIn(viewModelScope)
-        sessionStorage.session
-            .onEach { session ->
-                _state.update { it.copy(isSignedIn = session != null, isStaff = session?.role == Role.STAFF) }
             }.launchIn(viewModelScope)
         loadMenu()
         followActiveOrder()

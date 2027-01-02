@@ -6,6 +6,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import ar.com.cfbc.cantina.core.designsystem.DestinationFrame
 import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.best.SudokuBestRoot
@@ -31,35 +32,38 @@ import org.koin.core.parameter.parametersOf
  * NAV-2: el grafo de la feature. [orderStrip] es la franja con el pedido en curso, que va bajo cada encabezado: es de
  * otra feature y la arma `:composeApp` (MOD-4). Recibe si se está en una partida, para volver a ella desde el pedido.
  * [onSignInRequired] abre el ingreso, que al terminar vuelve a donde se estaba. Recibe si es para sumar en las tablas
- * del sudoku; si no, es para jugar con otros, y la pantalla sigue con lo que se le había pedido.
+ * del sudoku; si no, es para jugar con otros, y la pantalla sigue con lo que se le había pedido. [roomFrame] le pone la
+ * barra a la sala.
  */
 fun NavGraphBuilder.gamesGraph(
     navController: NavController,
     onSignInRequired: (isForScores: Boolean) -> Unit,
     orderStrip: @Composable (isPlaying: Boolean) -> Unit,
+    roomFrame: DestinationFrame,
 ) {
-    val onBackClick: () -> Unit = { navController.popBackStack() }
     val onSignInToPlay = { onSignInRequired(false) }
     composable<GamesRoute> {
-        GamesRoomRoot(
-            onBackClick = onBackClick,
-            onGameClick = { kind -> navController.navigate(kind.setup()) { launchSingleTop = true } },
-            onResumeClick = { kind ->
-                when (kind) {
-                    GameKind.SUDOKU -> navController.navigate(SudokuRoute) { launchSingleTop = true }
-                    GameKind.CHINCHON -> navController.navigate(ChinchonRoute) { launchSingleTop = true }
-                    GameKind.TRUCO -> navController.navigate(TrucoRoute) { launchSingleTop = true }
-                    GameKind.BOCHAS -> navController.navigate(BochasRoute) { launchSingleTop = true }
-                }
-            },
-            onOpenMyTable = { navController.navigate(ClubTableRoute) { launchSingleTop = true } },
-            onOpenTableClick = { game ->
-                navController.navigate(game.setupWithPeople()) { launchSingleTop = true }
-            },
-            onHaveCodeClick = { navController.navigate(TableCodeRoute) { launchSingleTop = true } },
-            onSignInClick = onSignInToPlay,
-            orderStrip = { orderStrip(false) },
-        )
+        roomFrame { reselections ->
+            GamesRoomRoot(
+                reselections = reselections,
+                onGameClick = { kind -> navController.navigate(kind.setup()) { launchSingleTop = true } },
+                onResumeClick = { kind ->
+                    when (kind) {
+                        GameKind.SUDOKU -> navController.navigate(SudokuRoute) { launchSingleTop = true }
+                        GameKind.CHINCHON -> navController.navigate(ChinchonRoute) { launchSingleTop = true }
+                        GameKind.TRUCO -> navController.navigate(TrucoRoute) { launchSingleTop = true }
+                        GameKind.BOCHAS -> navController.navigate(BochasRoute) { launchSingleTop = true }
+                    }
+                },
+                onOpenMyTable = { navController.navigate(ClubTableRoute) { launchSingleTop = true } },
+                onOpenTableClick = { game ->
+                    navController.navigate(game.setupWithPeople()) { launchSingleTop = true }
+                },
+                onHaveCodeClick = { navController.navigate(TableCodeRoute) { launchSingleTop = true } },
+                onSignInClick = onSignInToPlay,
+                orderStrip = { orderStrip(false) },
+            )
+        }
     }
     sudokuScreens(navController, onSignInClick = { onSignInRequired(true) }, orderStrip)
     chinchonScreens(navController, onSignInToPlay, orderStrip)

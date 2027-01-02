@@ -176,12 +176,12 @@ def pay_in_simulator(screen):
 
 def back_to_menu(screen):
     screen.tap("Volver a Mi pedido")
-    screen.tap("Volver a La carta")
+    screen.tap("Carta")
     screen.find("La cantina")
 
 
 def sign_out(screen):
-    screen.tap("Mi cuenta")
+    screen.tap("Cuenta")
     screen.tap("Cerrar sesión")
     screen.find("La cantina")
     # Lo que armó la cuenta que se fue no queda para la que ingrese después.
@@ -189,7 +189,7 @@ def sign_out(screen):
 
 
 def edit_name(screen, first, last):
-    screen.tap("Mi cuenta")
+    screen.tap("Cuenta")
     screen.tap("Editar nombre")
     # Con un campo enfocado no se puede volcar la pantalla: se ubica todo antes de escribir.
     points = [screen.center(label) for label in ("Nombre", "Apellido", "Guardar nombre")]
@@ -197,7 +197,7 @@ def edit_name(screen, first, last):
     screen.write(points[1], "Apellido", last)
     screen.touch(points[2], "Guardar nombre")
     screen.find(first + " " + last)
-    screen.tap("Volver a La carta")
+    screen.tap("Carta")
 
 
 def check_step_times(screen, reached, pending=()):
@@ -213,7 +213,7 @@ def check_step_times(screen, reached, pending=()):
 
 
 def delete_account(screen):
-    screen.tap("Mi cuenta")
+    screen.tap("Cuenta")
     screen.find("Juan Perez")
     screen.tap("Eliminar mi cuenta")
     screen.find("¿Seguro que querés eliminarla?")
@@ -345,7 +345,7 @@ def machine_match(screen, server_port, order_id):
     assert {"¡Ganaste!", "Ganó la máquina"} & set(texts), texts
     screen.tap("Volver a la sala")
     screen.find("Sala de juegos")
-    screen.tap("Volver")
+    screen.tap("Carta")
     print("OK: partido contra la máquina mientras avanza el pedido", flush=True)
 
 
@@ -378,7 +378,7 @@ def scenario(server_port):
     add_item(s)
     sign_in(s, "cantina")
     back_to_menu(s)
-    s.tap("Pedidos")
+    s.tap("Cantina")
     s.find("Comanda 1 · Perez, Juan")
     s.find("Calle 123")
     s.find("Porton verde")
@@ -406,19 +406,21 @@ def scenario(server_port):
     s.tap("Abierta")
     s.find("Cerrada")
     rejected_order(server_port, "shop_closed")
-    s.tap("Ver carta")
+    s.tap("Ver pedidos")
+    s.tap("Carta")
     s.find("La cantina")
     s.find("Sin stock")
     s.find("Cerrada")
     s.tap("Milanesa napolitana")
     s.find("La cantina")
-    s.tap("Pedidos")
+    s.tap("Cantina")
     s.tap("Cerrada")
     s.find("Abierta")
     s.tap("Editar menú")
     s.tap("Sin stock")
     s.wait_gone("Sin stock")
-    s.tap("Ver carta")
+    s.tap("Ver pedidos")
+    s.tap("Carta")
     sign_out(s)
     add_item(s)
     sign_in(s, "cliente")
@@ -442,14 +444,14 @@ def scenario(server_port):
     add_item(s)
     sign_in(s, "cantina")
     back_to_menu(s)
-    s.tap("Pedidos")
+    s.tap("Cantina")
     s.find("Comanda 2 · Perez, Juan")
     s.find("Calle 123")
     s.find("Porton verde")
     s.tap("Rechazar")
     s.tap("Sin stock")
     s.tap("Rechazar pedido 2")
-    s.tap("Ver carta")
+    s.tap("Carta")
     sign_out(s)
     add_item(s)
     sign_in(s, "cliente")
@@ -494,7 +496,7 @@ def paid_scenarios(server_port):
     delete_account(s)
     s.find("Tenés un pedido en curso o una devolución pendiente. Esperá a que termine para eliminar tu cuenta.")
     s.tap("Volver a Mi cuenta")
-    s.tap("Volver a La carta")
+    s.tap("Carta")
     club_table(server_port)
     machine_match(s, server_port, 3)
     s.find("¡Ya podés pasar!")
@@ -509,11 +511,11 @@ def paid_scenarios(server_port):
     add_item(s)
     sign_in(s, "cantina")
     back_to_menu(s)
-    s.tap("Pedidos")
+    s.tap("Cantina")
     s.find("Pagado · Mercado Pago")
     s.tap("Aceptar pedido")
     s.tap("Enviar a domicilio")
-    s.tap("Ver carta")
+    s.tap("Carta")
     sign_out(s)
     add_item(s)
     sign_in(s, "cliente")
@@ -538,12 +540,12 @@ def paid_scenarios(server_port):
     add_item(s)
     sign_in(s, "cantina")
     back_to_menu(s)
-    s.tap("Pedidos")
+    s.tap("Cantina")
     s.find("Pagado · Mercado Pago")
     s.tap("Rechazar")
     s.tap("Sin stock")
     s.tap("Rechazar pedido 5")
-    s.tap("Ver carta")
+    s.tap("Carta")
     sign_out(s)
     add_item(s)
     sign_in(s, "cliente")
@@ -568,7 +570,7 @@ def deletion_scenario():
     s.find("Ej. San Martín 124")
     s.find("000 000-0000")
     back_to_menu(s)
-    s.tap("Mi cuenta")
+    s.tap("Cuenta")
     s.find("Sin direcciones")
     s.find("Sin teléfonos")
     s.wait_gone("Juan Perez")

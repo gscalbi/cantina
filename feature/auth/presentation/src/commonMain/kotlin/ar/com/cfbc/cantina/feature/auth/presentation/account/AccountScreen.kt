@@ -2,6 +2,7 @@
 
 package ar.com.cfbc.cantina.feature.auth.presentation.account
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,18 +37,15 @@ import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.GlyphTile
 import ar.com.cfbc.cantina.core.designsystem.LeaveMatchSheet
+import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.ContactKind
-import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.auth.presentation.AuthHeader
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_addresses
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_back_to_menu
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_delete
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_edit_menu
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_keep_playing
-import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_kitchen
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_notifications
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_notifications_off
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_notifications_on
@@ -57,39 +55,39 @@ import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_sign_out_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.account_title
 import ar.com.cfbc.cantina.feature.auth.presentation.generated.resources.name_title
+import ar.com.cfbc.cantina.feature.auth.presentation.signin.SignInPurpose
+import ar.com.cfbc.cantina.feature.auth.presentation.signin.SignInRoot
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun AccountRoot(
-    onBackClick: () -> Unit,
-    onSignedOut: () -> Unit,
+    reselections: Flow<Unit>,
     onEditNameClick: () -> Unit,
     onContactsClick: (ContactKind) -> Unit,
     onNotificationsClick: () -> Unit,
-    onEditMenuClick: () -> Unit,
-    onKitchenClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AccountViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            AccountEvent.SignedOut -> onSignedOut()
-        }
+    // Al ingresar desde acá, la misma pantalla pasa a mostrar la cuenta.
+    if (!state.isSignedIn) {
+        SignInRoot(purpose = SignInPurpose.ACCOUNT, onBackClick = {}, onSignedIn = {}, modifier = modifier)
+        return
     }
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(reselections) { scroll.animateScrollTo(0) }
     AccountScreen(
         state = state,
         onAction = viewModel::onAction,
-        onBackClick = onBackClick,
         onEditNameClick = onEditNameClick,
         onContactsClick = onContactsClick,
         onNotificationsClick = onNotificationsClick,
-        onEditMenuClick = onEditMenuClick,
-        onKitchenClick = onKitchenClick,
         onDeleteAccountClick = onDeleteAccountClick,
         modifier = modifier,
+        scroll = scroll,
     )
 }
 
@@ -98,26 +96,20 @@ internal fun AccountRoot(
 internal fun AccountScreen(
     state: AccountState,
     onAction: (AccountAction) -> Unit,
-    onBackClick: () -> Unit,
     onEditNameClick: () -> Unit,
     onContactsClick: (ContactKind) -> Unit,
     onNotificationsClick: () -> Unit,
-    onEditMenuClick: () -> Unit,
-    onKitchenClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        AuthHeader(
-            title = stringResource(Res.string.account_title),
-            backDescription = stringResource(Res.string.account_back_to_menu),
-            onBackClick = onBackClick,
-        )
+        AuthHeader(title = stringResource(Res.string.account_title))
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             Column(
                 modifier =
                     Modifier
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scroll)
                         .heightIn(min = maxHeight)
                         .padding(horizontal = AccountPadding)
                         .padding(top = 4.dp, bottom = 16.dp),
@@ -134,7 +126,6 @@ internal fun AccountScreen(
                         if (state.hasNotifications != null) {
                             NotificationsRow(state.hasNotifications, onNotificationsClick)
                         }
-                        if (state.isStaff) StaffRows(onKitchenClick, onEditMenuClick)
                     }
                 }
                 LeaveCard(
@@ -236,17 +227,6 @@ private fun NotificationsRow(
 }
 
 @Composable
-private fun StaffRows(
-    onKitchenClick: () -> Unit,
-    onEditMenuClick: () -> Unit,
-) {
-    RowDivider()
-    MenuRow(glyph = Glyph.Store, title = stringResource(Res.string.account_kitchen), onClick = onKitchenClick)
-    RowDivider()
-    MenuRow(glyph = Glyph.Edit, title = stringResource(Res.string.account_edit_menu), onClick = onEditMenuClick)
-}
-
-@Composable
 private fun LeaveCard(
     enabled: Boolean,
     onSignOutClick: () -> Unit,
@@ -313,12 +293,9 @@ private fun AccountPreview(state: AccountState) {
         AccountScreen(
             state = state,
             onAction = {},
-            onBackClick = {},
             onEditNameClick = {},
             onContactsClick = {},
             onNotificationsClick = {},
-            onEditMenuClick = {},
-            onKitchenClick = {},
             onDeleteAccountClick = {},
         )
     }
@@ -326,6 +303,7 @@ private fun AccountPreview(state: AccountState) {
 
 private val PreviewState =
     AccountState(
+        isSignedIn = true,
         name = "Inés Rodríguez",
         email = "vecino@example.com",
         isLoaded = true,
@@ -340,9 +318,5 @@ private fun AccountCustomerPreview() = AccountPreview(PreviewState)
 
 @Preview
 @Composable
-private fun AccountStaffPreview() = AccountPreview(PreviewState.copy(isStaff = true, hasNotifications = false))
-
-@Preview
-@Composable
 private fun AccountNotLoadedPreview() =
-    AccountPreview(AccountState(email = "vecino@example.com", isLoadFailed = true, hasNotifications = true))
+    AccountPreview(PreviewState.copy(name = "", isLoaded = false, isLoadFailed = true, addresses = null, phones = null))

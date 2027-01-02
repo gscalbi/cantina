@@ -2,6 +2,7 @@
 
 package ar.com.cfbc.cantina.feature.games.presentation.room
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
+import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.SegmentCount
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
@@ -76,6 +78,7 @@ import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.room_solo
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.room_with_people
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_title
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -89,7 +92,7 @@ private val MinTitleSize = 16.sp
 
 @Composable
 internal fun GamesRoomRoot(
-    onBackClick: () -> Unit,
+    reselections: Flow<Unit>,
     onGameClick: (GameKind) -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onOpenMyTable: () -> Unit,
@@ -105,10 +108,11 @@ internal fun GamesRoomRoot(
             GamesRoomEvent.Seated -> onOpenMyTable()
         }
     }
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(reselections) { scroll.animateScrollTo(0) }
     GamesRoomScreen(
         state = state,
         onAction = viewModel::onAction,
-        onBackClick = onBackClick,
         onGameClick = onGameClick,
         onResumeClick = onResumeClick,
         onMyTableClick = onOpenMyTable,
@@ -116,6 +120,7 @@ internal fun GamesRoomRoot(
         onHaveCodeClick = onHaveCodeClick,
         onSignInClick = onSignInClick,
         orderStrip = orderStrip,
+        scroll = scroll,
     )
 }
 
@@ -124,7 +129,6 @@ internal fun GamesRoomRoot(
 internal fun GamesRoomScreen(
     state: GamesRoomState,
     onAction: (GamesRoomAction) -> Unit,
-    onBackClick: () -> Unit,
     onGameClick: (GameKind) -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onMyTableClick: () -> Unit,
@@ -132,13 +136,15 @@ internal fun GamesRoomScreen(
     onHaveCodeClick: () -> Unit,
     onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
+    scroll: ScrollState = rememberScrollState(),
 ) {
     GamesScaffold(
         title = stringResource(Res.string.games_title),
-        onBackClick = onBackClick,
+        onBackClick = null,
         orderStrip = orderStrip,
     ) {
         RoomLayout(
+            scroll = scroll,
             tabs = {
                 RoomTabs(state.isWithPeople, state.waitingCount) { onAction(GamesRoomAction.OnTabSelect(it)) }
             },
@@ -188,6 +194,7 @@ internal fun GamesRoomScreen(
 
 @Composable
 private fun RoomLayout(
+    scroll: ScrollState,
     tabs: @Composable () -> Unit,
     footer: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -197,7 +204,7 @@ private fun RoomLayout(
             maxHeight >= MinHeightForFixedParts && LocalDensity.current.fontScale <= LARGE_FONT_SCALE
         Column {
             if (isFixed) tabs()
-            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.weight(1f).verticalScroll(scroll)) {
                 if (!isFixed) tabs()
                 content()
                 if (!isFixed) footer()
@@ -373,7 +380,7 @@ internal fun RoomPreview(
     orderStrip: @Composable () -> Unit = {},
 ) {
     CantinaTheme {
-        GamesRoomScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, orderStrip)
+        GamesRoomScreen(state, {}, {}, {}, {}, {}, {}, {}, orderStrip)
     }
 }
 

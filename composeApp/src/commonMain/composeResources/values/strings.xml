@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="destination_menu">Carta</string>
+    <string name="destination_order">Pedido</string>
+    <plurals name="destination_order_count">
+        <item quantity="one">Pedido, %1$d producto</item>
+        <item quantity="other">Pedido, %1$d productos</item>
+    </plurals>
+    <string name="destination_games">Juegos</string>
+    <plurals name="destination_games_waiting">
+        <item quantity="one">Juegos, %1$d mesa espera gente</item>
+        <item quantity="other">Juegos, %1$d mesas esperan gente</item>
+    </plurals>
+    <string name="destination_account">Cuenta</string>
+    <string name="destination_kitchen">Cantina</string>
     <string name="notifications_order_title">Pedido %1$d</string>
     <string name="notifications_order_heading">¿Te avisamos cómo viene?</string>
     <string name="notifications_order_body">Ya recibimos tu pedido. Activá los avisos para enterarte de cada cambio, aunque cierres la app.</string>

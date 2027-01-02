@@ -47,7 +47,8 @@ internal data class RemoveContactRoute(
 @Serializable
 internal data object SaveFailedRoute
 
+/** Eliminar la cuenta. Si la sesión vence mientras tanto, sigue a la vista: es la que dice que no se eliminó. */
 @Serializable
-internal data object DeleteAccountRoute
+data object DeleteAccountRoute
 
 internal fun contactKind(isAddress: Boolean) = if (isAddress) ContactKind.ADDRESS else ContactKind.PHONE

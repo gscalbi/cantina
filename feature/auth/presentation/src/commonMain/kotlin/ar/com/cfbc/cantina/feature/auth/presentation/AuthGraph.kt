@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import ar.com.cfbc.cantina.core.designsystem.DestinationFrame
 import ar.com.cfbc.cantina.core.domain.ContactKind
 import ar.com.cfbc.cantina.feature.auth.presentation.account.AccountRoot
 import ar.com.cfbc.cantina.feature.auth.presentation.account.SaveFailedScreen
@@ -15,14 +16,13 @@ import ar.com.cfbc.cantina.feature.auth.presentation.account.name.AccountNameRoo
 import ar.com.cfbc.cantina.feature.auth.presentation.signin.SignInPurpose
 import ar.com.cfbc.cantina.feature.auth.presentation.signin.SignInRoot
 
-/** NAV-2 y NAV-3: qué pasa después de ingresar o salir, y a dónde lleva Pedidos, lo decide quien arma la navegación. */
+/** NAV-2 y NAV-3: qué pasa después de ingresar o de eliminar la cuenta lo decide quien arma la navegación. */
 fun NavGraphBuilder.authGraph(
     navController: NavController,
     onSignedIn: () -> Unit,
-    onSignedOut: () -> Unit,
-    onEditMenuClick: () -> Unit,
-    onKitchenClick: () -> Unit,
+    onAccountDeleted: () -> Unit,
     onNotificationsClick: () -> Unit,
+    accountFrame: DestinationFrame,
 ) {
     composable<SignInRoute> { entry ->
         val route = entry.toRoute<SignInRoute>()
@@ -44,20 +44,19 @@ fun NavGraphBuilder.authGraph(
         )
     }
     composable<AccountRoute> {
-        AccountRoot(
-            onBackClick = { navController.popBackStack() },
-            onSignedOut = onSignedOut,
-            onEditNameClick = { navController.navigate(AccountNameRoute) },
-            onContactsClick = { navController.navigate(ContactsRoute(isAddress = it == ContactKind.ADDRESS)) },
-            onNotificationsClick = onNotificationsClick,
-            onEditMenuClick = onEditMenuClick,
-            onKitchenClick = onKitchenClick,
-            onDeleteAccountClick = { navController.navigate(DeleteAccountRoute) },
-        )
+        accountFrame { reselections ->
+            AccountRoot(
+                reselections = reselections,
+                onEditNameClick = { navController.navigate(AccountNameRoute) },
+                onContactsClick = { navController.navigate(ContactsRoute(isAddress = it == ContactKind.ADDRESS)) },
+                onNotificationsClick = onNotificationsClick,
+                onDeleteAccountClick = { navController.navigate(DeleteAccountRoute) },
+            )
+        }
     }
     accountEditing(navController)
     composable<DeleteAccountRoute> {
-        DeleteAccountRoot(onBackClick = { navController.popBackStack() }, onDeleted = onSignedOut)
+        DeleteAccountRoot(onBackClick = { navController.popBackStack() }, onDeleted = onAccountDeleted)
     }
 }
 
