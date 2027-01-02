@@ -3,15 +3,12 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.menu
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ar.com.cfbc.cantina.core.designsystem.AddButton
 import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTabs
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
@@ -60,34 +56,30 @@ import ar.com.cfbc.cantina.core.designsystem.DishParade
 import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
-import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
+import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LowScreenHeight
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
 import ar.com.cfbc.cantina.core.designsystem.cloth
-import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
-import ar.com.cfbc.cantina.core.designsystem.touchMark
+import ar.com.cfbc.cantina.core.designsystem.glyphTouchSize
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_add_to_order
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_closed_note
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_club
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_delivery
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_favorites
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_loading
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_open
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_order_access_count
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_out_of_stock
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_pickup
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_price_from
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_quantity
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_remove_from_order
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_search
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_title
 import ar.com.cfbc.cantina.feature.menu.presentation.sharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
@@ -98,17 +90,11 @@ import org.koin.compose.viewmodel.koinViewModel
 private object MenuScreenSpec {
     const val CATEGORY_MILLIS = 200
     const val SKELETON_ROWS = 4
-    const val DISABLED_ALPHA = 0.5f
     const val SKELETON_ALPHA = 0.45f
     const val HEADER_LINE = 1.2f
 }
 
 private val ScreenPadding = 20.dp
-private val RowMinHeight = 129.dp
-
-// Lo que ocupa el signo de suma, cerrado y hecho contador: el precio le deja ese lugar o el renglón de abajo.
-private val AddSpace = 48.dp
-private val CounterSpace = 120.dp
 
 private val CompactHeaderWidth = 366.dp
 
@@ -119,6 +105,7 @@ private val SkeletonWidths = listOf(0.85f, 1f, 0.38f)
 @Composable
 fun MenuRoot(
     onProductClick: (productId: String) -> Unit,
+    onSearchClick: () -> Unit,
     onOrderClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
     reselections: Flow<Unit>,
@@ -134,6 +121,7 @@ fun MenuRoot(
         state = state,
         onAction = viewModel::onAction,
         onProductClick = onProductClick,
+        onSearchClick = onSearchClick,
         onOrderClick = onOrderClick,
         onTrackingClick = onTrackingClick,
         modifier = modifier,
@@ -147,6 +135,7 @@ fun MenuScreen(
     state: MenuState,
     onAction: (MenuAction) -> Unit,
     onProductClick: (productId: String) -> Unit,
+    onSearchClick: () -> Unit,
     onOrderClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -162,10 +151,10 @@ fun MenuScreen(
     Column(modifier = modifier.fillMaxSize()) {
         if (scrollAll) {
             MenuCategories(state, onAction, onProductClick, sharedDish, list) {
-                MenuTop(state, onAction, onTrackingClick)
+                MenuTop(state, onAction, onSearchClick, onTrackingClick)
             }
         } else {
-            MenuTop(state, onAction, onTrackingClick)
+            MenuTop(state, onAction, onSearchClick, onTrackingClick)
             if (menuUnavailable) {
                 MenuUnavailable(state, onRetryClick = { onAction(MenuAction.OnRetryClick) }, Modifier.weight(1f))
             } else {
@@ -205,9 +194,10 @@ private fun StayAtTop(
 private fun MenuTop(
     state: MenuState,
     onAction: (MenuAction) -> Unit,
+    onSearchClick: () -> Unit,
     onTrackingClick: (orderId: Long) -> Unit,
 ) {
-    MenuHeader(isOpen = state.isOpen, showStatus = !state.isLoading && state.error == null)
+    MenuHeader(isOpen = state.isOpen, showStatus = !state.isLoading && state.error == null, onSearchClick)
     state.activeOrder?.let { order ->
         OrderBanner(
             order = order,
@@ -251,22 +241,21 @@ private fun ColumnScope.MenuCategories(
 ) {
     val firstRow = if (top == null) 0 else 1
     val tabs: @Composable () -> Unit = {
-        CantinaTabs(
-            titles = state.categories.map { it.name },
-            selectedIndex = state.selectedCategoryIndex,
-            onSelect = {
+        MenuTabs(
+            state = state,
+            onSelect = { action ->
                 // Otra categoría empieza por su primer plato, no por donde había quedado la anterior.
                 if (list.firstVisibleItemIndex >= firstRow) list.requestScrollToItem(firstRow)
-                onAction(MenuAction.OnCategorySelect(it))
+                onAction(action)
             },
-            modifier = Modifier.padding(horizontal = ScreenPadding),
         )
     }
     if (top == null) tabs()
     val rowModifier =
         Modifier
             .enterOnChange(
-                state.selectedCategoryIndex,
+                // Al aparecer la solapa Favoritos la categoría elegida es la misma: no vuelve a entrar.
+                if (state.isShowingFavorites) null else state.selectedCategoryIndex,
                 fromY = 6.dp,
                 fromAlpha = 0.25f,
                 millis = MenuScreenSpec.CATEGORY_MILLIS,
@@ -282,14 +271,19 @@ private fun ColumnScope.MenuCategories(
             item(key = "closed-note") { ClosedNote(rowModifier) }
         }
         val products =
-            state.categories
-                .getOrNull(state.selectedCategoryIndex)
-                ?.products
-                .orEmpty()
+            if (state.isShowingFavorites) {
+                state.favorites
+            } else {
+                state.categories
+                    .getOrNull(state.selectedCategoryIndex)
+                    ?.products
+                    .orEmpty()
+            }
         items(products, key = { it.id }) { product ->
             MenuItemRow(
                 product = product,
                 quantity = state.orderQuantities[product.id] ?: 0,
+                isFavorite = product.id in state.favoriteIds,
                 onClick = { onProductClick(product.id) },
                 onAddClick = {
                     // Con opciones, o cerrada, se pasa por el detalle.
@@ -300,17 +294,44 @@ private fun ColumnScope.MenuCategories(
                     }
                 },
                 onRemoveClick = { onAction(MenuAction.OnQuickRemoveClick(product.id)) },
-                sharedDish = sharedDish,
+                onFavoriteClick = { onAction(MenuAction.OnFavoriteClick(product.id)) },
                 modifier = rowModifier,
+                sharedDish = sharedDish,
             )
         }
     }
+}
+
+/** Favoritos, si hay alguno, va antes de las categorías. */
+@Composable
+private fun MenuTabs(
+    state: MenuState,
+    onSelect: (MenuAction) -> Unit,
+) {
+    val categoryNames = state.categories.map { it.name }
+    val hasFavorites = state.favorites.isNotEmpty()
+    val firstCategory = if (hasFavorites) 1 else 0
+    CantinaTabs(
+        titles = if (hasFavorites) listOf(stringResource(Res.string.menu_favorites)) + categoryNames else categoryNames,
+        selectedIndex = if (state.isShowingFavorites) 0 else state.selectedCategoryIndex + firstCategory,
+        onSelect = { index ->
+            onSelect(
+                if (index < firstCategory) {
+                    MenuAction.OnFavoritesSelect
+                } else {
+                    MenuAction.OnCategorySelect(index - firstCategory)
+                },
+            )
+        },
+        modifier = Modifier.padding(horizontal = ScreenPadding),
+    )
 }
 
 @Composable
 private fun MenuHeader(
     isOpen: Boolean,
     showStatus: Boolean,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val largeText = LocalDensity.current.fontScale > 1f
@@ -327,6 +348,15 @@ private fun MenuHeader(
         ) {
             CantinaCrest(modifier = Modifier.size(if (compact) 44.dp else 58.dp).offset(x = (-6).dp))
             MenuName(isOpen, showStatus, isSmall = compact && !largeText, Modifier.weight(1f))
+            if (showStatus) {
+                IconButton(onClick = onSearchClick, modifier = Modifier.glyphTouchSize()) {
+                    GlyphIcon(
+                        glyph = Glyph.Search,
+                        contentDescription = stringResource(Res.string.menu_search),
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -415,95 +445,6 @@ private fun ClosedNote(modifier: Modifier = Modifier) {
     )
 }
 
-/** Toda la fila se toca. Sin stock queda apagada y sin el signo de suma. */
-@Composable
-private fun MenuItemRow(
-    product: ProductUi,
-    quantity: Int,
-    onClick: () -> Unit,
-    onAddClick: () -> Unit,
-    onRemoveClick: () -> Unit,
-    sharedDish: SharedDish?,
-    modifier: Modifier = Modifier,
-) {
-    val largeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
-    Column(modifier = modifier) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = RowMinHeight)
-                    .touchMark {
-                        clickable(enabled = product.inStock, role = Role.Button, onClick = onClick)
-                    }.padding(vertical = 12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DishThumbnail(
-                    dish = product.dish,
-                    modifier =
-                        Modifier
-                            .width(if (largeText) 72.dp else 108.dp)
-                            .alpha(if (product.inStock) 1f else MenuScreenSpec.DISABLED_ALPHA),
-                    garnish = product.garnish,
-                    photo = dishPhoto(product.id),
-                    dishModifier = Modifier.sharedDish(product.id, sharedDish),
-                )
-                Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(text = product.name, style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        text = product.description,
-                        modifier = Modifier.padding(top = 5.dp, bottom = 5.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    if (product.inStock) {
-                        PriceLine(product.formattedPrice, product.hasExtras, isCounterOpen = quantity > 0)
-                    } else {
-                        Text(
-                            text = stringResource(Res.string.menu_out_of_stock),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
-            }
-            if (product.inStock) {
-                AddButton(
-                    onClick = onAddClick,
-                    contentDescription = stringResource(Res.string.menu_add_to_order, product.name),
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                    quantity = quantity,
-                    onRemoveClick = onRemoveClick,
-                    removeDescription = stringResource(Res.string.menu_remove_from_order, product.name),
-                    quantityDescription = stringResource(Res.string.menu_quantity, product.name, quantity),
-                )
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-/** El precio deja lugar al signo de suma; si el contador no entra al lado, ocupa el renglón de abajo. */
-@Composable
-private fun PriceLine(
-    formattedPrice: String,
-    isStartingPrice: Boolean,
-    isCounterOpen: Boolean,
-) {
-    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text =
-                if (isStartingPrice) {
-                    stringResource(Res.string.menu_price_from, formattedPrice)
-                } else {
-                    formattedPrice
-                },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Spacer(Modifier.size(if (isCounterOpen) CounterSpace else AddSpace, AddSpace))
-    }
-}
-
 /** El acceso a Mi pedido: cuántos platos lleva y cuánto suman. */
 @Composable
 private fun OrderAccess(
@@ -532,7 +473,7 @@ private fun MenuLoading(modifier: Modifier = Modifier) {
         DishParade(label = stringResource(Res.string.menu_loading), modifier = Modifier.padding(top = 16.dp))
         repeat(MenuScreenSpec.SKELETON_ROWS) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = RowMinHeight),
+                modifier = Modifier.fillMaxWidth().heightIn(min = MenuRowMinHeight),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -600,6 +541,7 @@ private fun MenuPreview(state: MenuState) {
             state = state,
             onAction = {},
             onProductClick = {},
+            onSearchClick = {},
             onOrderClick = {},
             onTrackingClick = {},
         )
@@ -609,6 +551,19 @@ private fun MenuPreview(state: MenuState) {
 @Preview
 @Composable
 private fun MenuOpenPreview() = MenuPreview(MenuState(isLoading = false, categories = PreviewCategories))
+
+@Preview
+@Composable
+private fun MenuFavoritesPreview() =
+    MenuPreview(
+        MenuState(
+            isLoading = false,
+            categories = PreviewCategories,
+            favoriteIds = setOf("ravioli"),
+            favorites = PreviewCategories.first().products.takeLast(1),
+            isShowingFavorites = true,
+        ),
+    )
 
 @Preview
 @Composable

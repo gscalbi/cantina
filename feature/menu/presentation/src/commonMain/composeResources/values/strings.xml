@@ -13,6 +13,19 @@
     <string name="menu_add_to_order">Agregar %1$s</string>
     <string name="menu_remove_from_order">Restar %1$s</string>
     <string name="menu_quantity">Cantidad de %1$s: %2$d</string>
+    <string name="menu_favorites">Favoritos</string>
+    <string name="menu_favorite">Favorito: %1$s</string>
+    <string name="menu_search">Buscar en la carta</string>
+    <string name="search_back">Volver a la carta</string>
+    <string name="search_clear">Borrar lo escrito</string>
+    <string name="search_help">Escribí un plato o un ingrediente. Por ejemplo, «jamón».</string>
+    <plurals name="search_results">
+        <item quantity="one">%1$d producto</item>
+        <item quantity="other">%1$d productos</item>
+    </plurals>
+    <string name="search_nothing_title">No encontramos «%1$s»</string>
+    <string name="search_nothing_text">Probá con otra palabra o mirá todo lo que hay.</string>
+    <string name="search_see_all">Ver toda la carta</string>
     <string name="menu_offline_title">Sin conexión</string>
     <string name="menu_offline_text">No pudimos cargar la carta. Revisá tu conexión a internet y volvé a intentar.</string>
     <string name="menu_error_title">No pudimos cargar la carta</string>

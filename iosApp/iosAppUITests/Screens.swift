@@ -15,7 +15,9 @@ struct Screen {
 /// por donde empiezan. Los datos del cliente los carga `scripts/ios_screenshots.sh`.
 let screens = [
     Screen("carta", shows: "Abierta"),
-    Screen("detalle", tap: ["Milanesa napolitana"], shows: "Guarnición"),
+    Screen("buscar", tap: ["Buscar en la carta"], shows: "Escribí un plato"),
+    Screen("favoritos", tap: ["Volver a la carta", "Favorito: Milanesa napolitana", "Favoritos"], shows: "Favoritos"),
+    Screen("detalle", tap: ["Favorito: Milanesa napolitana", "Milanesa napolitana"], shows: "Guarnición"),
     Screen("pedido", tap: ["Ensalada mixta", "Agregar"], shows: "Continuar para confirmar"),
     Screen("ingresar", tap: ["Continuar para confirmar"], shows: "Ya falta poco"),
     Screen("confirmar", tap: ["Ingresar como cliente de prueba"], shows: "San Martín 124"),

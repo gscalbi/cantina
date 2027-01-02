@@ -5,6 +5,12 @@ sealed interface MenuAction {
         val index: Int,
     ) : MenuAction
 
+    data object OnFavoritesSelect : MenuAction
+
+    data class OnFavoriteClick(
+        val productId: String,
+    ) : MenuAction
+
     data class OnDeliveryModeSelect(
         val isPickup: Boolean,
     ) : MenuAction

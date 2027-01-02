@@ -9,9 +9,11 @@ import ar.com.cfbc.cantina.core.presentation.format
 import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderRemoteDataSource
+import ar.com.cfbc.cantina.feature.menu.presentation.favorites.Favorites
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrder
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.keepUpdated
+import ar.com.cfbc.cantina.feature.menu.presentation.order.quickAdd
 import ar.com.cfbc.cantina.feature.menu.presentation.toMenuErrorText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +32,7 @@ class MenuViewModel(
     private val orderDraft: OrderDraft,
     private val orders: OrderRemoteDataSource,
     private val activeOrder: ActiveOrder,
+    private val favorites: Favorites,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MenuState())
     val state: StateFlow<MenuState> = _state.asStateFlow()
@@ -49,6 +52,9 @@ class MenuViewModel(
                     )
                 }
             }.launchIn(viewModelScope)
+        favorites.productIds
+            .onEach { ids -> _state.update { it.copy(favoriteIds = ids).withFavorites() } }
+            .launchIn(viewModelScope)
         loadMenu()
         followActiveOrder()
     }
@@ -56,7 +62,15 @@ class MenuViewModel(
     fun onAction(action: MenuAction) {
         when (action) {
             is MenuAction.OnCategorySelect -> {
-                _state.update { it.copy(selectedCategoryIndex = action.index) }
+                _state.update { it.copy(selectedCategoryIndex = action.index, isShowingFavorites = false) }
+            }
+
+            MenuAction.OnFavoritesSelect -> {
+                _state.update { it.copy(isShowingFavorites = true) }
+            }
+
+            is MenuAction.OnFavoriteClick -> {
+                favorites.toggle(action.productId)
             }
 
             is MenuAction.OnDeliveryModeSelect -> {
@@ -69,7 +83,9 @@ class MenuViewModel(
             }
 
             is MenuAction.OnQuickAddClick -> {
-                quickAdd(action.productId)
+                val current = menu ?: return
+                val saved = orderDraft.quickAdd(action.productId, current)
+                _state.update { it.copy(isSaveFailed = !saved) }
             }
 
             is MenuAction.OnQuickRemoveClick -> {
@@ -82,16 +98,6 @@ class MenuViewModel(
                 if (_state.value.categories.isNotEmpty()) refreshMenu()
             }
         }
-    }
-
-    private fun quickAdd(productId: String) {
-        val current = menu?.takeIf { it.isOpen } ?: return
-        val product =
-            current.categories
-                .flatMap { it.products }
-                .firstOrNull { it.id == productId && it.inStock && it.optionGroups.isEmpty() } ?: return
-        val saved = orderDraft.quickAdd(product, current.deliveryFee)
-        _state.update { it.copy(isSaveFailed = !saved) }
     }
 
     /** Ofrece seguir el pedido en curso y, mientras la carta está a la vista, consulta en qué paso está. */
@@ -142,6 +148,12 @@ class MenuViewModel(
             isOpen = menu.isOpen,
             categories = categories,
             selectedCategoryIndex = selectedCategoryIndex.coerceIn(0, (categories.size - 1).coerceAtLeast(0)),
-        )
+        ).withFavorites()
+    }
+
+    /** Sin el último favorito se va la solapa, y se vuelve a la categoría que estaba elegida. */
+    private fun MenuState.withFavorites(): MenuState {
+        val products = categories.flatMap { it.products }.filter { it.id in favoriteIds }
+        return copy(favorites = products, isShowingFavorites = isShowingFavorites && products.isNotEmpty())
     }
 }

@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object MenuRoute
 
+/** Buscar en la carta. */
+@Serializable
+data object SearchRoute
+
 /** [editLineIndex] es la línea de Mi pedido que se corrige; sin ella el plato se suma. */
 @Serializable
 data class ProductRoute(

@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.di
 
+import ar.com.cfbc.cantina.feature.menu.presentation.favorites.FavoritesStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrderStore
@@ -13,6 +14,10 @@ private object OrderDraftStoreSpec {
     const val PENDING_ORDER_KEY = "pending_order"
 }
 
+private object FavoritesStoreSpec {
+    const val KEY = "favorites"
+}
+
 private class UserDefaultsOrderDraftStore : OrderDraftStore {
     private val defaults = NSUserDefaults.standardUserDefaults
 
@@ -24,6 +29,22 @@ private class UserDefaultsOrderDraftStore : OrderDraftStore {
         } else {
             defaults.setObject(value, OrderDraftStoreSpec.KEY)
         }
+        return defaults.synchronize()
+    }
+}
+
+private class UserDefaultsFavoritesStore : FavoritesStore {
+    private val defaults = NSUserDefaults.standardUserDefaults
+
+    override fun read(): Set<String> =
+        defaults
+            .stringArrayForKey(FavoritesStoreSpec.KEY)
+            .orEmpty()
+            .filterIsInstance<String>()
+            .toSet()
+
+    override fun write(productIds: Set<String>): Boolean {
+        defaults.setObject(productIds.toList(), FavoritesStoreSpec.KEY)
         return defaults.synchronize()
     }
 }
@@ -69,6 +90,7 @@ private class UserDefaultsPendingOrderStore(
 internal actual val platformMenuPresentationModule: Module =
     module {
         single<OrderDraftStore> { UserDefaultsOrderDraftStore() }
+        single<FavoritesStore> { UserDefaultsFavoritesStore() }
         single { UserDefaultsOwnedStore() }
         single<ActiveOrderStore> { UserDefaultsActiveOrderStore(get()) }
         single<PendingOrderStore> { UserDefaultsPendingOrderStore(get()) }
