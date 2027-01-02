@@ -14,6 +14,8 @@ sealed interface ProductAction {
 
     data object OnIncreaseClick : ProductAction
 
+    data object OnFavoriteClick : ProductAction
+
     data object OnAddClick : ProductAction
 
     data object OnRetryClick : ProductAction

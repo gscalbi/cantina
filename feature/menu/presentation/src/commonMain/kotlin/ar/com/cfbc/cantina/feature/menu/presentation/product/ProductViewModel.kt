@@ -15,6 +15,7 @@ import ar.com.cfbc.cantina.feature.menu.domain.MenuRemoteDataSource
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.Product
 import ar.com.cfbc.cantina.feature.menu.presentation.ProductRoute
+import ar.com.cfbc.cantina.feature.menu.presentation.favorites.Favorites
 import ar.com.cfbc.cantina.feature.menu.presentation.isGarnish
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraft
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderLineSpec
@@ -26,6 +27,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -47,6 +50,7 @@ class ProductViewModel(
     private val productId: String,
     private val menuRemoteDataSource: MenuRemoteDataSource,
     private val orderDraft: OrderDraft,
+    private val favorites: Favorites,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     // Al editar, la línea del pedido es el punto de partida; después manda lo que el cliente cambió.
@@ -80,6 +84,9 @@ class ProductViewModel(
         // Lo que ya mostró la carta se ve desde el primer cuadro. Igual se consulta: pudo cambiar el precio o el stock.
         menuRemoteDataSource.latest?.let(::showProduct)
         loadProduct()
+        favorites.productIds
+            .onEach { ids -> _state.update { it.copy(isFavorite = productId in ids) } }
+            .launchIn(viewModelScope)
     }
 
     fun onAction(action: ProductAction) {
@@ -100,6 +107,10 @@ class ProductViewModel(
 
             ProductAction.OnIncreaseClick -> {
                 changeQuantity(choice.quantity + 1)
+            }
+
+            ProductAction.OnFavoriteClick -> {
+                favorites.toggle(productId)
             }
 
             ProductAction.OnAddClick -> {

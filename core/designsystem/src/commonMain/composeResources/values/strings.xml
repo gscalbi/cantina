@@ -40,4 +40,7 @@
     <string name="sample_loading">Trayendo la carta…</string>
     <string name="sample_you">Vos</string>
     <string name="sample_rival">Máquina</string>
+    <string name="sample_favorite">Favorito</string>
+    <string name="sample_search">Buscar en la carta</string>
+    <string name="sample_clear">Borrar</string>
 </resources>

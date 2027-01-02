@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.di
 
 import android.content.Context
+import ar.com.cfbc.cantina.feature.menu.presentation.favorites.FavoritesStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.ActiveOrderStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderDraftStore
 import ar.com.cfbc.cantina.feature.menu.presentation.order.PendingOrderStore
@@ -12,6 +13,11 @@ private object OrderDraftStoreSpec {
     const val KEY = "draft"
     const val ACTIVE_ORDER_KEY = "active_order"
     const val PENDING_ORDER_KEY = "pending_order"
+}
+
+private object FavoritesStoreSpec {
+    const val PREFERENCES_NAME = "favorites"
+    const val KEY = "product_ids"
 }
 
 private class SharedPreferencesOrderDraftStore(
@@ -27,6 +33,17 @@ private class SharedPreferencesOrderDraftStore(
         if (value == null) editor.remove(OrderDraftStoreSpec.KEY) else editor.putString(OrderDraftStoreSpec.KEY, value)
         return editor.commit()
     }
+}
+
+private class SharedPreferencesFavoritesStore(
+    context: Context,
+) : FavoritesStore {
+    private val preferences = context.getSharedPreferences(FavoritesStoreSpec.PREFERENCES_NAME, Context.MODE_PRIVATE)
+
+    override fun read(): Set<String> = preferences.getStringSet(FavoritesStoreSpec.KEY, null).orEmpty().toSet()
+
+    override fun write(productIds: Set<String>): Boolean =
+        preferences.edit().putStringSet(FavoritesStoreSpec.KEY, productIds).commit()
 }
 
 /** Un valor por cuenta: [owner] es el correo con el que se ingresó. */
@@ -73,6 +90,7 @@ private class SharedPreferencesPendingOrderStore(
 internal actual val platformMenuPresentationModule: Module =
     module {
         single<OrderDraftStore> { SharedPreferencesOrderDraftStore(get()) }
+        single<FavoritesStore> { SharedPreferencesFavoritesStore(get()) }
         single { SharedPreferencesOwnedStore(get()) }
         single<ActiveOrderStore> { SharedPreferencesActiveOrderStore(get()) }
         single<PendingOrderStore> { SharedPreferencesPendingOrderStore(get()) }

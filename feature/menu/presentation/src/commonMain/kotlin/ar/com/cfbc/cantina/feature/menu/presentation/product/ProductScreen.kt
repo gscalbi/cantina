@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,13 +39,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTextField
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishPhoto
 import ar.com.cfbc.cantina.core.designsystem.DishPhotoImage
 import ar.com.cfbc.cantina.core.designsystem.DishTable
+import ar.com.cfbc.cantina.core.designsystem.FavoriteButton
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
@@ -63,6 +62,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.Res
+import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.menu_favorite
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.order_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_add
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_back_to_menu
@@ -128,7 +128,13 @@ fun ProductScreen(
 ) {
     val photo = dishPhoto(productId)
     Column(modifier = modifier.fillMaxSize()) {
-        ProductHeader(isEditing = state.isEditing, onBackClick = onBackClick)
+        ProductHeader(
+            productName = state.name,
+            isEditing = state.isEditing,
+            isFavorite = state.isFavorite,
+            onFavoriteClick = { onAction(ProductAction.OnFavoriteClick) },
+            onBackClick = onBackClick,
+        )
         if (state.error != null) {
             // LoadFailed ya se desplaza solo: dentro de otro scroll vertical recibiría alto infinito.
             LoadFailed(
@@ -160,7 +166,10 @@ fun ProductScreen(
 
 @Composable
 private fun ProductHeader(
+    productName: String,
     isEditing: Boolean,
+    isFavorite: Boolean,
+    onFavoriteClick: () -> Unit,
     onBackClick: () -> Unit,
 ) {
     Row(
@@ -180,7 +189,14 @@ private fun ProductHeader(
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium,
         )
-        CantinaCrest(modifier = Modifier.padding(end = 12.dp).size(40.dp))
+        // Sin el plato todavía no hay nada que guardar.
+        if (productName.isNotEmpty()) {
+            FavoriteButton(
+                isFavorite = isFavorite,
+                onClick = onFavoriteClick,
+                contentDescription = stringResource(Res.string.menu_favorite, productName),
+            )
+        }
     }
 }
 

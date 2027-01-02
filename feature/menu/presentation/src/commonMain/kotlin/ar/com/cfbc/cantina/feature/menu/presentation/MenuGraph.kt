@@ -14,6 +14,7 @@ import ar.com.cfbc.cantina.feature.menu.presentation.confirm.ConfirmRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.menu.MenuRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.order.OrderRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.product.ProductRoot
+import ar.com.cfbc.cantina.feature.menu.presentation.search.SearchRoot
 import ar.com.cfbc.cantina.feature.menu.presentation.tracking.TrackingRoot
 
 /**
@@ -38,6 +39,7 @@ fun NavGraphBuilder.menuGraph(
         menuFrame { reselections ->
             MenuRoot(
                 onProductClick = { navController.navigate(ProductRoute(it)) },
+                onSearchClick = { navController.navigate(SearchRoute) },
                 onOrderClick = onOrderClick,
                 onTrackingClick = { navController.navigate(TrackingRoute(it)) },
                 reselections = reselections,
@@ -45,15 +47,7 @@ fun NavGraphBuilder.menuGraph(
             )
         }
     }
-    composable<ProductRoute> { entry ->
-        ProductRoot(
-            productId = entry.toRoute<ProductRoute>().productId,
-            onBackClick = { navController.popBackStack() },
-            // Al agregar se ve el pedido; volver desde ahí lleva a la carta.
-            onAdded = { lineIndex -> navController.openNewOrder(OrderRoute(lineIndex)) },
-            sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) },
-        )
-    }
+    dishScreens(navController, sharedTransitionScope)
     composable<OrderRoute> {
         orderFrame { reselections ->
             OrderRoot(
@@ -92,6 +86,29 @@ fun NavGraphBuilder.menuGraph(
             onAskNotifications = onAskNotifications,
             onBackClick = if (isOverMenu) null else ({ navController.popBackStack() }),
             isOverGame = route.isOverGame,
+        )
+    }
+}
+
+/** Lo que se abre desde la carta hasta sumar un plato. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+private fun NavGraphBuilder.dishScreens(
+    navController: NavController,
+    sharedTransitionScope: SharedTransitionScope?,
+) {
+    composable<SearchRoute> {
+        SearchRoot(
+            onBackClick = { navController.popBackStack() },
+            onProductClick = { navController.navigate(ProductRoute(it)) },
+        )
+    }
+    composable<ProductRoute> { entry ->
+        ProductRoot(
+            productId = entry.toRoute<ProductRoute>().productId,
+            onBackClick = { navController.popBackStack() },
+            // Al agregar se ve el pedido; volver desde ahí lleva a la carta.
+            onAdded = { lineIndex -> navController.openNewOrder(OrderRoute(lineIndex)) },
+            sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) },
         )
     }
 }

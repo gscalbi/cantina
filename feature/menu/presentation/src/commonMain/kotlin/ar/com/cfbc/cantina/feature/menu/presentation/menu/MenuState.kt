@@ -6,12 +6,16 @@ import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.OrderScene
 import ar.com.cfbc.cantina.core.presentation.UiText
 
+/** [favorites] son los que están en la carta; sin ninguno no hay solapa. */
 @Stable
 data class MenuState(
     val isLoading: Boolean = true,
     val isOpen: Boolean = true,
     val categories: List<CategoryUi> = emptyList(),
     val selectedCategoryIndex: Int = 0,
+    val favoriteIds: Set<String> = emptySet(),
+    val favorites: List<ProductUi> = emptyList(),
+    val isShowingFavorites: Boolean = false,
     val isPickup: Boolean = false,
     val orderItemCount: Int = 0,
     val formattedOrderSubtotal: String = "",

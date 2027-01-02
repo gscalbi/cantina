@@ -1,6 +1,7 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.order
 
 import ar.com.cfbc.cantina.core.domain.Money
+import ar.com.cfbc.cantina.feature.menu.domain.Menu
 import ar.com.cfbc.cantina.feature.menu.domain.OrderLine
 import ar.com.cfbc.cantina.feature.menu.domain.OrderQuote
 import ar.com.cfbc.cantina.feature.menu.domain.Product
@@ -106,6 +107,18 @@ class OrderDraft(
         }
 
     private fun change(transform: (OrderDraftState) -> OrderDraftState): Boolean = drafts.change(transform)
+}
+
+/** El «+» del plato [productId] de [menu]. Cerrada, sin stock o con opciones no suma nada. */
+internal fun OrderDraft.quickAdd(
+    productId: String,
+    menu: Menu,
+): Boolean {
+    val product =
+        menu.categories
+            .flatMap { it.products }
+            .firstOrNull { it.id == productId && it.inStock && it.optionGroups.isEmpty() }
+    return !menu.isOpen || product == null || quickAdd(product, menu.deliveryFee)
 }
 
 /** El extra de las opciones se mantiene: lo que cambia es el precio base del plato. */

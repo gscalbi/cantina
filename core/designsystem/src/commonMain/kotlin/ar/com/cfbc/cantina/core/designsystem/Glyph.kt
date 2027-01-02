@@ -23,6 +23,8 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_edit
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_erase
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_fire
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_games
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_heart
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_heart_fill
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_home
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_minus
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_more
@@ -33,6 +35,7 @@ import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_phone
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_pin
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_plate
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_plus
+import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_search
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_star
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_star_fill
 import ar.com.cfbc.cantina.core.designsystem.generated.resources.ic_store
@@ -78,6 +81,11 @@ enum class Glyph(
 
     /** El relleno de [Star], para marcarla. */
     StarFill(Res.drawable.ic_star_fill),
+    Search(Res.drawable.ic_search),
+    Heart(Res.drawable.ic_heart),
+
+    /** El relleno de [Heart], para marcarlo. */
+    HeartFill(Res.drawable.ic_heart_fill),
 }
 
 /** Un [Glyph] de 22 dp. [contentDescription] es `null` si es decorativo (UI-6). */
