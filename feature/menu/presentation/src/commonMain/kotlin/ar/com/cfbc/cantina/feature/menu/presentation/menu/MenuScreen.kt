@@ -32,7 +32,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -154,6 +158,7 @@ fun MenuScreen(
     // platos y el botón en una pantalla chica.
     val isLow = LocalWindowInfo.current.containerDpSize.height < LowScreenHeight
     val scrollAll = (LocalDensity.current.fontScale > 1f || isLow) && !menuUnavailable
+    StayAtTop(list, scrollAll)
     Column(modifier = modifier.fillMaxSize()) {
         if (scrollAll) {
             MenuCategories(state, onAction, onProductClick, sharedDish, list) {
@@ -174,6 +179,24 @@ fun MenuScreen(
                 formattedSubtotal = state.formattedOrderSubtotal,
                 onClick = onOrderClick,
             )
+        }
+    }
+}
+
+/**
+ * Al girar, lo de arriba pasa a ser el primer renglón de la lista, que conserva a la vista el plato que mostraba: quien
+ * no había bajado dejaría de verlo.
+ */
+@Composable
+private fun StayAtTop(
+    list: LazyListState,
+    scrollAll: Boolean,
+) {
+    var wasScrollAll by remember { mutableStateOf(scrollAll) }
+    SideEffect {
+        if (wasScrollAll != scrollAll) {
+            wasScrollAll = scrollAll
+            if (!list.canScrollBackward) list.requestScrollToItem(0)
         }
     }
 }
