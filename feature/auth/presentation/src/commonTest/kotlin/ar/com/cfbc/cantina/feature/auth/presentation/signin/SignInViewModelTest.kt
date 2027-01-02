@@ -110,7 +110,7 @@ class SignInViewModelTest {
     }
 
     @Test
-    fun `the buttons work again when the session ends, even if nobody read that they had signed in`() {
+    fun `the buttons work again when the session ends although nobody read that they had signed in`() {
         repeat(2) {
             viewModel.onAction(SignInAction.OnDevAccountClick(DevAccount.CUSTOMER))
             assertThat(session.value).isEqualTo(signedIn)
