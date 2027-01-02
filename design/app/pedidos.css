@@ -113,12 +113,15 @@ main.carta{padding-bottom:24px}
 .bigText .brand .status{margin:0}.bigText main .between{flex-wrap:wrap}
 .bigText .line .row .grow{flex:1 1 70%}.bigText .line .row>b{margin-left:auto}.bigText .line .between{gap:4px 14px}
 .bigText .fil:has(.cambiar){flex-wrap:wrap}.bigText .fil:has(.cambiar)>span:not(.ico){flex-basis:60%}.bigText .fil .cambiar{margin-left:52px}
+/* En una pantalla baja la mesa no se achica más: se desplaza con los botones y la mano se ve entera. */
+#app.bigText:has(main.mesa:not(.lista)){overflow-y:auto}.bigText main.mesa:not(.lista){flex:1 0 260px}
 .bigText .horas{grid-template-columns:repeat(3,1fr)}.bigText .demoras{grid-template-columns:repeat(2,1fr)}
 .bigText .platoDia .abrir,.bigText .siempre .row,.bigText .pedidoViejo .abrir,.bigText .line .row{flex-wrap:wrap}
 .bigText .platoDia .abrir .foto{width:100%;aspect-ratio:2/1}.bigText .platoDia .texto,.bigText .siempre .grow,.bigText .pedidoViejo .grow{flex-basis:100%}
 .bigText .pedidoViejo>.link{margin-left:0}.bigText .pedidoViejo .abrir>.icon{display:none}
 @media(max-width:365px){
  .menuItem{column-gap:10px}.menuItem .foto{width:82px}.bigText .brand>img{display:none}.carta>.franja{width:calc(100% - 28px);margin-inline:14px}
+ #app:not(.bigText) .enCurso{gap:6px;font-size:14px}
  .barra button{font-size:12px}.barra .pastilla{width:52px}.barra .nro{left:25px}
  .horas{grid-template-columns:repeat(3,1fr)}.bigText .horas{grid-template-columns:repeat(2,1fr)}.panel .foto{width:72px}.panel{grid-template-columns:72px minmax(0,1fr)}
 }

@@ -139,7 +139,7 @@ Las reglas están en [`docs/juegos.md`](../../docs/juegos.md) y mandan sobre cua
 - **Truco.** Carta de la mano: el menor entre 112 dp, 30 % del ancho y 20 % del alto de la mesa. Las jugadas miden 0,6 de esa. La zona de botones mide 202 dp como mínimo, para que las cartas no cambien de lugar entre un canto y otro.
 - **Chinchón, desde 380 dp.** Las siete en una fila, con carta de hasta 82 dp y 48 dp visibles de cada una. La octava, recién robada, queda aparte arriba a la derecha hasta tirar. Una raya verde une cada juego.
 - **Chinchón, menos de 380 dp o letra grande.** Dos filas de hasta cuatro. La de atrás muestra 0,64 del ancho de la carta, lo justo para el número y el palo, y la elegida no se levanta para no taparla. La raya del juego va arriba de la carta.
-- **Letra grande.** Los nombres y puntos pasan a una franja arriba de la mesa. Se van los fósforos y los dorsos, que son adorno. Los botones que no entran bajan de renglón.
+- **Letra grande.** Los nombres y puntos pasan a una franja arriba de la mesa. Se van los fósforos y los dorsos, que son adorno. Los botones que no entran bajan de renglón. En una pantalla baja la mesa conserva 260 dp y se desplaza con los botones, para que la mano se vea entera.
 - **Sudoku.** El tablero deja 2 dp a cada lado: la casilla mide 43 dp en 390 y 35 dp en 320, porque nueve columnas de 48 dp no entran en un teléfono. Todo lo demás mide 48 dp o más. Mientras se juega, el tablero no se achica nunca. Resuelto se ve entero desde la primera fila, con el cartel debajo: solo si en una pantalla baja no entran los dos se achica lo justo. Si ni así entran con los botones, como con letra grande, los botones van debajo del cartel y se desplazan con él. En una pantalla baja se ajusta lo de alrededor: teclas y herramientas de 48 dp, estas sin ícono, y menos aire. La explicación de una pista ocupa un renglón desde 320 dp de ancho con letra normal y empuja las teclas; si no entran, la pantalla sube y esconde el renglón del nivel, nunca el tablero. Los números van en DM Sans fina de 31 dp, los dados en tinta y los puestos en verde azulado. Con letra grande, las notas de la casilla elegida se leen debajo del tablero.
 - **Podio.** Copas de 56, 44 y 40 dp de ancho, separadas 8 dp. Los nombres ocupan hasta tres renglones y los tres escalones reservan el alto del más largo, así el primero siempre queda arriba. Las filas miden 46 dp o más. Con letra grande el podio deja lugar a una copa y todos van en la lista.
 - **Lector de pantalla.** Cada carta dice número y palo, y si está en un juego o recién robada. La casilla dice fila, columna, número y si está repetido. Cada puesto se lee entero, con el tiempo en minutos y segundos. Los dorsos y adornos no se leen.
@@ -202,7 +202,7 @@ El prototipo imita el vidrio solo para ver dónde va. En la app no se copia ese 
 | --- | --- |
 | `.barra` | `UITabBar`. Abajo queda flotando y la lista pasa por debajo |
 | Volver, lupa, corazón y «⋮» en círculos | Botones de la barra de navegación, 44 pt |
-| Título grande que se achica al desplazar | Título grande del sistema, con la tipografía de la marca |
+| Título grande que se achica al desplazar | Título grande del sistema, en San Francisco. «La cantina» conserva la tipografía de la marca |
 | `.alerta` | `UIAlertController`. Cancelar el pedido, repetir y los avisos cortos |
 | Rueda de horas | `UIPickerView`, con las horas que manda el servidor |
 | Delivery o retiro, e interruptores | `UISegmentedControl` y `UISwitch` |
@@ -212,7 +212,7 @@ El prototipo imita el vidrio solo para ver dónde va. En la app no se copia ese 
 - **Dónde va el vidrio.** Barra, botones del encabezado, acción principal, alertas y menús. Tarjetas, filas y fondos son blancos o `#EEF3F6`, sin transparencia.
 - **Márgenes.** Una sola regla: el alto del encabezado y el de lo que flota abajo se suman al principio y al final de la lista (`--arriba` y `--abajo`). Lo que en Android queda fijo arriba de la lista, acá se desplaza con ella.
 - **Listas agrupadas.** En Cuenta, Confirmar, Datos y formularios. El separador arranca donde arranca el texto.
-- **Letra.** San Francisco para textos, botones y números; Fraunces para La cantina, los títulos grandes y los platos. En Windows el prototipo muestra otra letra parecida.
+- **Letra.** San Francisco para textos, botones y números; también para los títulos grandes de las pantallas. Fraunces queda para los títulos propios: La cantina, los platos y los mensajes como «Ya está en cocina». En Windows el prototipo muestra otra letra parecida.
 - **Tocar.** La fila o el botón se atenúa a 0,5 en 150 ms, sin onda. Vibración suave al sumar, confirmar y cambiar un interruptor.
 - **Volver.** Deslizando desde el borde, con la pantalla acompañando al dedo. En el prototipo no se puede probar; rebote y vibración tampoco.
 - **Accesibilidad.** Sobre el vidrio, los textos van en tinta: 8,4:1 aunque debajo haya negro. Con Reducir transparencia el vidrio pasa a blanco. Con Reducir movimiento, el estado final directo.

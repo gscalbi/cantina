@@ -706,7 +706,7 @@ function editAccount(){
  <label class="choice"><input id="accountDefault" type="checkbox" ${x.def||!list.length?'checked':''}>Usar como predeterminad${isAddress?'a':'o'}</label><p id="warning" class="bad" role="alert"></p></main>`+footer(btn('saveAccount','Guardar '+(isAddress?'dirección':'teléfono'),'primary')+(isAddress&&editIndexAccount>=0?goBtn('borrar-direccion','Borrar dirección','link bad'):''));
 }
 function deleteAddress(){return plainTop('Borrar dirección','editar-direccion')+`<main class="cuerpo"><h2>¿Borrar esta dirección?</h2><p>${esc(addresses[editIndexAccount]?.value||'')}</p></main>`+footer(btn('deleteAddress','Borrar dirección','primary danger')+goBtn('editar-direccion','Volver','link'))}
-const accountBlocked=()=>!!(active&&active.stage<3&&!active.reason&&!['pago-vencido','pago-tarde-devuelto'].includes(active.pay))||orders.some(o=>o.refund&&!['devolucion-confirmada','pago-tarde-devuelto'].includes(o.refund));
+const accountBlocked=()=>!!(active&&active.stage<3&&!active.reason&&!active.cancelado&&!['pago-vencido','pago-tarde-devuelto'].includes(active.pay))||orders.some(o=>o.refund&&!['devolucion-confirmada','pago-tarde-devuelto'].includes(o.refund));
 function deleteAccount(){return plainTop('Eliminar mi cuenta','cuenta')+`<main class="cuerpo"><h2>¿Seguro que querés eliminarla?</h2><p>No se puede deshacer.</p><ul class="bor"><li class="x">${icon('x')}<span>Se borran tu nombre, tu correo, tus teléfonos y tus direcciones.</span></li><li class="x">${icon('x')}<span>Dejás de recibir avisos en todos tus teléfonos.</span></li><li>${icon('note')}<span>La cantina conserva los pedidos que hiciste, sin tus datos.</span></li></ul>${accountBlocked()?'<p class="note bad">Tenés un pedido en curso o una devolución pendiente. Esperá a que termine para eliminar tu cuenta.</p>':''}</main>`+footer(btn('deleteAccount','Eliminar mi cuenta','primary danger',accountBlocked()?'disabled':'')+goBtn('cuenta','Volver'))}
 function saveError(){return plainTop('No se pudo guardar',editKind==='direccion'?'editar-direccion':'editar-telefono')+`<main class="content stack"><h2>No pudimos guardar los cambios</h2><p>Revisá tu conexión y volvé a intentar. Tus datos siguen acá.</p>${goBtn(editKind==='direccion'?'editar-direccion':'editar-telefono','Volver','primary')}</main>`}
 const due=()=>route()==='pago-efectivo'?total(active.lines,active.pickup):total(cart,pickup);
@@ -768,6 +768,8 @@ const stepMinutes=[0,4,21,36];
 orders.forEach(o=>{o.created??=now()-stepMinutes[o.stage]*60000;if(o.stage)o.eta=o.created+30*60000;o.times=stepMinutes.slice(0,o.stage+1).map(m=>o.created+m*60000)});
 function nextStage(o){
  const last=o.times[o.stage],gap=stepMinutes[o.stage+1]-stepMinutes[o.stage];
+ // Aceptado: la hora pedida o, si no se eligió demora, 30 minutos.
+ if(!o.stage)o.eta??=o.at||now()+30*60000;
  o.stage++;o.times=[...o.times.slice(0,o.stage),Math.max(now(),last+gap*60000)];
 }
 const stages=o=>['Recibido','En cocina',o.pickup?'Listo para retirar':'En camino',o.pickup?'Retirado':'Entregado'];
@@ -1800,8 +1802,7 @@ app.addEventListener('click',event=>{
  case 'advance':{
    const o=orders.find(o=>o.number===i);
    // Uno programado ya tiene hora: se acepta sin preguntar la demora.
-   if(o.stage===0&&o.at)o.eta=o.at;
-   else if(o.stage===0){aceptar=i;return navigate('cantina-aceptar')}
+   if(o.stage===0&&!o.at){aceptar=i;return navigate('cantina-aceptar')}
    return advance(o);
  }
  }
