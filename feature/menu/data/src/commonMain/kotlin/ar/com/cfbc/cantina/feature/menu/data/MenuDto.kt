@@ -38,6 +38,7 @@ data class OptionGroupDto(
     val id: String,
     val name: String,
     val options: List<ProductOptionDto>,
+    val setsPrice: Boolean = false,
 )
 
 @Serializable
@@ -54,6 +55,6 @@ fun CategoryDto.toCategory() = Category(id, name, products.map { it.toProduct() 
 fun ProductDto.toProduct() =
     Product(id, name, description, Money(priceCents), inStock, optionGroups.map { it.toOptionGroup() })
 
-fun OptionGroupDto.toOptionGroup() = OptionGroup(id, name, options.map { it.toProductOption() })
+fun OptionGroupDto.toOptionGroup() = OptionGroup(id, name, options.map { it.toProductOption() }, setsPrice)
 
 fun ProductOptionDto.toProductOption() = ProductOption(id, name, Money(extraCents))

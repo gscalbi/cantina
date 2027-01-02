@@ -58,6 +58,7 @@ import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.domain.DataError
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
+import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menu.presentation.LoadFailed
 import ar.com.cfbc.cantina.feature.menu.presentation.SaveFailedNote
 import ar.com.cfbc.cantina.feature.menu.presentation.SharedDish
@@ -68,7 +69,6 @@ import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_back_to_order
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_closed
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_decrease
-import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_extra
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_header_title
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_increase
 import ar.com.cfbc.cantina.feature.menu.presentation.generated.resources.product_note_label
@@ -288,15 +288,15 @@ private fun OptionRow(
         ) {
             Text(
                 text = option.name,
-                modifier = Modifier.padding(end = if (option.formattedExtra != null) 10.dp else 0.dp),
+                modifier = Modifier.padding(end = if (option.price != null) 10.dp else 0.dp),
                 style =
                     MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = if (option.isSelected) FontWeight.Bold else null,
                     ),
             )
-            if (option.formattedExtra != null) {
+            if (option.price != null) {
                 Text(
-                    text = stringResource(Res.string.product_extra, option.formattedExtra),
+                    text = option.price.asString(),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -374,15 +374,15 @@ private val PreviewGroups =
             listOf(
                 OptionUi("papas-fritas", "Papas fritas", null, true),
                 OptionUi("ensalada", "Ensalada mixta", null, false),
-                OptionUi("pure", "Puré de papas", "$ 500", false),
+                OptionUi("pure", "Puré de papas", UiText.DynamicString("+ $ 500"), false),
             ),
         ),
         OptionGroupUi(
             "tamano",
             "Tamaño",
             listOf(
-                OptionUi("individual", "Individual", null, true),
-                OptionUi("compartir", "Para compartir", "$ 5.500", false),
+                OptionUi("individual", "Individual", UiText.DynamicString("$ 9.800"), true),
+                OptionUi("compartir", "Para compartir", UiText.DynamicString("$ 15.300"), false),
             ),
         ),
     )
