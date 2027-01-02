@@ -77,9 +77,11 @@ take_screenshots() {
   stop_server
 }
 
-xcrun simctl bootstatus "$device" -b
+xcrun simctl bootstatus "$device" -b > /dev/null
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
 take_screenshots normal large false
-# Cerca del 200 %, como se prueba en Android.
-take_screenshots letra-grande accessibility-large false
+# La más grande que deja elegir iOS.
+take_screenshots letra-grande accessibility-extra-extra-extra-large false
 take_screenshots acostado large true
+# El simulador guarda la pantalla siempre parada.
+sips --rotate 270 "$out/acostado"/*.png > /dev/null

@@ -65,9 +65,10 @@ final class ScreenshotTests: XCTestCase {
         return []
     }
 
+    /// Acostado, lo de arriba y los botones de abajo dejan poco lugar a la lista: hay que apoyar el dedo ahí.
     private func scroll(down: Bool) {
-        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
         if down {
             low.press(forDuration: 0.05, thenDragTo: high)
         } else {

@@ -2,7 +2,7 @@
 
 El flujo [Capturas de iPhone](../.github/workflows/ios-screenshots.yml) compila la app en una Mac de GitHub, levanta el
 servidor con la carta de ejemplo y recorre la app como cliente y como cantina en un simulador con iOS 26 o más nuevo.
-Guarda una captura por pantalla en tres carpetas: `normal`, `letra-grande` (cerca del 200 %) y `acostado`.
+Guarda una captura por pantalla en tres carpetas: `normal`, `letra-grande` (la mayor de iOS) y `acostado`.
 
 ## Lanzarlo
 
