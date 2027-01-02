@@ -1,0 +1,127 @@
+/* Piezas nuevas de la carta, los pedidos y los datos de la cantina. Sirven para los dos aspectos; lo propio de iPhone está en iphone.css. */
+
+/* Barra de abajo: NavigationBar de Material 3 con la marca. */
+.barra{display:flex;flex:none;background:white;border-top:1px solid var(--line);padding:12px 4px;z-index:2}
+.barra button{flex:1;min-width:0;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted);line-height:1.2}
+.barra .pastilla{position:relative;display:grid;place-items:center;width:60px;height:32px;border-radius:16px}
+.barra .icon{width:24px;height:24px}
+.barra [aria-current]{color:var(--ink);font-weight:800}
+.barra [aria-current] .pastilla{background:var(--pale)}
+.barra .nro{position:absolute;left:33px;top:-5px;min-width:20px;height:20px;font-size:13px;border:2px solid white;box-sizing:content-box}
+footer:has(+.barra){border-bottom:0;padding-bottom:12px}
+/* La barra no crece con la letra: cinco nombres no entran. El ícono sí, y el nombre llega hasta donde da. */
+.bigText .barra button{font-size:14px;letter-spacing:-.02em}.bigText .barra .icon{width:28px;height:28px}
+
+/* Una palabra no se parte mientras haya lugar en otro renglón. */
+main :is(button,a){overflow-wrap:break-word}
+.datos b{white-space:nowrap}
+
+/* Carta */
+.brand .status{min-height:48px;margin:-9px 0 -15px;justify-content:flex-start;text-align:left;gap:6px}
+.brand .status .icon{width:16px;height:16px}
+.lupa{flex:none;width:48px;height:48px;border-radius:50%}.lupa .icon{width:26px;height:26px}
+main.carta{padding-bottom:24px}
+.carta>.pad>*{margin-top:12px}.carta>.pad:has(+.mode){padding-bottom:12px}.carta>.mode+.pad>*{margin-top:16px}
+.carta>.franja{width:calc(100% - 40px);margin-top:4px}
+.carta>.tabs,.corre+.tabs{background:white;position:sticky;top:0;z-index:2}
+.carta>.tabs{margin-top:4px}
+.rueda{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;gap:18px}
+.rueda button{flex:none;padding-inline:2px}
+.rueda button[aria-pressed=true]:after{bottom:0}
+.foto{height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin:0}
+.menuItem .foto{width:108px;margin:8px 0 0;align-self:start}.menu-wrap+.menu-wrap{border-top:1px solid var(--line)}
+.menuItem:disabled .foto{opacity:.5;filter:saturate(.4)}
+.corazon{position:absolute;left:-5px;top:15px;width:48px;height:48px;color:var(--ink)}
+.corazon .icon{width:19px;height:19px}
+.corazon:before{content:"";position:absolute;inset:8px;background:white;border-radius:50%;border:1px solid var(--line)}
+.corazon .icon{position:relative}
+.corazon[aria-pressed=true] .icon{fill:var(--sky)}
+.header .corazon{position:relative;left:auto;top:auto;margin-right:-12px}.header .corazon:before{display:none}.header .corazon .icon{width:26px;height:26px}
+.avisoCarta{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#fff4d6;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.avisoCarta .icon{margin-top:1px}
+.platoDia{position:relative;border:2px solid var(--sky);border-radius:18px;overflow:hidden;background:white}
+.platoDia .abrir{display:flex;width:100%;text-align:left;align-items:stretch;justify-content:flex-start;gap:0;font-weight:450}
+.platoDia .foto,.platoDia .dish{width:42%;height:auto;min-height:124px;border-radius:0;aspect-ratio:auto}
+.platoDia .texto{flex:1;min-width:0;padding:12px 12px 10px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.platoDia .dishName{align-self:flex-start}
+.platoDia .amount{margin-top:auto;min-height:40px;padding-right:44px;font-size:17px;font-weight:700;white-space:nowrap;flex-wrap:wrap}
+.platoDia .quick{right:10px;bottom:10px}.platoDia:has(.open) .amount{min-height:96px;align-items:flex-start}
+.siempre{position:relative;padding:12px;border-radius:18px;background:var(--pale)}
+.siempre .foto{width:76px}.siempre .grow{padding-right:36px}.siempre p{margin-top:4px;color:var(--ink)}
+.siempre .outline{min-height:48px;margin-top:10px;padding-block:8px}
+.cerrar{position:absolute;right:0;top:0;width:48px;height:48px}.cerrar .icon{width:20px}
+.pieCarta{padding-block:24px 8px}
+.contacto{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.stack>.contacto{margin-top:0}
+.contacto a{flex:1 1 130px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--ink);text-decoration:none;min-height:52px;padding-block:8px}
+.contacto .icon{color:var(--teal)}
+.dia{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.dia span{text-align:right;font-variant-numeric:tabular-nums}.dia.hoy{font-weight:700;background:var(--pale);margin-inline:-12px;padding-inline:12px;border-radius:10px;border-top-color:transparent}.dia.hoy+.dia{border-top-color:transparent}
+.dia:first-of-type{border-top:0;margin-top:10px}
+
+/* Buscar */
+.campoBuscar{display:flex;align-items:center;position:relative;border-radius:26px;background:#edf4f7;padding-left:14px;min-height:52px}
+.campoBuscar input{border:0;background:none;padding:10px;min-width:0;flex:1}.campoBuscar input:focus-visible{outline:none}.campoBuscar:focus-within{outline:3px solid #006281;outline-offset:-3px}
+.buscador .back{margin-right:-4px}
+.ayudaBuscar{padding:14px 0 4px}
+#dishes .empty{padding-top:20px}
+
+/* Detalle */
+.enFoto{min-height:0;display:block}.enFoto .foto{position:static;transform:none;width:100%;border-radius:0;display:block}
+.credito{display:block;margin-top:8px;color:var(--muted)}
+
+/* Pedidos */
+.noSumados{position:relative;padding-right:48px;margin-top:12px;display:flex}
+.pedidoViejo{padding:12px 0 6px;border-bottom:1px solid var(--line)}
+.pedidoViejo .abrir{width:100%;text-align:left;justify-content:flex-start;gap:12px;font-weight:450}
+.pedidoViejo .foto{width:84px}.pedidoViejo small,.pedidoViejo b{display:block}.pedidoViejo small{color:var(--muted)}.pedidoViejo b{margin:3px 0 5px;font-weight:700}
+.pedidoViejo .between{flex-wrap:wrap;gap:0 10px}
+.pedidoViejo>.link{margin-left:96px}.pedidoViejo>.link .icon{width:19px}
+.estado{color:var(--muted)}.estado.curso{color:var(--good);font-weight:700}.estado.bad{color:var(--bad)}
+.finLista{padding:18px 0;text-align:center;display:grid;gap:10px}
+.hora{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:18px}.hora b{font-weight:750}.hora .icon{color:var(--teal)}
+.scene+.stack .intro .hora{margin-top:10px}
+.cancelar{justify-self:center;width:100%}
+.danger{color:white}
+.hoja p{margin:8px 0 18px}.hoja p.bad{color:var(--bad);font-weight:700}
+.alerta p{color:var(--ink)}
+.demoras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.demoras button{min-height:60px;border:1.5px solid #829ba7;border-radius:14px;font-size:19px;font-variant-numeric:tabular-nums}
+.demoras [aria-pressed=true]{background:var(--sky);border:2.5px solid var(--ink);font-weight:800}
+.hoja>div>.link{width:100%;margin-top:4px}
+.horas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.horas small{grid-column:1/-1;font-size:16px;color:var(--muted);padding-top:6px}
+.horas button{border:1.5px solid #b9cdd6;border-radius:12px;font-size:17px;font-variant-numeric:tabular-nums}
+.horas [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+#whenError:empty{display:none}#whenError{margin-top:6px}
+
+/* Cantina */
+.promesa,.paraLas{border-radius:12px;padding:4px 12px;background:var(--pale);min-height:52px;flex-wrap:wrap;margin-bottom:12px;font-size:17px;gap:0 10px}
+.paraLas{background:var(--ink);color:white;padding-block:8px}.paraLas b{font:800 25px/1.15 "DM Sans",sans-serif;letter-spacing:-.01em}.paraLas .link{color:#72e1ff}
+.seller .volver{margin-left:-4px}
+.agregar{margin:16px 0 6px;min-height:52px}
+.panel .foto{width:84px}.panel{grid-template-columns:84px minmax(0,1fr);column-gap:14px}.panel .tag{display:inline-block;margin-top:4px}
+.afuera{padding-top:22px}.afuera+.panel{border-top:0}
+.afuera~.panel .foto{opacity:.55;filter:saturate(.4)}
+.turnoDia{display:grid;gap:8px}.turnoDia .between{min-height:48px}
+.desde{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-height:60px;font-weight:600}.desde+.desde{border-top:1px solid var(--line)}
+.desde select{width:auto;min-width:104px;font-weight:700;font-variant-numeric:tabular-nums}
+.cp{margin-top:10px}.cuerpo>.cp{margin-top:0}
+.note .dish{width:74px}
+.contextual,.tecladoSistema{display:none}
+
+.bigText .menuItem .foto,.bigText .siempre .foto{align-self:start}
+.bigText .brand .status{margin:0}.bigText main .between{flex-wrap:wrap}
+.bigText .line .row .grow{flex:1 1 70%}.bigText .line .row>b{margin-left:auto}.bigText .line .between{gap:4px 14px}
+.bigText .fil:has(.cambiar){flex-wrap:wrap}.bigText .fil:has(.cambiar)>span:not(.ico){flex-basis:60%}.bigText .fil .cambiar{margin-left:52px}
+/* En una pantalla baja la mesa no se achica más: se desplaza con los botones y la mano se ve entera. */
+#app.bigText:has(main.mesa:not(.lista)){overflow-y:auto}.bigText main.mesa:not(.lista){flex:1 0 260px}.bigText main.mesa:not(.lista)+.acciones{max-height:none}
+.bigText .horas{grid-template-columns:repeat(3,1fr)}.bigText .demoras{grid-template-columns:repeat(2,1fr)}
+.bigText .platoDia .abrir,.bigText .siempre .row,.bigText .pedidoViejo .abrir,.bigText .line .row{flex-wrap:wrap}
+.bigText .platoDia .abrir .foto{width:100%;aspect-ratio:2/1}.bigText .platoDia .texto,.bigText .siempre .grow,.bigText .pedidoViejo .grow{flex-basis:100%}
+.bigText .pedidoViejo>.link{margin-left:0}.bigText .pedidoViejo .abrir>.icon{display:none}
+@media(max-width:365px){
+ .menuItem{column-gap:10px}.menuItem .foto{width:82px}.bigText .brand>img{display:none}.carta>.franja{width:calc(100% - 28px);margin-inline:14px}
+ #app:not(.bigText) .enCurso{gap:6px;font-size:14px}
+ .barra button{font-size:12px}.barra .pastilla{width:52px}.barra .nro{left:25px}
+ .horas{grid-template-columns:repeat(3,1fr)}.bigText .horas{grid-template-columns:repeat(2,1fr)}.panel .foto{width:72px}.panel{grid-template-columns:72px minmax(0,1fr)}
+}

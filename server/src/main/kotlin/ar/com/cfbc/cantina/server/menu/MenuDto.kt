@@ -9,6 +9,22 @@ data class MenuDto(
     val version: Long,
     val deliveryFeeCents: Long,
     val categories: List<CategoryDto>,
+    val phone: String?,
+    val notice: String?,
+    val dishOfTheDayId: String?,
+    val shifts: List<ShiftDto>,
+)
+
+/**
+ * @property weekday de 1 (lunes) a 7 (domingo), el día en que abre.
+ * @property opensAt hora de Argentina, `HH:mm`.
+ * @property closesAt `HH:mm`. Si es anterior a [opensAt], cierra al día siguiente.
+ */
+@Serializable
+data class ShiftDto(
+    val weekday: Int,
+    val opensAt: String,
+    val closesAt: String,
 )
 
 @Serializable
@@ -25,6 +41,7 @@ data class ProductDto(
     val description: String,
     val priceCents: Long,
     val inStock: Boolean,
+    val isRetired: Boolean,
     val version: Long,
     val optionGroups: List<OptionGroupDto>,
 )
@@ -46,12 +63,19 @@ data class ProductOptionDto(
 
 fun Menu.toMenuDto(acceptsMercadoPago: Boolean) =
     MenuDto(
-        isOpen = isOpen,
+        isOpen = shop.isOpen,
         acceptsMercadoPago = acceptsMercadoPago,
-        version = version,
-        deliveryFeeCents = deliveryFee.cents,
+        version = shop.version,
+        deliveryFeeCents = shop.deliveryFee.cents,
         categories = categories.map { it.toCategoryDto() },
+        phone = shop.phone,
+        notice = shop.notice,
+        dishOfTheDayId = shop.dishOfTheDayId,
+        shifts = shop.shifts.map { it.toShiftDto() },
     )
+
+/** `LocalTime` sin segundos se escribe `HH:mm`. */
+fun Shift.toShiftDto() = ShiftDto(weekday.value, opensAt.toString(), closesAt.toString())
 
 private fun Category.toCategoryDto() = CategoryDto(id = id, name = name, products = products.map { it.toProductDto() })
 
@@ -62,6 +86,7 @@ fun Product.toProductDto() =
         description = description,
         priceCents = price.cents,
         inStock = inStock,
+        isRetired = isRetired,
         version = version,
         optionGroups = optionGroups.map { it.toOptionGroupDto() },
     )

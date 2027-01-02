@@ -171,11 +171,42 @@ dirección, indicaciones, teléfono ni notas, y sin el motivo de los rechazados.
 con `order_in_progress` y con una devolución sin confirmar, `refund_pending`. Volver a ingresar crea una cuenta nueva;
 el rol de cantina sigue saliendo del correo.
 
+### Datos de la cantina
+
+`GET /menu` trae además `phone`, `notice`, `dishOfTheDayId` y `shifts`; los tres primeros van en `null` si no hay. Cada
+turno tiene `weekday` (1 es lunes), `opensAt` y `closesAt` (`HH:mm`, hora de Argentina). Si cierra antes de la hora en que
+abre, termina al día siguiente. Los horarios informan: abrir y cerrar sigue siendo `isOpen`. Lo que sigue es solo para la
+cantina y lleva la `version` que vio. Si otro cambió antes, contesta `409` con lo que hay.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /staff/menu` | La carta con los productos retirados (`isRetired`). |
+| `PUT /staff/shop` | Cambia los campos que vengan: `isOpen`, `deliveryFeeCents`, `phone`, `notice` (hasta 140), `dishOfTheDayId` y `shifts` (la semana completa, hasta dos por día). Un texto vacío borra. El plato del día vence a la medianoche. |
+| `POST /staff/products` | Agrega un producto con `categoryId`, `name`, `description` y `priceCents`. Usa la `version` de la carta y devuelve la carta completa. |
+| `PATCH /staff/products/{id}` | Cambia los campos que vengan, también `isRetired`. Un pedido con un producto retirado contesta `out_of_stock`. |
+
 ### Pedidos sin respuesta
 
 `POST /orders` lleva una clave en `Idempotency-Key`: repetirla con el mismo pedido devuelve el ya creado. Si se perdió la
 respuesta, `GET /orders/by-key/{clave}` dice si llegó. Espera a los que se están guardando y, si contesta `404`, esa clave
 queda cerrada: un envío que llegue después contesta `422` con `idempotency_key_reused` y no crea nada.
+
+### Horas, cancelación y mis pedidos
+
+Las horas de la API son instantes (`2026-12-26T22:00:00Z`). Todos los cambios de un pedido lo devuelven como queda; con
+`409` viene como está, sin cambios.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /orders` | Los pedidos de la cuenta, del más nuevo al más viejo, de a 20. Los que siguen, con `?before=` y el `id` del último; una lista de menos de 20 es la última. |
+| `POST /orders` | `requestedFor`, opcional, es para qué hora se pide: cada 15 minutos, desde 45 minutos después de ahora y dentro de un turno de hoy, con la hora de cierre incluida. Si no, o sin horarios cargados, `409` con `time_unavailable`. |
+| `POST /orders/{id}/cancel` | El cliente cancela mientras esté en `received`, pagado o no. Repetirlo contesta lo mismo. `409` si la cantina ya lo aceptó o lo rechazó, o si `payment.status` es `verifying`: todavía no se sabe si pagó a tiempo. |
+| `POST /staff/orders/{id}/status` | Con `in_kitchen` admite `delayMinutes` (15, 20, 30, 45, 60 o 90), que fija `estimatedAt`. Uno pedido para una hora queda prometido para esa. Sin ninguna de las dos, `estimatedAt` va en `null`. |
+| `POST /staff/orders/{id}/postpone` | Suma 10 minutos a la hora prometida o, si ya pasó, a la de ahora. Lleva el `estimatedAt` que se está viendo: si ya es otro, `409` y no se suma dos veces. |
+
+`GET /staff/orders` trae primero los que son para lo antes posible y después los que tienen `requestedFor`, por su hora.
+Para distinguir un `cancelled` sin pagar: lo canceló el cliente si `statusTimes.cancelled` es anterior a
+`payment.expiresAt`; si no, venció.
 
 ### Mercado Pago
 
@@ -197,7 +228,7 @@ Hasta entonces `payment.status` es `verifying` y no hay dirección para pagar. D
 queda pagado y tarde queda para devolver. Si entró plata y Mercado Pago todavía no informa esa hora, el pedido sigue en
 `verifying`, se vuelve a consultar y la cantina lo ve por si prefiere rechazarlo, con devolución.
 
-Lo que no paga el pedido se devuelve solo y por el total: al rechazar uno pagado, si el pago entra tarde o si es por otro
+Lo que no paga el pedido se devuelve solo y por el total: al rechazar o cancelar uno pagado, si el pago entra tarde o si es por otro
 monto. Mientras Mercado Pago no contesta se reintenta, cada vez más espaciado hasta una hora. `refund` es `in_progress`,
 `confirmed` o `failed`, y falta si no hay nada que devolver. Con `failed`, Mercado Pago la rechazó (por ejemplo, por falta de saldo) o
 pasó cerca de un día sin confirmarla: devolvela desde el panel de Mercado Pago y el servidor la pasa a `confirmed`.

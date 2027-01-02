@@ -224,6 +224,7 @@ internal data class Api(
     suspend fun createOrder(
         method: PaymentMethodDto = PaymentMethodDto.MERCADO_PAGO,
         key: String = UUID.randomUUID().toString(),
+        requestedFor: Instant? = null,
     ): HttpResponse =
         client.post("/orders") {
             customer?.let(::bearerAuth)
@@ -236,6 +237,7 @@ internal data class Api(
                     lines = listOf(OrderLineRequestDto("agua", 1, expectedUnitPriceCents = 160_000)),
                     expectedDeliveryFeeCents = 0,
                     paymentMethod = method,
+                    requestedFor = requestedFor,
                 ),
             )
         }
@@ -249,6 +251,8 @@ internal data class Api(
         eventually { condition(getOrder(id)) }
         return getOrder(id)
     }
+
+    suspend fun cancelOrder(id: Long): HttpResponse = client.post("/orders/$id/cancel") { customer?.let(::bearerAuth) }
 
     suspend fun openCheckout(id: Long): HttpResponse =
         client.post("/orders/$id/checkout") { customer?.let(::bearerAuth) }
@@ -287,11 +291,12 @@ internal data class Api(
         id: Long,
         status: OrderStatusDto,
         reason: String? = null,
+        delayMinutes: Int? = null,
     ): HttpResponse =
         client.post("/staff/orders/$id/status") {
             bearerAuth(staff)
             contentType(ContentType.Application.Json)
-            setBody(ChangeStatusRequest(status, reason))
+            setBody(ChangeStatusRequest(status, reason, delayMinutes))
         }
 }
 

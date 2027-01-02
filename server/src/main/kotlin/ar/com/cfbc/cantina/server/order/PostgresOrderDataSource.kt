@@ -15,6 +15,7 @@ import java.sql.Connection
 import java.sql.ResultSet
 import javax.sql.DataSource
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
@@ -97,7 +98,7 @@ class PostgresOrderDataSource(
                 productIds,
             ) { }
             val quote =
-                when (val pricing = readMenu().price(request)) {
+                when (val pricing = readMenu(now).price(request, now)) {
                     is Pricing.Refused -> {
                         // La primera búsqueda fue antes de los bloqueos: el original pudo guardarse en el medio.
                         val stored = findStored(userId, idempotencyKey, now)
@@ -152,8 +153,26 @@ class PostgresOrderDataSource(
         dataSource.transaction { loadOrders(clock.now(), "id = ? AND user_id = ?", orderId, userId).singleOrNull() }
 
     /**
-     * Los que la cantina todavía tiene que mover: ni entregados, rechazados ni cancelados. Los más viejos primero. Uno
-     * vencido sin pago no está, salvo que haya entrado plata sin saber si fue a tiempo: la cantina lo puede rechazar.
+     * Los de esa persona, del más nuevo al más viejo, de a [PAGE]. Cada página sigue desde el último id de la anterior:
+     * un pedido nuevo en el medio no corre ni repite los demás.
+     */
+    suspend fun findOwnBefore(
+        orderId: Long,
+        userId: Long,
+    ): List<Order> =
+        dataSource.transaction {
+            loadOrders(
+                clock.now(),
+                "id IN (SELECT id FROM customer_order WHERE user_id = ? AND id < ? ORDER BY id DESC LIMIT $PAGE)",
+                userId,
+                orderId,
+            ).reversed()
+        }
+
+    /**
+     * Los que la cantina todavía tiene que mover: ni entregados, rechazados ni cancelados. Los más viejos primero y,
+     * después, los que son para más tarde, por su hora. Uno vencido sin pago no está, salvo que haya entrado plata sin
+     * saber si fue a tiempo: la cantina lo puede rechazar.
      */
     suspend fun active(): List<Order> =
         dataSource.transaction {
@@ -164,7 +183,7 @@ class PostgresOrderDataSource(
                     "OR payment_status = 'paid' OR payment_expires_at > ? OR EXISTS (" +
                     "SELECT 1 FROM payment_charge WHERE order_id = o.id AND state = 'unsettled'))",
                 now.timestamp(),
-            )
+            ).sortedBy { it.requestedFor ?: Instant.DISTANT_PAST }
         }
 
     /** Pedidos con una devolución sin confirmar y los últimos que se confirmaron, para que la cantina los siga. */
@@ -181,43 +200,133 @@ class PostgresOrderDataSource(
     /**
      * Bloquea el pedido: de dos cambios simultáneos, el segundo ve el estado que dejó el primero. Uno sin pagar solo se
      * puede rechazar. Al rechazar uno pagado, el pago queda para devolver.
+     *
+     * @param delay al aceptar, cuánto va a demorar. Uno pedido para una hora queda prometido para esa.
      */
     suspend fun changeStatus(
         orderId: Long,
         target: OrderStatus,
         rejectReason: String?,
+        delay: Duration?,
     ): StatusChange =
         dataSource.transaction {
-            val (pickup, status, awaitsPayment) =
-                query(
-                    "SELECT pickup, status, payment_status IN ('pending', 'declined') AS awaits_payment " +
-                        "FROM customer_order WHERE id = ? FOR UPDATE",
-                    orderId,
-                ) {
-                    Triple(getBoolean("pickup"), getString("status").toOrderStatus(), getBoolean("awaits_payment"))
-                }.singleOrNull() ?: return@transaction StatusChange.NotFound
-            val isRejection = target == OrderStatus.REJECTED
-            if (target.previous(pickup) != status || (awaitsPayment && !isRejection)) {
-                return@transaction StatusChange.Conflict(loadOrders(clock.now(), "id = ?", orderId).single())
-            }
+            val order = lockOrder(orderId) ?: return@transaction StatusChange.NotFound
             val now = clock.now()
-            update(
-                "UPDATE customer_order SET status = ?, reject_reason = ?, ${target.timeColumn} = ?, " +
-                    "payment_status = CASE WHEN ? THEN 'unpaid' ELSE payment_status END WHERE id = ?",
-                target.column,
-                rejectReason,
-                now.timestamp(),
-                awaitsPayment,
-                orderId,
-            )
-            if (isRejection) releaseCharges(orderId)
+            val isRejection = target == OrderStatus.REJECTED
+            if (target.previous(order.pickup) != order.status || (order.awaitsPayment && !isRejection)) {
+                return@transaction StatusChange.Conflict(loadOrders(now, "id = ?", orderId).single())
+            }
+            if (target == OrderStatus.IN_KITCHEN) {
+                update(
+                    "UPDATE customer_order SET estimated_at = coalesce(requested_for, ?) WHERE id = ?",
+                    delay?.let { (now + it).timestamp() },
+                    orderId,
+                )
+            }
+            moveTo(order, target, now, rejectReason)
             target.notification?.let { addNotification(orderId, it, now) }
+            StatusChange.Changed(loadOrders(now, "id = ?", orderId).single())
+        }
+
+    /**
+     * Lo cancela quien lo pidió, mientras la cantina no lo haya aceptado. Bloquea el pedido: si aceptar y cancelar
+     * llegan a la vez, vale lo primero. Repetirlo devuelve el pedido ya cancelado. Lo pagado queda para devolver, y un
+     * pago en camino se devuelve cuando entra, igual que al rechazar. Vencido el plazo para pagar no se cancela: falta
+     * saber si pagó a tiempo.
+     */
+    suspend fun cancel(
+        orderId: Long,
+        userId: Long,
+    ): StatusChange =
+        dataSource.transaction {
+            val order = lockOrder(orderId)?.takeIf { it.userId == userId } ?: return@transaction StatusChange.NotFound
+            val now = clock.now()
+            val current = loadOrders(now, "id = ?", orderId).single()
+            val isVerifying = current.payment?.status == PaymentStatus.VERIFYING
+            when {
+                current.status == OrderStatus.CANCELLED -> {
+                    StatusChange.Changed(current)
+                }
+
+                current.status != OrderStatus.RECEIVED || isVerifying -> {
+                    StatusChange.Conflict(current)
+                }
+
+                else -> {
+                    moveTo(order, OrderStatus.CANCELLED, now)
+                    addNotification(orderId, NotificationKind.CANCELLED, now)
+                    StatusChange.Changed(loadOrders(now, "id = ?", orderId).single())
+                }
+            }
+        }
+
+    /**
+     * Suma 10 minutos a la hora prometida o, si ya pasó, a la de ahora.
+     *
+     * @param estimatedAt la que vio la cantina: si ya es otra, el cambio es una repetición o llegó tarde.
+     */
+    suspend fun postpone(
+        orderId: Long,
+        estimatedAt: Instant,
+    ): StatusChange =
+        dataSource.transaction {
+            lockOrder(orderId) ?: return@transaction StatusChange.NotFound
+            val now = clock.now()
+            val current = loadOrders(now, "id = ?", orderId).single()
+            val isOnItsWay = current.status == OrderStatus.IN_KITCHEN || current.status == OrderStatus.ON_THE_WAY
+            if (!isOnItsWay || current.estimatedAt != estimatedAt) return@transaction StatusChange.Conflict(current)
+            val postponed = maxOf(estimatedAt, now) + Postponement
+            update("UPDATE customer_order SET estimated_at = ? WHERE id = ?", postponed.timestamp(), orderId)
             StatusChange.Changed(loadOrders(now, "id = ?", orderId).single())
         }
 
     private companion object {
         const val CONFIRMED_REFUNDS = 20
+        const val PAGE = 20
+        val Postponement = 10.minutes
     }
+}
+
+private class LockedOrder(
+    val id: Long,
+    val userId: Long,
+    val status: OrderStatus,
+    val pickup: Boolean,
+    val awaitsPayment: Boolean,
+)
+
+private fun Connection.lockOrder(orderId: Long): LockedOrder? =
+    query(
+        "SELECT user_id, status, pickup, payment_status IN ('pending', 'declined') AS awaits_payment " +
+            "FROM customer_order WHERE id = ? FOR UPDATE",
+        orderId,
+    ) {
+        LockedOrder(
+            id = orderId,
+            userId = getLong("user_id"),
+            status = getString("status").toOrderStatus(),
+            pickup = getBoolean("pickup"),
+            awaitsPayment = getBoolean("awaits_payment"),
+        )
+    }.singleOrNull()
+
+/** Uno que termina sin entregarse suelta sus cobros: lo que entró, o entre después, se devuelve. */
+private fun Connection.moveTo(
+    order: LockedOrder,
+    target: OrderStatus,
+    now: Instant,
+    rejectReason: String? = null,
+) {
+    update(
+        "UPDATE customer_order SET status = ?, reject_reason = ?, ${target.timeColumn} = ?, " +
+            "payment_status = CASE WHEN ? THEN 'unpaid' ELSE payment_status END WHERE id = ?",
+        target.column,
+        rejectReason,
+        now.timestamp(),
+        order.awaitsPayment,
+        order.id,
+    )
+    if (target == OrderStatus.REJECTED || target == OrderStatus.CANCELLED) releaseCharges(order.id)
 }
 
 private val OrderStatus.column get() = name.lowercase()
@@ -252,8 +361,8 @@ private fun Connection.insertOrder(
         "INSERT INTO customer_order (user_id, idempotency_key, request_hash, status, pickup, address, " +
             "phone, tender_cents, subtotal_cents, delivery_fee_cents, total_cents, created_at, " +
             "payment_method, payment_status, payment_expires_at, " +
-            "customer_first_name, customer_last_name, delivery_instructions, received_at) " +
-            "SELECT id, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, first_name, last_name, ?, ? " +
+            "customer_first_name, customer_last_name, delivery_instructions, requested_for, received_at) " +
+            "SELECT id, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, first_name, last_name, ?, ?, ? " +
             "FROM app_user WHERE id = ? " +
             "ON CONFLICT (user_id, idempotency_key) DO NOTHING RETURNING id",
         idempotencyKey,
@@ -270,6 +379,7 @@ private fun Connection.insertOrder(
         if (isOnline) "pending" else null,
         if (isOnline) (now + PaymentWindow).timestamp() else null,
         request.deliveryInstructions,
+        request.requestedFor?.timestamp(),
         receivedAt,
         userId,
     )
@@ -352,7 +462,8 @@ private fun Connection.loadOrders(
         query(
             "SELECT id, status, pickup, address, phone, tender_cents, subtotal_cents, delivery_fee_cents, " +
                 "total_cents, reject_reason, payment_status, payment_expires_at, " +
-                "customer_first_name, customer_last_name, delivery_instructions, created_at, " +
+                "customer_first_name, customer_last_name, delivery_instructions, " +
+                "created_at, requested_for, estimated_at, " +
                 OrderStatus.entries.joinToString { it.timeColumn } + ", " +
                 "${OrderSql.CHECKOUT_URL} AS checkout_url, " +
                 "${OrderSql.REFUND} AS refund " +
@@ -406,6 +517,8 @@ private fun ResultSet.toOrder(now: Instant) =
         customerLastName = getString("customer_last_name"),
         deliveryInstructions = getString("delivery_instructions"),
         createdAt = getTimestamp("created_at").toInstant().toKotlinInstant(),
+        requestedFor = getTimestamp("requested_for")?.toInstant()?.toKotlinInstant(),
+        estimatedAt = getTimestamp("estimated_at")?.toInstant()?.toKotlinInstant(),
         statusTimes =
             buildMap {
                 OrderStatus.entries.forEach { status ->

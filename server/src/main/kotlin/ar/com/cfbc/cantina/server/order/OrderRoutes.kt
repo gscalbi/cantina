@@ -16,6 +16,7 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.json.Json
 import java.security.MessageDigest
+import kotlin.time.Duration.Companion.minutes
 
 private object Idempotency {
     const val HEADER = "Idempotency-Key"
@@ -30,6 +31,13 @@ internal fun Route.orderRoutes(
     authenticate {
         route("/orders") {
             post { call.createOrder(orders, payments) }
+            get {
+                val user = checkNotNull(call.principal<AuthenticatedUser>())
+                val before = call.request.queryParameters["before"]
+                val beforeId = if (before == null) Long.MAX_VALUE else before.toLongOrNull()
+                if (beforeId == null) return@get call.respond(HttpStatusCode.BadRequest)
+                call.respond(orders.findOwnBefore(beforeId, user.id).map { it.toOrderDto() })
+            }
             get("/by-key/{key}") {
                 val user = checkNotNull(call.principal<AuthenticatedUser>())
                 val key = call.parameters["key"]?.takeIf { it.length in 1..Idempotency.MAX_KEY_LENGTH }
@@ -41,42 +49,58 @@ internal fun Route.orderRoutes(
                 val order = call.parameters["id"]?.toLongOrNull()?.let { orders.findOwn(it, user.id) }
                 if (order == null) call.respond(HttpStatusCode.NotFound) else call.respond(order.toOrderDto())
             }
+            post("/{id}/cancel") {
+                val user = checkNotNull(call.principal<AuthenticatedUser>())
+                val orderId = call.parameters["id"]?.toLongOrNull()
+                val change = orderId?.let { orders.cancel(it, user.id) } ?: StatusChange.NotFound
+                payments?.wakeUp()
+                call.respondChange(change)
+            }
         }
         staffOnly {
-            route("/staff/orders") {
-                get {
-                    call.respond(orders.active().map { it.toOrderDto() })
-                }
-                get("/refunds") {
-                    call.respond(orders.refunds().map { it.toOrderDto() })
-                }
-                post("/{id}/status") {
-                    val orderId = call.parameters["id"]?.toLongOrNull()
-                    val body = call.receiveOrNull<ChangeStatusRequest>()
-                    val target = body?.status?.toOrderStatus()
-                    val reason = body?.reason?.trim()
-                    if (orderId == null || target == null || !isValidRejectReason(target, reason)) {
-                        return@post call.respond(HttpStatusCode.BadRequest)
-                    }
-                    when (val change = orders.changeStatus(orderId, target, reason)) {
-                        is StatusChange.Changed -> {
-                            payments?.wakeUp()
-                            call.respond(change.order.toOrderDto())
-                        }
-
-                        is StatusChange.Conflict -> {
-                            call.respond(HttpStatusCode.Conflict, change.current.toOrderDto())
-                        }
-
-                        StatusChange.NotFound -> {
-                            call.respond(HttpStatusCode.NotFound)
-                        }
-                    }
-                }
-            }
+            staffOrderRoutes(orders, payments)
         }
     }
 }
+
+private fun Route.staffOrderRoutes(
+    orders: PostgresOrderDataSource,
+    payments: Payments?,
+) {
+    route("/staff/orders") {
+        get {
+            call.respond(orders.active().map { it.toOrderDto() })
+        }
+        get("/refunds") {
+            call.respond(orders.refunds().map { it.toOrderDto() })
+        }
+        post("/{id}/status") {
+            val orderId = call.parameters["id"]?.toLongOrNull()
+            val body = call.receiveOrNull<ChangeStatusRequest>()
+            val target = body?.status?.toOrderStatus()
+            val reason = body?.reason?.trim()
+            if (orderId == null || target == null || !isValidChange(target, reason, body.delayMinutes)) {
+                return@post call.respond(HttpStatusCode.BadRequest)
+            }
+            val change = orders.changeStatus(orderId, target, reason, body.delayMinutes?.minutes)
+            payments?.wakeUp()
+            call.respondChange(change)
+        }
+        post("/{id}/postpone") {
+            val orderId = call.parameters["id"]?.toLongOrNull()
+            val body = call.receiveOrNull<PostponeRequest>()
+            if (orderId == null || body == null) return@post call.respond(HttpStatusCode.BadRequest)
+            call.respondChange(orders.postpone(orderId, body.estimatedAt))
+        }
+    }
+}
+
+private suspend fun RoutingCall.respondChange(change: StatusChange) =
+    when (change) {
+        is StatusChange.Changed -> respond(change.order.toOrderDto())
+        is StatusChange.Conflict -> respond(HttpStatusCode.Conflict, change.current.toOrderDto())
+        StatusChange.NotFound -> respond(HttpStatusCode.NotFound)
+    }
 
 private suspend fun RoutingCall.createOrder(
     orders: PostgresOrderDataSource,
@@ -123,6 +147,7 @@ private val OrderProblem.status
             -> HttpStatusCode.BadRequest
 
             OrderProblem.SHOP_CLOSED,
+            OrderProblem.TIME_UNAVAILABLE,
             OrderProblem.OUT_OF_STOCK,
             OrderProblem.PRICE_CHANGED,
             OrderProblem.MERCADO_PAGO_UNAVAILABLE,

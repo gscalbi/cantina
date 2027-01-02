@@ -48,7 +48,9 @@ class KtorMenuRemoteDataSourceTest {
             val body =
                 """{"isOpen":false,"deliveryFeeCents":120000,"categories":[{"id":"platos","name":"Platos","products":[
                 {"id":"mila","name":"Milanesa","description":"d","priceCents":980000,"inStock":true,"optionGroups":[
-                {"id":"guarnicion","name":"Guarnición","options":[{"id":"pure","name":"Puré","extraCents":50000}]}]}]}]}"""
+                {"id":"guarnicion","name":"Guarnición","options":[{"id":"pure","name":"Puré","extraCents":50000}]},
+                {"id":"tamano","name":"Tamaño","setsPrice":true,"options":[
+                {"id":"individual","name":"Individual","extraCents":0}]}]}]}]}"""
 
             val result = dataSource(HttpStatusCode.OK, body).getMenu()
 
@@ -62,6 +64,7 @@ class KtorMenuRemoteDataSourceTest {
                     .single()
             assertThat(product.price).isEqualTo(Money(980000))
             assertThat(product.unitPrice(mapOf("guarnicion" to "pure"))).isEqualTo(Money(1030000))
+            assertThat(product.optionGroups.map { it.setsPrice }).isEqualTo(listOf(false, true))
         }
 
     @Test

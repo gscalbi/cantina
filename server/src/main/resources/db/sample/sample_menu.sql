@@ -1,5 +1,13 @@
--- Carta, precios y envío de ejemplo, iguales a los del prototipo (design/app). No son datos del club.
-UPDATE shop SET is_open = true, delivery_fee_cents = 120000 WHERE id = 1;
+-- Carta, precios, envío, horarios, teléfono y aviso de ejemplo. No son datos del club.
+UPDATE shop SET is_open = true, delivery_fee_cents = 120000, phone = '+54 9 11 0000-0000',
+    notice = 'Esta es una carta de ejemplo.' WHERE id = 1;
+
+INSERT INTO shop_shift (weekday, opens_at, closes_at)
+SELECT weekday, '11:00'::time, '15:00'::time FROM generate_series(1, 7) AS weekday
+UNION ALL
+-- Viernes y sábado, hasta después de medianoche.
+SELECT weekday, '19:00', CASE WHEN weekday IN (5, 6) THEN '01:00'::time ELSE '00:00' END
+FROM generate_series(1, 7) AS weekday;
 
 INSERT INTO category (id, name, position) VALUES
     ('platos', 'Platos', 0),
