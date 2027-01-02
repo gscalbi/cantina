@@ -11,15 +11,12 @@ import java.sql.Connection
 import java.sql.ResultSet
 import java.time.DayOfWeek
 import java.time.LocalTime
-import java.time.ZoneId
 import java.util.UUID
 import javax.sql.DataSource
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
-
-private val ArgentinaZone: ZoneId = ZoneId.of("America/Argentina/Buenos_Aires")
 
 class PostgresMenuDataSource(
     private val dataSource: DataSource,

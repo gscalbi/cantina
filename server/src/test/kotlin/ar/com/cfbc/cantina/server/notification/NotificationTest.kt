@@ -60,6 +60,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private object Phone {
     const val CUSTOMER = "telefono-cliente"
@@ -368,6 +369,83 @@ class NotificationTest : PaymentServerTest() {
         }
 
     @Test
+    fun noticesSayTheHourThatWasAskedForAndTheOneThatWasPromised() =
+        withPhones {
+            // Son las 09:00 en Argentina.
+            val later =
+                createOrder(PaymentMethodDto.CASH, requestedFor = Instant.parse("2026-12-27T04:00:00Z"))
+                    .body<OrderDto>()
+            val now = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            expectPushes(
+                Push(
+                    Phone.STAFF,
+                    "Pedido nuevo · ${later.id}",
+                    "Para la 01:00 · Retiro en sede · 1 producto · $ 1.600",
+                ),
+                Push(Phone.STAFF, "Pedido nuevo · ${now.id}", "Retiro en sede · 1 producto · $ 1.600"),
+            )
+            dataSource.execute("UPDATE customer_order SET pickup = false, address = 'Calle 1' WHERE id = ${now.id}")
+            val live = "telefono-nuevo"
+            register(client.devLogin(DevAccount.CUSTOMER), live, appSession = "ingreso-1")
+            fake.messages.clear()
+
+            changeStatus(later.id, OrderStatusDto.IN_KITCHEN)
+            changeStatus(now.id, OrderStatusDto.IN_KITCHEN, delayMinutes = 30)
+
+            eventually { fake.messages.size == 4 }
+            val (toLive, toOlder) = fake.messages.partition { it.text("token") == live }
+            assertThat(toOlder.map { it.getValue("notification").jsonObject.text("body") }).containsExactlyInAnyOrder(
+                "Listo a eso de la 01:00. Pedido ${later.id}.",
+                "Te llega a eso de las 09:30. Pedido ${now.id}.",
+            )
+            assertThat(toLive.map { it.getValue("data").jsonObject.text("estimatedAt") }).containsExactlyInAnyOrder(
+                "${Instant.parse("2026-12-27T04:00:00Z").toEpochMilliseconds()}",
+                "${(clock.now() + 30.minutes).toEpochMilliseconds()}",
+            )
+        }
+
+    @Test
+    fun theShopHearsThatAnOrderItAlreadyHadWasCancelled() =
+        withPhones {
+            val cash = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            eventually { fake.pushes.size == 1 }
+            // La cantina también ve los que esperan el pago.
+            val pending = createOrder().body<OrderDto>()
+            val declined = createOrder().body<OrderDto>()
+            simulator.decline(declined.chargeId)
+            notify(declined.chargeId)
+            awaitOrder(declined.id) { it.payment?.status == PaymentStatusDto.DECLINED }
+            fake.messages.clear()
+
+            val orders = listOf(cash, pending, declined)
+            for (order in orders) repeat(2) { cancelOrder(order.id) }
+
+            expectPushes(*orders.map { cancelled(it.id) }.toTypedArray())
+        }
+
+    @Test
+    fun anOrderCancelledBeforeItsNoticesWentOutIsNotAnnouncedAfterwards() =
+        withPhones {
+            register(client.devLogin(DevAccount.CUSTOMER), "telefono-nuevo", appSession = "ingreso-1")
+            fake.isDown = true
+            // De uno ya se intentó avisar; los avisos del otro ni se repartieron entre los teléfonos.
+            val tried = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            eventually { fake.attempts.size == 2 }
+            val untouched = createOrder(PaymentMethodDto.CASH).body<OrderDto>()
+            for (order in listOf(tried, untouched)) cancelOrder(order.id)
+            dataSource.execute(
+                "DELETE FROM notification_delivery d USING notification n " +
+                    "WHERE n.id = d.notification_id AND n.order_id = ${untouched.id}; " +
+                    "UPDATE notification SET fanned_out = false WHERE order_id = ${untouched.id}",
+            )
+
+            fake.isDown = false
+            clock.advance(5.minutes)
+
+            expectPushes(cancelled(tried.id), cancelled(untouched.id))
+        }
+
+    @Test
     fun switchingToCashRingsInTheShop() =
         withPhones {
             val order = createOrder().body<OrderDto>()
@@ -565,6 +643,9 @@ class NotificationTest : PaymentServerTest() {
         id: Long,
         refund: String = "",
     ) = Push(Phone.CUSTOMER, "Pedido rechazado", "La cantina no pudo aceptar tu pedido $id.$refund")
+
+    private fun cancelled(id: Long) =
+        Push(Phone.STAFF, "Pedido cancelado · $id", "Lo canceló quien lo pidió. No lo prepares.")
 
     private fun late(id: Long) =
         Push(Phone.CUSTOMER, "Tu pago llegó tarde", "Te devolvemos $ 1.600 por Mercado Pago. Pedido $id.")

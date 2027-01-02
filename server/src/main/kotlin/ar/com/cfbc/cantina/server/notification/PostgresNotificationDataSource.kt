@@ -25,6 +25,8 @@ internal class Delivery(
     val body: String,
     val attempts: Int,
     val orderedAt: Instant,
+    /** Para cuándo lo prometió la cantina, si dijo la demora. */
+    val estimatedAt: Instant?,
     /** El ingreso abierto en la app, si es una que arma la notificación del pedido. */
     val appSession: String?,
 )
@@ -43,8 +45,8 @@ internal class PostgresNotificationDataSource(
             val now = clock.now()
             val oldest = now - NotificationLifetime
             update(
-                "DELETE FROM notification_delivery d USING notification n " +
-                    "WHERE n.id = d.notification_id AND n.created_at <= ?",
+                "DELETE FROM notification_delivery d USING notification n JOIN customer_order o ON o.id = n.order_id " +
+                    "WHERE n.id = d.notification_id AND (n.created_at <= ? OR $IS_WITHDRAWN)",
                 oldest.timestamp(),
             )
             val pending =
@@ -70,7 +72,7 @@ internal class PostgresNotificationDataSource(
         dataSource.transaction {
             query(
                 "SELECT d.notification_id, d.token, d.attempts, n.order_id, n.kind, n.title, n.body, " +
-                    "o.created_at AS ordered_at, p.app_session " +
+                    "o.created_at AS ordered_at, o.estimated_at, p.app_session " +
                     "FROM notification_delivery d JOIN notification n ON n.id = d.notification_id " +
                     "JOIN customer_order o ON o.id = n.order_id JOIN notification_device p ON p.token = d.token " +
                     "WHERE d.next_attempt_at <= ? ORDER BY d.next_attempt_at, d.notification_id LIMIT $BATCH",
@@ -85,16 +87,19 @@ internal class PostgresNotificationDataSource(
                     body = getString("body"),
                     attempts = getInt("attempts"),
                     orderedAt = getTimestamp("ordered_at").toInstant().toKotlinInstant(),
+                    estimatedAt = getTimestamp("estimated_at")?.toInstant()?.toKotlinInstant(),
                     appSession = getString("app_session"),
                 )
             }
         }
 
-    /** `false` si el teléfono cambió de cuenta o se dio de baja después de leer la tanda. */
+    /** `false` si, después de leer la tanda, el teléfono cambió de cuenta o se dio de baja, o el aviso ya no va. */
     suspend fun isPending(delivery: Delivery): Boolean =
         dataSource.transaction {
             query(
-                "SELECT 1 FROM notification_delivery WHERE notification_id = ? AND token = ?",
+                "SELECT 1 FROM notification_delivery d JOIN notification n ON n.id = d.notification_id " +
+                    "JOIN customer_order o ON o.id = n.order_id " +
+                    "WHERE d.notification_id = ? AND d.token = ? AND NOT $IS_WITHDRAWN",
                 delivery.notificationId,
                 delivery.token,
             ) { }.isNotEmpty()
@@ -183,5 +188,8 @@ internal class PostgresNotificationDataSource(
         const val FIRST_WAIT_SECONDS = 5
         const val MAX_WAIT_SECONDS = 300
         const val MAX_DOUBLINGS = 6
+
+        /** El alta de un pedido que se canceló antes de poder avisarla: llegaría después de la cancelación. */
+        const val IS_WITHDRAWN = "(n.kind IN ('new_order', 'received') AND o.status = 'cancelled')"
     }
 }

@@ -3,6 +3,8 @@ package ar.com.cfbc.cantina.server.order
 import ar.com.cfbc.cantina.server.Money
 import ar.com.cfbc.cantina.server.menu.Menu
 import ar.com.cfbc.cantina.server.menu.Product
+import ar.com.cfbc.cantina.server.menu.isOpenAt
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 private object Limit {
@@ -12,6 +14,14 @@ private object Limit {
     const val MIN_PHONE_DIGITS = 8
     const val MAX_PHONE_DIGITS = 15
 }
+
+private object LaterOrder {
+    val MinNotice = 45.minutes
+    const val SLOT_SECONDS = 15 * 60L
+}
+
+/** Las demoras, en minutos, entre las que elige la cantina al aceptar. */
+private val AcceptDelays = setOf(15, 20, 30, 45, 60, 90)
 
 private val PhoneCharacters = Regex("[0-9 +()\\-]+")
 
@@ -23,11 +33,11 @@ enum class OrderStatus {
     DELIVERED,
     REJECTED,
 
-    /** Venció sin que se acreditara el pago. Solo lo pone el servidor. */
+    /** Lo canceló el cliente antes de que lo aceptaran, o venció sin que se acreditara el pago. */
     CANCELLED,
     ;
 
-    /** El único estado desde el que un pedido llega a este. `null` si no se puede llegar. */
+    /** El único estado desde el que la cantina lleva un pedido a este. `null` si no puede. */
     fun previous(pickup: Boolean): OrderStatus? =
         when (this) {
             RECEIVED, CANCELLED -> null
@@ -68,7 +78,11 @@ data class OnlinePayment(
     val checkoutUrl: String?,
 )
 
-/** Lo que manda la app: productos, opciones y cantidades. Los precios los pone el servidor (PAY-2). */
+/**
+ * Lo que manda la app: productos, opciones y cantidades. Los precios los pone el servidor (PAY-2).
+ *
+ * @property requestedFor para qué hora lo quiere. `null` si es lo antes posible.
+ */
 data class OrderRequest(
     val pickup: Boolean,
     val address: String?,
@@ -78,6 +92,7 @@ data class OrderRequest(
     val lines: List<OrderLineRequest>,
     val expectedDeliveryFee: Money,
     val deliveryInstructions: String?,
+    val requestedFor: Instant?,
 )
 
 /**
@@ -95,6 +110,8 @@ data class OrderLineRequest(
 /**
  * @property payment `null` si se paga en efectivo.
  * @property refund `null` si no entró plata por Mercado Pago que haya que devolver.
+ * @property requestedFor para qué hora se pidió. `null` si es lo antes posible.
+ * @property estimatedAt para cuándo lo prometió la cantina. `null` si no lo aceptó o no dijo la demora.
  */
 data class Order(
     val id: Long,
@@ -114,6 +131,8 @@ data class Order(
     val customerLastName: String?,
     val deliveryInstructions: String?,
     val createdAt: Instant,
+    val requestedFor: Instant?,
+    val estimatedAt: Instant?,
     val statusTimes: Map<OrderStatus, Instant>,
 )
 
@@ -154,6 +173,9 @@ enum class OrderProblem {
     INVALID_ITEMS,
     INSUFFICIENT_TENDER,
     SHOP_CLOSED,
+
+    /** La hora pedida ya no llega o no cae en un turno de hoy. */
+    TIME_UNAVAILABLE,
     OUT_OF_STOCK,
     PRICE_CHANGED,
     IDEMPOTENCY_KEY_REUSED,
@@ -173,7 +195,10 @@ sealed interface Pricing {
 }
 
 /** Revisa el pedido contra la carta de este momento y le pone precio (PAY-2). */
-fun Menu.price(request: OrderRequest): Pricing {
+fun Menu.price(
+    request: OrderRequest,
+    now: Instant,
+): Pricing {
     val formProblem = request.formProblem()
     val quote = if (formProblem == null) quote(request) else null
     return when {
@@ -187,6 +212,10 @@ fun Menu.price(request: OrderRequest): Pricing {
 
         !shop.isOpen -> {
             Pricing.Refused(OrderProblem.SHOP_CLOSED)
+        }
+
+        request.requestedFor != null && !acceptsTime(request.requestedFor, now) -> {
+            Pricing.Refused(OrderProblem.TIME_UNAVAILABLE)
         }
 
         quote.lines.any { !it.inStock } -> {
@@ -206,6 +235,14 @@ fun Menu.price(request: OrderRequest): Pricing {
         }
     }
 }
+
+/** Sin horarios cargados no se puede pedir para más tarde. */
+private fun Menu.acceptsTime(
+    time: Instant,
+    now: Instant,
+): Boolean =
+    time.epochSeconds % LaterOrder.SLOT_SECONDS == 0L && time.nanosecondsOfSecond == 0 &&
+        time >= now + LaterOrder.MinNotice && shop.shifts.isOpenAt(time, now)
 
 /** Lo que se puede revisar sin mirar la carta. Los textos ya vienen sin espacios en los bordes. */
 private fun OrderRequest.formProblem(): OrderProblem? =
@@ -281,13 +318,18 @@ private fun Product.quoteLine(requested: OrderLineRequest): QuotedLine? {
     return QuotedLine(line, inStock && !isRetired)
 }
 
-/** El motivo va solo para rechazar, y ahí es obligatorio. */
-fun isValidRejectReason(
+/** El motivo va solo para rechazar, y ahí es obligatorio. La demora, solo para aceptar, y puede faltar. */
+fun isValidChange(
     target: OrderStatus,
     reason: String?,
-): Boolean =
-    if (target == OrderStatus.REJECTED) {
-        !reason.isNullOrEmpty() && reason.length <= Limit.TEXT
-    } else {
-        reason == null
-    }
+    delayMinutes: Int?,
+): Boolean {
+    val isReasonValid =
+        if (target == OrderStatus.REJECTED) {
+            !reason.isNullOrEmpty() && reason.length <= Limit.TEXT
+        } else {
+            reason == null
+        }
+    val isDelayValid = delayMinutes == null || (target == OrderStatus.IN_KITCHEN && delayMinutes in AcceptDelays)
+    return isReasonValid && isDelayValid
+}
