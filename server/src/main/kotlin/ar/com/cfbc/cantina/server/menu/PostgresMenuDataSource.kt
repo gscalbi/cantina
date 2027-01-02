@@ -2,16 +2,28 @@ package ar.com.cfbc.cantina.server.menu
 
 import ar.com.cfbc.cantina.server.Money
 import ar.com.cfbc.cantina.server.database.query
+import ar.com.cfbc.cantina.server.database.timestamp
 import ar.com.cfbc.cantina.server.database.transaction
 import ar.com.cfbc.cantina.server.database.update
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.sql.Connection
 import java.sql.ResultSet
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.UUID
 import javax.sql.DataSource
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
+
+private val ArgentinaZone: ZoneId = ZoneId.of("America/Argentina/Buenos_Aires")
 
 class PostgresMenuDataSource(
     private val dataSource: DataSource,
+    private val clock: Clock,
 ) {
     suspend fun getMenu(): Menu =
         withContext(Dispatchers.IO) {
@@ -20,29 +32,67 @@ class PostgresMenuDataSource(
                 connection.isReadOnly = true
                 connection.transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ
                 connection.autoCommit = false
-                connection.readMenu()
+                connection.readMenu(clock.now())
             }
         }
 
-    /** Solo si la versión es la que vio quien edita: de dos cambios simultáneos, el segundo recibe el conflicto. */
+    /**
+     * Solo si la versión es la que vio quien edita: de dos cambios simultáneos, el segundo recibe el conflicto. El
+     * plato del día vence cuando termina el día en que se marca.
+     */
     suspend fun editShop(
         version: Long,
         edit: ShopEdit,
     ): ShopChange =
         dataSource.transaction {
-            val changed =
-                query(
-                    "UPDATE shop SET is_open = COALESCE(?, is_open), " +
-                        "delivery_fee_cents = COALESCE(?, delivery_fee_cents), version = version + 1 " +
-                        "WHERE id = 1 AND version = ? RETURNING is_open, delivery_fee_cents, version",
-                    edit.isOpen,
-                    edit.deliveryFee?.cents,
-                    version,
-                ) { ShopState(getBoolean(1), Money(getLong(2)), getLong(3)) }.singleOrNull()
-            if (changed != null) {
-                ShopChange.Changed(changed)
-            } else {
-                ShopChange.Conflict(readMenu().let { ShopState(it.isOpen, it.deliveryFee, it.version) })
+            val now = clock.now()
+            val current = lockShop(now)
+            when {
+                current.shop.version != version -> {
+                    ShopChange.Conflict(current.shop)
+                }
+
+                !edit.dishOfTheDayId.isNullOrEmpty() && !current.hasVisible(edit.dishOfTheDayId) -> {
+                    ShopChange.InvalidDish
+                }
+
+                else -> {
+                    updateShop(edit, now)
+                    ShopChange.Changed(readMenu(now).shop)
+                }
+            }
+        }
+
+    /** Sube la versión de la cantina: un segundo envío desde la misma versión recibe el conflicto y no lo duplica. */
+    suspend fun createProduct(
+        version: Long,
+        product: NewProduct,
+    ): ProductCreation =
+        dataSource.transaction {
+            val now = clock.now()
+            val current = lockShop(now)
+            when {
+                current.shop.version != version -> {
+                    ProductCreation.Conflict(current)
+                }
+
+                current.categories.none { it.id == product.categoryId } -> {
+                    ProductCreation.UnknownCategory
+                }
+
+                else -> {
+                    update(
+                        "INSERT INTO product (id, category_id, name, description, price_cents, position) " +
+                            "SELECT ?, ?, ?, ?, ?, COALESCE(max(position) + 1, 0) FROM product",
+                        UUID.randomUUID().toString(),
+                        product.categoryId,
+                        product.name,
+                        product.description,
+                        product.price.cents,
+                    )
+                    update("UPDATE shop SET version = version + 1")
+                    ProductCreation.Created(readMenu(now))
+                }
             }
         }
 
@@ -56,8 +106,11 @@ class PostgresMenuDataSource(
         edit: ProductEdit,
     ): ProductChange =
         dataSource.transaction {
+            // Espera a un alta en curso, que devuelve la carta completa. Primero la cantina, como los pedidos.
+            query("SELECT 1 FROM shop FOR SHARE") { }
             query("SELECT 1 FROM product WHERE id = ? FOR UPDATE", productId) { }
-            val current = readProduct(productId)
+            val now = clock.now()
+            val current = readProduct(productId, now)
             val options = current?.optionGroups?.singleOrNull { it.setsPrice }?.options
             when {
                 current == null -> {
@@ -74,14 +127,63 @@ class PostgresMenuDataSource(
 
                 else -> {
                     updateProduct(productId, edit)
-                    ProductChange.Changed(checkNotNull(readProduct(productId)))
+                    ProductChange.Changed(checkNotNull(readProduct(productId, now)))
                 }
             }
         }
 }
 
-private fun Connection.readProduct(id: String): Product? =
-    readMenu().categories.flatMap { it.products }.singleOrNull { it.id == id }
+/** Hasta confirmar, otra edición de la cantina espera: la carta que se lee es la última. */
+private fun Connection.lockShop(now: Instant): Menu {
+    query("SELECT 1 FROM shop FOR UPDATE") { }
+    return readMenu(now)
+}
+
+private fun Menu.hasVisible(productId: String) =
+    categories.flatMap { it.products }.any { it.id == productId && !it.isRetired }
+
+private fun Connection.updateShop(
+    edit: ShopEdit,
+    now: Instant,
+) {
+    update(
+        "UPDATE shop SET is_open = COALESCE(?, is_open), delivery_fee_cents = COALESCE(?, delivery_fee_cents), " +
+            "phone = NULLIF(COALESCE(?, phone), ''), notice = NULLIF(COALESCE(?, notice), ''), " +
+            "dish_of_the_day_id = NULLIF(COALESCE(?, dish_of_the_day_id), ''), " +
+            "dish_of_the_day_expires_at = COALESCE(?, dish_of_the_day_expires_at), version = version + 1",
+        edit.isOpen,
+        edit.deliveryFee?.cents,
+        edit.phone,
+        edit.notice,
+        edit.dishOfTheDayId,
+        edit.dishOfTheDayId?.let { now.endOfDay().timestamp() },
+    )
+    if (edit.shifts == null) return
+    update("DELETE FROM shop_shift")
+    edit.shifts.forEach { shift ->
+        update(
+            "INSERT INTO shop_shift (weekday, opens_at, closes_at) VALUES (?, ?, ?)",
+            shift.weekday.value,
+            shift.opensAt,
+            shift.closesAt,
+        )
+    }
+}
+
+/** La medianoche siguiente en Argentina. */
+private fun Instant.endOfDay(): Instant =
+    toJavaInstant()
+        .atZone(ArgentinaZone)
+        .toLocalDate()
+        .plusDays(1)
+        .atStartOfDay(ArgentinaZone)
+        .toInstant()
+        .toKotlinInstant()
+
+private fun Connection.readProduct(
+    id: String,
+    now: Instant,
+): Product? = readMenu(now).categories.flatMap { it.products }.singleOrNull { it.id == id }
 
 /** Con un precio por opción, el del producto es el menor y cada opción guarda la diferencia. */
 private fun Connection.updateProduct(
@@ -93,11 +195,12 @@ private fun Connection.updateProduct(
     update(
         "UPDATE product SET name = COALESCE(?, name), description = COALESCE(?, description), " +
             "price_cents = COALESCE(?, price_cents), in_stock = COALESCE(?, in_stock), " +
-            "version = version + 1 WHERE id = ?",
+            "retired = COALESCE(?, retired), version = version + 1 WHERE id = ?",
         edit.name,
         edit.description,
         price?.cents,
         edit.inStock,
+        edit.isRetired,
         id,
     )
     optionPrices.forEach { (optionId, optionPrice) ->
@@ -112,7 +215,7 @@ private fun Connection.updateProduct(
     }
 }
 
-internal fun Connection.readMenu(): Menu {
+internal fun Connection.readMenu(now: Instant): Menu {
     val optionsByGroup =
         query(
             "SELECT product_id, group_id, id, name, extra_cents FROM option ORDER BY product_id, group_id, position",
@@ -127,7 +230,8 @@ internal fun Connection.readMenu(): Menu {
         }.groupBy({ it.first }, { it.second })
     val productsByCategory =
         query(
-            "SELECT category_id, id, name, description, price_cents, in_stock, version FROM product ORDER BY position",
+            "SELECT category_id, id, name, description, price_cents, in_stock, version, retired " +
+                "FROM product ORDER BY position",
         ) {
             getString(1) to
                 Product(
@@ -136,6 +240,7 @@ internal fun Connection.readMenu(): Menu {
                     description = getString(4),
                     price = Money(getLong(5)),
                     inStock = getBoolean(6),
+                    isRetired = getBoolean(8),
                     version = getLong(7),
                     optionGroups = groupsByProduct[getString(2)].orEmpty(),
                 )
@@ -144,12 +249,32 @@ internal fun Connection.readMenu(): Menu {
         query("SELECT id, name FROM category ORDER BY position") {
             Category(getString(1), getString(2), productsByCategory[getString(1)].orEmpty())
         }
-    return query("SELECT is_open, delivery_fee_cents, version FROM shop") {
-        Menu(
-            isOpen = getBoolean(1),
+    return Menu(readShop(now), categories)
+}
+
+private fun Connection.readShop(now: Instant): Shop {
+    val shifts =
+        query("SELECT weekday, opens_at, closes_at FROM shop_shift ORDER BY weekday, opens_at") {
+            Shift(
+                weekday = DayOfWeek.of(getInt(1)),
+                opensAt = getObject(2, LocalTime::class.java),
+                closesAt = getObject(3, LocalTime::class.java),
+            )
+        }
+    return query(
+        "SELECT is_open, version, delivery_fee_cents, phone, notice, " +
+            "(SELECT id FROM product WHERE id = dish_of_the_day_id AND NOT retired " +
+            "AND dish_of_the_day_expires_at > ?) AS dish FROM shop",
+        now.timestamp(),
+    ) {
+        Shop(
+            isOpen = getBoolean("is_open"),
             version = getLong("version"),
-            deliveryFee = Money(getLong(2)),
-            categories = categories,
+            deliveryFee = Money(getLong("delivery_fee_cents")),
+            phone = getString("phone"),
+            notice = getString("notice"),
+            dishOfTheDayId = getString("dish"),
+            shifts = shifts,
         )
     }.single()
 }
