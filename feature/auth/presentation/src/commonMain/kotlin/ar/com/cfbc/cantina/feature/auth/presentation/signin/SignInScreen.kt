@@ -5,6 +5,7 @@ package ar.com.cfbc.cantina.feature.auth.presentation.signin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.feature.auth.domain.DevAccount
@@ -52,8 +54,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-private val ScreenPadding = 20.dp
 
 /** El rey de oro, el caballo de copa y la sota de espada. */
 private val GamesCards =
@@ -75,6 +75,7 @@ internal fun SignInRoot(
     onBackClick: () -> Unit,
     onSignedIn: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     itemCount: Int = 0,
     formattedTotal: String = "",
     viewModel: SignInViewModel = koinViewModel(),
@@ -101,6 +102,7 @@ internal fun SignInRoot(
         purpose = purpose,
         onBackClick = onBackClick,
         modifier = modifier,
+        contentPadding = contentPadding,
         itemCount = itemCount,
         formattedTotal = formattedTotal,
     )
@@ -113,6 +115,7 @@ internal fun SignInScreen(
     purpose: SignInPurpose,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     itemCount: Int = 0,
     formattedTotal: String = "",
 ) {
@@ -123,7 +126,12 @@ internal fun SignInScreen(
             onBackClick = onBackClick,
         )
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(contentPadding)
+                    .padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (purpose == SignInPurpose.TABLES) {

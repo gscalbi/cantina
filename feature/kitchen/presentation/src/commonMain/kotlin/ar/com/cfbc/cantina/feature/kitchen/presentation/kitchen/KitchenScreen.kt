@@ -59,7 +59,9 @@ import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.NoticeRow
 import ar.com.cfbc.cantina.core.designsystem.OrderTicket
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.core.domain.DataError
@@ -116,7 +118,6 @@ private object KitchenScreenSpec {
     const val TICKET_FROM_ALPHA = 0.15f
 }
 
-private val ScreenPadding = 20.dp
 private val TicketEnterOffset = 12.dp
 
 /** Con varias devoluciones o letra grande los recuadros se desplazan, sin tapar las comandas. */
@@ -125,6 +126,7 @@ private val FailedRefundsMaxHeight = 180.dp
 @Composable
 fun KitchenRoot(
     reselections: Flow<Unit>,
+    contentPadding: PaddingValues,
     onEditMenuClick: () -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     onAccessLost: () -> Unit,
@@ -150,6 +152,7 @@ fun KitchenRoot(
         onRejectClick = onRejectClick,
         onActivateNotificationsClick = onActivateNotificationsClick,
         modifier = modifier,
+        contentPadding = contentPadding,
         list = list,
     )
 }
@@ -162,6 +165,7 @@ fun KitchenScreen(
     onEditMenuClick: () -> Unit,
     onRejectClick: (orderId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     onActivateNotificationsClick: () -> Unit = {},
     list: LazyListState = rememberLazyListState(),
 ) {
@@ -189,6 +193,7 @@ fun KitchenScreen(
                     isOffline = state.isOffline,
                     message = state.error,
                     onRetryClick = { onAction(KitchenAction.OnRetryClick) },
+                    contentPadding = contentPadding,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -207,6 +212,7 @@ fun KitchenScreen(
                     onRejectClick = onRejectClick,
                     onActivateNotificationsClick = onActivateNotificationsClick,
                     listState = list,
+                    contentPadding = contentPadding,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -308,6 +314,7 @@ private fun Board(
     onRejectClick: (orderId: Long) -> Unit,
     onActivateNotificationsClick: () -> Unit,
     listState: LazyListState,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -335,7 +342,7 @@ private fun Board(
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth().cloth(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 28.dp),
+            contentPadding = ticketsPadding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (state.areNotificationsMuted) {
@@ -367,6 +374,15 @@ private fun Board(
         }
     }
 }
+
+@Composable
+private fun ticketsPadding(contentPadding: PaddingValues) =
+    PaddingValues(
+        start = 12.dp + SideInset,
+        end = 12.dp + SideInset,
+        top = 16.dp,
+        bottom = 28.dp + contentPadding.calculateBottomPadding(),
+    )
 
 /** Deja a la vista la comanda del aviso que se tocó. Una vez: después manda quien usa la pantalla. */
 @Composable
@@ -554,7 +570,11 @@ private fun ErrorNote(message: UiText) {
 private fun KitchenLoading(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(Res.string.kitchen_loading),
-        modifier = modifier.padding(ScreenPadding).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier =
+            modifier.padding(horizontal = ScreenPadding, vertical = 20.dp).semantics {
+                liveRegion =
+                    LiveRegionMode.Polite
+            },
         style = MaterialTheme.typography.bodyLarge,
     )
 }
@@ -565,10 +585,16 @@ private fun KitchenLoadFailed(
     isOffline: Boolean,
     message: UiText,
     onRetryClick: () -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 38.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding)
+                .padding(top = 38.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         DishTable(dish = null, modifier = Modifier.height(210.dp))

@@ -2,7 +2,8 @@
 
 El flujo [Capturas de iPhone](../.github/workflows/ios-screenshots.yml) compila la app en una Mac de GitHub, levanta el
 servidor con la carta de ejemplo y recorre la app como cliente y como cantina en un simulador con iOS 26 o más nuevo.
-Guarda una captura por pantalla en tres carpetas: `normal`, `letra-grande` (la mayor de iOS) y `acostado`.
+Guarda una captura por pantalla en tres carpetas: `normal`, `letra-grande` (la mayor de iOS) y `acostado`. Al final prueba
+la barra de abajo con Reducir transparencia: toca cada destino, vuelve y deja las capturas en `transparencia-reducida`.
 
 ## Lanzarlo
 
@@ -32,7 +33,7 @@ Screen("cuenta", tap: ["Cuenta"], shows: "Ana Pérez"),
 ```
 
 Los textos son los que lee VoiceOver, enteros o por donde empiezan. Si lo que se toca no está a la vista, el recorrido
-desplaza la pantalla hasta encontrarlo. El nombre, la dirección y el teléfono del cliente se cargan en
+desplaza la pantalla hasta encontrarlo; con `scrolls: true` la desplaza siempre, antes de capturar. El nombre, la dirección y el teléfono del cliente se cargan en
 [`ios_screenshots.sh`](../scripts/ios_screenshots.sh), y cada pasada empieza con la base vacía.
 
 ## En una Mac

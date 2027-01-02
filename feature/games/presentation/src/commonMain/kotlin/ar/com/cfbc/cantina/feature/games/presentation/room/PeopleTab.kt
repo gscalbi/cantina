@@ -28,12 +28,12 @@ import ar.com.cfbc.cantina.core.designsystem.CardBanner
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.domain.OpenTable
 import ar.com.cfbc.cantina.feature.games.domain.TableSettings
 import ar.com.cfbc.cantina.feature.games.presentation.GamesFooter
-import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.club.FooterLink
 import ar.com.cfbc.cantina.feature.games.presentation.club.MainAction
 import ar.com.cfbc.cantina.feature.games.presentation.club.Notice
@@ -110,6 +110,7 @@ internal fun PeopleTab(
 
 @Composable
 internal fun PeopleFooter(
+    isFloating: Boolean,
     isSeated: Boolean,
     isSignedIn: Boolean,
     isOffline: Boolean,
@@ -119,7 +120,7 @@ internal fun PeopleFooter(
     onOpenTableClick: () -> Unit,
     onHaveCodeClick: () -> Unit,
     onSignInClick: () -> Unit,
-) = GamesFooter {
+) = GamesFooter(isFloating) {
     when {
         isSeated -> {
             MainAction(stringResource(Res.string.club_go_to_table), onMyTableClick)

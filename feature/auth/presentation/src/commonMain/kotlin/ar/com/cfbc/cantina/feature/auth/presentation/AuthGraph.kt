@@ -44,9 +44,10 @@ fun NavGraphBuilder.authGraph(
         )
     }
     composable<AccountRoute> {
-        accountFrame { reselections ->
+        accountFrame { reselections, contentPadding ->
             AccountRoot(
                 reselections = reselections,
+                contentPadding = contentPadding,
                 onEditNameClick = { navController.navigate(AccountNameRoute) },
                 onContactsClick = { navController.navigate(ContactsRoute(isAddress = it == ContactKind.ADDRESS)) },
                 onNotificationsClick = onNotificationsClick,

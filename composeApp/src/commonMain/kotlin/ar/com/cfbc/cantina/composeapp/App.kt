@@ -7,13 +7,18 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -76,7 +81,9 @@ fun App(openCheckout: (String) -> Boolean) {
         Surface(modifier = Modifier.fillMaxSize()) {
             val navController = rememberNavController()
             val reducedMotion = rememberReducedMotion()
-            SharedTransitionLayout(modifier = Modifier.safeDrawingPadding()) {
+            // Los márgenes del sistema se ponen acá, arriba y abajo. A los costados, cada pantalla usa ScreenPadding.
+            val verticalInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
+            SharedTransitionLayout(modifier = Modifier.windowInsetsPadding(verticalInsets)) {
                 CantinaNavHost(
                     navController = navController,
                     sharedTransitionScope = if (reducedMotion) null else this@SharedTransitionLayout,
@@ -99,10 +106,11 @@ private fun CantinaNavHost(
 ) {
     val activateNotifications = rememberActivateNotifications(onDone = {})
     val appOwner = checkNotNull(LocalViewModelStoreOwner.current)
+    val barNavigator = remember(navController) { BottomBarNavigator(navController) }
 
     fun frameOf(destination: AppDestination): DestinationFrame =
         { content ->
-            BottomBarRoot(destination, onSelect = navController::open, owner = appOwner, content = content)
+            BottomBarRoot(destination, barNavigator, owner = appOwner, content = content)
         }
     SlidingNavHost(navController = navController, isAnimated = sharedTransitionScope != null) {
         menuGraph(
@@ -152,6 +160,7 @@ private fun CantinaNavHost(
         )
         notificationPrompt(navController)
     }
+    SystemBottomBarRoot(navController, barNavigator, owner = appOwner)
 }
 
 /**

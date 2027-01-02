@@ -25,6 +25,7 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.CardFan
 import ar.com.cfbc.cantina.core.designsystem.OpenSeatLabel
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.designsystem.TableCode
 import ar.com.cfbc.cantina.core.designsystem.TableLabel
@@ -33,7 +34,6 @@ import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.domain.BochasRules
 import ar.com.cfbc.cantina.feature.games.domain.ClubGame
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
-import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.bochas_title
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_close_table

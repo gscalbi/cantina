@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.CallStyle
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.PlayingCard
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.designsystem.cardRing
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.feature.games.domain.Card
@@ -86,7 +87,7 @@ internal fun ChinchonHandOver(
             }
         },
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().cloth()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().cloth().padding(horizontal = SideInset)) {
             val fan =
                 when {
                     LocalDensity.current.fontScale > LARGE_FONT_SCALE -> FanSize(84.dp, 48.dp)

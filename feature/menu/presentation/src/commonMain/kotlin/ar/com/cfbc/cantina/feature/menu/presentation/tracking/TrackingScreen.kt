@@ -45,6 +45,7 @@ import ar.com.cfbc.cantina.core.designsystem.OrderScene
 import ar.com.cfbc.cantina.core.designsystem.OrderSceneIllustration
 import ar.com.cfbc.cantina.core.designsystem.OutlineButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menu.domain.PaymentStatus
@@ -124,11 +125,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-private val ScreenPadding = 20.dp
 private val SceneMinHeight = 226.dp
 
 // Los pasos sobresalen 10 dp del margen para que el fondo del actual los envuelva.
-private val StepsPadding = 10.dp
+private val StepsOverhang = 10.dp
 
 /**
  * Con [onBackClick], la flecha vuelve a la pantalla de donde se vino, que no es la carta. Si era una partida,
@@ -576,7 +576,7 @@ private fun ActiveOrder(
             )
         }
     }
-    TrackingSteps(order, Modifier.padding(horizontal = StepsPadding))
+    TrackingSteps(order, Modifier.padding(horizontal = ScreenPadding - StepsOverhang))
     OrderSummary(order, Modifier.padding(horizontal = ScreenPadding))
 }
 

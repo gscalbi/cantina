@@ -34,6 +34,8 @@ import ar.com.cfbc.cantina.core.designsystem.DangerButton
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.designsystem.touchMark
 import ar.com.cfbc.cantina.core.presentation.ObserveAsEvents
 import ar.com.cfbc.cantina.core.presentation.UiText
@@ -85,7 +87,7 @@ internal fun RejectScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp + SideInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlyphButton(Glyph.Back, contentDescription = stringResource(Res.string.reject_back), onClick = onBackClick)
@@ -100,7 +102,7 @@ internal fun RejectScreen(
                     Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(horizontal = ScreenPadding, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Column {
@@ -125,7 +127,13 @@ private fun RejectUnavailable(
     state: RejectState,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(20.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+    Column(
+        modifier =
+            modifier.padding(horizontal = ScreenPadding, vertical = 20.dp).semantics {
+                liveRegion =
+                    LiveRegionMode.Polite
+            },
+    ) {
         if (state.isLoading) {
             Text(text = stringResource(Res.string.kitchen_loading), style = MaterialTheme.typography.bodyLarge)
         }
@@ -217,7 +225,7 @@ private fun RejectFooter(
     onAction: (RejectAction) -> Unit,
     onBackClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)) {
         state.error?.let { error ->
             Text(
                 text = error.asString(),

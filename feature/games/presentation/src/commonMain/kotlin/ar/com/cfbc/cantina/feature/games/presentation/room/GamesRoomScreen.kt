@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -38,10 +39,12 @@ import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.CardFace
 import ar.com.cfbc.cantina.core.designsystem.CardFan
 import ar.com.cfbc.cantina.core.designsystem.CardSuit
+import ar.com.cfbc.cantina.core.designsystem.FooterFrame
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphIcon
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.OrderStrip
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.SegmentCount
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
@@ -57,7 +60,6 @@ import ar.com.cfbc.cantina.feature.games.presentation.GameKind
 import ar.com.cfbc.cantina.feature.games.presentation.GamesFooter
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.SavedGameUi
-import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.club.MainAction
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.club_go_to_table
@@ -93,6 +95,7 @@ private val MinTitleSize = 16.sp
 @Composable
 internal fun GamesRoomRoot(
     reselections: Flow<Unit>,
+    contentPadding: PaddingValues,
     onGameClick: (GameKind) -> Unit,
     onResumeClick: (GameKind) -> Unit,
     onOpenMyTable: () -> Unit,
@@ -120,6 +123,7 @@ internal fun GamesRoomRoot(
         onHaveCodeClick = onHaveCodeClick,
         onSignInClick = onSignInClick,
         orderStrip = orderStrip,
+        contentPadding = contentPadding,
         scroll = scroll,
     )
 }
@@ -136,6 +140,7 @@ internal fun GamesRoomScreen(
     onHaveCodeClick: () -> Unit,
     onSignInClick: () -> Unit,
     orderStrip: @Composable () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
     scroll: ScrollState = rememberScrollState(),
 ) {
     GamesScaffold(
@@ -145,12 +150,14 @@ internal fun GamesRoomScreen(
     ) {
         RoomLayout(
             scroll = scroll,
+            contentPadding = contentPadding,
             tabs = {
                 RoomTabs(state.isWithPeople, state.waitingCount) { onAction(GamesRoomAction.OnTabSelect(it)) }
             },
-            footer = {
+            footer = { isFloating ->
                 if (state.isWithPeople) {
                     PeopleFooter(
+                        isFloating = isFloating,
                         isSeated = state.myTable != null,
                         isSignedIn = state.isSignedIn,
                         isOffline = state.isOffline,
@@ -162,7 +169,7 @@ internal fun GamesRoomScreen(
                         onSignInClick = onSignInClick,
                     )
                 } else {
-                    SoloFooter(state.myTable, state.savedGame, onMyTableClick, onResumeClick)
+                    SoloFooter(isFloating, state.myTable, state.savedGame, onMyTableClick, onResumeClick)
                 }
             },
         ) {
@@ -195,21 +202,23 @@ internal fun GamesRoomScreen(
 @Composable
 private fun RoomLayout(
     scroll: ScrollState,
+    contentPadding: PaddingValues,
     tabs: @Composable () -> Unit,
-    footer: @Composable () -> Unit,
+    footer: @Composable (isFloating: Boolean) -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints {
         val isFixed =
             maxHeight >= MinHeightForFixedParts && LocalDensity.current.fontScale <= LARGE_FONT_SCALE
-        Column {
-            if (isFixed) tabs()
-            Column(modifier = Modifier.weight(1f).verticalScroll(scroll)) {
-                if (!isFixed) tabs()
-                content()
-                if (!isFixed) footer()
+        FooterFrame(contentPadding, footer = { isFloating -> if (isFixed) footer(isFloating) }) { innerPadding ->
+            Column {
+                if (isFixed) tabs()
+                Column(modifier = Modifier.weight(1f).verticalScroll(scroll).padding(innerPadding)) {
+                    if (!isFixed) tabs()
+                    content()
+                    if (!isFixed) footer(false)
+                }
             }
-            if (isFixed) footer()
         }
     }
 }
@@ -342,18 +351,19 @@ private fun GameRow(
 /** Lo que se ofrece seguir: la mesa donde está sentado o la partida guardada en el teléfono. */
 @Composable
 private fun SoloFooter(
+    isFloating: Boolean,
     myTable: MyTableUi?,
     savedGame: SavedGameUi?,
     onMyTableClick: () -> Unit,
     onResumeClick: (GameKind) -> Unit,
 ) {
     if (myTable != null) {
-        GamesFooter {
+        GamesFooter(isFloating) {
             OfferTexts(myTable.title.asString(), myTable.detail.asString())
             MainAction(stringResource(Res.string.club_go_to_table), onMyTableClick)
         }
     } else if (savedGame != null) {
-        GamesFooter {
+        GamesFooter(isFloating) {
             OfferTexts(savedGame.title.asString(), savedGame.detail.asString())
             MainAction(stringResource(Res.string.games_resume), onClick = { onResumeClick(savedGame.kind) })
         }

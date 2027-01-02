@@ -3,11 +3,11 @@
 package ar.com.cfbc.cantina.feature.menu.presentation.order
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,18 +30,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ar.com.cfbc.cantina.core.designsystem.ActionFooter
 import ar.com.cfbc.cantina.core.designsystem.CantinaCrest
 import ar.com.cfbc.cantina.core.designsystem.CantinaTheme
 import ar.com.cfbc.cantina.core.designsystem.ClothRibbon
 import ar.com.cfbc.cantina.core.designsystem.DishArt
 import ar.com.cfbc.cantina.core.designsystem.DishTable
 import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
+import ar.com.cfbc.cantina.core.designsystem.FooterFrame
 import ar.com.cfbc.cantina.core.designsystem.Garnish
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
 import ar.com.cfbc.cantina.core.designsystem.QuantityStepper
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.ScrollToTopOnReselect
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
@@ -75,12 +78,12 @@ private object OrderScreenSpec {
     const val ADDED_MILLIS = 300
 }
 
-private val ScreenPadding = 20.dp
 private val AddedOffset = (-16).dp
 
 @Composable
 fun OrderRoot(
     reselections: Flow<Unit>,
+    contentPadding: PaddingValues,
     onMenuClick: () -> Unit,
     onEditClick: (lineIndex: Int, productId: String) -> Unit,
     onSignInRequired: (itemCount: Int, formattedTotal: String) -> Unit,
@@ -100,6 +103,7 @@ fun OrderRoot(
             if (state.isSignedIn) onConfirmClick() else onSignInRequired(state.itemCount, state.formattedTotal)
         },
         modifier = modifier,
+        contentPadding = contentPadding,
         scroll = scroll,
     )
 }
@@ -117,46 +121,58 @@ fun OrderScreen(
     onEditClick: (lineIndex: Int, productId: String) -> Unit,
     onContinueClick: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     scroll: ScrollState = rememberScrollState(),
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        OrderHeader()
-        if (state.lines.isNotEmpty()) ClothRibbon()
-        if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
-        if (state.lines.isEmpty()) {
-            EmptyOrder(onMenuClick, Modifier.weight(1f))
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = ScreenPadding),
-            ) {
-                state.lines.forEachIndexed { index, line ->
-                    OrderLineRow(
-                        line = line,
-                        isAdded = index == state.addedLineIndex,
-                        onDecreaseClick = { onAction(OrderAction.OnDecreaseClick(index)) },
-                        onIncreaseClick = { onAction(OrderAction.OnIncreaseClick(index)) },
-                        onEditClick = { onEditClick(index, line.productId) },
-                        onRemoveClick = { onAction(OrderAction.OnRemoveClick(index)) },
-                    )
+    FooterFrame(
+        contentPadding = contentPadding,
+        footer = { isFloating ->
+            if (state.lines.isNotEmpty() || state.isHidingOrder) {
+                ActionFooter(isFloating) { ContinueButton(onContinueClick) }
+            }
+        },
+        modifier = modifier.fillMaxSize(),
+    ) { innerPadding ->
+        Column {
+            OrderHeader()
+            if (state.lines.isNotEmpty()) ClothRibbon()
+            if (state.isSaveFailed) SaveFailedNote(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
+            if (state.lines.isEmpty()) {
+                EmptyOrder(onMenuClick, innerPadding, Modifier.weight(1f))
+            } else {
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(scroll)
+                            .padding(innerPadding)
+                            .padding(horizontal = ScreenPadding),
+                ) {
+                    state.lines.forEachIndexed { index, line ->
+                        OrderLineRow(
+                            line = line,
+                            isAdded = index == state.addedLineIndex,
+                            onDecreaseClick = { onAction(OrderAction.OnDecreaseClick(index)) },
+                            onIncreaseClick = { onAction(OrderAction.OnIncreaseClick(index)) },
+                            onEditClick = { onEditClick(index, line.productId) },
+                            onRemoveClick = { onAction(OrderAction.OnRemoveClick(index)) },
+                        )
+                    }
+                    OrderSummary(state, onAction, onMenuClick)
                 }
-                OrderSummary(state, onAction, onMenuClick)
             }
         }
-        if (state.lines.isNotEmpty() || state.isHidingOrder) ContinueBar(onContinueClick)
     }
 }
 
 @Composable
-private fun ContinueBar(onContinueClick: () -> Unit) {
-    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        PrimaryButton(
-            text = stringResource(Res.string.order_continue),
-            onClick = onContinueClick,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
-            trailingGlyph = Glyph.Arrow,
-        )
-    }
+private fun ContinueButton(onContinueClick: () -> Unit) {
+    PrimaryButton(
+        text = stringResource(Res.string.order_continue),
+        onClick = onContinueClick,
+        modifier = Modifier.fillMaxWidth(),
+        trailingGlyph = Glyph.Arrow,
+    )
 }
 
 @Composable
@@ -177,10 +193,16 @@ private fun OrderHeader() {
 @Composable
 private fun EmptyOrder(
     onSeeMenuClick: () -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 38.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding)
+                .padding(top = 38.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         DishTable(dish = null, modifier = Modifier.height(210.dp))

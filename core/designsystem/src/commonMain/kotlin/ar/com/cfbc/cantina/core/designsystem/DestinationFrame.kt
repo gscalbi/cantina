@@ -1,5 +1,6 @@
 package ar.com.cfbc.cantina.core.designsystem
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.Flow
@@ -7,9 +8,11 @@ import kotlinx.coroutines.flow.collectLatest
 
 /**
  * Le pone la barra a la pantalla raíz de un destino y le pasa `reselections`, que avisa cada vez que se toca el destino
- * que ya se ve. La arma `:composeApp`, que es quien conoce todos los destinos (MOD-4).
+ * que ya se ve, y el `contentPadding` de [BottomBarFrame]. La arma `:composeApp`, que es quien conoce todos los
+ * destinos (MOD-4).
  */
-typealias DestinationFrame = @Composable (content: @Composable (reselections: Flow<Unit>) -> Unit) -> Unit
+typealias DestinationFrame =
+    @Composable (content: @Composable (reselections: Flow<Unit>, contentPadding: PaddingValues) -> Unit) -> Unit
 
 /** Tocar el destino que ya se ve vuelve arriba de todo. */
 @Composable

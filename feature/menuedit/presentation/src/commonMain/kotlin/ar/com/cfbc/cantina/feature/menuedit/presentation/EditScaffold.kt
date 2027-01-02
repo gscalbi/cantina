@@ -23,14 +23,14 @@ import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.menuedit_loading
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_back
 import ar.com.cfbc.cantina.feature.menuedit.presentation.generated.resources.product_edit_save
 import org.jetbrains.compose.resources.stringResource
-
-private val ScreenPadding = 20.dp
 
 /** Lo que comparten las pantallas que editan algo de la carta: volver, la carga, sus errores y guardar. */
 @Composable
@@ -49,7 +49,7 @@ internal fun EditScaffold(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp + SideInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlyphButton(
@@ -72,7 +72,11 @@ internal fun EditScaffold(
             isLoading -> {
                 Text(
                     text = stringResource(Res.string.menuedit_loading),
-                    modifier = Modifier.padding(ScreenPadding).semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier =
+                        Modifier.padding(horizontal = ScreenPadding, vertical = 20.dp).semantics {
+                            liveRegion =
+                                LiveRegionMode.Polite
+                        },
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }

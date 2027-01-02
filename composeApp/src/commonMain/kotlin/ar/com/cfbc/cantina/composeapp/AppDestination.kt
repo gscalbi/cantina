@@ -37,7 +37,9 @@ internal enum class AppDestination(
 /** La carta queda siempre abajo de todo: los demás destinos se abren encima, de a uno. */
 private val DestinationsOverMenu = AppDestination.entries - AppDestination.MENU
 
-internal fun NavDestination.isRoot() = AppDestination.entries.any { hasRoute(it.route::class) }
+internal fun NavDestination.isRootOf(destination: AppDestination) = hasRoute(destination.route::class)
+
+internal fun NavDestination.isRoot() = AppDestination.entries.any { isRootOf(it) }
 
 /** Va a [destination] tal como se lo dejó y guarda el que se ve. */
 internal fun NavController.open(destination: AppDestination) {

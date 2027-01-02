@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.GlyphButton
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 
 /** Volver (NAV-4) y título. Sin [backDescription] es la raíz de un destino de la barra: no hay a dónde volver. */
 @Composable
@@ -21,7 +22,7 @@ internal fun AuthHeader(
     onBackClick: () -> Unit = {},
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp + SideInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (backDescription != null) {

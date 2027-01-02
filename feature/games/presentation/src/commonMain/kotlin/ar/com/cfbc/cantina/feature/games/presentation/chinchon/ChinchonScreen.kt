@@ -25,7 +25,7 @@ import ar.com.cfbc.cantina.feature.games.domain.ChinchonRules
 import ar.com.cfbc.cantina.feature.games.domain.Suit
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.MatchSheets
-import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
+import ar.com.cfbc.cantina.feature.games.presentation.PanelBeside
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_add
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.chinchon_cut_one
@@ -167,7 +167,7 @@ private fun ChinchonPlaying(
                     onCardMove = { card, index -> onAction(ChinchonAction.OnCardMove(card, index)) },
                     modifier = Modifier.weight(1f),
                 )
-                if (isBeside) Box(modifier = Modifier.weight(1f).padding(ScreenPadding)) { Panel() }
+                if (isBeside) PanelBeside(Modifier.weight(1f)) { Panel() }
             }
         }
     }

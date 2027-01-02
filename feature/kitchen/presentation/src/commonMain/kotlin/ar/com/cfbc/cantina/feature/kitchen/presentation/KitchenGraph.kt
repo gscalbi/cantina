@@ -18,9 +18,10 @@ fun NavGraphBuilder.kitchenGraph(
     kitchenFrame: DestinationFrame,
 ) {
     composable<KitchenRoute> { entry ->
-        kitchenFrame { reselections ->
+        kitchenFrame { reselections, contentPadding ->
             KitchenRoot(
                 reselections = reselections,
+                contentPadding = contentPadding,
                 focusOrderId = entry.toRoute<KitchenRoute>().focusOrderId,
                 onAskNotifications = onAskNotifications,
                 onActivateNotificationsClick = onActivateNotificationsClick,

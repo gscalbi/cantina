@@ -3,6 +3,7 @@ package ar.com.cfbc.cantina.core.designsystem
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -60,8 +61,9 @@ data class BottomBarItem(
 )
 
 /**
- * MOD-5: la raíz de un destino, [content], con la barra abajo. Con el teclado abierto la barra se oculta. Es lo único
- * que sabe cómo es la barra y qué lugar ocupa: en iPhone, pasar a la del sistema es cambiar solo su `actual`.
+ * MOD-5: la raíz de un destino, [content], con la barra abajo. Con el teclado abierto la barra se oculta. En Android la
+ * barra viaja con la pantalla. En iPhone flota encima: la pantalla llega hasta el borde de abajo y suma al final de lo
+ * que se desplaza el `contentPadding` que recibe, que en Android es cero.
  */
 @Composable
 expect fun BottomBarFrame(
@@ -69,7 +71,18 @@ expect fun BottomBarFrame(
     selectedIndex: Int,
     onSelect: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable (contentPadding: PaddingValues) -> Unit,
+)
+
+/**
+ * La barra del sistema, una sola para toda la app: se oculta cuando [selectedIndex] es `null`, fuera de las raíces. En
+ * Android no dibuja nada, porque la pone [BottomBarFrame].
+ */
+@Composable
+expect fun SystemBottomBar(
+    items: List<BottomBarItem>,
+    selectedIndex: Int?,
+    onSelect: (index: Int) -> Unit,
 )
 
 /** La barra de Material 3. Viaja con la pantalla, así acompaña también al gesto de volver. */
@@ -79,16 +92,16 @@ internal fun MaterialBottomBarFrame(
     selectedIndex: Int,
     onSelect: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable (contentPadding: PaddingValues) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.weight(1f)) { content() }
+        Box(modifier = Modifier.weight(1f)) { content(PaddingValues()) }
         if (!isKeyboardOpen()) BottomBar(items, selectedIndex, onSelect)
     }
 }
 
 @Composable
-private fun isKeyboardOpen(): Boolean {
+internal fun isKeyboardOpen(): Boolean {
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     val isOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
@@ -112,8 +125,8 @@ private fun BottomBar(
             NavigationBar(
                 modifier = Modifier.height(if (isLow) BottomBarSpec.LowHeight else BottomBarSpec.Height),
                 containerColor = MaterialTheme.colorScheme.surface,
-                // Los márgenes del sistema los pone la raíz de la app, una sola vez.
-                windowInsets = WindowInsets(0),
+                // Arriba y abajo, los márgenes del sistema los pone la raíz de la app, una sola vez.
+                windowInsets = WindowInsets(left = SideInset, right = SideInset),
             ) {
                 items.forEachIndexed { index, item ->
                     val isSelected = index == selectedIndex

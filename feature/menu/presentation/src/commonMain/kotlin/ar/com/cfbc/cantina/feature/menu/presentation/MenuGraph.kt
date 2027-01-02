@@ -34,14 +34,14 @@ fun NavGraphBuilder.menuGraph(
     orderFrame: DestinationFrame,
 ) {
     composable<MenuRoute> {
-        val sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) }
-        menuFrame { reselections ->
+        menuFrame { reselections, contentPadding ->
             MenuRoot(
                 onProductClick = { navController.navigate(ProductRoute(it)) },
                 onOrderClick = onOrderClick,
                 onTrackingClick = { navController.navigate(TrackingRoute(it)) },
                 reselections = reselections,
-                sharedDish = sharedDish,
+                contentPadding = contentPadding,
+                sharedDish = sharedTransitionScope?.let { scope -> SharedDish(scope, this) },
             )
         }
     }
@@ -55,9 +55,10 @@ fun NavGraphBuilder.menuGraph(
         )
     }
     composable<OrderRoute> {
-        orderFrame { reselections ->
+        orderFrame { reselections, contentPadding ->
             OrderRoot(
                 reselections = reselections,
+                contentPadding = contentPadding,
                 onMenuClick = onMenuClick,
                 onEditClick = { index, productId -> navController.navigate(ProductRoute(productId, index)) },
                 onSignInRequired = onSignInRequired,
@@ -81,8 +82,7 @@ fun NavGraphBuilder.menuGraph(
     composable<TrackingRoute> { entry ->
         val route = entry.toRoute<TrackingRoute>()
         // Desde la franja de los juegos se vuelve a donde se estaba.
-        val isOverMenu =
-            remember(entry) { navController.previousBackStackEntry?.destination?.hasRoute<MenuRoute>() != false }
+        val isOverMenu = remember(entry) { navController.isOverMenu() }
         TrackingRoot(
             orderId = route.orderId,
             checkingPayment = route.checkingPayment,
@@ -101,3 +101,5 @@ private fun NavController.openNewOrder(route: OrderRoute) {
     clearBackStack<OrderRoute>()
     navigate(route) { popUpTo<MenuRoute>() }
 }
+
+private fun NavController.isOverMenu() = previousBackStackEntry?.destination?.hasRoute<MenuRoute>() != false

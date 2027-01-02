@@ -44,8 +44,10 @@ import ar.com.cfbc.cantina.core.designsystem.LinkButton
 import ar.com.cfbc.cantina.core.designsystem.Podium
 import ar.com.cfbc.cantina.core.designsystem.PodiumPlace
 import ar.com.cfbc.cantina.core.designsystem.PrimaryButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.SegmentOption
 import ar.com.cfbc.cantina.core.designsystem.SegmentedSelector
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import ar.com.cfbc.cantina.core.designsystem.SoftButton
 import ar.com.cfbc.cantina.core.designsystem.Trophy
 import ar.com.cfbc.cantina.core.designsystem.TrophyArt
@@ -53,7 +55,6 @@ import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
 import ar.com.cfbc.cantina.feature.games.domain.SudokuLevel
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
-import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
 import ar.com.cfbc.cantina.feature.games.presentation.SheetRow
 import ar.com.cfbc.cantina.feature.games.presentation.formatElapsed
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
@@ -185,7 +186,7 @@ private fun PlaceList(
     onSignInClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+    Column(modifier = modifier.padding(horizontal = 12.dp + SideInset, vertical = 6.dp)) {
         state.places.drop(skipped).forEach { PlaceRow(it, it.description(state.isPoints)) }
         if (state.places.isEmpty()) {
             BestMessage(

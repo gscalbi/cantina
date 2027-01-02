@@ -44,7 +44,7 @@ fun OrderStrip(
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { liveRegion = LiveRegionMode.Polite }
                 .heightIn(min = 48.dp)
-                .padding(horizontal = 20.dp, vertical = 4.dp),
+                .padding(horizontal = ScreenPadding, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -2,6 +2,7 @@ package ar.com.cfbc.cantina.feature.games.presentation
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +39,7 @@ import ar.com.cfbc.cantina.core.designsystem.CallButton
 import ar.com.cfbc.cantina.core.designsystem.CallFlow
 import ar.com.cfbc.cantina.core.designsystem.CallStyle
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
+import ar.com.cfbc.cantina.core.designsystem.SideInset
 import kotlin.math.roundToInt
 
 private object GamePanelSpec {
@@ -50,6 +53,8 @@ private object GamePanelSpec {
 
 /** Entre los textos y los botones de la zona de abajo, y entre un botón y otro. */
 internal val PanelGap = 10.dp
+
+private val PanelMargin = 20.dp
 
 /**
  * La zona de abajo de una mesa. Le deja a la mesa por lo menos [tableHeight]; si no entra todo, [content] se desplaza y
@@ -79,6 +84,15 @@ internal fun GamePanel(
         )
         pinned?.invoke()
     }
+}
+
+/** La zona de abajo, al lado de la mesa con el teléfono acostado. */
+@Composable
+internal fun PanelBeside(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = modifier.padding(PanelMargin).padding(end = SideInset)) { content() }
 }
 
 private fun Modifier.leaving(tableHeight: Dp?): Modifier =

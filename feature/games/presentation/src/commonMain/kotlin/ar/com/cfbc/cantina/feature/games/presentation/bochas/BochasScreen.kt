@@ -22,7 +22,7 @@ import ar.com.cfbc.cantina.core.presentation.UiText
 import ar.com.cfbc.cantina.feature.games.presentation.GamesScaffold
 import ar.com.cfbc.cantina.feature.games.presentation.MatchSheet
 import ar.com.cfbc.cantina.feature.games.presentation.MatchSheets
-import ar.com.cfbc.cantina.feature.games.presentation.ScreenPadding
+import ar.com.cfbc.cantina.feature.games.presentation.PanelBeside
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.Res
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.games_bochas
 import ar.com.cfbc.cantina.feature.games.presentation.generated.resources.truco_continue
@@ -140,7 +140,7 @@ private fun BochasPlaying(
                     onThrowSeen = { onAction(BochasAction.OnThrowSeen) },
                     modifier = Modifier.weight(BochasScreenSpec.COURT_WEIGHT),
                 )
-                if (isBeside) Box(modifier = Modifier.weight(1f).padding(ScreenPadding)) { Panel() }
+                if (isBeside) PanelBeside(Modifier.weight(1f)) { Panel() }
             }
         }
     }

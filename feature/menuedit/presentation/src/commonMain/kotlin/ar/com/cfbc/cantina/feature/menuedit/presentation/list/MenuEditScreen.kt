@@ -43,6 +43,7 @@ import ar.com.cfbc.cantina.core.designsystem.DishThumbnail
 import ar.com.cfbc.cantina.core.designsystem.Glyph
 import ar.com.cfbc.cantina.core.designsystem.LARGE_FONT_SCALE
 import ar.com.cfbc.cantina.core.designsystem.LinkButton
+import ar.com.cfbc.cantina.core.designsystem.ScreenPadding
 import ar.com.cfbc.cantina.core.designsystem.cloth
 import ar.com.cfbc.cantina.core.designsystem.dishPhoto
 import ar.com.cfbc.cantina.core.designsystem.enterOnChange
@@ -66,8 +67,6 @@ private object MenuEditScreenSpec {
     const val CATEGORY_MILLIS = 200
     const val CHANGING_ALPHA = 0.5f
 }
-
-private val ScreenPadding = 20.dp
 
 @Composable
 fun MenuEditRoot(
@@ -123,7 +122,7 @@ fun MenuEditScreen(
                     text = stringResource(Res.string.menuedit_loading),
                     modifier =
                         Modifier
-                            .padding(ScreenPadding)
+                            .padding(horizontal = ScreenPadding, vertical = 20.dp)
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyLarge,
                 )
